@@ -77,6 +77,11 @@ public class InscripcionServiceImpl implements InscripcionService {
     public boolean tieneObligatoriasPendientes(Long persona,Long plan) { return inscripcionesRepository.tieneObligatoriasPendientes(persona,plan); }
 
     @Override
+    public List<mx.gob.sedesol.basegestor.commons.dto.gestionescolar.HistorialOptativaInscripcionDTO> obtenerHistorialOptativasInscripcion(Long persona, Long plan) {
+        return inscripcionesRepository.obtenerHistorialOptativasInscripcion(persona, plan);
+    }
+
+    @Override
     public List<mx.gob.sedesol.basegestor.commons.dto.gestionescolar.AdeudoOptativaDTO> obtenerAdeudosOptativasAdicionales(Long persona, Long plan) {
         return inscripcionesRepository.obtenerAdeudosOptativasAdicionales(persona, plan);
     }

@@ -99,7 +99,11 @@ public class InscripcionManualBean extends BaseBean {
         if(contextoInscripcion==null) return;
         try {
             String anterior=contextoInscripcion.getEvidenciaEvaluacion();
+            boolean extraordinaria = contextoInscripcion.isSolicitudExtraordinaria();
+            String ticket = contextoInscripcion.getTicketGlpi();
             contextoInscripcion=inscripcionFacade.actualizarEvaluacion(contextoInscripcion);
+            contextoInscripcion.setSolicitudExtraordinaria(extraordinaria);
+            contextoInscripcion.setTicketGlpi(ticket);
             if(!java.util.Objects.equals(anterior,contextoInscripcion.getEvidenciaEvaluacion())) {
                 aceptaTerminos=false;
                 RequestContext.getCurrentInstance().update("mainForm");
@@ -115,6 +119,10 @@ public class InscripcionManualBean extends BaseBean {
             String avisoOmisiones = contextoInscripcion.getMensajeOmisionReinscripcion();
             if (avisoOmisiones == null) avisoOmisiones = "";
             else avisoOmisiones = " " + avisoOmisiones;
+            String mensajeCarga = contextoInscripcion.getMensajeCargaManual();
+            if (mensajeCarga != null && !mensajeCarga.isEmpty()) {
+                avisoOmisiones += " " + mensajeCarga;
+            }
 			limpiarContextoInscripcion();
 			mostrarMensajeDialog(textosInscripcion.obtenerTextoFormateado("gw.inscripcion.mensaje.inscripcion.de.materias.completa", avisoOmisiones));
 			mostrarAviso(textosInscripcion.obtenerTextoFormateado("gw.inscripcion.mensaje.inscripcion.de.materias.completa", avisoOmisiones), ConstantesGestorWeb.TIPO_AVISO_SUCCESS);

@@ -51,6 +51,37 @@ public class InscripcionContextoDTO {
     private ConclusionEstudiosDTO conclusionEstudios;
     public ConclusionEstudiosDTO getConclusionEstudios() { return conclusionEstudios; }
     public void setConclusionEstudios(ConclusionEstudiosDTO v) { conclusionEstudios=v; }
+    private java.util.Map<String, Object> excepcionCargaMinima;
+    public java.util.Map<String, Object> getExcepcionCargaMinima() { return excepcionCargaMinima; }
+    public void setExcepcionCargaMinima(java.util.Map<String, Object> valor) { excepcionCargaMinima = valor; }
+    private final java.util.Set<Long> obligatoriasNuncaInscritas = new java.util.HashSet<>();
+    public java.util.Set<Long> getObligatoriasNuncaInscritas() { return obligatoriasNuncaInscritas; }
+    private boolean solicitudExtraordinaria;
+    private String ticketGlpi;
+    private java.util.Map<Long, java.util.Set<Long>> pendientesPorUnidadDeAvance = new java.util.LinkedHashMap<>();
+
+    public boolean isSolicitudExtraordinaria() { return solicitudExtraordinaria; }
+    public void setSolicitudExtraordinaria(boolean valor) { solicitudExtraordinaria = valor; }
+    public String getTicketGlpi() { return ticketGlpi; }
+    public void setTicketGlpi(String valor) { ticketGlpi = valor; }
+    public java.util.Map<Long, java.util.Set<Long>> getPendientesPorUnidadDeAvance() { return pendientesPorUnidadDeAvance; }
+    public void setPendientesPorUnidadDeAvance(java.util.Map<Long, java.util.Set<Long>> valor) {
+        pendientesPorUnidadDeAvance = valor;
+    }
+
+    private List<HistorialOptativaInscripcionDTO> historialOptativas = java.util.Collections.emptyList();
+    private String mensajeCargaEstudiante;
+    private String mensajeCargaManual;
+    private List<String> motivosAvanceManual = java.util.Collections.emptyList();
+    public List<String> getMotivosAvanceManual() { return motivosAvanceManual; }
+    public void setMotivosAvanceManual(List<String> motivos) { motivosAvanceManual = motivos; }
+    public List<HistorialOptativaInscripcionDTO> getHistorialOptativas() { return historialOptativas; }
+    public void setHistorialOptativas(List<HistorialOptativaInscripcionDTO> historial) { historialOptativas = historial; }
+    public String getMensajeCargaEstudiante() { return mensajeCargaEstudiante; }
+    public void setMensajeCargaEstudiante(String mensaje) { mensajeCargaEstudiante = mensaje; }
+    public String getMensajeCargaManual() { return mensajeCargaManual; }
+    public void setMensajeCargaManual(String mensaje) { mensajeCargaManual = mensaje; }
+
     private String evidenciaEvaluacion;
     private Integer semestreReferencia;
     private String mensajeReferencia;

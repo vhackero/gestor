@@ -36,6 +36,28 @@ public class ConfiguracionCargaRegularDTO implements Serializable {
 	private Integer maximoElectivasPorPeriodo;
 	private Integer maximoOptativasPorBloque;
     private Boolean priorizarOptativasSemestreReferencia;
+    private Boolean validarComposicionCargaMinima;
+    private Boolean registrarExcepcionesCargaMinima;
+    private Boolean validarCargaIntegral;
+
+    public Boolean getValidarCargaIntegral() { return validarCargaIntegral; }
+    public void setValidarCargaIntegral(Boolean valor) { validarCargaIntegral = valor; }
+
+    public Boolean getRegistrarExcepcionesCargaMinima() {
+        return registrarExcepcionesCargaMinima;
+    }
+
+    public void setRegistrarExcepcionesCargaMinima(Boolean registrarExcepcionesCargaMinima) {
+        this.registrarExcepcionesCargaMinima = registrarExcepcionesCargaMinima;
+    }
+
+    public Boolean getValidarComposicionCargaMinima() {
+        return validarComposicionCargaMinima;
+    }
+
+    public void setValidarComposicionCargaMinima(Boolean validarComposicionCargaMinima) {
+        this.validarComposicionCargaMinima = validarComposicionCargaMinima;
+    }
     private Boolean limitarOptativasOrdinariasPorPeriodo;
 
     public Boolean getPriorizarOptativasSemestreReferencia() {

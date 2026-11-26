@@ -13,6 +13,12 @@ public class ConclusionEstudiosDTO {
     private int bloquesRequeridos;
     private int bloquesCubiertos;
     private boolean mapaComprobado;
+    private Integer ultimoSemestreCurricular;
+    private final java.util.Map<Long, Long> unidadesUltimoSemestre = new java.util.LinkedHashMap<>();
+    public Integer getUltimoSemestreCurricular() { return ultimoSemestreCurricular; }
+    public void setUltimoSemestreCurricular(Integer valor) { ultimoSemestreCurricular = valor; }
+    /** ID de la UD y bloque curricular si es optativa. */
+    public java.util.Map<Long, Long> getUnidadesUltimoSemestre() { return unidadesUltimoSemestre; }
     private List<Long> unidadesAprobadas = new ArrayList<>();
     private List<Long> obligatoriasPendientes = new ArrayList<>();
     private List<Long> bloquesPendientes = new ArrayList<>();

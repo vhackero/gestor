@@ -17,6 +17,47 @@ public final class EvaluacionInscripcionRepository {
         return q.getResultList();
     }
     private long n(Object v) { return v==null?0:((Number)v).longValue(); }
+    private void completarEvidenciaAvance(Map<String,Object> evidencia, Long persona, Long plan, Date fecha, String periodo) {
+        String acreditada = "EXISTS(SELECT 1 FROM rel_grupo_participante gp JOIN tbl_grupos g ON g.id=gp.id_grupo "
+            + "JOIN tbl_eventos ev ON ev.id_evento=g.id_evento JOIN tbl_ficha_descriptiva_programa origen ON origen.id_programa=ev.id_programa "
+            + "WHERE gp.id_persona_participante=:persona AND gp.calificacion_final>=origen.calificacion_min_aprobatoria "
+            + "AND origen.calificacion_min_aprobatoria>0 AND " + repo.mismaUnidad("f","origen") + " AND "
+            + repo.participacionSinBaja("gp","g","ev","origen") + ")";
+        evidencia.put("mapaObligatorioAvance", filas(
+            "SELECT f.id_programa AS ud,f.nombre_tentativo AS nombre,b.nombre AS bloque,s.nombre AS semestre,"
+            + acreditada + " AS acreditada FROM tbl_ficha_descriptiva_programa f "
+            + "LEFT JOIN tbl_malla_curricular b ON b.id=f.id_eje_capacitacion AND b.activo=1 "
+            + "LEFT JOIN tbl_malla_curricular s ON s.id=b.id_padre AND s.activo=1 "
+            + "WHERE f.id_plan=:plan AND f.id_estatus_programa=2 AND f.tipo='Obligatoria' ORDER BY f.id_programa",
+            persona,plan));
+        evidencia.put("ofertaPublicadaAvance", repo.entityManager.createNativeQuery(
+            "SELECT DISTINCT oferta.id_programa AS ud,b.nombre AS bloque,p.proceso_inscripcion_id AS proceso "
+            + "FROM rel_proceso_inscipcion_planesyprogramas oferta JOIN tbl_procesos_inscripcion p "
+            + "ON p.proceso_inscripcion_id=oferta.id_proceso_inscripcion "
+            + "JOIN tbl_ficha_descriptiva_programa f ON f.id_programa=oferta.id_programa "
+            + "JOIN tbl_malla_curricular b ON b.id=f.id_eje_capacitacion "
+            + "WHERE oferta.id_plan=:plan AND p.estatus=1 AND :fecha BETWEEN p.fecha_inicio AND p.fecha_fin "
+            + "ORDER BY p.proceso_inscripcion_id,oferta.id_programa").setParameter("plan",plan).setParameter("fecha",fecha).getResultList());
+        evidencia.put("cuposAgotadosAvance", periodo == null ? Collections.emptyList() : repo.entityManager.createNativeQuery(
+            "SELECT cupos.ud FROM (SELECT f.id_programa AS ud,g.id AS grupo,g.num_max_alumnos AS capacidad, "
+            + "(SELECT COUNT(DISTINCT gp.id_persona_participante) FROM rel_grupo_participante gp "
+            + "WHERE gp.id_grupo=g.id AND " + repo.participacionSinBaja("gp","g","e","f") + ") AS ocupacion "
+            + "FROM tbl_ficha_descriptiva_programa f JOIN tbl_eventos e ON e.id_programa=f.id_programa "
+            + "JOIN tbl_grupos g ON g.id_evento=e.id_evento AND g.acta_cerrada=0 "
+            + "WHERE f.id_plan=:plan AND SUBSTRING_INDEX(e.cve_evento_cap,'-',-2)=:periodo) cupos "
+            + "GROUP BY cupos.ud HAVING MIN(CASE WHEN cupos.capacidad>0 AND cupos.ocupacion>=cupos.capacidad "
+            + "THEN 1 ELSE 0 END)=1 ORDER BY cupos.ud").setParameter("plan",plan).setParameter("periodo",periodo).getResultList());
+        evidencia.put("impedimentosAvance", repo.entityManager.createNativeQuery(
+            "SELECT id, id_programa, id_proceso, causa, referencia, autoridad, alcance, "
+            + "CASE WHEN causa IN ('GRUPO_NO_ABIERTO','GRUPO_CANCELADO') THEN 'VIGENTE' "
+            + "WHEN fecha_inicio IS NULL OR (fecha_fin IS NULL AND NULLIF(TRIM(condicion_fin),'') IS NULL) THEN 'POR_CONFIRMAR' "
+            + "WHEN fecha_inicio<=DATE(:fecha) AND (fecha_fin IS NULL OR DATE(:fecha)<=fecha_fin) THEN 'VIGENTE' "
+            + "ELSE 'FUERA_DE_VIGENCIA' END AS vigencia "
+            + "FROM rel_impedimento_avance_inscripcion WHERE id_plan=:plan AND activo=1 "
+            + "AND (id_persona IS NULL OR id_persona=:persona) ORDER BY id")
+            .setParameter("plan",plan).setParameter("persona",persona).setParameter("fecha",fecha).getResultList());
+    }
+
     public String evidencia(Long persona, Long plan, Date fecha) {
         Map<String,Object> e=new LinkedHashMap<>();
         e.put("fuente","P2024-2027- Reglas de negocio_Octubre 2026.docx");
@@ -91,6 +132,7 @@ public final class EvaluacionInscripcionRepository {
             + "AND NOT EXISTS(SELECT 1 FROM rel_grupo_participante gp JOIN tbl_grupos g ON g.id=gp.id_grupo "
             + "JOIN tbl_eventos ev ON ev.id_evento=g.id_evento JOIN tbl_ficha_descriptiva_programa origen ON origen.id_programa=ev.id_programa "
             + "WHERE gp.id_persona_participante=:persona AND "+repo.mismaUnidad("f","origen")+") ORDER BY f.id_programa",persona,plan));
+        completarEvidenciaAvance(e, persona, plan, fecha, actual);
         e.put("reglas_columnas",Arrays.asList("clave","activoGlobal","fechaConfiguracion","activoPlan","activoPersona","activoEfectivo"));
         e.put("reglas",filas("SELECT r.clave AS clave_regla,r.activo AS activo_global,r.fecha_actualizacion AS fecha_configuracion,p.activo AS activo_plan,pp.activo AS activo_persona,"
             + "CASE WHEN r.clave='VALIDAR_CONCLUSION_ESTUDIOS' THEN (r.activo=1 AND COALESCE(p.activo,1)=1) ELSE COALESCE(pp.activo,p.activo,r.activo) END AS activo_efectivo "

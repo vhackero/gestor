@@ -152,6 +152,10 @@ public class InscripcionBean extends BaseBean {
             String avisoOmisiones = contextoInscripcion.getMensajeOmisionReinscripcion();
             if (avisoOmisiones == null) avisoOmisiones = "";
             else avisoOmisiones = " " + avisoOmisiones;
+            String mensajeCarga = contextoInscripcion.getMensajeCargaEstudiante();
+            if (mensajeCarga != null && !mensajeCarga.isEmpty()) {
+                avisoOmisiones += " " + mensajeCarga;
+            }
 			limpiarContextoInscripcion();
 			mostrarMensajeDialog(textosInscripcion.obtenerTextoFormateado("gw.inscripcion.mensaje.inscripcion.de.unidades.didacticas.realizada.con.exito.por", avisoOmisiones));
 			mostrarAviso(textosInscripcion.obtenerTextoFormateado("gw.inscripcion.mensaje.inscripcion.de.unidades.didacticas.completada.con.exito", avisoOmisiones), ConstantesGestorWeb.TIPO_AVISO_SUCCESS);

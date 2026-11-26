@@ -3,6 +3,9 @@ package mx.gob.sedesol.basegestor.commons.dto.gestionescolar;
 /** Deuda única de optativa adicional, independiente de sus cursamientos. */
 public class AdeudoOptativaDTO extends InscripcionMateriasReprobadasDTO {
     private Long idOrigen;
+    private boolean vigente = true;
+    public boolean isVigente() { return vigente; }
+    public void setVigente(boolean vigente) { this.vigente = vigente; }
     private Long idInscripcionActual;
     private int sustituciones;
     private boolean enCurso;

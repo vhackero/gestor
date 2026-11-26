@@ -3,6 +3,14 @@ package mx.gob.sedesol.basegestor.commons.dto.gestionescolar;
 import java.util.List;
 
 public class EstadoAcademicoDTO {
+    private final List<String> motivosOfertaCargaMaxima = new java.util.ArrayList<>();
+    private String avisoCargaMaxima;
+    private String avisoCargaIntegral;
+    public String getAvisoCargaIntegral() { return avisoCargaIntegral; }
+    public void setAvisoCargaIntegral(String aviso) { avisoCargaIntegral = aviso; }
+    public List<String> getMotivosOfertaCargaMaxima() { return motivosOfertaCargaMaxima; }
+    public String getAvisoCargaMaxima() { return avisoCargaMaxima; }
+    public void setAvisoCargaMaxima(String aviso) { avisoCargaMaxima = aviso; }
     private final java.util.List<String> optativasSinCupo = new java.util.ArrayList<>();
     private final java.util.List<String> optativasSinCupoConfigurado = new java.util.ArrayList<>();
 

@@ -371,6 +371,24 @@
                             <h:outputText styleClass="help-block"
                                 value="Deshabilitado. Se conserva el orden de la oferta y se omite la validación de prioridad por semestre." />
                         </h:panelGroup>
+                        <h:outputLabel value="Validar composición de la carga mínima (4.1)" />
+                        <h:panelGroup>
+                            <p:selectBooleanCheckbox value="#{configuracionRestriccionesInscripcionBean.configuracionRestriccionesAcademicasGenerales.validarComposicionCargaMinima}" />
+                            <h:outputText styleClass="help-block"
+                                value="Prioriza las obligatorias elegibles del semestre de avance y exige completar el mínimo cuando la oferta curricular permite una carga válida." />
+                        </h:panelGroup>
+                        <h:outputLabel value="Registrar excepciones de carga mínima (4.1)" />
+                        <h:panelGroup>
+                            <p:selectBooleanCheckbox value="#{configuracionRestriccionesInscripcionBean.configuracionRestriccionesAcademicasGenerales.registrarExcepcionesCargaMinima}" />
+                            <h:outputText styleClass="help-block"
+                                value="Identifica el cierre del plan y registra en la confirmación el motivo de una carga inferior al mínimo." />
+                        </h:panelGroup>
+                        <h:outputLabel value="Validar carga académica integral (4.3)" />
+                        <h:panelGroup>
+                            <p:selectBooleanCheckbox value="#{configuracionRestriccionesInscripcionBean.configuracionRestriccionesAcademicasGenerales.validarCargaIntegral}" />
+                            <h:outputText styleClass="help-block"
+                                value="Aplica la prioridad de regularización, la Regla 6.4 y el avance anual en los niveles configurados." />
+                        </h:panelGroup>
                         <h:outputLabel value="Limitar optativas ordinarias por periodo" />
                         <h:panelGroup>
                             <p:selectBooleanCheckbox value="#{configuracionRestriccionesInscripcionBean.configuracionRestriccionesAcademicasGenerales.limitarOptativasOrdinariasPorPeriodo}" />

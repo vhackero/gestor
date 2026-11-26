@@ -49,6 +49,276 @@ import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.EstadoIntentoAcre
 @Repository
 public class InscripcionRepository implements IinscripcionRepository {
 
+	/**
+	 * Recupera únicamente hechos históricos verificables. Las fechas sin un
+	 * calendario académico se obtiene de los eventos del plan. Las ventanas de
+	 * inscripción sólo validan la clave del periodo; no aportan sus fechas.
+	 */
+	@Override
+	public TrayectoriaPermanenciaDTO obtenerTrayectoriaPermanencia(Long idPersona, Long idPlan, Date fechaCorte) {
+		TrayectoriaPermanenciaDTO resultado = new TrayectoriaPermanenciaDTO();
+		resultado.setFechaCorte(fechaCorte);
+		if (idPersona == null || idPlan == null || fechaCorte == null) return resultado;
+
+		Date primeraInscripcion = obtenerPrimeraInscripcionValida(idPersona);
+		resultado.setFechaPrimeraInscripcion(primeraInscripcion);
+		if (primeraInscripcion == null) return resultado;
+
+		Object[] periodoInicial = obtenerPeriodoAcademicoPorInscripcion(idPlan, primeraInscripcion);
+		Object[] periodoCorte = obtenerPeriodoAcademicoPorFecha(idPlan, fechaCorte);
+		if (periodoInicial == null || periodoCorte == null) return resultado;
+
+		resultado.setPeriodoPrimeraInscripcion((String) periodoInicial[0]);
+		resultado.setPeriodoCorte((String) periodoCorte[0]);
+		Date inicioPrimerPeriodo = (Date) periodoInicial[1];
+		Date inicioPeriodoCorte = (Date) periodoCorte[1];
+		resultado.setPeriodosAcademicosTranscurridos(contarPeriodosAcademicos(idPlan, inicioPrimerPeriodo, inicioPeriodoCorte));
+		resultado.setPeriodosConInscripcion(contarPeriodosAcademicosConInscripcion(idPersona, idPlan, fechaCorte));
+		return resultado;
+	}
+
+	/**
+	 * Recupera una fila por periodo académico a partir de participación verificable.
+	 * Un periodo cuenta para RN-6.9 únicamente con calificación final o NP por baja;
+	 * las bajas temporales contabilizables se agrupan por periodo.
+	 */
+	@SuppressWarnings("unchecked")
+	@Override
+	public List<PeriodoTrayectoriaV2DTO> obtenerPeriodosTrayectoriaV2(Long idPersona, Long idPlan) {
+		List<PeriodoTrayectoriaV2DTO> resultado = new ArrayList<PeriodoTrayectoriaV2DTO>();
+		if (idPersona == null || idPlan == null) return resultado;
+		String sql = "SELECT pi.nombre_periodo, "
+				+ "1 AS participacion_formal_v2, "
+				+ "MAX(CASE WHEN rgp.calificacion_final IS NOT NULL THEN 1 ELSE 0 END), "
+				+ "1 AS participacion_grupo_v2, "
+				+ "MAX(CASE WHEN mb.tipo_baja_id IN (2,7,8) THEN 1 ELSE 0 END), "
+				+ "MAX(CASE WHEN mb.tipo_baja_id = 1 THEN 1 ELSE 0 END) "
+				+ "FROM rel_grupo_participante rgp "
+				+ "INNER JOIN tbl_grupos g ON g.id = rgp.id_grupo "
+				+ "INNER JOIN tbl_eventos e ON e.id_evento = g.id_evento "
+				+ "INNER JOIN tbl_ficha_descriptiva_programa fd ON fd.id_programa = e.id_programa "
+				// El periodo es el sufijo AAAA-N de la clave del evento. LIKE puede
+				// coincidir con segmentos internos de la clave y duplicar trayectoria.
+				+ "LEFT JOIN tbl_periodos_inscripcion pi ON SUBSTRING_INDEX(e.cve_evento_cap, '-', -2) = pi.nombre_periodo "
+				+ "LEFT JOIN rel_persona_bajas baja ON baja.id_persona = rgp.id_persona_participante "
+				+ " AND baja.id_grupo = rgp.id_grupo AND baja.contabilizar = 1 "
+				+ "LEFT JOIN rel_motivo_baja mb ON mb.id_motivo_baja = baja.motivo_baja_id "
+				+ "WHERE rgp.id_persona_participante = :idPersona AND fd.id_plan = :idPlan "
+				+ "AND pi.nombre_periodo IS NOT NULL GROUP BY pi.nombre_periodo ORDER BY pi.nombre_periodo";
+		List<Object[]> filas = entityManager.createNativeQuery(sql).setParameter("idPersona", idPersona)
+				.setParameter("idPlan", idPlan).getResultList();
+		for (Object[] fila : filas) {
+			PeriodoTrayectoriaV2DTO periodo = new PeriodoTrayectoriaV2DTO();
+			periodo.setPeriodo(fila[0] == null ? null : String.valueOf(fila[0]));
+			periodo.setInscripcionFormal(Boolean.valueOf(getIntegerValue(fila[1]) != null && getIntegerValue(fila[1]).intValue() > 0));
+			periodo.setCalificacionFinal(Boolean.valueOf(getIntegerValue(fila[2]) != null && getIntegerValue(fila[2]).intValue() > 0));
+			periodo.setParticipacionGrupo(Boolean.valueOf(getIntegerValue(fila[3]) != null && getIntegerValue(fila[3]).intValue() > 0));
+			periodo.setNpBajaParcial(Boolean.valueOf(getIntegerValue(fila[5]) != null && getIntegerValue(fila[5]).intValue() > 0));
+			periodo.setBajaTemporalCompleta(Boolean.valueOf(getIntegerValue(fila[4]) != null && getIntegerValue(fila[4]).intValue() > 0));
+			resultado.add(periodo);
+		}
+		return resultado;
+	}
+
+	/**
+	 * Fuente canónica: una fila por participación académica.
+	 * El grano es estudiante + UD (id_programa) + periodo; no se une con
+	 * evaluaciones parciales, por lo que no multiplica intentos por evaluación.
+	 */
+	@SuppressWarnings("unchecked")
+	@Override
+	public List<IntentoAcreditacionUnidadV2DTO> obtenerIntentosCurricularesV2(Long idPersona, Long idPlan) {
+		List<IntentoAcreditacionUnidadV2DTO> resultado = new ArrayList<IntentoAcreditacionUnidadV2DTO>();
+		if (idPersona == null || idPlan == null) return resultado;
+		String sql = consultaIntentosCurricularesV2();
+		List<Object[]> filas = entityManager.createNativeQuery(sql).setParameter("idPersona", idPersona).setParameter("idPlan", idPlan).getResultList();
+		for (Object[] fila : filas) resultado.add(mapearIntentoCurricularV2(fila));
+		return resultado;
+	}
+
+	/** Relaciona bajas aplicadas por persona y grupo, la llave verificable de la participación. */
+	private String consultaIntentosCurricularesV2() {
+		return "SELECT MIN(rgp.id) AS id_participacion_v2, fd.id_programa AS id_programa_v2, "
+				+ "pi.nombre_periodo AS periodo_v2, MIN(rgp.id_grupo) AS id_grupo_v2, "
+				+ "MAX(rgp.calificacion_final) AS calificacion_final_v2, "
+				+ "MAX(mb.tipo_baja_id) AS tipo_baja_v2, MAX(mb.descripcion) AS motivo_baja_v2, "
+				+ "MAX(e.fecha_final) AS fecha_fin_evento_v2, MAX(g.acta_cerrada) AS acta_cerrada_v2, "
+				// tbl_periodos_inscripcion es una ventana administrativa. El cierre académico
+				// se obtiene del último evento del plan y periodo, no de dicha ventana.
+				+ "MAX(calendario.fecha_final_periodo) AS fecha_fin_periodo_v2, "
+				+ "CASE WHEN COUNT(DISTINCT COALESCE(rgp.calificacion_final,-999999)) > 1 THEN 1 ELSE 0 END AS calificacion_conflictiva_v2, "
+				+ "MAX(CASE WHEN baja_registrada.id_persona IS NOT NULL AND COALESCE(baja_registrada.contabilizar,0) <> 1 THEN 1 ELSE 0 END) AS baja_sin_confirmar_v2 "
+				+ "FROM rel_grupo_participante rgp "
+				+ "INNER JOIN tbl_grupos g ON g.id=rgp.id_grupo "
+				+ "INNER JOIN tbl_eventos e ON e.id_evento=g.id_evento "
+				+ "INNER JOIN tbl_ficha_descriptiva_programa fd ON fd.id_programa=e.id_programa "
+				+ "LEFT JOIN tbl_periodos_inscripcion pi ON SUBSTRING_INDEX(e.cve_evento_cap, '-', -2)=pi.nombre_periodo "
+				+ "LEFT JOIN (SELECT fd_cal.id_plan AS id_plan_cal, SUBSTRING_INDEX(e_cal.cve_evento_cap, '-', -2) AS periodo_cal, "
+				+ "MAX(e_cal.fecha_final) AS fecha_final_periodo "
+				+ "FROM tbl_eventos e_cal INNER JOIN tbl_ficha_descriptiva_programa fd_cal ON fd_cal.id_programa=e_cal.id_programa "
+				+ "WHERE e_cal.fecha_final IS NOT NULL GROUP BY fd_cal.id_plan, SUBSTRING_INDEX(e_cal.cve_evento_cap, '-', -2)) calendario "
+				+ "ON calendario.id_plan_cal=fd.id_plan AND calendario.periodo_cal=pi.nombre_periodo "
+				+ "LEFT JOIN rel_persona_bajas baja ON baja.id_persona=rgp.id_persona_participante "
+				+ "AND baja.id_grupo=rgp.id_grupo AND baja.contabilizar=1 "
+				+ "LEFT JOIN rel_persona_bajas baja_registrada ON baja_registrada.id_persona=rgp.id_persona_participante "
+				+ "AND baja_registrada.id_grupo=rgp.id_grupo "
+				+ "LEFT JOIN rel_motivo_baja mb ON mb.id_motivo_baja=baja.motivo_baja_id "
+				+ "WHERE rgp.id_persona_participante=:idPersona AND fd.id_plan=:idPlan "
+				+ "GROUP BY fd.id_programa, pi.nombre_periodo ORDER BY pi.nombre_periodo, fd.id_programa";
+	}
+
+	private IntentoAcreditacionUnidadV2DTO mapearIntentoCurricularV2(Object[] fila) {
+		IntentoAcreditacionUnidadV2DTO intento = new IntentoAcreditacionUnidadV2DTO();
+		Long idParticipacion = getLongValue(fila[0]);
+		intento.setIdEjecucionTecnico(idParticipacion == null ? null : "PARTICIPACION:" + idParticipacion);
+		intento.setIdPrograma(getLongValue(fila[1])); intento.setPeriodo(fila[2] == null ? null : String.valueOf(fila[2]));
+		intento.setIdParticipacion(idParticipacion); intento.setIdGrupo(getLongValue(fila[3]));
+		Double calificacion = getDoubleValue(fila[4]); Integer tipoBaja = getIntegerValue(fila[5]);
+		String motivoBaja = fila[6] == null ? null : String.valueOf(fila[6]); Date fechaFinEvento = fila[7] instanceof Date ? (Date) fila[7] : null;
+		boolean contratoConActa = fila.length > 11;
+		boolean actaCerrada = contratoConActa && getIntegerValue(fila[8]) != null && getIntegerValue(fila[8]).intValue() > 0;
+		Date fechaFinPeriodo = fila.length > (contratoConActa ? 9 : 8) && fila[contratoConActa ? 9 : 8] instanceof Date ? (Date) fila[contratoConActa ? 9 : 8] : null;
+		boolean calificacionConflictiva = getIntegerValue(fila[contratoConActa ? 10 : 9]) != null && getIntegerValue(fila[contratoConActa ? 10 : 9]).intValue() > 0;
+		boolean bajaSinConfirmar = fila.length > (contratoConActa ? 11 : 10) && getIntegerValue(fila[contratoConActa ? 11 : 10]) != null && getIntegerValue(fila[contratoConActa ? 11 : 10]).intValue() > 0;
+		intento.setCalificacionFinal(calificacion);
+		intento.setActaCerrada(Boolean.valueOf(actaCerrada));
+		if (intento.getIdPrograma() == null || intento.getPeriodo() == null || calificacionConflictiva || (bajaSinConfirmar && tipoBaja == null)) {
+			intento.setEstado(EstadoIntentoAcreditacionV2.NO_DETERMINADO);
+			intento.setEvidenciaFuente(bajaSinConfirmar && tipoBaja == null
+					? "HISTORIAL_PARTICIPACION_BAJA_SIN_CONTABILIZAR_REQUIERE_REVISION"
+					: calificacionConflictiva
+					? "HISTORIAL_PARTICIPACION_CALIFICACION_CONFLICTIVA_REQUIERE_REVISION"
+					: "HISTORIAL_PARTICIPACION_SIN_IDENTIDAD_UD_O_PERIODO_REQUIERE_REVISION");
+			return intento;
+		}
+		// La baja definitiva afecta al expediente, no borra la calificacion ya registrada.
+		boolean conservaResultado = tipoBaja != null && (tipoBaja.intValue() == 3 || tipoBaja.intValue() == 6);
+		boolean calificacionNumericaIncompatibleConBaja = tipoBaja != null && !conservaResultado
+				&& calificacion != null && (calificacion.doubleValue() >= 60D
+						|| (calificacion.doubleValue() >= 1D && calificacion.doubleValue() < 60D));
+		if (calificacionNumericaIncompatibleConBaja) {
+			intento.setEstado(EstadoIntentoAcreditacionV2.NO_DETERMINADO);
+			intento.setEvidenciaFuente("BAJA_AUTORIZADA_CON_CALIFICACION_NUMERICA_REQUIERE_REVISION:TIPO="
+					+ tipoBaja + ";CALIFICACION=" + calificacion);
+		} else if (tipoBaja != null && !conservaResultado) {
+			mapearBajaContabilizable(intento, tipoBaja, motivoBaja);
+		} else if (calificacion == null) {
+			// G1/G2 vigente: mientras el acta siga abierta, NULL no es resultado definitivo.
+			// La fecha del evento se conserva para medición y no sustituye el cierre del acta.
+			intento.setEstado(actaCerrada ? EstadoIntentoAcreditacionV2.NO_DETERMINADO : EstadoIntentoAcreditacionV2.EN_CURSO);
+			intento.setEvidenciaFuente((conservaResultado
+					? "REL_PERSONA_BAJAS_CONTABILIZAR_1:TIPO=" + tipoBaja + ";ESTADO_EXPEDIENTE=BAJA_DEFINITIVA;"
+					: "") + (actaCerrada ? "ACTA_CERRADA_SIN_CALIFICACION_REQUIERE_REVISION"
+							: "PARTICIPACION_EN_CURSO_ACTA_ABIERTA")
+							+ ";FECHA_FIN_EVENTO=" + (fechaFinEvento == null ? "SIN_DATO" : fechaFinEvento)
+							+ ";FECHA_FIN_PERIODO=" + (fechaFinPeriodo == null ? "SIN_DATO" : fechaFinPeriodo));
+		} else if (calificacion.doubleValue() < 0D || calificacion.doubleValue() > 100D) {
+			intento.setEstado(EstadoIntentoAcreditacionV2.NO_DETERMINADO); intento.setEvidenciaFuente("NP_SIN_BAJA_REQUIERE_REVISION:CALIFICACION_FUERA_RANGO_0_100");
+		} else {
+			int umbral = umbralAprobatorioV2();
+			intento.setEstado(calificacion.doubleValue() >= umbral ? EstadoIntentoAcreditacionV2.ACREDITADO : EstadoIntentoAcreditacionV2.REPROBADO);
+			intento.setEvidenciaFuente((conservaResultado
+					? "REL_PERSONA_BAJAS_CONTABILIZAR_1:TIPO=" + tipoBaja + ";ESTADO_EXPEDIENTE=BAJA_DEFINITIVA;"
+					: "") + "INSCRIPCION_GRUPO_ACTA:UMBRAL_V2=" + umbral);
+		}
+		return intento;
+	}
+
+	private int umbralAprobatorioV2() {
+		try { return Integer.parseInt(System.getProperty("V2_CALIFICACION_MINIMA_APROBATORIA", "60")); }
+		catch (NumberFormatException e) { return 60; }
+	}
+
+	private void mapearBajaContabilizable(IntentoAcreditacionUnidadV2DTO intento, Integer tipoBaja, String motivo) {
+		String evidencia = "REL_PERSONA_BAJAS_CONTABILIZAR_1:TIPO=" + tipoBaja + ";MOTIVO=" + (motivo == null ? "" : motivo);
+		if (tipoBaja.intValue() == 2 || tipoBaja.intValue() == 7 || tipoBaja.intValue() == 8) {
+			intento.setEstado(EstadoIntentoAcreditacionV2.BAJA_TEMPORAL); intento.setEvidenciaFuente(evidencia + ";MOTIVO=BAJA_TEMPORAL"); return;
+		}
+		if (tipoBaja.intValue() == 1) {
+			intento.setEstado(EstadoIntentoAcreditacionV2.BAJA_PARCIAL); intento.setEvidenciaFuente(evidencia + ";CAUSA=BAJA_PARCIAL_APLICADA"); return;
+		}
+		if (tipoBaja.intValue() == 4) {
+			intento.setEstado(EstadoIntentoAcreditacionV2.NO_DETERMINADO); intento.setEvidenciaFuente(evidencia + ";BAJA_ADMINISTRATIVA_SEGUN_RESOLUCION"); return;
+		}
+		if (tipoBaja.intValue() == 5) {
+			intento.setEstado(EstadoIntentoAcreditacionV2.NO_DETERMINADO); intento.setEvidenciaFuente(evidencia + ";BAJA_ART40_SUBTIPO_NO_DETERMINADO"); return;
+		}
+		intento.setEstado(EstadoIntentoAcreditacionV2.NO_DETERMINADO); intento.setEvidenciaFuente(evidencia + ";TIPO_BAJA_NO_MAPEADO_REQUIERE_REVISION");
+	}
+
+	private Date obtenerPrimeraInscripcionValida(Long idPersona) {
+		String sql = "SELECT MIN(ti.fecha_registro) FROM tbl_inscripciones ti "
+				+ "WHERE ti.Idpersona = :idPersona AND ti.fecha_registro >= '2000-01-01 00:00:00'";
+		Object valor = entityManager.createNativeQuery(sql).setParameter("idPersona", idPersona).getSingleResult();
+		return valor instanceof Date ? (Date) valor : null;
+	}
+
+	private Object[] obtenerPeriodoAcademicoPorFecha(Long idPlan, Date fecha) {
+		String sql = "SELECT calendario.periodo, calendario.fecha_inicio FROM (" + consultaCalendarioAcademico()
+				+ ") calendario WHERE :fecha BETWEEN calendario.fecha_inicio AND calendario.fecha_final "
+				+ "ORDER BY calendario.fecha_inicio DESC LIMIT 1";
+		@SuppressWarnings("unchecked")
+		List<Object[]> periodos = entityManager.createNativeQuery(sql).setParameter("idPlan", idPlan)
+				.setParameter("fecha", fecha).getResultList();
+		return periodos.isEmpty() ? null : periodos.get(0);
+	}
+
+	/**
+	 * La inscripción se ubica primero en su ventana administrativa y se usa su
+	 * nombre como llave del periodo en las claves de evento del plan.
+	 */
+	private Object[] obtenerPeriodoAcademicoPorInscripcion(Long idPlan, Date fechaInscripcion) {
+		String sql = "SELECT calendario.periodo, calendario.fecha_inicio FROM (" + consultaCalendarioAcademico()
+				+ ") calendario JOIN tbl_periodos_inscripcion periodoInscripcion "
+				+ "ON periodoInscripcion.nombre_periodo = calendario.periodo "
+				+ "WHERE :fechaInscripcion BETWEEN periodoInscripcion.fecha_inicio AND periodoInscripcion.fecha_finalizacion "
+				+ "ORDER BY calendario.fecha_inicio DESC LIMIT 1";
+		@SuppressWarnings("unchecked")
+		List<Object[]> periodos = entityManager.createNativeQuery(sql).setParameter("idPlan", idPlan)
+				.setParameter("fechaInscripcion", fechaInscripcion).getResultList();
+		return periodos.isEmpty() ? null : periodos.get(0);
+	}
+
+	private Integer contarPeriodosAcademicos(Long idPlan, Date inicio, Date corte) {
+		String sql = "SELECT COUNT(*) FROM (" + consultaCalendarioAcademico()
+				+ ") calendario WHERE calendario.fecha_inicio >= :inicio AND calendario.fecha_inicio <= :corte";
+		Object valor = entityManager.createNativeQuery(sql).setParameter("idPlan", idPlan)
+				.setParameter("inicio", inicio).setParameter("corte", corte)
+				.getSingleResult();
+		return valor instanceof Number ? Integer.valueOf(((Number) valor).intValue()) : null;
+	}
+
+	private Integer contarPeriodosAcademicosConInscripcion(Long idPersona, Long idPlan, Date fechaCorte) {
+		String sql = "SELECT COUNT(*) FROM (" + consultaCalendarioAcademico()
+				+ ") calendario WHERE EXISTS (SELECT 1 FROM tbl_inscripciones ti "
+				+ "JOIN tbl_periodos_inscripcion periodoInscripcion "
+				+ "ON ti.fecha_registro BETWEEN periodoInscripcion.fecha_inicio AND periodoInscripcion.fecha_finalizacion "
+				+ "WHERE ti.Idpersona = :idPersona AND ti.fecha_registro >= '2000-01-01 00:00:00' "
+				+ "AND ti.fecha_registro <= :fechaCorte "
+				+ "AND periodoInscripcion.nombre_periodo = calendario.periodo)";
+		Object valor = entityManager.createNativeQuery(sql).setParameter("idPlan", idPlan).setParameter("idPersona", idPersona)
+				.setParameter("fechaCorte", fechaCorte).getSingleResult();
+		return valor instanceof Number ? Integer.valueOf(((Number) valor).intValue()) : null;
+	}
+
+	/**
+	 * Los eventos son la fuente de fechas académicas. La clave contiene el
+	 * periodo y se contrasta con el catálogo administrativo cuando éste existe,
+	 * sin usar su ventana administrativa como duración del semestre.
+	 */
+	private String consultaCalendarioAcademico() {
+		return "SELECT COALESCE(pi.nombre_periodo, SUBSTRING_INDEX(te.cve_evento_cap, '-', -2)) AS periodo, "
+				+ "MIN(te.fecha_inicial) AS fecha_inicio, MAX(te.fecha_final) AS fecha_final "
+				+ "FROM tbl_eventos te "
+				+ "JOIN tbl_ficha_descriptiva_programa fdp ON fdp.id_programa = te.id_programa "
+				+ "LEFT JOIN tbl_periodos_inscripcion pi ON te.cve_evento_cap LIKE CONCAT('%', pi.nombre_periodo, '%') "
+				+ "WHERE fdp.id_plan = :idPlan AND te.fecha_inicial IS NOT NULL AND te.fecha_final IS NOT NULL "
+				+ "AND te.cve_evento_cap REGEXP '[0-9]{4}-[0-9]$' "
+				+ "GROUP BY COALESCE(pi.nombre_periodo, SUBSTRING_INDEX(te.cve_evento_cap, '-', -2))";
+	}
+
+	@SuppressWarnings("unchecked")
+
 	@org.springframework.beans.factory.annotation.Autowired
 	private TextoSistemaService textosInscripcion;
 
@@ -85,6 +355,174 @@ public class InscripcionRepository implements IinscripcionRepository {
 
 	@Autowired
 	public EntityManager entityManager;
+    @Override
+    public boolean tieneObligatoriasPendientes(Long persona,Long plan) {
+        String sql="SELECT EXISTS(SELECT 1 FROM tbl_ficha_descriptiva_programa destino "
+            + "WHERE destino.id_plan=:plan AND destino.tipo='Obligatoria' AND NOT EXISTS("
+            + "SELECT 1 FROM rel_grupo_participante gp JOIN tbl_grupos g ON g.id=gp.id_grupo "
+            + "JOIN tbl_eventos e ON e.id_evento=g.id_evento JOIN tbl_ficha_descriptiva_programa f ON f.id_programa=e.id_programa "
+            + "WHERE gp.id_persona_participante=:persona AND gp.calificacion_final>=f.calificacion_min_aprobatoria "
+            + "AND "+mismaUnidad("destino","f")+" AND "+participacionSinBaja("gp","g","e","f")+"))";
+        return ((Number)entityManager.createNativeQuery(sql).setParameter("plan",plan).setParameter("persona",persona).getSingleResult()).intValue()==1;
+    }
+    private OptativasAdicionalesRepository optativas() { return new OptativasAdicionalesRepository(this); }
+    @Override
+    public List<mx.gob.sedesol.basegestor.commons.dto.gestionescolar.HistorialOptativaInscripcionDTO> obtenerHistorialOptativasInscripcion(Long persona, Long plan) {
+        return optativas().historial(persona, plan);
+    }
+
+    @Override
+    public List<mx.gob.sedesol.basegestor.commons.dto.gestionescolar.AdeudoOptativaDTO> obtenerAdeudosOptativasAdicionales(Long persona, Long plan) {
+        return optativas().adeudos(persona,plan);
+    }
+    @Override
+    public int obtenerOptativasRequeridasAcreditadas(Long persona, Long plan, Long convocatoria) {
+        return optativas().requeridasAcreditadas(persona,plan,convocatoria);
+    }
+    @Override
+    public long contarInscripcionesOptativa(Long persona, Long plan, Long programa) {
+        return optativas().inscripcionesPorUnidad(persona,plan,programa);
+    }
+    // Tipos administrados exclusivamente para inscripción. No modifica parámetros de actas.
+    String tiposBajaInscripcion(String alcance) {
+        return "SELECT t.id_tipo_baja FROM cat_tipo_bajas t "
+            + "JOIN cat_parametros_regla_inscripcion p ON p.clave_regla='BAJAS_SITUACION_ACADEMICA' "
+            + "JOIN cat_reglas_inscripcion r ON r.clave=p.clave_regla AND r.activo=1 "
+            + "WHERE p.clave_parametro='" + alcance + "' AND FIND_IN_SET(t.id_tipo_baja,p.valor_default)>0";
+    }
+
+    /** El evento identifica el periodo; una referencia explícita de baja no puede contradecirlo. */
+    String periodoBajaCompatible(String baja, String evento) {
+        String periodo = "SUBSTRING_INDEX(" + evento + ".cve_evento_cap, '-', -2)";
+        return "(" + periodo + " REGEXP '^[0-9]{4}-[12]$' AND (" + baja + ".id_periodo IS NULL OR EXISTS ("
+            + "SELECT 1 FROM tbl_periodos_inscripcion pb WHERE pb.id_periodo=" + baja + ".id_periodo "
+            + "AND pb.nombre_periodo=" + periodo + ")))";
+    }
+
+    /** Conserva la identidad del módulo sin equiparar nombres ausentes de UD diferentes. */
+    String mismaUnidad(String primera, String segunda) {
+        return "(" + primera + ".id_programa=" + segunda + ".id_programa OR ("
+            + "NULLIF(TRIM(" + primera + ".nombre_tentativo),'') IS NOT NULL AND "
+            + "LOWER(TRIM(" + primera + ".nombre_tentativo))=LOWER(TRIM(" + segunda + ".nombre_tentativo))))";
+    }
+
+    String participacionSinBaja(String participacion, String grupo, String evento, String programa) {
+        return "NOT EXISTS (SELECT 1 FROM rel_persona_bajas bn JOIN rel_motivo_baja mn ON mn.id_motivo_baja=bn.motivo_baja_id "
+            + "WHERE bn.id_persona=" + participacion + ".id_persona_participante AND bn.contabilizar=1 "
+            + "AND mn.tipo_baja_id IN (" + tiposBajaInscripcion("CON_UD") + ") "
+            + "AND bn.id_plan=" + programa + ".id_plan AND bn.id_programa=" + programa + ".id_programa "
+            + "AND bn.id_evento=" + evento + ".id_evento AND bn.id_grupo=" + grupo + ".id "
+            + "AND " + periodoBajaCompatible("bn", evento) + ")";
+    }
+    @Override
+    public String[] obtenerConfiguracionBajasInscripcion() {
+        List<Object[]> filas=entityManager.createNativeQuery("SELECT r.activo, "
+            + "MAX(CASE WHEN p.clave_parametro='CON_UD' THEN p.valor_default END), "
+            + "MAX(CASE WHEN p.clave_parametro='SIN_UD' THEN p.valor_default END) "
+            + "FROM cat_reglas_inscripcion r JOIN cat_parametros_regla_inscripcion p ON p.clave_regla=r.clave "
+            + "WHERE r.clave='BAJAS_SITUACION_ACADEMICA' GROUP BY r.activo").getResultList();
+        if(filas.isEmpty()) throw new IllegalStateException(textosInscripcion.obtenerTexto("gw.inscripcion.mensaje.falta.la.configuracion.de.bajas.ejecute.r073"));
+        Object[] f=filas.get(0);
+        return new String[]{Integer.valueOf(1).equals(getIntegerValue(f[0]))?"1":"0",(String)f[1],(String)f[2]};
+    }
+
+    private String validarTiposBajaInscripcion(String valor) {
+        if(valor==null || !valor.matches("[1278](,[1278])*"))
+            throw new IllegalArgumentException(textosInscripcion.obtenerTexto("gw.inscripcion.mensaje.selecciona.tipos.de.baja.autorizados.u.separados.por"));
+        List<String> tipos=Arrays.asList(valor.split(","));
+        if(new java.util.HashSet<String>(tipos).size()!=tipos.size())
+            throw new IllegalArgumentException(textosInscripcion.obtenerTexto("gw.inscripcion.mensaje.no.repitas.tipos.de.baja"));
+        return valor;
+    }
+
+    @Override
+    public void guardarConfiguracionBajasInscripcion(String[] valores, Long idUsuario) {
+        if(valores==null || valores.length!=3 || !("1".equals(valores[0]) || "0".equals(valores[0])))
+            throw new IllegalArgumentException(textosInscripcion.obtenerTexto("gw.inscripcion.mensaje.configuracion.de.bajas.incompleta"));
+        String con=validarTiposBajaInscripcion(valores[1]);
+        String sin=validarTiposBajaInscripcion(valores[2]);
+        actualizarEstadoRegla("BAJAS_SITUACION_ACADEMICA", "1".equals(valores[0]),idUsuario);
+        guardarValorDefaultRegla("BAJAS_SITUACION_ACADEMICA","CON_UD",con);
+        guardarValorDefaultRegla("BAJAS_SITUACION_ACADEMICA","SIN_UD",sin);
+    }
+
+    @Override
+    public ConfiguracionOmisionReinscripcionDTO obtenerConfiguracionOmisionReinscripcion() {
+        List<Object[]> filas = entityManager.createNativeQuery(
+                "SELECT r.activo, MAX(CASE WHEN p.clave_parametro='PERIODOS_CONSECUTIVOS' THEN p.valor_default END), "
+                + "MAX(CASE WHEN p.clave_parametro='PERMITIR_INSCRIPCION' THEN p.valor_default END), "
+                + "MAX(CASE WHEN p.clave_parametro='MENSAJE' THEN p.valor_default END) "
+                + "FROM cat_reglas_inscripcion r JOIN cat_parametros_regla_inscripcion p ON p.clave_regla=r.clave "
+                + "WHERE r.clave='OMISION_REINSCRIPCION' GROUP BY r.activo").getResultList();
+        if (filas.isEmpty()) throw new IllegalStateException(textosInscripcion.obtenerTexto("gw.inscripcion.mensaje.falta.configurar.omision.reinscripcion.ejecute.la.migracion.r072"));
+        Object[] f = filas.get(0);
+        ConfiguracionOmisionReinscripcionDTO c = new ConfiguracionOmisionReinscripcionDTO();
+        c.setActiva(Integer.valueOf(1).equals(getIntegerValue(f[0])));
+        c.setPeriodosConsecutivos(obtenerEnteroConfiguracion(f[1], "PERIODOS_CONSECUTIVOS", "omisión de reinscripción"));
+        c.setPermitirInscripcion(obtenerBooleanoConfiguracion(f[2], "PERMITIR_INSCRIPCION", "omisión de reinscripción"));
+        c.setMensaje((String) f[3]);
+        validarConfiguracionOmision(c);
+        return c;
+    }
+
+    private void validarConfiguracionOmision(ConfiguracionOmisionReinscripcionDTO c) {
+        if (c == null || c.getActiva() == null || c.getPermitirInscripcion() == null
+                || c.getPeriodosConsecutivos() == null || c.getPeriodosConsecutivos() < 1
+                || c.getMensaje() == null || c.getMensaje().trim().isEmpty() || c.getMensaje().length() > 1000) {
+            throw new IllegalArgumentException(textosInscripcion.obtenerTexto("gw.inscripcion.mensaje.indica.la.accion.un.numero.positivo.de.periodos"));
+        }
+    }
+
+    @Override
+    public void guardarConfiguracionOmisionReinscripcion(ConfiguracionOmisionReinscripcionDTO c, Long idUsuario) {
+        validarConfiguracionOmision(c);
+        actualizarEstadoRegla("OMISION_REINSCRIPCION", c.getActiva(), idUsuario);
+        guardarValorDefaultRegla("OMISION_REINSCRIPCION", "PERIODOS_CONSECUTIVOS", c.getPeriodosConsecutivos().toString());
+        guardarValorDefaultRegla("OMISION_REINSCRIPCION", "PERMITIR_INSCRIPCION", booleano(c.getPermitirInscripcion()));
+        guardarValorDefaultRegla("OMISION_REINSCRIPCION", "MENSAJE", c.getMensaje().trim());
+    }
+
+    @Override
+    public List<String> obtenerPeriodosSinReinscripcion(Long idPersona, Long idPlan, Date fechaActual) {
+        List<?> actuales = entityManager.createNativeQuery("SELECT nombre_periodo FROM tbl_periodos_inscripcion "
+                + "WHERE :fecha BETWEEN fecha_inicio AND fecha_finalizacion AND nombre_periodo REGEXP '^[0-9]{4}-[12]$'")
+                .setParameter("fecha", fechaActual).getResultList();
+        if (actuales.size() != 1) throw new IllegalStateException(textosInscripcion.obtenerTexto("gw.inscripcion.mensaje.debe.existir.un.unico.periodo.academico.vigente.para"));
+        String actual = (String) actuales.get(0);
+        String periodoEvento = "SUBSTRING_INDEX(e.cve_evento_cap,'-',-2)";
+        String inscrito = "EXISTS(SELECT 1 FROM tbl_inscripciones i LEFT JOIN tbl_eventos e ON e.id_evento=i.idevento "
+                + "WHERE i.Idpersona=:persona AND i.idplan=:plan AND ((" + periodoEvento
+                + " REGEXP '^[0-9]{4}-[12]$' AND " + periodoEvento + "=per.nombre_periodo) OR ((e.id_evento IS NULL OR "
+                + periodoEvento + " IS NULL OR " + periodoEvento + " NOT REGEXP '^[0-9]{4}-[12]$') "
+                + "AND i.fecha_registro BETWEEN per.fecha_inicio AND per.fecha_finalizacion)))";
+        String baja = "EXISTS(SELECT 1 FROM rel_persona_bajas b JOIN rel_motivo_baja m ON m.id_motivo_baja=b.motivo_baja_id "
+                + "LEFT JOIN tbl_periodos_inscripcion bp ON bp.id_periodo=b.id_periodo "
+                + "LEFT JOIN tbl_eventos be ON be.id_evento=b.id_evento "
+                + "WHERE b.id_persona=:persona AND b.id_plan=:plan AND b.contabilizar=1 AND m.tipo_baja_id IN(2,7,8) AND ((m.tipo_baja_id IN (" + tiposBajaInscripcion("CON_UD") + ") AND EXISTS (SELECT 1 FROM tbl_ficha_descriptiva_programa bf WHERE bf.id_programa=b.id_programa AND bf.id_plan=b.id_plan)) OR (m.tipo_baja_id IN (" + tiposBajaInscripcion("SIN_UD") + ") AND COALESCE(b.id_programa,0)=0)) "
+                + "AND COALESCE(bp.nombre_periodo,SUBSTRING_INDEX(be.cve_evento_cap,'-',-2))=per.nombre_periodo "
+                + "AND (COALESCE(b.id_programa,0)=0 OR " + periodoBajaCompatible("b", "be") + "))";
+        String sql = "SELECT per.nombre_periodo," + inscrito + "," + baja + " FROM tbl_periodos_inscripcion per "
+                + "WHERE per.nombre_periodo REGEXP '^[0-9]{4}-[12]$' AND per.fecha_finalizacion<:fecha "
+                + "AND " + ordenPeriodoAcademico("per.nombre_periodo") + "<" + ordenPeriodoAcademico(":actual")
+                + " ORDER BY " + ordenPeriodoAcademico("per.nombre_periodo") + " DESC";
+        List<Object[]> filas = entityManager.createNativeQuery(sql).setParameter("persona", idPersona)
+                .setParameter("plan", idPlan).setParameter("fecha", fechaActual).setParameter("actual", actual).getResultList();
+        List<String> omitidos = new ArrayList<>();
+        // Admitidos sin inscripción inicial no son faltas de reinscripción.
+        if (filas.stream().noneMatch(f -> Integer.valueOf(1).equals(getIntegerValue(f[1])))) return omitidos;
+        int anio = Integer.parseInt(actual.substring(0,4));
+        int mitad = Integer.parseInt(actual.substring(5));
+        for (Object[] f : filas) {
+            if (mitad == 1) { anio--; mitad = 2; } else { mitad = 1; }
+            String esperado = anio + "-" + mitad;
+            if (!esperado.equals(f[0])) throw new IllegalStateException(textosInscripcion.obtenerTextoFormateado("gw.inscripcion.mensaje.falta.el.periodo.en.el.calendario.academico.historico", esperado));
+            // Una inscripción o baja temporal autorizada interrumpe la secuencia de omisiones.
+            if (Integer.valueOf(1).equals(getIntegerValue(f[1])) || Integer.valueOf(1).equals(getIntegerValue(f[2]))) break;
+            omitidos.add((String) f[0]);
+        }
+        java.util.Collections.reverse(omitidos);
+        return omitidos;
+    }
 
 	@SuppressWarnings("unchecked")
 	@Override
@@ -586,10 +1024,10 @@ public class InscripcionRepository implements IinscripcionRepository {
 	public void insertarRegistro(InscripcionInsertDTO dto) {
 		String sql = "INSERT INTO tbl_inscripciones (Idpersona, programa, asignatura, groupbase, idplan, idprograma, "
 				+ "idevento, nivel, division, profile_field_perfil, bloque, clave_asig, nuevoingreso, "
-				+ "recursamiento, alta, semestre, fecha_registro, id_proceso_inscripcion, via_registro) "
+				+ "recursamiento, alta, semestre, fecha_registro, id_proceso_inscripcion, via_registro, ticket_glpi) "
 				+ "VALUES ( :Idpersona, :programa, :asignatura, :groupbase, :idplan, :idprograma, :idevento, "
 				+ ":nivel, :division, :profileFieldPerfil, :bloque, :claveAsig, :nuevoIngreso, :recursamiento, "
-				+ ":alta, :semestre, :fechaRegistro, :idProcesoInscripcion, :viaRegistro)";
+				+ ":alta, :semestre, :fechaRegistro, :idProcesoInscripcion, :viaRegistro, :ticketGlpi)";
 
 		entityManager.createNativeQuery(sql).setParameter("Idpersona", dto.getIdPersona())
 				.setParameter("programa", dto.getPrograma()).setParameter("asignatura", dto.getAsignatura())
@@ -602,6 +1040,7 @@ public class InscripcionRepository implements IinscripcionRepository {
 				.setParameter("semestre", dto.getSemestre()).setParameter("fechaRegistro", dto.getFechaRegistro())
 				.setParameter("idProcesoInscripcion", dto.getIdProcesoInscripcion())
 				.setParameter("viaRegistro", dto.getViaRegistro())
+                .setParameter("ticketGlpi", dto.getTicketGlpi())
 				.executeUpdate();
         if(dto.isOptativa()) {
             Number id=(Number)entityManager.createNativeQuery("SELECT LAST_INSERT_ID()").getSingleResult();
@@ -2438,7 +2877,10 @@ public class InscripcionRepository implements IinscripcionRepository {
 				+ "MAX(CASE WHEN p.clave_parametro='SEMESTRE_APLICACION_AVANCE_ANUAL' THEN p.valor_default END) AS semestre_aplicacion_avance_anual,"
                 + "MAX(CASE WHEN p.clave_parametro='LIMITAR_OPTATIVAS_ORDINARIAS_POR_PERIODO' THEN p.valor_default END),"
                 + "MAX(CASE WHEN p.clave_parametro='MAXIMO_OPTATIVAS_ORDINARIAS_POR_PERIODO' THEN p.valor_default END),"
-                + "MAX(CASE WHEN p.clave_parametro='PRIORIZAR_OPTATIVAS_SEMESTRE_REFERENCIA' THEN p.valor_default END) "
+                + "MAX(CASE WHEN p.clave_parametro='PRIORIZAR_OPTATIVAS_SEMESTRE_REFERENCIA' THEN p.valor_default END),"
+                + "MAX(CASE WHEN p.clave_parametro='VALIDAR_COMPOSICION_CARGA_MINIMA' THEN p.valor_default END),"
+                + "MAX(CASE WHEN p.clave_parametro='REGISTRAR_EXCEPCIONES_CARGA_MINIMA' THEN p.valor_default END),"
+                + "MAX(CASE WHEN p.clave_parametro='VALIDAR_CARGA_INTEGRAL' THEN p.valor_default END) "
 				+ "FROM cat_reglas_inscripcion cri JOIN cat_parametros_regla_inscripcion p ON p.clave_regla=cri.clave "
 				+ "WHERE cri.clave='RESTRICCIONES_ACADEMICAS_GENERALES' GROUP BY cri.nombre,cri.descripcion,cri.activo";
 		List<Object[]> resultados = entityManager.createNativeQuery(sql).getResultList();
@@ -2470,6 +2912,9 @@ public class InscripcionRepository implements IinscripcionRepository {
 		dto.setMensajeOptativaSoloRequerida(row[19].toString());
 		dto.setSemestreAplicacionAvanceAnual(row[20] == null ? null : row[20].toString());
         dto.setPriorizarOptativasSemestreReferencia(obtenerBooleanoConfiguracion(row[23], "PRIORIZAR_OPTATIVAS_SEMESTRE_REFERENCIA", "general"));
+        dto.setValidarComposicionCargaMinima(obtenerBooleanoConfiguracion(row[24], "VALIDAR_COMPOSICION_CARGA_MINIMA", "general"));
+        dto.setRegistrarExcepcionesCargaMinima(obtenerBooleanoConfiguracion(row[25], "REGISTRAR_EXCEPCIONES_CARGA_MINIMA", "general"));
+        dto.setValidarCargaIntegral(obtenerBooleanoConfiguracion(row[26], "VALIDAR_CARGA_INTEGRAL", "general"));
         dto.setLimitarOptativasOrdinariasPorPeriodo(obtenerBooleanoConfiguracion(row[21], "LIMITAR_OPTATIVAS_ORDINARIAS_POR_PERIODO", "general"));
         dto.setMaximoOptativasOrdinariasPorPeriodo(obtenerEnteroConfiguracion(row[22], "MAXIMO_OPTATIVAS_ORDINARIAS_POR_PERIODO", "general"));
 		validarRestriccionesAcademicas(dto);
@@ -2488,6 +2933,12 @@ public class InscripcionRepository implements IinscripcionRepository {
 		guardarValorDefaultRegla("RESTRICCIONES_ACADEMICAS_GENERALES", "SEMESTRE_INICIAL_ANTECEDENTES", configuracion.getSemestreInicialAntecedentes().toString());
 		guardarValorDefaultRegla("RESTRICCIONES_ACADEMICAS_GENERALES", "SEMESTRE_FINAL_ANTECEDENTES", configuracion.getSemestreFinalAntecedentes().toString());
 		guardarValorDefaultRegla("RESTRICCIONES_ACADEMICAS_GENERALES", "MAXIMO_OPTATIVAS_POR_BLOQUE", configuracion.getMaximoOptativasPorBloque().toString());
+        guardarValorDefaultRegla("RESTRICCIONES_ACADEMICAS_GENERALES", "VALIDAR_CARGA_INTEGRAL",
+            booleano(configuracion.getValidarCargaIntegral()));
+        guardarValorDefaultRegla("RESTRICCIONES_ACADEMICAS_GENERALES", "REGISTRAR_EXCEPCIONES_CARGA_MINIMA",
+            booleano(configuracion.getRegistrarExcepcionesCargaMinima()));
+        guardarValorDefaultRegla("RESTRICCIONES_ACADEMICAS_GENERALES", "VALIDAR_COMPOSICION_CARGA_MINIMA",
+            booleano(configuracion.getValidarComposicionCargaMinima()));
         guardarValorDefaultRegla("RESTRICCIONES_ACADEMICAS_GENERALES", "PRIORIZAR_OPTATIVAS_SEMESTRE_REFERENCIA",
             booleano(configuracion.getPriorizarOptativasSemestreReferencia()));
         guardarValorDefaultRegla("RESTRICCIONES_ACADEMICAS_GENERALES", "LIMITAR_OPTATIVAS_ORDINARIAS_POR_PERIODO",
@@ -2546,6 +2997,9 @@ public class InscripcionRepository implements IinscripcionRepository {
 				|| configuracion.getSemestreFinalAntecedentes() < configuracion.getSemestreInicialAntecedentes()
 				|| configuracion.getMaximoOptativasPorBloque() == null || configuracion.getMaximoOptativasPorBloque() < 0
                 || configuracion.getPriorizarOptativasSemestreReferencia() == null
+                || configuracion.getValidarComposicionCargaMinima() == null
+                || configuracion.getRegistrarExcepcionesCargaMinima() == null
+                || configuracion.getValidarCargaIntegral() == null
                 || configuracion.getLimitarOptativasOrdinariasPorPeriodo() == null
                 || configuracion.getMaximoOptativasOrdinariasPorPeriodo() == null
                 || configuracion.getMaximoOptativasOrdinariasPorPeriodo() < 0

@@ -8,6 +8,9 @@ public class InscripcionInsertDTO {
     private Long idAdeudoOptativa;
     private Long idProcesoInscripcion;
     private String viaRegistro;
+    private String ticketGlpi;
+    public String getTicketGlpi() { return ticketGlpi; }
+    public void setTicketGlpi(String valor) { ticketGlpi = valor; }
     private Long idConvocatoria;
     public boolean isOptativa() { return optativa; }
     public void setOptativa(boolean v) { optativa=v; }

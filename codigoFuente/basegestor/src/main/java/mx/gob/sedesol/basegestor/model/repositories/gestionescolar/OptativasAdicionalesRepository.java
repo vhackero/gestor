@@ -42,9 +42,64 @@ public final class OptativasAdicionalesRepository {
             .setParameter("persona",persona).getSingleResult());
     }
 
-    /** Cada fila de la cadena conserva su resultado; sólo la última representa la deuda vigente. */
     @SuppressWarnings("unchecked")
+    public List<HistorialOptativaInscripcionDTO> historial(Long persona, Long plan) {
+        String sinBaja = repo.participacionSinBaja("gp","g","e","f");
+        String grupos = " JOIN tbl_eventos e ON e.id_programa=f.id_programa "
+            + "JOIN tbl_grupos g ON g.id_evento=e.id_evento "
+            + "JOIN rel_grupo_participante gp ON gp.id_grupo=g.id AND gp.id_persona_participante=:persona";
+        String periodo = "SUBSTRING_INDEX(e.cve_evento_cap,'-',-2)";
+        String resultado = "CASE WHEN COUNT(gp.id)>0 AND MAX(CASE WHEN " + sinBaja + " THEN 1 ELSE 0 END)=0 THEN 'baja' "
+            + "WHEN COUNT(DISTINCT CASE WHEN " + sinBaja + " THEN gp.calificacion_final END)>1 THEN 'conciliar' "
+            + "WHEN MAX(CASE WHEN " + sinBaja + " THEN gp.calificacion_final END) IS NULL THEN 'pendiente' "
+            + "WHEN MAX(CASE WHEN " + sinBaja + " THEN gp.calificacion_final END)>=f.calificacion_min_aprobatoria THEN 'acreditada' "
+            + "WHEN f.calificacion_min_aprobatoria IS NOT NULL THEN 'reprobada' ELSE 'conciliar' END";
+        String nota = "CASE WHEN COUNT(DISTINCT CASE WHEN " + sinBaja + " THEN gp.calificacion_final END)=1 "
+            + "THEN MAX(CASE WHEN " + sinBaja + " THEN gp.calificacion_final END) END";
+        String sql = "SELECT i.asignatura AS unidad, " + periodo + " AS periodo, o.caracter AS caracter, "
+            + resultado + " AS resultado, " + nota + " AS nota, o.id_adeudo_origen AS origen, o.id_inscripcion_anterior AS anterior, i.id AS registro "
+            + "FROM tbl_inscripciones i JOIN tbl_ficha_descriptiva_programa f ON f.id_programa=i.idprograma "
+            + "LEFT JOIN rel_inscripcion_optativa o ON o.id_inscripcion=i.id "
+            + "LEFT JOIN tbl_eventos e ON e.id_evento=i.idevento AND e.id_programa=i.idprograma "
+            + "LEFT JOIN tbl_grupos g ON g.id_evento=e.id_evento LEFT JOIN rel_grupo_participante gp "
+            + "ON gp.id_grupo=g.id AND gp.id_persona_participante=i.Idpersona "
+            + "WHERE i.Idpersona=:persona AND i.idplan=:plan AND f.tipo='Optativa' "
+            + "GROUP BY i.id,i.asignatura,e.cve_evento_cap,o.caracter,o.id_adeudo_origen,o.id_inscripcion_anterior,f.calificacion_min_aprobatoria "
+            + "UNION ALL SELECT f.nombre_tentativo, " + periodo + ", NULL, " + resultado + ", " + nota + ", NULL, NULL, NULL "
+            + "FROM tbl_ficha_descriptiva_programa f " + grupos + " WHERE f.id_plan=:plan AND f.tipo='Optativa' "
+            + "AND NOT EXISTS(SELECT 1 FROM tbl_inscripciones i WHERE i.Idpersona=:persona AND i.idplan=:plan "
+            + "AND i.idprograma=f.id_programa AND i.idevento=e.id_evento) "
+            + "GROUP BY f.id_programa,f.nombre_tentativo,e.id_evento,e.cve_evento_cap,f.calificacion_min_aprobatoria "
+            + "ORDER BY periodo DESC,registro DESC,unidad";
+        List<Object[]> registros = repo.entityManager.createNativeQuery(sql)
+            .setParameter("persona",persona).setParameter("plan",plan).getResultList();
+        Map<Long, AdeudoOptativaDTO> porOrigen = new HashMap<>();
+        if (registros.stream().anyMatch(fila -> fila[5] != null)) {
+            obtenerCadenas(persona, plan, false).forEach(deuda -> porOrigen.put(deuda.getIdOrigen(), deuda));
+        }
+        List<HistorialOptativaInscripcionDTO> historial = new ArrayList<>();
+        for (Object[] fila : registros) {
+            Long origen = fila[5] == null ? null : n(fila[5]);
+            AdeudoOptativaDTO cadena = porOrigen.get(origen);
+            String caracter = "REQUERIDA".equals(fila[2]) ? "requerida" : "ADICIONAL".equals(fila[2]) ? "adicional" : "sinClasificar";
+            String periodoRegistro = texto(fila[1]);
+            historial.add(new HistorialOptativaInscripcionDTO(texto(fila[0]),
+                periodoRegistro != null && periodoRegistro.matches("[0-9]{4}-[12]") ? periodoRegistro : null,
+                caracter, texto(fila[3]), fila[4] == null ? null : ((Number)fila[4]).doubleValue(),
+                origen, fila[6] == null ? null : n(fila[6]), cadena == null ? null : cadena.getIntentosReprobados(),
+                cadena != null && cadena.isLimiteOportunidadesActivo() ? cadena.getLimiteAcumulado() : null,
+                cadena == null ? null : cadena.getSustituciones(), cadena == null ? null : cadena.isVigente()));
+        }
+        return historial;
+    }
+
+    /** Cada fila de la cadena conserva su resultado; sólo la última representa la deuda vigente. */
     public List<AdeudoOptativaDTO> adeudos(Long persona,Long plan) {
+        return obtenerCadenas(persona, plan, true);
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<AdeudoOptativaDTO> obtenerCadenas(Long persona, Long plan, boolean soloVigentes) {
         String sinBaja=repo.participacionSinBaja("gp","g","e","f");
         String sql="SELECT o.id_inscripcion AS inscripcion_id,COALESCE(o.id_adeudo_origen,o.id_inscripcion) AS adeudo_origen_id,o.id_inscripcion_anterior AS inscripcion_anterior_id,"
             + "i.idprograma AS programa_id,f.nombre_tentativo AS nombre_ud,f.cve_programa AS clave_ud,b.nombre AS nombre_bloque,s.nombre AS nombre_semestre,f.id_programa_antecedente AS programa_antecedente_id,"
@@ -64,19 +119,27 @@ public final class OptativasAdicionalesRepository {
         Map<Long,List<Object[]>> cadenas=new LinkedHashMap<>();
         for(Object[] row:rows)cadenas.computeIfAbsent(n(row[1]),k->new ArrayList<>()).add(row);
         List<AdeudoOptativaDTO> result=new ArrayList<>();
+        cadenaActual:
         for(Map.Entry<Long,List<Object[]>> entry:cadenas.entrySet()) {
             List<Object[]> cadena=entry.getValue();
-            if(cadena.stream().anyMatch(x->n(x[9])==1) || cadena.stream().noneMatch(x->n(x[10])==1))continue;
+            boolean vigente = cadena.stream().noneMatch(x -> n(x[9]) == 1) && cadena.stream().anyMatch(x -> n(x[10]) == 1);
+            if (soloVigentes && !vigente) continue;
             Set<Long> anteriores=new HashSet<>();Map<Long,Object[]> porId=new HashMap<>();
             for(Object[] row:cadena){porId.put(n(row[0]),row);if(row[2]!=null)anteriores.add(n(row[2]));}
             List<Object[]> ultimas=new ArrayList<>();for(Object[] row:cadena)if(!anteriores.contains(n(row[0])))ultimas.add(row);
-            if(ultimas.size()!=1 || !porId.containsKey(entry.getKey()))throw new IllegalStateException(repo.textosInscripcion().obtenerTexto("gw.inscripcion.mensaje.el.adeudo.de.optativa.requiere.conciliacion.de.su"));
+            if (ultimas.size() != 1 || !porId.containsKey(entry.getKey())) {
+                if (!soloVigentes) continue;
+                throw new IllegalStateException(repo.textosInscripcion().obtenerTexto("gw.inscripcion.mensaje.el.adeudo.de.optativa.requiere.conciliacion.de.su"));
+            }
             Object[] actual=ultimas.get(0);int cambios=0;long consumidas=0;
             for(Object[] row:cadena) {
                 if(n(row[11])==0)consumidas++;
                 if(row[2]!=null) {
                     Object[] anterior=porId.get(n(row[2]));
-                    if(anterior==null)throw new IllegalStateException(repo.textosInscripcion().obtenerTexto("gw.inscripcion.mensaje.falta.el.antecedente.de.la.optativa.sustituta"));
+                    if (anterior == null) {
+                        if (!soloVigentes) continue cadenaActual;
+                        throw new IllegalStateException(repo.textosInscripcion().obtenerTexto("gw.inscripcion.mensaje.falta.el.antecedente.de.la.optativa.sustituta"));
+                    }
                     if(!misma(n(row[3]),texto(row[4]),n(anterior[3]),texto(anterior[4])))cambios++;
                 }
             }
@@ -84,6 +147,7 @@ public final class OptativasAdicionalesRepository {
             d.setIdPlan(plan);d.setIdPrograma(n(actual[3]));d.setNombrePrograma(texto(actual[4]));d.setClavePrograma(texto(actual[5]));
             d.setSubestructura(texto(actual[6]));d.setEstructura(texto(actual[7]));d.setIdProgramaAntecedente(actual[8]==null?null:n(actual[8]));
             d.setTipoPrograma("Optativa");d.setIntentosReprobados(consumidas);d.setSustituciones(cambios);
+            d.setVigente(vigente);
             d.setEnCurso(n(actual[12])==0 && n(actual[11])==0);result.add(d);
         }
         if(!result.isEmpty()) {

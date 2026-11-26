@@ -36,6 +36,7 @@ public final class ConclusionEstudiosRepository {
         List<Object[]> rows=repo.entityManager.createNativeQuery(sql).setParameter("plan",plan).setParameter("persona",persona)
             .setParameter("conv",convocatoria).getResultList();
         // Se usa la misma identidad por nombre del módulo; el ID conserva separadas las UD sin nombre.
+        completarUltimoSemestre(d, plan);
         Map<String,Object[]> unicas=new LinkedHashMap<>();
         Set<Long> bloques=new TreeSet<>(),cubiertos=new TreeSet<>(); boolean mapa=!rows.isEmpty();
         Map<Long,Set<String>> candidatas=new LinkedHashMap<>();
@@ -76,6 +77,26 @@ public final class ConclusionEstudiosRepository {
         bloques.removeAll(cubiertos);d.getBloquesPendientes().addAll(bloques);d.setMapaComprobado(mapa);
         return d;
     }
+    @SuppressWarnings("unchecked")
+    private void completarUltimoSemestre(ConclusionEstudiosDTO resultado, Long plan) {
+        String sql = "SELECT f.id_programa, CASE WHEN f.tipo='Optativa' THEN b.id END, "
+            + "CASE WHEN s.nombre REGEXP '^Semestre [0-9]+$' "
+            + "THEN CAST(SUBSTRING_INDEX(s.nombre,' ',-1) AS UNSIGNED) END "
+            + "FROM tbl_ficha_descriptiva_programa f "
+            + "LEFT JOIN tbl_malla_curricular b ON b.id=f.id_eje_capacitacion AND b.activo=1 "
+            + "LEFT JOIN tbl_malla_curricular s ON s.id=b.id_padre AND s.activo=1 "
+            + "WHERE f.id_plan=:plan AND f.id_estatus_programa=2 "
+            + "AND (f.tipo='Obligatoria' OR (f.tipo='Optativa' AND f.creditos>0))";
+        List<Object[]> mapa = repo.entityManager.createNativeQuery(sql).setParameter("plan", plan).getResultList();
+        if (mapa.isEmpty() || mapa.stream().anyMatch(fila -> fila[2] == null || n(fila[2]) == 0)) {
+            return;
+        }
+        int ultimo = mapa.stream().mapToInt(fila -> ((Number) fila[2]).intValue()).max().getAsInt();
+        resultado.setUltimoSemestreCurricular(ultimo);
+        mapa.stream().filter(fila -> n(fila[2]) == ultimo).forEach(fila ->
+            resultado.getUnidadesUltimoSemestre().put(n(fila[0]), fila[1] == null ? null : n(fila[1])));
+    }
+
     private boolean asignar(Long bloque,Map<Long,Set<String>> candidatas,Map<String,Long> asignadas,Set<String> visitadas) {
         for(String unidad:candidatas.getOrDefault(bloque,Collections.<String>emptySet())) {
             if(!visitadas.add(unidad))continue;

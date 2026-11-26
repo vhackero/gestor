@@ -12,6 +12,8 @@ import java.util.Comparator;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -35,6 +37,7 @@ import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.CreditosTotalesPlanD
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.ConfiguracionCargaNuevoIngresoDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.ConfiguracionCargaIrregularDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.ConfiguracionCargaRegularDTO;
+import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.ConclusionEstudiosDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.ConfiguracionOmisionReinscripcionDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.EstadoAcademicoDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.EstadoInscripcionEstudianteDTO;
@@ -74,6 +77,7 @@ public class InscripcionFacadeImpl implements InscripcionFacade {
 
 	@Autowired
 	private InscripcionService inscripcionService;
+
 
 	@Autowired
 	private ParametroSistemaService parametroSistemaService;
@@ -132,14 +136,25 @@ public class InscripcionFacadeImpl implements InscripcionFacade {
 		validarSeleccionMateriasSegunEstatusAcademico(contexto);
 	}
 
-    private void prepararEvidenciaEvaluacion(InscripcionContextoDTO c, Date fecha, String evidencia) throws InscripcionException {
+    private void prepararEvidenciaEvaluacion(InscripcionContextoDTO c, Date fecha,
+            com.fasterxml.jackson.databind.node.ObjectNode e, boolean avanceDetallado) throws InscripcionException {
         try {
             com.fasterxml.jackson.databind.ObjectMapper mapper=new com.fasterxml.jackson.databind.ObjectMapper();
-            com.fasterxml.jackson.databind.node.ObjectNode e=(com.fasterxml.jackson.databind.node.ObjectNode)mapper.readTree(
-                evidencia);
             c.setSemestreReferencia(e.path("semestreReferencia").isNumber()?e.path("semestreReferencia").asInt():null);
             c.setMensajeReferencia(e.path("conciliacion").asText());
+            c.getObligatoriasNuncaInscritas().clear();
+            for (com.fasterxml.jackson.databind.JsonNode unidad : e.path("obligatoriasSinInscripcion")) {
+                if (unidad.path(0).isIntegralNumber()) {
+                    c.getObligatoriasNuncaInscritas().add(unidad.path(0).longValue());
+                }
+            }
+            aplicarRestriccionesCargaIntegral(c);
+            if (avanceDetallado && !tieneRezagoSevero(c.getEstadoAcademico().getMateriasReprobadas())) {
+                aplicarAvanceParametrizado(c, e);
+            }
             ordenarOptativasPorSemestreReferencia(c);
+            prepararAvisoCargaMaxima(c);
+            prepararMotivosAvanceManual(c, e.path("controlAvanceInscripcion"));
             e.set("estadoAcademico",mapper.valueToTree(c.getEstadoAcademico()));
             e.set("limitesCarga",mapper.valueToTree(c.getLimitesCargaAcademica()));
             e.set("adscripcion",mapper.valueToTree(c.getInscripcionPersona()));
@@ -187,6 +202,11 @@ public class InscripcionFacadeImpl implements InscripcionFacade {
         destino.setPeriodosSinReinscripcion(actual.getPeriodosSinReinscripcion()); destino.setEvidenciaEvaluacion(actual.getEvidenciaEvaluacion());
         destino.setSemestreReferencia(actual.getSemestreReferencia()); destino.setMensajeReferencia(actual.getMensajeReferencia());
         destino.setFechaEvaluacion(actual.getFechaEvaluacion());
+        destino.setPendientesPorUnidadDeAvance(actual.getPendientesPorUnidadDeAvance());
+        destino.setHistorialOptativas(actual.getHistorialOptativas());
+        destino.setMotivosAvanceManual(actual.getMotivosAvanceManual());
+        destino.getObligatoriasNuncaInscritas().clear();
+        destino.getObligatoriasNuncaInscritas().addAll(actual.getObligatoriasNuncaInscritas());
     }
     @Override
     @Transactional(readOnly = true)
@@ -211,19 +231,43 @@ public class InscripcionFacadeImpl implements InscripcionFacade {
 		TerminosCondicionesDTO terminosCondiciones = obtenerTerminosCondiciones();
 		CreditosTotalesPlanDTO creditosTotalesPlan = obtenerCreditosTotalesPorPlan(persona.getIdPlan());
 		LimitesCargaAcademicaDTO limitesCargaAcademica = obtenerLimitesCargaAcademicaPorPlan(persona.getIdPlan());
-        String evidencia=inscripcionService.obtenerEvidenciaEvaluacion(persona.getIdPersona(),persona.getIdPlan(),fechaActual);
+        com.fasterxml.jackson.databind.node.ObjectNode evidencia = leerEvidenciaInscripcion(persona, fechaActual);
+        boolean avanceDetallado = validarCargaIntegralActiva()
+            && ControlAvanceInscripcion.correspondeAlPeriodo(evidencia.path("periodoEvaluado").asText(null));
 		EstadoAcademicoDTO estadoAcademico = obtenerEstadoAcademico(persona, fechaActual, creditosTotalesPlan,
-				limitesCargaAcademica);
+				limitesCargaAcademica, avanceDetallado);
 		InscripcionContextoDTO contexto = crearContextoInscripcion(persona, terminosCondiciones, creditosTotalesPlan,
 				limitesCargaAcademica, estadoAcademico);
 		validarOmisionReinscripcion(contexto, false);
         prepararOportunidades(contexto,true);
         validarConclusionEstudios(contexto, false);
-        prepararEvidenciaEvaluacion(contexto, fechaActual, evidencia);
+        avanceDetallado = avanceDetallado && !Boolean.TRUE.equals(estadoAcademico.getEsNuevoIngreso())
+            && aplicaAvanceSegunSituacion(contexto);
+        prepararEvidenciaEvaluacion(contexto, fechaActual, evidencia, avanceDetallado);
+        contexto.setHistorialOptativas(inscripcionService.obtenerHistorialOptativasInscripcion(persona.getIdPersona(), persona.getIdPlan()));
 		return contexto;
 	}
 
-	@Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = InscripcionException.class)
+    private com.fasterxml.jackson.databind.node.ObjectNode leerEvidenciaInscripcion(InscripcionPersonaDTO persona,
+            Date fecha) throws InscripcionException {
+        try {
+            String resultado = inscripcionService.obtenerEvidenciaEvaluacion(persona.getIdPersona(), persona.getIdPlan(), fecha);
+            return (com.fasterxml.jackson.databind.node.ObjectNode) new com.fasterxml.jackson.databind.ObjectMapper().readTree(resultado);
+        } catch (java.io.IOException ex) {
+            throw new InscripcionException(textosInscripcion.obtenerTexto("gw.inscripcion.mensaje.no.se.pudo.preparar.la.evidencia.de.evaluacion"), ex);
+        }
+    }
+
+    private boolean aplicaAvanceSegunSituacion(InscripcionContextoDTO contexto) {
+        Long plan = contexto.getInscripcionPersona().getIdPlan();
+        if (Boolean.TRUE.equals(contexto.getEstadoAcademico().getEsRegular())) {
+            ConfiguracionCargaRegularDTO configuracion = obtenerConfiguracionCargaRegular(plan);
+            return Boolean.TRUE.equals(configuracion.getActiva()) && Boolean.TRUE.equals(configuracion.getRestringirAvanceAnual());
+        }
+        return Boolean.TRUE.equals(inscripcionService.obtenerConfiguracionCargaIrregular(plan).getActiva());
+    }
+
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = InscripcionException.class)
 	@Override
 	public void finalizarInscripcion(Boolean aceptaTerminos, InscripcionContextoDTO contexto)
 			throws InscripcionException {
@@ -240,9 +284,12 @@ public class InscripcionFacadeImpl implements InscripcionFacade {
     private void finalizarInscripcion(Boolean aceptaTerminos, InscripcionContextoDTO contexto, String viaRegistro)
             throws InscripcionException {
 		validarAceptaTerminos(aceptaTerminos);
+        String ticket = obtenerTicketExtraordinario(contexto, viaRegistro);
 		validarInscripcionPreviaAlFinalizar(contexto);
 		InscripcionContextoDTO contextoVista = contexto;
 		contexto = reconstruirSeleccionAlFinalizar(contexto);
+        contexto.setSolicitudExtraordinaria(ticket != null);
+        contexto.setTicketGlpi(ticket);
         validarConclusionEstudios(contexto, true);
 		validarLimiteReprobacionesParaFinalizar(contexto);
 		validarSeleccionMateriasSegunEstatusAcademico(contexto);
@@ -252,6 +299,7 @@ public class InscripcionFacadeImpl implements InscripcionFacade {
 		guardarInscripcion(contexto, viaRegistro);
         inscripcionService.registrarConfirmacionEvaluacion(contexto.obtenerIdPersona(),contexto.getInscripcionPersona().getIdPlan(),
             contexto.getEstadoAcademico().getIdProcesoEvaluado(),contexto.getEvidenciaEvaluacion());
+        prepararConfirmacionCarga(contextoVista, contexto);
 		gestionarEnvioCorreoInscripcion(contexto);
 	}
 
@@ -425,6 +473,7 @@ public class InscripcionFacadeImpl implements InscripcionFacade {
 		inscripciones.forEach(inscripcion -> {
             inscripcion.setFechaRegistro(fechaRegistro);
             inscripcion.setViaRegistro(viaRegistro);
+            inscripcion.setTicketGlpi(contexto.getTicketGlpi());
         });
         try {
             inscripcionService.insertarInscripciones(inscripciones);
@@ -795,6 +844,9 @@ public class InscripcionFacadeImpl implements InscripcionFacade {
 		validarSeleccionElectivas(materiasDisponibles, obtenerCantidadMaximaMateriasElectivas(contexto));
 		validarCuposElectivas(materiasDisponibles);
 		validarReglasCriticasAlFinalizar(contexto, materiasDisponibles);
+        validarCargaIntegral(contexto, materiasDisponibles);
+        validarPendientesDeAvance(contexto, materiasDisponibles);
+		validarMaximoMateriasSegunEstatus(resumen, contexto);
 
 		boolean aplicarCargaNuevoIngreso = esNuevoIngreso(contexto);
 		if (esNuevoIngreso(contexto) || tienePrimerSemestrePendiente(contexto)) {
@@ -807,8 +859,7 @@ public class InscripcionFacadeImpl implements InscripcionFacade {
 			if (aplicarCargaNuevoIngreso && Boolean.TRUE.equals(configuracion.getActiva())) {
 				validarCargaPrimerSemestre(resumen, contexto, configuracion);
 			} else {
-				validarMinimoMateriasPorPeriodo(resumen, contexto);
-				validarMaximoMateriasSegunEstatus(resumen, contexto);
+				validarCargaMinimaAlFinalizar(resumen, contexto);
 				if (tienePrimerSemestrePendiente(contexto)) {
 					validarMinimoObligatoriasEnSemestresPosteriores(resumen, contexto);
 				}
@@ -816,8 +867,7 @@ public class InscripcionFacadeImpl implements InscripcionFacade {
 		}
 
 		if (!esNuevoIngreso(contexto) && !tienePrimerSemestrePendiente(contexto)) {
-			validarMinimoMateriasPorPeriodo(resumen, contexto);
-			validarMaximoMateriasSegunEstatus(resumen, contexto);
+			validarCargaMinimaAlFinalizar(resumen, contexto);
 			validarMinimoObligatoriasEnSemestresPosteriores(resumen, contexto);
 		}
 
@@ -975,6 +1025,231 @@ public class InscripcionFacadeImpl implements InscripcionFacade {
 		return Integer.valueOf(contexto.getLimitesCargaAcademica().getMaxProgramasRegulares());
 	}
 
+    private void validarCargaMinimaAlFinalizar(ResumenSeleccionMateriasDTO resumen,
+            InscripcionContextoDTO contexto) throws InscripcionException {
+        ConfiguracionCargaRegularDTO configuracion = obtenerConfiguracionRestriccionesAcademicasGenerales();
+        contexto.setExcepcionCargaMinima(null);
+        boolean validarComposicion = Boolean.TRUE.equals(configuracion.getValidarComposicionCargaMinima());
+        boolean registrarExcepciones = Boolean.TRUE.equals(configuracion.getRegistrarExcepcionesCargaMinima());
+        int minimo = obtenerMinProgramasPorPeriodo(contexto);
+        boolean debajoDelMinimo = resumen.getTotalSeleccionadas() < minimo;
+        if (Boolean.TRUE.equals(esNuevoIngreso(contexto)) || resumen.getTotalSeleccionadas() == 0
+                || (!validarComposicion && (!registrarExcepciones || !debajoDelMinimo))) {
+            validarMinimoMateriasPorPeriodo(resumen, contexto);
+            return;
+        }
+        Integer referencia = contexto.getSemestreReferencia();
+        Predicate<InscripcionMateriasDTO> obligatoria = ud -> InscripcionUtils.esMateriaObligatoria(ud.getTipoPrograma());
+        Predicate<InscripcionMateriasDTO> deReferencia = obligatoria.and(ud ->
+            referencia != null && referencia.equals(InscripcionUtils.obtenerNumeroSemestre(ud.getEstructura())));
+        List<InscripcionMateriasDTO> oferta = obtenerMateriasDisponibles(contexto);
+        int referenciaElegidas = (int) oferta.stream()
+            .filter(deReferencia).filter(ud -> Boolean.TRUE.equals(ud.getCheck())).count();
+        int obligatoriasElegidas = resumen.getObligatoriasSeleccionadas().intValue();
+        if (referenciaElegidas >= minimo) {
+            return;
+        }
+
+        int optativasAcreditadas = contexto.getEstadoAcademico().getOptativasRequeridasAcreditadas();
+        int optativasRequeridas = configuracion.getOptativasRequeridasPlan();
+        boolean optativasPendientes = optativasAcreditadas < optativasRequeridas;
+        List<InscripcionMateriasDTO> seleccion = contexto.obtenerMateriasSeleccionadas();
+        if (registrarExcepciones && debajoDelMinimo && esCargaDeCierreDelPlan(contexto, seleccion, optativasRequeridas, minimo)) {
+            registrarExcepcionCargaMinima(contexto, "CIERRE_DEL_PLAN", minimo, seleccion,
+                seleccion.stream().filter(obligatoria).collect(Collectors.toList()), optativasAcreditadas, optativasRequeridas);
+            return;
+        }
+        if (!validarComposicion) {
+            validarMinimoMateriasPorPeriodo(resumen, contexto);
+        }
+        Predicate<InscripcionMateriasDTO> recursamiento =
+            crearComparacionMateriasReprobadas(obtenerMateriasReprobadas(contexto));
+        List<InscripcionMateriasDTO> fijas = oferta.stream()
+            .filter(ud -> Boolean.TRUE.equals(ud.getCheck()))
+            .filter(ud -> Boolean.TRUE.equals(ud.getDisabled()) || ud.getIdAdeudoOptativa() != null || recursamiento.test(ud))
+            .collect(Collectors.toList());
+        List<InscripcionMateriasDTO> elegibles = oferta.stream()
+            .filter(ud -> !Boolean.TRUE.equals(ud.getDisabled()) && !fijas.contains(ud))
+            .filter(ud -> ud.getOportunidades() == null || !ud.getOportunidades().isAgotada())
+            .filter(ud -> obligatoria.test(ud)
+                || (optativasPendientes && InscripcionUtils.esMateriaOptativa(ud.getTipoPrograma())
+                    && !ud.isOptativaAdicional() && ud.getIdAdeudoOptativa() == null))
+            .sorted(Comparator.comparing(deReferencia.negate()::test).thenComparing(obligatoria.negate()::test))
+            .collect(Collectors.toList());
+
+        List<Boolean> seleccionOriginal = oferta.stream().map(InscripcionMateriasDTO::getCheck)
+            .collect(Collectors.toList());
+        String mensaje = null;
+        try {
+            int objetivo = Math.max(minimo, fijas.size());
+            boolean minimoAlcanzable = debajoDelMinimo
+                && existeCargaElegible(contexto, elegibles, fijas, objetivo, obligatoria, 0, candidatas -> true);
+            if (minimoAlcanzable && validarComposicion) {
+                mensaje = "gw.inscripcion.mensaje.debes.seleccionar.al.menos.unidades.didactica.s";
+            } else if (validarComposicion) {
+                int carga = debajoDelMinimo ? Math.max(resumen.getTotalSeleccionadas().intValue(), fijas.size()) : objetivo;
+                if (existeCargaElegible(contexto, elegibles, fijas, carga, deReferencia, referenciaElegidas + 1,
+                        candidatas -> true)
+                        || existeCargaElegible(contexto, elegibles, fijas, carga, obligatoria, obligatoriasElegidas + 1,
+                            candidatas -> candidatas.stream().filter(deReferencia).count() >= referenciaElegidas)) {
+                    mensaje = "gw.inscripcion.mensaje.prioridadObligatoriasCargaMinima";
+                }
+            }
+            if (mensaje == null && registrarExcepciones && debajoDelMinimo && !minimoAlcanzable) {
+                List<InscripcionMateriasDTO> obligatoriasElegibles = obtenerObligatoriasParaExcepcion(
+                    contexto, elegibles, fijas, seleccion, obligatoria, minimo);
+                String motivo = !optativasPendientes && obligatoriasElegidas > 0
+                    ? "REQUERIMIENTO_OPTATIVAS_CUBIERTO" : "OFERTA_ELEGIBLE_INSUFICIENTE";
+                if (seleccion.size() == 1 && obligatoriasElegibles.size() == 1
+                        && obligatoriasElegibles.contains(seleccion.get(0)) && recursamiento.test(seleccion.get(0))) {
+                    motivo = "RECURSAMIENTO_UNICA_OBLIGATORIA";
+                }
+                registrarExcepcionCargaMinima(contexto, motivo, minimo, seleccion, obligatoriasElegibles,
+                    optativasAcreditadas, optativasRequeridas);
+            }
+        } finally {
+            for (int i = 0; i < oferta.size(); i++) {
+                oferta.get(i).setCheck(seleccionOriginal.get(i));
+            }
+        }
+        if (mensaje != null) {
+            throw new InscripcionException(textosInscripcion.obtenerTextoFormateado(mensaje, minimo));
+        }
+    }
+
+    private boolean esCargaDeCierreDelPlan(InscripcionContextoDTO contexto,
+            List<InscripcionMateriasDTO> seleccion, int optativasRequeridas, int minimo) {
+        ConclusionEstudiosDTO conclusion = contexto.getConclusionEstudios();
+        if (conclusion == null || !conclusion.isMapaComprobado() || conclusion.getUltimoSemestreCurricular() == null
+                || conclusion.getUnidadesUltimoSemestre().isEmpty() || conclusion.getUnidadesUltimoSemestre().size() >= minimo) {
+            return false;
+        }
+        Map<Long, Long> mapaFinal = conclusion.getUnidadesUltimoSemestre();
+        Set<Long> obligatoriasPendientes = new HashSet<>(conclusion.getObligatoriasPendientes());
+        Set<Long> bloquesPendientes = new HashSet<>(conclusion.getBloquesPendientes());
+        int optativasPendientes = Math.max(0, optativasRequeridas
+            - contexto.getEstadoAcademico().getOptativasRequeridasAcreditadas());
+        for (InscripcionMateriasDTO ud : seleccion) {
+            Long id = ud.getIdPrograma();
+            if (!mapaFinal.containsKey(id)
+                    || (ud.getOportunidades() != null && ud.getOportunidades().isAgotada())) {
+                return false;
+            }
+            Long bloque = mapaFinal.get(id);
+            if (bloque == null ? !obligatoriasPendientes.remove(id)
+                    : ud.isOptativaAdicional() || ud.getIdAdeudoOptativa() != null || !bloquesPendientes.remove(bloque)) {
+                return false;
+            }
+            if (bloque != null) {
+                optativasPendientes--;
+            }
+        }
+        return obligatoriasPendientes.isEmpty() && bloquesPendientes.isEmpty() && optativasPendientes <= 0;
+    }
+
+    private List<InscripcionMateriasDTO> obtenerObligatoriasParaExcepcion(InscripcionContextoDTO contexto,
+            List<InscripcionMateriasDTO> candidatas, List<InscripcionMateriasDTO> fijas,
+            List<InscripcionMateriasDTO> seleccion, Predicate<InscripcionMateriasDTO> obligatoria, int minimo) {
+        Map<Long, InscripcionMateriasDTO> disponibles = new LinkedHashMap<>();
+        seleccion.stream().filter(obligatoria).forEach(ud -> disponibles.put(ud.getIdPrograma(), ud));
+        for (InscripcionMateriasDTO ud : candidatas) {
+            if (!obligatoria.test(ud) || disponibles.containsKey(ud.getIdPrograma())) {
+                continue;
+            }
+            for (int carga = Math.max(1, fijas.size()); carga < minimo; carga++) {
+                if (existeCargaElegible(contexto, candidatas, fijas, carga, ud::equals, 1, combinacion -> true)) {
+                    disponibles.put(ud.getIdPrograma(), ud);
+                    break;
+                }
+            }
+        }
+        return new ArrayList<>(disponibles.values());
+    }
+
+    private void registrarExcepcionCargaMinima(InscripcionContextoDTO contexto, String motivo, int minimo,
+            List<InscripcionMateriasDTO> seleccion, List<InscripcionMateriasDTO> obligatorias,
+            int optativasAcreditadas, int optativasRequeridas) {
+        Map<String, Object> excepcion = new LinkedHashMap<>();
+        excepcion.put("motivo", motivo);
+        excepcion.put("minimoPorPeriodo", minimo);
+        excepcion.put("cargaConfirmada", seleccion.size());
+        excepcion.put("obligatoriasElegibles", obligatorias.stream().map(InscripcionMateriasDTO::getIdPrograma)
+            .collect(Collectors.toList()));
+        excepcion.put("optativasCurricularesAcreditadas", optativasAcreditadas);
+        excepcion.put("optativasCurricularesRequeridas", optativasRequeridas);
+        excepcion.put("requerimientoOptativasCubierto", optativasAcreditadas >= optativasRequeridas);
+        if ("CIERRE_DEL_PLAN".equals(motivo)) {
+            excepcion.put("ultimoSemestre", contexto.getConclusionEstudios().getUltimoSemestreCurricular());
+        }
+        contexto.setExcepcionCargaMinima(excepcion);
+    }
+
+    private boolean existeCargaElegible(InscripcionContextoDTO contexto, List<InscripcionMateriasDTO> elegibles,
+            List<InscripcionMateriasDTO> fijas, int objetivo, Predicate<InscripcionMateriasDTO> prioritaria,
+            int prioridadRequerida, Predicate<List<InscripcionMateriasDTO>> conservaPrioridad) {
+        return existeCargaMinimaValida(contexto, elegibles, new ArrayList<>(fijas), 0, objetivo,
+            prioritaria, prioridadRequerida, conservaPrioridad);
+    }
+
+    private boolean existeCargaMinimaValida(InscripcionContextoDTO contexto, List<InscripcionMateriasDTO> elegibles,
+            List<InscripcionMateriasDTO> seleccion, int inicio, int objetivo,
+            Predicate<InscripcionMateriasDTO> prioritaria, int prioridadRequerida,
+            Predicate<List<InscripcionMateriasDTO>> conservaPrioridad) {
+        int faltantes = objetivo - seleccion.size();
+        long prioritarias = seleccion.stream().filter(prioritaria).count();
+        if (prioritarias + faltantes < prioridadRequerida
+                || prioritarias + elegibles.subList(inicio, elegibles.size()).stream().filter(prioritaria).count()
+                    < prioridadRequerida) {
+            return false;
+        }
+        if (faltantes == 0) {
+            return conservaPrioridad.test(seleccion) && esCargaMinimaElegible(contexto, seleccion);
+        }
+        for (int i = inicio; i <= elegibles.size() - faltantes; i++) {
+            seleccion.add(elegibles.get(i));
+            if (existeCargaMinimaValida(contexto, elegibles, seleccion, i + 1, objetivo,
+                    prioritaria, prioridadRequerida, conservaPrioridad)) {
+                return true;
+            }
+            seleccion.remove(seleccion.size() - 1);
+        }
+        return false;
+    }
+
+    private boolean esCargaMinimaElegible(InscripcionContextoDTO contexto, List<InscripcionMateriasDTO> seleccion) {
+        Set<Long> programas = seleccion.stream().map(InscripcionMateriasDTO::getIdPrograma).collect(Collectors.toSet());
+        long nombresDistintos = seleccion.stream()
+            .map(ud -> normalizarNombreMateria(ud.getNombreTentativoPrograma()))
+            .filter(nombre -> !nombre.isEmpty()).distinct().count();
+        long unidadesConNombre = seleccion.stream()
+            .filter(ud -> !normalizarNombreMateria(ud.getNombreTentativoPrograma()).isEmpty()).count();
+        if (programas.contains(null) || programas.size() != seleccion.size() || nombresDistintos != unidadesConNombre) {
+            return false;
+        }
+        List<InscripcionMateriasDTO> oferta = obtenerMateriasDisponibles(contexto);
+        oferta.forEach(ud -> ud.setCheck(seleccion.contains(ud)));
+        Map<InscripcionMateriasDTO, Long> adeudos = new IdentityHashMap<>();
+        seleccion.forEach(ud -> adeudos.put(ud, ud.getIdAdeudoOptativa()));
+        try {
+            validarPrioridadBajaTemporal(contexto);
+            validarOptativasAdicionales(contexto);
+            if (seleccion.stream().anyMatch(ud -> InscripcionUtils.esMateriaElectiva(ud.getTipoPrograma()))) {
+                validarSeleccionElectivas(oferta, obtenerCantidadMaximaMateriasElectivas(contexto));
+                validarCuposElectivas(oferta);
+            }
+            validarReglasCriticasAlFinalizar(contexto, oferta);
+            validarPendientesDeAvance(contexto, oferta);
+            ResumenSeleccionMateriasDTO resumen = construirResumenSeleccion(oferta);
+            validarMaximoMateriasSegunEstatus(resumen, contexto);
+            validarMinimoObligatoriasEnSemestresPosteriores(resumen, contexto);
+            return true;
+        } catch (InscripcionException excepcion) {
+            return false;
+        } finally {
+            adeudos.forEach(InscripcionMateriasDTO::setIdAdeudoOptativa);
+        }
+    }
+
 	private Integer obtenerMinProgramasPorPeriodo(InscripcionContextoDTO contexto) {
 		return Integer.valueOf(contexto.getLimitesCargaAcademica().getMinProgramasPorPeriodo());
 	}
@@ -1101,6 +1376,12 @@ public class InscripcionFacadeImpl implements InscripcionFacade {
 		Double porcentajeCreditosCompletados = obtenerPorcentajeCreditosCompletados(contexto);
 		List<InscripcionMateriasReprobadasDTO> materiasReprobadas = obtenerMateriasReprobadas(contexto);
 		List<InscripcionMateriasDTO> materiasDisponibles = obtenerMateriasDisponibles(contexto);
+		validarMaximoMateriasSegunEstatus(construirResumenSeleccion(materiasDisponibles), contexto);
+        if (validarCargaIntegralActiva() && tieneRezagoSevero(materiasReprobadas)
+                && (!esRegularizacionAdmisible(contexto, materiaSeleccionada, materiasReprobadas, true)
+                    || !prerrequisitoAcreditado(contexto, materiaSeleccionada))) {
+            throw new InscripcionException(textosInscripcion.obtenerTexto("gw.inscripcion.cargaIntegral.rezagoSevero"));
+        }
 		Long cantidadMaximaMateriasElectivas = obtenerCantidadMaximaMateriasElectivas(contexto);
 		ConfiguracionCargaRegularDTO configuracionGeneral = obtenerConfiguracionRestriccionesAcademicasGenerales();
 
@@ -1132,7 +1413,7 @@ public class InscripcionFacadeImpl implements InscripcionFacade {
 	}
 
 	private EstadoAcademicoDTO obtenerEstadoAcademico(InscripcionPersonaDTO persona, Date fechaActual,
-			CreditosTotalesPlanDTO creditosTotalesPlan, LimitesCargaAcademicaDTO limitesCargaAcademica)
+			CreditosTotalesPlanDTO creditosTotalesPlan, LimitesCargaAcademicaDTO limitesCargaAcademica, boolean avanceDetallado)
 			throws InscripcionException {
 		Boolean esNuevoIngreso = esNuevoIngreso(persona);
 		Boolean primerSemestrePendiente = tienePrimerSemestrePendiente(persona);
@@ -1161,9 +1442,10 @@ public class InscripcionFacadeImpl implements InscripcionFacade {
 				esRegular);
 
 		Integer semestreBajaTemporal = obtenerSemestreBajaTemporalParaReincorporacion(persona);
+        Set<String> motivos = new java.util.LinkedHashSet<>();
 		List<InscripcionMateriasDTO> materiasDisponibles = obtenerMateriasDisponiblesParaInscripcion(materiasOfertadas,
 				materiasCursadas, materiasReprobadas, esNuevoIngreso, primerSemestrePendiente, esRegular, limitesCargaAcademica,
-				estadoInscripcion, persona, semestreBajaTemporal);
+				estadoInscripcion, persona, semestreBajaTemporal, motivos, avanceDetallado);
 
 		List<InscripcionBajasDTO> materiasBajas = obtenerBajasDeMateriasSolicitadas(persona);
 
@@ -1173,10 +1455,238 @@ public class InscripcionFacadeImpl implements InscripcionFacade {
 		estadoAcademico.setSemestrePrioritarioBajaTemporal(semestreBajaTemporal);
         estadoAcademico.setIdProcesoEvaluado(idProcesoInscripcion);
 		estadoAcademico.setClasificacionInscripcion(estadoInscripcion);
+        int antesDeOptativas = estadoAcademico.getMateriasDisponibles().size();
         prepararOptativasAdicionales(estadoAcademico,persona);
+        if (estadoAcademico.getMateriasDisponibles().size() < antesDeOptativas) {
+            motivos.add("optativas");
+        }
         aplicarCupoOfertaOptativas(estadoAcademico);
+        if (!estadoAcademico.getOptativasSinCupo().isEmpty() || !estadoAcademico.getOptativasSinCupoConfigurado().isEmpty()) {
+            motivos.add("cupo");
+        }
+        estadoAcademico.getMotivosOfertaCargaMaxima().addAll(motivos);
 
         return estadoAcademico;
+    }
+
+    private List<InscripcionMateriasDTO> registrarRestriccionOferta(List<InscripcionMateriasDTO> anterior,
+            List<InscripcionMateriasDTO> elegibles, Set<String> motivos, String motivo) {
+        if (elegibles.size() < anterior.size()) {
+            motivos.add(motivo);
+        }
+        return elegibles;
+    }
+
+    private boolean validarCargaIntegralActiva() {
+        return Boolean.TRUE.equals(obtenerConfiguracionRestriccionesAcademicasGenerales().getValidarCargaIntegral());
+    }
+
+    private boolean tieneRezagoSevero(List<InscripcionMateriasReprobadasDTO> adeudos) {
+        // El repositorio ya consolida equivalencias, bajas autorizadas y adeudos adicionales por origen.
+        return adeudos.size() >= 4;
+    }
+
+    private boolean prerrequisitoAcreditado(InscripcionContextoDTO contexto, InscripcionMateriasDTO ud) {
+        return !esMateriaSeriada(ud) || contexto.getEstadoAcademico().getMateriasCursadas().stream()
+            .filter(historial -> ConstantesGestor.MATERIA_APROBADA.equals(historial.getEstatusAprobacion()))
+            .anyMatch(historial -> esAntecedenteEquivalente(ud, historial));
+    }
+
+    private boolean esRegularizacionAdmisible(InscripcionContextoDTO contexto, InscripcionMateriasDTO ud,
+            List<InscripcionMateriasReprobadasDTO> adeudos, boolean seleccion) {
+        if (ud.getIdAdeudoOptativa() != null && adeudos.stream().filter(AdeudoOptativaDTO.class::isInstance)
+                .map(AdeudoOptativaDTO.class::cast).anyMatch(d -> Objects.equals(d.getIdOrigen(), ud.getIdAdeudoOptativa()))) {
+            return true;
+        }
+        if (adeudos.stream().filter(d -> !(d instanceof AdeudoOptativaDTO))
+                .anyMatch(d -> crearComparacionMateriasReprobadas(Collections.singletonList(d)).test(ud))) {
+            return true;
+        }
+        if (!seleccion && ud.isAdmiteSustitucionOptativa()) {
+            return true;
+        }
+        Integer referencia = contexto.getSemestreReferencia();
+        int semestre = InscripcionUtils.obtenerNumeroSemestre(ud.getEstructura());
+        return referencia != null && semestre > 0 && semestre < referencia
+            && InscripcionUtils.esMateriaObligatoria(ud.getTipoPrograma())
+            && contexto.getObligatoriasNuncaInscritas().contains(ud.getIdPrograma());
+    }
+
+    private void aplicarRestriccionesCargaIntegral(InscripcionContextoDTO contexto) {
+        if (!validarCargaIntegralActiva()) {
+            return;
+        }
+        EstadoAcademicoDTO estado = contexto.getEstadoAcademico();
+        List<InscripcionMateriasReprobadasDTO> adeudos = estado.getMateriasReprobadas();
+        List<InscripcionMateriasDTO> oferta = estado.getMateriasDisponibles();
+        if (tieneRezagoSevero(adeudos)) {
+            oferta = oferta.stream().filter(ud -> esRegularizacionAdmisible(contexto, ud, adeudos, false)
+                    && prerrequisitoAcreditado(contexto, ud))
+                .collect(Collectors.toList());
+            estado.setMateriasDisponibles(oferta);
+            estado.getMotivosOfertaCargaMaxima().add("regularizacion");
+            estado.setAvisoCargaIntegral(textosInscripcion.obtenerTexto("gw.inscripcion.cargaIntegral.rezagoSevero"));
+        }
+    }
+
+    private void validarCargaIntegral(InscripcionContextoDTO contexto, List<InscripcionMateriasDTO> oferta)
+            throws InscripcionException {
+        if (!validarCargaIntegralActiva()) {
+            return;
+        }
+        InscripcionPersonaDTO persona = contexto.getInscripcionPersona();
+        List<InscripcionMateriasReprobadasDTO> adeudos = inscripcionService.obtenerMateriasCursadasReprobadas(
+            persona.getIdPersona(), persona.getIdPlan());
+        List<InscripcionMateriasDTO> elegidas = contexto.obtenerMateriasSeleccionadas();
+        Predicate<InscripcionMateriasDTO> regulariza = ud -> esRegularizacionAdmisible(contexto, ud, adeudos, true);
+        boolean complemento = elegidas.stream().anyMatch(regulariza.negate());
+        if (tieneRezagoSevero(adeudos)
+                && (complemento || elegidas.stream().anyMatch(ud -> !prerrequisitoAcreditado(contexto, ud)))) {
+            throw new InscripcionException(textosInscripcion.obtenerTexto("gw.inscripcion.cargaIntegral.rezagoSevero"));
+        }
+        if (complemento && !adeudos.isEmpty()) {
+            Predicate<InscripcionMateriasDTO> reprobada = crearComparacionMateriasReprobadas(adeudos.stream()
+                .filter(deuda -> !(deuda instanceof AdeudoOptativaDTO)).collect(Collectors.toList()));
+            Set<Long> adeudosSeleccionados = elegidas.stream().map(InscripcionMateriasDTO::getIdAdeudoOptativa)
+                .filter(Objects::nonNull).collect(Collectors.toSet());
+            Set<String> reprobadasSeleccionadas = elegidas.stream().filter(reprobada)
+                .map(ud -> normalizarNombreMateria(ud.getNombreTentativoPrograma()))
+                .filter(nombre -> !nombre.isEmpty()).collect(Collectors.toSet());
+            List<InscripcionMateriasCursadasDTO> historial = obtenerMateriasCursadas(persona);
+            ConfiguracionCargaRegularDTO configuracion = obtenerConfiguracionRestriccionesAcademicasGenerales();
+            Double avance = obtenerPorcentajeCreditosCompletados(historial, contexto.getCreditosTotalesPlan());
+            for (InscripcionMateriasDTO ud : oferta) {
+                boolean reprobadaSinAtender = reprobada.test(ud)
+                    && !reprobadasSeleccionadas.contains(normalizarNombreMateria(ud.getNombreTentativoPrograma()));
+                boolean adeudoSinAtender = ud.getIdAdeudoOptativa() != null
+                    && !adeudosSeleccionados.contains(ud.getIdAdeudoOptativa())
+                    && esRegularizacionAdmisible(contexto, ud, adeudos, true);
+                if ((!reprobadaSinAtender && !adeudoSinAtender) || Boolean.TRUE.equals(ud.getCheck())
+                        || Boolean.TRUE.equals(ud.getDisabled())
+                        || (ud.getOportunidades() != null && ud.getOportunidades().isAgotada())) {
+                    continue;
+                }
+                try {
+                    validarPorcentajeAvanceCreditos(avance, ud, configuracion);
+                    validarSeleccionMateriasOctavoSemestre(ud, adeudos, configuracion);
+                    validarSeriacionAlFinalizar(ud, elegidas, historial);
+                } catch (InscripcionException noElegible) {
+                    continue;
+                }
+                throw new InscripcionException(textosInscripcion.obtenerTextoFormateado(
+                    "gw.inscripcion.cargaIntegral.prioridad", ud.getNombreTentativoPrograma()));
+            }
+        }
+    }
+
+    private void aplicarAvanceParametrizado(InscripcionContextoDTO contexto, com.fasterxml.jackson.databind.node.ObjectNode evidencia) {
+        EstadoAcademicoDTO estado = contexto.getEstadoAcademico();
+        Set<Integer> niveles = obtenerConfiguracionRestriccionesAcademicasGenerales().getSemestresAplicacionAvanceAnual();
+        Set<Long> idsAdeudo = estado.getMateriasReprobadas().stream()
+            .filter(deuda -> !(deuda instanceof AdeudoOptativaDTO))
+            .map(InscripcionMateriasReprobadasDTO::getIdPrograma).collect(Collectors.toSet());
+        Set<String> nombresAdeudo = estado.getMateriasReprobadas().stream()
+            .filter(deuda -> !(deuda instanceof AdeudoOptativaDTO))
+            .map(deuda -> normalizarNombreMateria(deuda.getNombrePrograma())).filter(nombre -> !nombre.isEmpty())
+            .collect(Collectors.toSet());
+        List<InscripcionMateriasDTO> oferta = estado.getMateriasDisponibles();
+        List<InscripcionMateriasDTO> elegibles = new ControlAvanceInscripcion().evaluar(contexto, evidencia, niveles,
+            ud -> prerrequisitoAcreditado(contexto, ud),
+            fila -> idsAdeudo.contains(fila.path(0).longValue())
+                || nombresAdeudo.contains(normalizarNombreMateria(fila.path(1).asText())));
+        if (elegibles.size() < oferta.size()) {
+            estado.getMotivosOfertaCargaMaxima().add("avance");
+            estado.setAvisoCargaIntegral(textosInscripcion.obtenerTexto("gw.inscripcion.avance.detallado"));
+        }
+        estado.setMateriasDisponibles(elegibles);
+    }
+
+    private void validarPendientesDeAvance(InscripcionContextoDTO contexto, List<InscripcionMateriasDTO> oferta)
+            throws InscripcionException {
+        if (contexto.getPendientesPorUnidadDeAvance().isEmpty()) {
+            return;
+        }
+        Set<Long> seleccion = contexto.obtenerMateriasSeleccionadas().stream()
+            .map(InscripcionMateriasDTO::getIdPrograma).collect(Collectors.toSet());
+        for (Long id : seleccion) {
+            for (Long pendiente : contexto.getPendientesPorUnidadDeAvance().getOrDefault(id, Collections.emptySet())) {
+                if (!seleccion.contains(pendiente)) {
+                    String nombre = oferta.stream().filter(ud -> pendiente.equals(ud.getIdPrograma()))
+                        .map(InscripcionMateriasDTO::getNombreTentativoPrograma).findFirst().orElse(pendiente.toString());
+                    throw new InscripcionException(textosInscripcion.obtenerTextoFormateado("gw.inscripcion.avance.pendiente", nombre));
+                }
+            }
+        }
+    }
+
+    private void prepararAvisoCargaMaxima(InscripcionContextoDTO contexto) {
+        EstadoAcademicoDTO estado = contexto.getEstadoAcademico();
+        estado.setAvisoCargaMaxima(null);
+        if (Boolean.TRUE.equals(estado.getEsNuevoIngreso()) || Boolean.TRUE.equals(estado.getPrimerSemestrePendiente())) {
+            return;
+        }
+
+        int maximo = Boolean.TRUE.equals(estado.getEsRegular())
+            ? obtenerMaxProgramasRegulares(contexto) : obtenerMaxProgramasIrregulares(contexto);
+        Set<String> motivos = new java.util.LinkedHashSet<>(estado.getMotivosOfertaCargaMaxima());
+        ConfiguracionCargaRegularDTO configuracion = obtenerConfiguracionRestriccionesAcademicasGenerales();
+        Predicate<InscripcionMateriasDTO> reprobada = crearComparacionMateriasReprobadas(estado.getMateriasReprobadas());
+        Predicate<InscripcionMateriasDTO> ordinaria = ud -> esOptativaOrdinaria(ud, reprobada);
+        boolean limitarAlSemestre = !Boolean.TRUE.equals(estado.getEsRegular()) && aplicaPrioridadOptativas(contexto, configuracion);
+        List<InscripcionMateriasDTO> elegibles = new ArrayList<>();
+        for (InscripcionMateriasDTO ud : estado.getMateriasDisponibles()) {
+            if (ud.getOportunidades() != null && ud.getOportunidades().isAgotada()) {
+                motivos.add("oportunidades");
+            } else if (limitarAlSemestre && ordinaria.test(ud)
+                    && contexto.getSemestreReferencia() != InscripcionUtils.obtenerNumeroSemestre(ud.getEstructura())) {
+                motivos.add("prioridadOptativas");
+            } else if (!Boolean.TRUE.equals(ud.getDisabled()) || Boolean.TRUE.equals(ud.getCheck())) {
+                try {
+                    validarPorcentajeAvanceCreditos(estado.getPorcentajeCreditosCompletados(), ud, configuracion);
+                    validarSeleccionMateriasOctavoSemestre(ud, estado.getMateriasReprobadas(), configuracion);
+                    elegibles.add(ud);
+                } catch (InscripcionException restriccion) {
+                    motivos.add("requisitos");
+                }
+            }
+        }
+        long ordinarias = contarUnidadesOferta(elegibles.stream().filter(ordinaria));
+        long topeOrdinarias = ordinarias;
+        if (Boolean.TRUE.equals(configuracion.getActiva())) {
+            if (Boolean.TRUE.equals(configuracion.getLimitarOptativasOrdinariasPorPeriodo())) {
+                topeOrdinarias = Math.min(topeOrdinarias, configuracion.getMaximoOptativasOrdinariasPorPeriodo());
+            }
+            long porBloques = elegibles.stream().filter(ordinaria)
+                .collect(Collectors.groupingBy(ud -> java.util.Arrays.asList(ud.getEstructura(), ud.getSubestructura())))
+                .values().stream()
+                .mapToLong(bloque -> Math.min(contarUnidadesOferta(bloque.stream()), configuracion.getMaximoOptativasPorBloque()))
+                .sum();
+            topeOrdinarias = Math.min(topeOrdinarias, porBloques);
+        }
+        long electivas = contarUnidadesOferta(elegibles.stream().filter(ud -> InscripcionUtils.esMateriaElectiva(ud.getTipoPrograma())));
+        long topeElectivas = Math.min(electivas, estado.getCantidadMaximaMateriasElectivas());
+        long restantes = contarUnidadesOferta(elegibles.stream().filter(ordinaria.negate())
+            .filter(ud -> !InscripcionUtils.esMateriaElectiva(ud.getTipoPrograma())));
+        // Las alternativas de una misma UD nunca suman dos. El tope por bloque y tipo también reduce la oferta.
+        if (Math.min(contarUnidadesOferta(elegibles.stream()), restantes + topeOrdinarias + topeElectivas) >= maximo) {
+            return;
+        }
+        if (topeOrdinarias < ordinarias || topeElectivas < electivas) {
+            motivos.add("limitesOpcionales");
+        }
+        if (motivos.isEmpty()) {
+            motivos.add("oferta");
+        }
+        String causas = motivos.stream().map(motivo -> textosInscripcion.obtenerTexto("gw.inscripcion.cargaMaxima." + motivo))
+            .collect(Collectors.joining(", "));
+        estado.setAvisoCargaMaxima(textosInscripcion.obtenerTextoFormateado("gw.inscripcion.cargaMaxima.aviso", maximo, causas));
+    }
+
+    private long contarUnidadesOferta(java.util.stream.Stream<InscripcionMateriasDTO> unidades) {
+        return unidades.map(ud -> {
+            String nombre = normalizarNombreMateria(ud.getNombreTentativoPrograma());
+            return nombre.isEmpty() ? "ID:" + ud.getIdPrograma() : nombre;
+        }).distinct().count();
     }
 
     private void aplicarCupoOfertaOptativas(EstadoAcademicoDTO estado) {
@@ -1416,7 +1926,7 @@ public class InscripcionFacadeImpl implements InscripcionFacade {
 			Boolean primerSemestrePendiente, Boolean esEstudianteRegular,
 			LimitesCargaAcademicaDTO limitesCargaAcademica,
 			EstadoInscripcionEstudianteDTO estadoInscripcion, InscripcionPersonaDTO persona,
-			Integer semestreBajaTemporal)
+			Integer semestreBajaTemporal, Set<String> motivos, boolean avanceDetallado)
 			throws InscripcionException {
 
 		List<InscripcionMateriasDTO> materiasOfertadasSinAprobadas = excluirMateriasAprobadas(materiasOfertadas,
@@ -1428,7 +1938,7 @@ public class InscripcionFacadeImpl implements InscripcionFacade {
 		List<InscripcionMateriasDTO> materiasDeAcuerdoASituacionAcademica = obtenerMateriasDeAcuerdoASituacionAcademica(
 					materiasReprobadas, esEstudianteNuevoIngreso, primerSemestrePendiente, esEstudianteRegular,
 					materiasOfertadasSinReprobadasConLimiteAlcanzado, limitesCargaAcademica, estadoInscripcion, persona,
-					materiasCursadas, semestreBajaTemporal);
+					materiasCursadas, semestreBajaTemporal, motivos, avanceDetallado);
 
         List<AdeudoOptativaDTO> adicionales=inscripcionService.obtenerAdeudosOptativasAdicionales(persona.getIdPersona(),persona.getIdPlan());
         materiasDeAcuerdoASituacionAcademica=new ArrayList<>(materiasDeAcuerdoASituacionAcademica);
@@ -1440,6 +1950,7 @@ public class InscripcionFacadeImpl implements InscripcionFacade {
         }
 		List<InscripcionMateriasDTO> materiasConSeriacionValidada = aplicarValidacionDeSeriacion(
 				materiasDeAcuerdoASituacionAcademica, materiasReprobadas, materiasCursadas);
+        registrarRestriccionOferta(materiasDeAcuerdoASituacionAcademica, materiasConSeriacionValidada, motivos, "seriacion");
 
 		if (semestreBajaTemporal != null) {
 			// Ordena la oferta ya validada; no introduce UD excluidas por otras reglas.
@@ -1654,7 +2165,7 @@ private void validarHabilitacionInscripcion(Long idPersona) throws InscripcionEx
 			List<InscripcionMateriasDTO> materiasOfertadas,
 			LimitesCargaAcademicaDTO limitesCargaAcademica, EstadoInscripcionEstudianteDTO estadoInscripcion,
 			InscripcionPersonaDTO persona, List<InscripcionMateriasCursadasDTO> materiasCursadas,
-			Integer semestreBajaTemporal)
+			Integer semestreBajaTemporal, Set<String> motivos, boolean avanceDetallado)
 			throws InscripcionException {
 
 		// El tipo de catálogo del proceso no sustituye la trayectoria ni autoriza
@@ -1683,7 +2194,7 @@ private void validarHabilitacionInscripcion(Long idPersona) throws InscripcionEx
 		// Estudiantes regulares que no son de nuevo ingreso
 		if (!esEstudianteNuevoIngreso && esEstudianteRegular) {
 			// logger.info("Estudiantes regulares que no son de nuevo ingreso");
-			return aplicarAvanceAnualPorSemestre(ofertaAvanceAnual,
+			return avanceDetallado ? ofertaAvanceAnual : aplicarAvanceAnualPorSemestre(ofertaAvanceAnual, motivos,
 					() -> obtenerMateriasPorAvanceAnualEstudianteRegular(ofertaAvanceAnual, persona, semestreBajaTemporal));
 		}
 
@@ -1715,13 +2226,13 @@ private void validarHabilitacionInscripcion(Long idPersona) throws InscripcionEx
 			if (cantidadMateriasReprobadasObligatorias >= 1
 					&& cantidadDeMateriasREprobadasTotales <= configuracion.getMaxReprobadasAvanceAnual()) {
 				logger.info("Estudiante irregular: avance anual dentro del máximo configurado");
-				return aplicarAvanceAnualPorSemestre(materiasConReprobadasMarcadas,
+				return avanceDetallado ? materiasConReprobadasMarcadas : aplicarAvanceAnualPorSemestre(materiasConReprobadasMarcadas, motivos,
 						() -> obtenerMateriasPorAvanceAnualIrregulares(materiasConReprobadasMarcadas, materiasReprobadas, configuracion, semestreBajaTemporal));
 			}
 
 			if (cantidadMateriasReprobadasObligatorias == 0) {
 				logger.info("Estudiantes irregulares sin reprobadas obligatorias");
-				return aplicarAvanceAnualPorSemestre(materiasConReprobadasMarcadas,
+				return avanceDetallado ? materiasConReprobadasMarcadas : aplicarAvanceAnualPorSemestre(materiasConReprobadasMarcadas, motivos,
 						() -> obtenerMateriasPorAvanceAnualSinTomarEnCuentaObligatorias(materiasConReprobadasMarcadas, persona, semestreBajaTemporal));
 			}
 
@@ -1730,24 +2241,28 @@ private void validarHabilitacionInscripcion(Long idPersona) throws InscripcionEx
 			if (estaSemestreDentroDeMateriasOfertadas(semestreConMasReprobadas, materiasConReprobadasMarcadas)
 					&& semestreConMasReprobadas.getValue() >= configuracion.getMinReprobadasMismoSemestre()) {
 				logger.info("Estudiante irregular: reprobadas concentradas en un semestre ofertado");
-				return filtrarPorSemestreUOptativas(materiasConReprobadasMarcadas, semestreConMasReprobadas.getKey(), configuracion);
+				return registrarRestriccionOferta(materiasConReprobadasMarcadas,
+                    filtrarPorSemestreUOptativas(materiasConReprobadasMarcadas, semestreConMasReprobadas.getKey(), configuracion), motivos, "regularizacion");
 			}
 
 			logger.info("Estudiante irregular: ruta restante de recuperación");
 			// Recuperación restante: reprobadas y optativas, con sus propios umbrales.
-			return obtenerMateriasReprobadasUOptativas(materiasConReprobadasMarcadas, materiasReprobadas, configuracion);
+			return registrarRestriccionOferta(materiasConReprobadasMarcadas,
+                    obtenerMateriasReprobadasUOptativas(materiasConReprobadasMarcadas, materiasReprobadas, configuracion), motivos, "regularizacion");
 		}
 		return Collections.emptyList();
 	}
 
 	/** El control afecta únicamente las UD del semestre configurado, incluso en carga mixta. */
-	private List<InscripcionMateriasDTO> aplicarAvanceAnualPorSemestre(List<InscripcionMateriasDTO> oferta,
+	private List<InscripcionMateriasDTO> aplicarAvanceAnualPorSemestre(List<InscripcionMateriasDTO> oferta, Set<String> motivos,
 			java.util.function.Supplier<List<InscripcionMateriasDTO>> evaluarAvance) {
 		Set<Integer> semestres = obtenerConfiguracionRestriccionesAcademicasGenerales().getSemestresAplicacionAvanceAnual();
-		Predicate<InscripcionMateriasDTO> aplica = m -> semestres.contains(InscripcionUtils.obtenerNumeroSemestre(m.getEstructura()));
+		Predicate<InscripcionMateriasDTO> aplica = m ->
+            semestres.contains(InscripcionUtils.obtenerNumeroSemestre(m.getEstructura()));
 		if (oferta.stream().noneMatch(aplica)) return oferta;
 		Set<InscripcionMateriasDTO> permitidas = new HashSet<>(evaluarAvance.get());
-		return oferta.stream().filter(m -> !aplica.test(m) || permitidas.contains(m)).collect(Collectors.toList());
+		return registrarRestriccionOferta(oferta, oferta.stream()
+            .filter(m -> !aplica.test(m) || permitidas.contains(m)).collect(Collectors.toList()), motivos, "avance");
 	}
 
 	private List<InscripcionMateriasDTO> modificaMateriasOptativasDeAcuerdoAProbacion(
@@ -2399,12 +2914,77 @@ private void validarHabilitacionInscripcion(Long idPersona) throws InscripcionEx
         if(!c.getPermiteInscripcionLimiteReprobadas() && !c.getMensajeLimiteReprobacionesAlcanzado().isEmpty())throw new InscripcionException(c.getMensajeLimiteReprobacionesAlcanzado());
         if(confirmar && !c.getAvisoUltimaOportunidad().isEmpty() && !c.isAceptaUltimaOportunidad())throw new InscripcionException(c.getAvisoUltimaOportunidad() + " " + textosInscripcion.obtenerTexto("gw.inscripcion.mensaje.aceptarUltimaOportunidad"));
     }
+    private void prepararMotivosAvanceManual(InscripcionContextoDTO contexto, com.fasterxml.jackson.databind.JsonNode decisiones) {
+        List<String> motivos = new ArrayList<>();
+        for (com.fasterxml.jackson.databind.JsonNode decision : decisiones) {
+            String motivo = decision.path("decision").asText();
+            switch (motivo) {
+                case "REQUIERE_REVISION":
+                case "IMPEDIMENTO_INSTITUCIONAL_O_VIGENCIA_POR_CONFIRMAR":
+                case "REQUISITOS_DE_LA_UD":
+                case "REZAGO_SEVERO":
+                case "PRIORIDADES_EXCEDEN_CARGA_MAXIMA":
+                    String unidad = decision.path("nombreUnidad").asText(decision.path("idPrograma").asText());
+                    motivos.add(textosInscripcion.obtenerTextoFormateado("gw.inscripcion.oferta.avanceDetalle",
+                        unidad, textosInscripcion.obtenerTexto("gw.inscripcion.oferta.avance." + motivo)));
+                    break;
+                default:
+                    break;
+            }
+        }
+        contexto.setMotivosAvanceManual(motivos);
+    }
+
+    private void prepararConfirmacionCarga(InscripcionContextoDTO vista, InscripcionContextoDTO confirmado) {
+        int carga = confirmado.obtenerMateriasSeleccionadas().size();
+        Map<String,Object> excepcion = confirmado.getExcepcionCargaMinima();
+        if (excepcion == null) {
+            String mensaje = textosInscripcion.obtenerTextoFormateado("gw.inscripcion.cargaConfirmada.ordinaria", carga);
+            vista.setMensajeCargaEstudiante(mensaje);
+            vista.setMensajeCargaManual(mensaje);
+            return;
+        }
+        vista.setMensajeCargaEstudiante(textosInscripcion.obtenerTextoFormateado("gw.inscripcion.cargaConfirmada.reducida", carga));
+        String motivo = String.valueOf(excepcion.get("motivo"));
+        switch (motivo) {
+            case "CIERRE_DEL_PLAN":
+            case "OFERTA_ELEGIBLE_INSUFICIENTE":
+            case "RECURSAMIENTO_UNICA_OBLIGATORIA":
+            case "REQUERIMIENTO_OPTATIVAS_CUBIERTO":
+                vista.setMensajeCargaManual(textosInscripcion.obtenerTextoFormateado("gw.inscripcion.cargaConfirmada." + motivo, carga));
+                break;
+            default:
+                vista.setMensajeCargaManual(vista.getMensajeCargaEstudiante());
+        }
+    }
+
+    private String obtenerTicketExtraordinario(InscripcionContextoDTO contexto, String viaRegistro)
+            throws InscripcionException {
+        if (!"MANUAL_SIGIE".equals(viaRegistro) || !contexto.isSolicitudExtraordinaria()) {
+            return null;
+        }
+        String ticket = contexto.getTicketGlpi() == null ? "" : contexto.getTicketGlpi().trim();
+        if (!ticket.matches("[1-9][0-9]{0,19}")) {
+            throw new InscripcionException(textosInscripcion.obtenerTexto("gw.inscripcion.manual.ticket.invalido"));
+        }
+        return ticket;
+    }
+
     private void registrarAvisoEnEvidencia(InscripcionContextoDTO c) throws InscripcionException {
         try {
             com.fasterxml.jackson.databind.ObjectMapper mapper=new com.fasterxml.jackson.databind.ObjectMapper();
             com.fasterxml.jackson.databind.node.ObjectNode evidencia=(com.fasterxml.jackson.databind.node.ObjectNode)mapper.readTree(c.getEvidenciaEvaluacion());
             evidencia.put("avisoUltimaOportunidad",c.getAvisoUltimaOportunidad());evidencia.put("avisoUltimaReconocido",c.isAceptaUltimaOportunidad());
             evidencia.set("seleccionConfirmada",mapper.valueToTree(c.obtenerMateriasSeleccionadas()));
+            if (c.getTicketGlpi() != null && c.isSolicitudExtraordinaria()) {
+                evidencia.put("ticketGlpi", c.getTicketGlpi());
+                evidencia.put("solicitudExtraordinaria", true);
+            }
+            if (c.getExcepcionCargaMinima() != null) {
+                evidencia.set("excepcionCargaMinima", mapper.valueToTree(c.getExcepcionCargaMinima()));
+            } else {
+                evidencia.remove("excepcionCargaMinima");
+            }
             c.setEvidenciaEvaluacion(mapper.writeValueAsString(evidencia));
         } catch(java.io.IOException ex) { throw new InscripcionException(textosInscripcion.obtenerTexto("gw.inscripcion.mensaje.no.fue.posible.registrar.la.evidencia.del.aviso"),ex); }
     }

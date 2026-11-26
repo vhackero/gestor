@@ -113,6 +113,23 @@
 					<div class="alert alert-#{inscripcionManualBean.contextoInscripcion.permiteInscripcionLimiteReprobadas ? 'warning' : 'danger'} mb-0" role="alert">#{inscripcionManualBean.contextoInscripcion.mensajeLimiteReprobacionesAlcanzado}</div>
 				</p:outputPanel>
 
+                <p:outputPanel rendered="#{not empty inscripcionManualBean.contextoInscripcion.estadoAcademico.avisoCargaIntegral}">
+                    <div class="alert alert-warning mb-0" role="status">
+                        <h:outputText value="#{inscripcionManualBean.contextoInscripcion.estadoAcademico.avisoCargaIntegral}" />
+                    </div>
+                </p:outputPanel>
+                <p:outputPanel rendered="#{not empty inscripcionManualBean.contextoInscripcion.motivosAvanceManual}">
+                    <ul class="alert alert-info mb-0">
+                        <ui:repeat value="#{inscripcionManualBean.contextoInscripcion.motivosAvanceManual}" var="motivoAvance">
+                            <li><h:outputText value="#{motivoAvance}" /></li>
+                        </ui:repeat>
+                    </ul>
+                </p:outputPanel>
+                <p:outputPanel rendered="#{not empty inscripcionManualBean.contextoInscripcion.estadoAcademico.avisoCargaMaxima}">
+                    <div class="alert alert-info mb-0" role="status">
+                        <h:outputText value="#{inscripcionManualBean.contextoInscripcion.estadoAcademico.avisoCargaMaxima}" />
+                    </div>
+                </p:outputPanel>
 				 <p:outputPanel rendered="#{not empty inscripcionManualBean.contextoInscripcion.estadoAcademico.avisoCupoOptativas}">
                 <div class="alert alert-warning" role="alert">
                     <h:outputText value="#{inscripcionManualBean.contextoInscripcion.estadoAcademico.avisoCupoOptativas}" />
@@ -203,6 +220,26 @@
 							target="_blank">#{sistema.obtenerTexto('gw.inscripcionManual.panelInscripcion.terminosCondiciones')}</h:outputLink>
 					</div>
 				</h:panelGroup>
+
+                <h:panelGroup layout="block" styleClass="mb-2">
+                    <p:selectBooleanCheckbox id="solicitudExtraordinaria"
+                        value="#{inscripcionManualBean.contextoInscripcion.solicitudExtraordinaria}">
+                        <p:ajax process="@this" update="datosSolicitudExtraordinaria" />
+                    </p:selectBooleanCheckbox>
+                    <h:outputLabel for="solicitudExtraordinaria"
+                        value="#{sistema.obtenerTexto('gw.inscripcion.manual.extraordinaria')}" />
+                    <p:outputPanel id="datosSolicitudExtraordinaria">
+                        <h:panelGroup rendered="#{inscripcionManualBean.contextoInscripcion.solicitudExtraordinaria}">
+                            <h:outputLabel for="ticketGlpi" value="#{sistema.obtenerTexto('gw.inscripcion.manual.ticket')}" />
+                            <p:inputText id="ticketGlpi" maxlength="20"
+                                value="#{inscripcionManualBean.contextoInscripcion.ticketGlpi}" />
+                        </h:panelGroup>
+                    </p:outputPanel>
+                </h:panelGroup>
+                <ui:include src="/views/private/inscripcion/historialOptativasInscripcion.xhtml">
+                    <ui:param name="contextoOptativas" value="#{inscripcionManualBean.contextoInscripcion}" />
+                    <ui:param name="detalleOptativas" value="#{true}" />
+                </ui:include>
 
 				<p:outputPanel id="panelFinalizar" styleClass="text-center mt-2">
 					<p:commandButton id="finalizarBtn"

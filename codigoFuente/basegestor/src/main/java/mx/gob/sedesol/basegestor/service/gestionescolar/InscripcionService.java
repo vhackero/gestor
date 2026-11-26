@@ -48,6 +48,7 @@ public interface InscripcionService {
     boolean tieneObligatoriasPendientes(Long persona, Long plan);
 
     List<mx.gob.sedesol.basegestor.commons.dto.gestionescolar.AdeudoOptativaDTO> obtenerAdeudosOptativasAdicionales(Long persona, Long plan);
+    List<mx.gob.sedesol.basegestor.commons.dto.gestionescolar.HistorialOptativaInscripcionDTO> obtenerHistorialOptativasInscripcion(Long persona, Long plan);
     int obtenerOptativasRequeridasAcreditadas(Long persona, Long plan, Long convocatoria);
     long contarInscripcionesOptativa(Long persona, Long plan, Long programa);
 
