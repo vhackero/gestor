@@ -90,13 +90,45 @@ public final class OportunidadesInscripcionRepository {
             grupos.get(id).computeIfAbsent(clave,k->new ArrayList<>()).add(r);
         }
         for(Map.Entry<Long,Map<String,List<Object[]>>> entry:grupos.entrySet()) {
-            OportunidadesUnidadDTO d=unidades.get(entry.getKey());int usadas=0;
+            OportunidadesUnidadDTO d=unidades.get(entry.getKey());
             for(List<Object[]> grupo:entry.getValue().values()) {
                 boolean excluida=grupo.stream().anyMatch(r->n(r[6])==1);
                 for(Object[] r:grupo)(excluida?d.getExcluidasPorBaja():d.getInscripciones()).add(n(r[2]));
-                if(!excluida)usadas++;
             }
-            d.setConsumidas(usadas);
+        }
+        String resultados = "SELECT destino.id_programa,destino.nombre_tentativo,e.id_evento, "
+            + "MAX(gp.calificacion_final >= CAST(f.calificacion_min_aprobatoria AS DECIMAL(10,2))) AS acreditada "
+            + "FROM rel_grupo_participante gp "
+            + "JOIN tbl_grupos g ON g.id=gp.id_grupo AND g.acta_cerrada=1 "
+            + "JOIN tbl_eventos e ON e.id_evento=g.id_evento "
+            + "JOIN tbl_ficha_descriptiva_programa f ON f.id_programa=e.id_programa "
+            + "JOIN tbl_ficha_descriptiva_programa destino ON destino.id_programa=(SELECT MIN(d.id_programa) "
+            + "FROM tbl_ficha_descriptiva_programa d WHERE d.id_plan=:plan AND " + repo.mismaUnidad("d", "f") + ") "
+            + "WHERE gp.id_persona_participante=:persona AND gp.calificacion_final IS NOT NULL "
+            + "AND TRIM(f.calificacion_min_aprobatoria) REGEXP '^[0-9]+([.][0-9]+)?$' "
+            + "AND " + repo.participacionSinBaja("gp", "g", "e", "f")
+            + " AND NOT EXISTS (SELECT 1 FROM rel_persona_bajas b JOIN rel_motivo_baja m ON m.id_motivo_baja=b.motivo_baja_id "
+            + "WHERE b.id_persona=gp.id_persona_participante AND b.id_plan=f.id_plan AND b.contabilizar=1 "
+            + "AND m.tipo_baja_id IN (" + repo.tiposBajaInscripcion("SIN_UD") + ") AND COALESCE(b.id_programa,0)=0 "
+            + "AND b.id_periodo IS NOT NULL AND " + repo.periodoBajaCompatible("b", "e") + ") "
+            + "GROUP BY destino.id_programa,destino.nombre_tentativo,e.id_evento ORDER BY destino.id_programa,e.id_evento";
+        List<Object[]> actas = repo.entityManager.createNativeQuery(resultados)
+            .setParameter("plan", plan).setParameter("persona", persona).getResultList();
+        for (Object[] acta : actas) {
+            long id = n(acta[0]);
+            OportunidadesUnidadDTO unidad = unidades.computeIfAbsent(id, clave -> {
+                OportunidadesUnidadDTO nueva = new OportunidadesUnidadDTO();
+                nueva.setIdPrograma(clave);
+                nueva.setNombre(Objects.toString(acta[1], "UD " + clave));
+                nueva.setLimite(limite);
+                nueva.setLimiteActivo(aplicar);
+                return nueva;
+            });
+            if (n(acta[3]) == 1) {
+                unidad.setAcreditada(true);
+            } else if (!rows.stream().anyMatch(row -> n(row[0]) == id && n(row[3]) == n(acta[2]) && n(row[6]) == 1)) {
+                unidad.setConsumidas(unidad.getConsumidas() + 1);
+            }
         }
         return new ArrayList<>(unidades.values());
     }

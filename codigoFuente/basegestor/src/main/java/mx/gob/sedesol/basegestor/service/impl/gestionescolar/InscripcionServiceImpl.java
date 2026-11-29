@@ -277,6 +277,11 @@ private static final Logger logger = Logger.getLogger(InscripcionServiceImpl.cla
 	}
 
 	@Override
+	public int obtenerOptativasRequeridasParaCargaMinima(Long idPlan) {
+		return inscripcionesRepository.obtenerOptativasRequeridasParaCargaMinima(idPlan);
+	}
+
+	@Override
 	@Transactional
 	public void guardarConfiguracionRestriccionesAcademicasGenerales(ConfiguracionCargaRegularDTO configuracion,
 			Long idUsuario) {
@@ -433,7 +438,8 @@ private static final Logger logger = Logger.getLogger(InscripcionServiceImpl.cla
     @Transactional
     public void insertarInscripciones(List<InscripcionInsertDTO> inscripciones) {
         for (InscripcionInsertDTO inscripcion : inscripciones) {
-            if (inscripcion.isOptativa() && inscripcion.getIdProcesoInscripcion() != null) {
+            if (inscripcion.isOptativa()
+                    && inscripcion.getIdProcesoInscripcion() != null) {
                 inscripcionesRepository.validarCupoOptativaParaGuardar(inscripcion);
             }
             inscripcionesRepository.insertarRegistro(inscripcion);

@@ -153,6 +153,15 @@ public class InscripcionFacadeImpl implements InscripcionFacade {
                 aplicarAvanceParametrizado(c, e);
             }
             ordenarOptativasPorSemestreReferencia(c);
+            filtrarOfertaDelTramoFinal(c.getEstadoAcademico());
+            List<InscripcionMateriasDTO> oferta = c.getEstadoAcademico().getMateriasDisponibles();
+            Set<Long> antecedentesSeleccionados = oferta.stream()
+                .filter(ud -> Boolean.TRUE.equals(ud.getCheck()))
+                .map(InscripcionMateriasDTO::getIdPrograma).collect(Collectors.toSet());
+            c.getEstadoAcademico().setMateriasDisponibles(oferta.stream()
+                .filter(ud -> ud.getIdAntecedenteCondicionado() == null
+                    || antecedentesSeleccionados.contains(ud.getIdAntecedenteCondicionado()))
+                .collect(Collectors.toList()));
             prepararAvisoCargaMaxima(c);
             prepararMotivosAvanceManual(c, e.path("controlAvanceInscripcion"));
             e.set("estadoAcademico",mapper.valueToTree(c.getEstadoAcademico()));
@@ -501,7 +510,9 @@ public class InscripcionFacadeImpl implements InscripcionFacade {
 	}
 
 	private CorreoDTO crearContenidoCorreo(InscripcionContextoDTO contexto) {
-		List<InscripcionMateriasDTO> materias = obtenerMateriasSeleccionas(contexto);
+        List<InscripcionMateriasDTO> materias = obtenerMateriasSeleccionas(contexto).stream()
+            .filter(ud -> ud.getIdAntecedenteCondicionado() == null)
+            .collect(Collectors.toList());
 
 		String anioPeriodo = construirAnioPeriodo(materias);
 		String nombreCompleto = construirNombreCompleto(contexto);
@@ -1051,7 +1062,8 @@ public class InscripcionFacadeImpl implements InscripcionFacade {
         }
 
         int optativasAcreditadas = contexto.getEstadoAcademico().getOptativasRequeridasAcreditadas();
-        int optativasRequeridas = configuracion.getOptativasRequeridasPlan();
+        int optativasRequeridas = inscripcionService.obtenerOptativasRequeridasParaCargaMinima(
+            contexto.getInscripcionPersona().getIdPlan());
         boolean optativasPendientes = optativasAcreditadas < optativasRequeridas;
         List<InscripcionMateriasDTO> seleccion = contexto.obtenerMateriasSeleccionadas();
         if (registrarExcepciones && debajoDelMinimo && esCargaDeCierreDelPlan(contexto, seleccion, optativasRequeridas, minimo)) {
@@ -1304,6 +1316,9 @@ public class InscripcionFacadeImpl implements InscripcionFacade {
 
 	private boolean esAntecedenteEquivalente(InscripcionMateriasDTO materia,
 			InscripcionMateriasCursadasDTO cursada) {
+        if (!cursada.isActaCerrada()) {
+            return false;
+        }
 		if (materia.getIdProgramaAntecedente().equals(cursada.getIdPrograma())) {
 			return true;
 		}
@@ -1319,6 +1334,8 @@ public class InscripcionFacadeImpl implements InscripcionFacade {
 						&& normalizarNombreMateria(materia.getNombreProgramaAntecedente())
 								.equals(normalizarNombreMateria(antecedente.getNombreTentativoPrograma())));
 		return correspondeAntecedente && InscripcionUtils.sonMateriasDelMismoSemestre(materia, antecedente)
+                && "Bloque 2".equalsIgnoreCase(materia.getSubestructura())
+                && "Bloque 1".equalsIgnoreCase(antecedente.getSubestructura())
 				&& !InscripcionUtils.esMateriaElectiva(materia.getTipoPrograma());
 	}
 
@@ -1619,6 +1636,25 @@ public class InscripcionFacadeImpl implements InscripcionFacade {
         }
     }
 
+    private void filtrarOfertaDelTramoFinal(EstadoAcademicoDTO estado) {
+        ConfiguracionCargaRegularDTO configuracion = obtenerConfiguracionRestriccionesAcademicasGenerales();
+        List<InscripcionMateriasDTO> oferta = estado.getMateriasDisponibles();
+        List<InscripcionMateriasDTO> elegibles = new ArrayList<>();
+        for (InscripcionMateriasDTO ud : oferta) {
+            try {
+                validarPorcentajeAvanceCreditos(estado.getPorcentajeCreditosCompletados(), ud, configuracion);
+                validarSeleccionMateriasOctavoSemestre(ud, estado.getMateriasReprobadas(), configuracion);
+                elegibles.add(ud);
+            } catch (InscripcionException restriccion) {
+                // La oferta individual y la bitacora conservan la misma causa de exclusion.
+            }
+        }
+        if (elegibles.size() < oferta.size()) {
+            estado.getMotivosOfertaCargaMaxima().add("requisitos");
+        }
+        estado.setMateriasDisponibles(elegibles);
+    }
+
     private void prepararAvisoCargaMaxima(InscripcionContextoDTO contexto) {
         EstadoAcademicoDTO estado = contexto.getEstadoAcademico();
         estado.setAvisoCargaMaxima(null);
@@ -1641,13 +1677,7 @@ public class InscripcionFacadeImpl implements InscripcionFacade {
                     && contexto.getSemestreReferencia() != InscripcionUtils.obtenerNumeroSemestre(ud.getEstructura())) {
                 motivos.add("prioridadOptativas");
             } else if (!Boolean.TRUE.equals(ud.getDisabled()) || Boolean.TRUE.equals(ud.getCheck())) {
-                try {
-                    validarPorcentajeAvanceCreditos(estado.getPorcentajeCreditosCompletados(), ud, configuracion);
-                    validarSeleccionMateriasOctavoSemestre(ud, estado.getMateriasReprobadas(), configuracion);
-                    elegibles.add(ud);
-                } catch (InscripcionException restriccion) {
-                    motivos.add("requisitos");
-                }
+                elegibles.add(ud);
             }
         }
         long ordinarias = contarUnidadesOferta(elegibles.stream().filter(ordinaria));
@@ -1949,7 +1979,7 @@ public class InscripcionFacadeImpl implements InscripcionFacade {
             }
         }
 		List<InscripcionMateriasDTO> materiasConSeriacionValidada = aplicarValidacionDeSeriacion(
-				materiasDeAcuerdoASituacionAcademica, materiasReprobadas, materiasCursadas);
+				materiasDeAcuerdoASituacionAcademica, materiasCursadas);
         registrarRestriccionOferta(materiasDeAcuerdoASituacionAcademica, materiasConSeriacionValidada, motivos, "seriacion");
 
 		if (semestreBajaTemporal != null) {
@@ -2049,90 +2079,39 @@ private void validarHabilitacionInscripcion(Long idPersona) throws InscripcionEx
 				.collect(Collectors.toSet());
 	}
 
-	private List<InscripcionMateriasDTO> aplicarValidacionDeSeriacion(List<InscripcionMateriasDTO> materiasDisponibles,
-			List<InscripcionMateriasReprobadasDTO> materiasReprobadas,
-			List<InscripcionMateriasCursadasDTO> materiasCursadas) {
-
-		Set<Long> idsMateriasReprobadas = obtenerIdsMateriasReprobadas(materiasReprobadas);
-		Set<Long> idsMateriasCursadas = obtenerIdsMateriasCursadas(materiasCursadas);
-		Set<String> nombresMateriasReprobadas = materiasReprobadas.stream()
-				.map(InscripcionMateriasReprobadasDTO::getNombrePrograma).map(this::normalizarNombreMateria)
-				.filter(nombre -> !nombre.isEmpty())
-				.collect(Collectors.toSet());
-		Set<String> nombresMateriasAprobadas = generarNombresMateriasAprobadas(materiasCursadas);
-
-		Map<Long, InscripcionMateriasDTO> materiasMap = materiasDisponibles.stream()
-				.collect(Collectors.toMap(InscripcionMateriasDTO::getIdPrograma, materia -> materia, (a, b) -> b));
-
-		for (InscripcionMateriasDTO materia : materiasDisponibles) {
-			if (esMateriaSeriada(materia)) {
-				Long idAntecedente = materia.getIdProgramaAntecedente();
-				InscripcionMateriasDTO materiaAntecedente = materiasMap.get(idAntecedente);
-
-				if (materiaAntecedente != null
-						&& InscripcionUtils.sonMateriasDelMismoSemestre(materia, materiaAntecedente)
-						&& !InscripcionUtils.esMateriaElectiva(materia.getTipoPrograma())) {
-					marcarMateriasSeriadas(materia, materiaAntecedente);
-				}
-			}
-		}
-
-		return materiasDisponibles.stream()
-				.filter(m -> m.getCheck()
-						|| (!esMateriaSeriadaReprobada(idsMateriasReprobadas, nombresMateriasReprobadas, materiasMap, m)
-								&& !esMateriaSeriadaYNoCursada(idsMateriasCursadas, nombresMateriasAprobadas,
-										materiasMap, m)))
-				.collect(Collectors.toList());
-	}
-
-	private boolean esMateriaSeriadaYNoCursada(Set<Long> idsMateriasCursadas,
-			Set<String> nombresMateriasAprobadas, Map<Long, InscripcionMateriasDTO> materiasMap,
-			InscripcionMateriasDTO materia) {
-		return esMateriaSeriada(materia)
-				&& !esMateriaCursada(idsMateriasCursadas, nombresMateriasAprobadas, materiasMap, materia);
-	}
-
-	private boolean esMateriaCursada(Set<Long> idsMateriasCursadas, Set<String> nombresMateriasAprobadas,
-			Map<Long, InscripcionMateriasDTO> materiasMap, InscripcionMateriasDTO materia) {
-		if (idsMateriasCursadas.contains(materia.getIdProgramaAntecedente())) {
-			return true;
-		}
-		String nombreAntecedente = obtenerNombreAntecedente(materiasMap, materia);
-		return !nombreAntecedente.isEmpty() && nombresMateriasAprobadas.contains(nombreAntecedente);
-	}
-
-	private boolean esMateriaSeriadaReprobada(Set<Long> idsMateriasReprobadas,
-			Set<String> nombresMateriasReprobadas, Map<Long, InscripcionMateriasDTO> materiasMap,
-			InscripcionMateriasDTO materia) {
-		if (!esMateriaSeriada(materia)) {
-			return false;
-		}
-		if (esMateriaReprobada(idsMateriasReprobadas, materia)) {
-			return true;
-		}
-		String nombreAntecedente = obtenerNombreAntecedente(materiasMap, materia);
-		return !nombreAntecedente.isEmpty() && nombresMateriasReprobadas.contains(nombreAntecedente);
-	}
-
-	private String obtenerNombreAntecedente(Map<Long, InscripcionMateriasDTO> materiasMap,
-			InscripcionMateriasDTO materia) {
-		String nombreAntecedente = normalizarNombreMateria(materia.getNombreProgramaAntecedente());
-		if (!nombreAntecedente.isEmpty()) {
-			return nombreAntecedente;
-		}
-		InscripcionMateriasDTO antecedente = materiasMap.get(materia.getIdProgramaAntecedente());
-		return antecedente == null ? "" : normalizarNombreMateria(antecedente.getNombreTentativoPrograma());
-	}
+    private List<InscripcionMateriasDTO> aplicarValidacionDeSeriacion(List<InscripcionMateriasDTO> oferta,
+            List<InscripcionMateriasCursadasDTO> historial) {
+        List<InscripcionMateriasCursadasDTO> acreditadas = historial.stream()
+            .filter(ud -> ConstantesGestor.MATERIA_APROBADA.equals(ud.getEstatusAprobacion()))
+            .collect(Collectors.toList());
+        List<InscripcionMateriasDTO> elegibles = new ArrayList<>();
+        for (InscripcionMateriasDTO ud : oferta) {
+            if (!esMateriaSeriada(ud) || acreditadas.stream().anyMatch(a -> esAntecedenteEquivalente(ud, a))) {
+                elegibles.add(ud);
+            }
+        }
+        for (InscripcionMateriasDTO ud : oferta) {
+            if (!esMateriaSeriada(ud) || elegibles.contains(ud)) {
+                continue;
+            }
+            elegibles.stream()
+                .filter(antecedente -> esAntecedenteSeleccionadoMismoSemestre(ud, antecedente))
+                .findFirst().ifPresent(antecedente -> {
+                    ud.setIdAntecedenteCondicionado(antecedente.getIdPrograma());
+                    marcarMateriasSeriadas(ud, antecedente);
+                });
+            if (ud.getIdAntecedenteCondicionado() != null) {
+                elegibles.add(ud);
+            }
+        }
+        return oferta.stream().filter(elegibles::contains).collect(Collectors.toList());
+    }
 
 	private boolean esMateriaReprobadaPorNombre(List<InscripcionMateriasReprobadasDTO> materiasReprobadas,
 			String nombrePrograma) {
 		String nombreNormalizado = normalizarNombreMateria(nombrePrograma);
 		return !nombreNormalizado.isEmpty() && materiasReprobadas.stream()
 				.anyMatch(materia -> normalizarNombreMateria(materia.getNombrePrograma()).equals(nombreNormalizado));
-	}
-
-	private boolean esMateriaReprobada(Set<Long> idsMateriasReprobadas, InscripcionMateriasDTO m) {
-		return idsMateriasReprobadas.contains(m.getIdProgramaAntecedente());
 	}
 
 	private boolean esMateriaSeriada(InscripcionMateriasDTO m) {
@@ -2146,17 +2125,6 @@ private void validarHabilitacionInscripcion(Long idPersona) throws InscripcionEx
 		materiaAntecedente.setCheck(Boolean.TRUE);
 		materiaAntecedente.setDisabled(Boolean.TRUE);
 		materiaAntecedente.setEsMateriaSeriada(Boolean.TRUE);
-	}
-
-	private Set<Long> obtenerIdsMateriasReprobadas(List<InscripcionMateriasReprobadasDTO> materiasReprobadas) {
-		return materiasReprobadas.stream().map(InscripcionMateriasReprobadasDTO::getIdPrograma)
-				.collect(Collectors.toSet());
-	}
-
-	private Set<Long> obtenerIdsMateriasCursadas(List<InscripcionMateriasCursadasDTO> materiasCursadas) {
-		return materiasCursadas.stream()
-				.filter(materia -> ConstantesGestor.MATERIA_APROBADA.equals(materia.getEstatusAprobacion()))
-				.map(InscripcionMateriasCursadasDTO::getIdPrograma).collect(Collectors.toSet());
 	}
 
 	private List<InscripcionMateriasDTO> obtenerMateriasDeAcuerdoASituacionAcademica(
@@ -2936,7 +2904,16 @@ private void validarHabilitacionInscripcion(Long idPersona) throws InscripcionEx
     }
 
     private void prepararConfirmacionCarga(InscripcionContextoDTO vista, InscripcionContextoDTO confirmado) {
-        int carga = confirmado.obtenerMateriasSeleccionadas().size();
+        List<InscripcionMateriasDTO> seleccion = confirmado.obtenerMateriasSeleccionadas();
+        int carga = seleccion.size();
+        long condicionadas = seleccion.stream().filter(ud -> ud.getIdAntecedenteCondicionado() != null).count();
+        if (condicionadas > 0) {
+            String mensaje = textosInscripcion.obtenerTextoFormateado(
+                "gw.inscripcion.cargaConfirmada.conInterbloque", carga - condicionadas, condicionadas);
+            vista.setMensajeCargaEstudiante(mensaje);
+            vista.setMensajeCargaManual(mensaje);
+            return;
+        }
         Map<String,Object> excepcion = confirmado.getExcepcionCargaMinima();
         if (excepcion == null) {
             String mensaje = textosInscripcion.obtenerTextoFormateado("gw.inscripcion.cargaConfirmada.ordinaria", carga);

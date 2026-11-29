@@ -118,16 +118,15 @@
                         <h:outputText value="#{inscripcionManualBean.contextoInscripcion.estadoAcademico.avisoCargaIntegral}" />
                     </div>
                 </p:outputPanel>
-                <p:outputPanel rendered="#{not empty inscripcionManualBean.contextoInscripcion.motivosAvanceManual}">
-                    <ul class="alert alert-info mb-0">
-                        <ui:repeat value="#{inscripcionManualBean.contextoInscripcion.motivosAvanceManual}" var="motivoAvance">
-                            <li><h:outputText value="#{motivoAvance}" /></li>
-                        </ui:repeat>
-                    </ul>
-                </p:outputPanel>
-                <p:outputPanel rendered="#{not empty inscripcionManualBean.contextoInscripcion.estadoAcademico.avisoCargaMaxima}">
+                <p:outputPanel rendered="#{not empty inscripcionManualBean.contextoInscripcion.estadoAcademico.avisoCargaMaxima
+                    or not empty inscripcionManualBean.contextoInscripcion.motivosAvanceManual}"
+                    style="margin: 1rem 0;">
                     <div class="alert alert-info mb-0" role="status">
                         <h:outputText value="#{inscripcionManualBean.contextoInscripcion.estadoAcademico.avisoCargaMaxima}" />
+                        <p:dataList value="#{inscripcionManualBean.contextoInscripcion.motivosAvanceManual}" var="motivoAvance"
+                            type="unordered" rendered="#{not empty inscripcionManualBean.contextoInscripcion.motivosAvanceManual}">
+                            <h:outputText value="#{motivoAvance}" />
+                        </p:dataList>
                     </div>
                 </p:outputPanel>
 				 <p:outputPanel rendered="#{not empty inscripcionManualBean.contextoInscripcion.estadoAcademico.avisoCupoOptativas}">
@@ -154,6 +153,10 @@
 										<h:outputText value="#{sistema.obtenerTexto('gw.inscripcionManual.panelInscripcion.tablaColumna.curso')}" />
 									</f:facet>
 									<h:outputText value="#{inscripcion.nombreTentativoPrograma}" />
+                                    <h:panelGroup layout="block" styleClass="small text-muted"
+                                        rendered="#{not empty inscripcion.idAntecedenteCondicionado}">
+                                        <h:outputText value="#{sistema.obtenerTexto('gw.inscripcion.seriacion.interbloque.pendiente')}" />
+                                    </h:panelGroup>
 								</p:column>
 
 								<p:column styleClass="text-center">

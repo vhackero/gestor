@@ -103,10 +103,10 @@ public final class OptativasAdicionalesRepository {
         String sinBaja=repo.participacionSinBaja("gp","g","e","f");
         String sql="SELECT o.id_inscripcion AS inscripcion_id,COALESCE(o.id_adeudo_origen,o.id_inscripcion) AS adeudo_origen_id,o.id_inscripcion_anterior AS inscripcion_anterior_id,"
             + "i.idprograma AS programa_id,f.nombre_tentativo AS nombre_ud,f.cve_programa AS clave_ud,b.nombre AS nombre_bloque,s.nombre AS nombre_semestre,f.id_programa_antecedente AS programa_antecedente_id,"
-            + "MAX(CASE WHEN gp.calificacion_final>=f.calificacion_min_aprobatoria AND "+sinBaja+" THEN 1 ELSE 0 END) AS tiene_acreditacion,"
-            + "MAX(CASE WHEN gp.calificacion_final<f.calificacion_min_aprobatoria AND "+sinBaja+" THEN 1 ELSE 0 END) AS tiene_reprobacion,"
+            + "MAX(CASE WHEN g.acta_cerrada=1 AND gp.calificacion_final>=f.calificacion_min_aprobatoria AND "+sinBaja+" THEN 1 ELSE 0 END) AS tiene_acreditacion,"
+            + "MAX(CASE WHEN g.acta_cerrada=1 AND gp.calificacion_final<f.calificacion_min_aprobatoria AND "+sinBaja+" THEN 1 ELSE 0 END) AS tiene_reprobacion,"
             + "CASE WHEN COUNT(gp.id)>0 AND MAX(CASE WHEN "+sinBaja+" THEN 1 ELSE 0 END)=0 THEN 1 ELSE 0 END AS excluida_por_baja,"
-            + "COUNT(gp.calificacion_final) AS resultados_registrados "
+            + "COUNT(CASE WHEN g.acta_cerrada=1 THEN gp.calificacion_final END) AS resultados_registrados "
             + "FROM rel_inscripcion_optativa o JOIN tbl_inscripciones i ON i.id=o.id_inscripcion "
             + "JOIN tbl_ficha_descriptiva_programa f ON f.id_programa=i.idprograma "
             + "JOIN tbl_malla_curricular b ON b.id=f.id_eje_capacitacion JOIN tbl_malla_curricular s ON s.id=b.id_padre "
@@ -133,7 +133,7 @@ public final class OptativasAdicionalesRepository {
             }
             Object[] actual=ultimas.get(0);int cambios=0;long consumidas=0;
             for(Object[] row:cadena) {
-                if(n(row[11])==0)consumidas++;
+                if (n(row[10]) == 1 && n(row[9]) == 0 && n(row[11]) == 0) consumidas++;
                 if(row[2]!=null) {
                     Object[] anterior=porId.get(n(row[2]));
                     if (anterior == null) {
@@ -184,7 +184,7 @@ public final class OptativasAdicionalesRepository {
             ConfiguracionOportunidadesDTO config=new OportunidadesInscripcionRepository(repo).configuracion();
             if(!deuda.isAdmiteOtraOportunidad())throw new IllegalArgumentException(config.mensajeAdeudo(config.getMensajeAgotadaAcumulada(),deuda,dto.getAsignatura()));
             if(!deuda.isAdmiteSustitucion() && !misma(deuda.getIdPrograma(),deuda.getNombrePrograma(),dto.getIdPrograma(),dto.getAsignatura()))throw new IllegalArgumentException(config.mensajeAdeudo(config.getMensajeSustituciones(),deuda,dto.getAsignatura()));
-            if(deuda.isLimiteOportunidadesActivo() && inscripcionesPorUnidad(dto.getIdPersona(),dto.getIdPlan(),dto.getIdPrograma())>new OportunidadesInscripcionRepository(repo).configuracion().getLimite())throw new IllegalArgumentException(repo.textosInscripcion().obtenerTexto("gw.inscripcion.mensaje.la.ud.ya.agoto.sus.oportunidades"));
+            if(deuda.isLimiteOportunidadesActivo() && inscripcionesPorUnidad(dto.getIdPersona(),dto.getIdPlan(),dto.getIdPrograma())>=new OportunidadesInscripcionRepository(repo).configuracion().getLimite())throw new IllegalArgumentException(repo.textosInscripcion().obtenerTexto("gw.inscripcion.mensaje.la.ud.ya.agoto.sus.oportunidades"));
         }
         boolean requeridaPrevia=n(repo.entityManager.createNativeQuery("SELECT COUNT(*) FROM rel_inscripcion_optativa op JOIN tbl_inscripciones ip ON ip.id=op.id_inscripcion "
             + "JOIN tbl_ficha_descriptiva_programa fp ON fp.id_programa=ip.idprograma JOIN tbl_ficha_descriptiva_programa fd ON fd.id_programa=:ud "

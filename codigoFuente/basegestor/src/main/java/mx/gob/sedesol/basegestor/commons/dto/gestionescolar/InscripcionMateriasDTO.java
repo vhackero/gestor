@@ -1,6 +1,16 @@
 package mx.gob.sedesol.basegestor.commons.dto.gestionescolar;
 
 public class InscripcionMateriasDTO {
+    private Long idAntecedenteCondicionado;
+
+    public Long getIdAntecedenteCondicionado() {
+        return idAntecedenteCondicionado;
+    }
+
+    public void setIdAntecedenteCondicionado(Long idAntecedenteCondicionado) {
+        this.idAntecedenteCondicionado = idAntecedenteCondicionado;
+    }
+
     private OportunidadesUnidadDTO oportunidades;
     public OportunidadesUnidadDTO getOportunidades() { return oportunidades; }
     public void setOportunidades(OportunidadesUnidadDTO v) { oportunidades=v; }

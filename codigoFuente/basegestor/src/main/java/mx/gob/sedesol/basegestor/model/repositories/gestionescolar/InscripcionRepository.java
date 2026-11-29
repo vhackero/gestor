@@ -1508,7 +1508,7 @@ public class InscripcionRepository implements IinscripcionRepository {
 		sql.append("    rgp.calificacion_final AS calificacion_final, ");
 		sql.append("    IF(rgp.calificacion_final >= fd.calificacion_min_aprobatoria, 1, 0) AS estatus_aprobacion, ");
 		sql.append("    fd.creditos AS creditos, ");
-        sql.append("    fd.tipo AS tipoPrograma, NOT (" + optativas().sinRegistroAdicional("tp.id_persona","te.id_evento","fd.id_programa") + ") AS optativa_adicional ");
+        sql.append("    fd.tipo AS tipoPrograma, NOT (" + optativas().sinRegistroAdicional("tp.id_persona","te.id_evento","fd.id_programa") + ") AS optativa_adicional, tg.acta_cerrada ");
 		sql.append("FROM tbl_persona tp ");
 		sql.append(
 				"INNER JOIN rel_grupo_participante rgp ON rgp.id_persona_participante = tp.id_persona AND calificacion_final IS NOT NULL ");
@@ -1545,6 +1545,7 @@ public class InscripcionRepository implements IinscripcionRepository {
 		dto.setCreditos(getIntegerValue(row[9]));
 		dto.setTipoPrograma((String)(row[10]));
         dto.setOptativaAdicional(Integer.valueOf(1).equals(getIntegerValue(row[11])));
+        dto.setActaCerrada(Integer.valueOf(1).equals(getIntegerValue(row[12])));
 
 		return dto;
 	}
@@ -1714,7 +1715,7 @@ public class InscripcionRepository implements IinscripcionRepository {
 		// conserva en rel_persona_bajas para fines administrativos, pero no se
 		// entrega a los motores de inscripción, simulación o mapa curricular.
 		sql.append("WHERE rpb.id_persona = :id_persona ");
-		sql.append("  AND COALESCE(rpb.contabilizar, 1) = 1 ");
+		sql.append("  AND rpb.contabilizar = 1 ");
         sql.append(" AND (rmb.tipo_baja_id NOT IN (1,2,7,8) OR EXISTS ( ");
         sql.append(" SELECT 1 FROM rel_grupo_participante rb JOIN tbl_grupos gb ON gb.id=rb.id_grupo ");
         sql.append(" JOIN tbl_eventos eb ON eb.id_evento=gb.id_evento ");
@@ -2855,6 +2856,19 @@ public class InscripcionRepository implements IinscripcionRepository {
 
 	@Override
 	@SuppressWarnings("unchecked")
+	public int obtenerOptativasRequeridasParaCargaMinima(Long idPlan) {
+        String sql = "SELECT COALESCE(v.valor, p.valor_default) "
+            + "FROM cat_parametros_regla_inscripcion p "
+            + "LEFT JOIN rel_regla_inscripcion_plan r ON r.clave_regla=p.clave_regla AND r.id_plan=:plan AND r.activo=1 "
+            + "LEFT JOIN rel_valor_parametro_regla_plan v ON v.clave_regla=r.clave_regla "
+            + "AND v.id_plan=r.id_plan AND v.clave_parametro=p.clave_parametro "
+            + "WHERE p.clave_regla='RESTRICCIONES_ACADEMICAS_GENERALES' "
+            + "AND p.clave_parametro='OPTATIVAS_REQUERIDAS_PLAN'";
+        Object valor = entityManager.createNativeQuery(sql).setParameter("plan", idPlan).getSingleResult();
+        return obtenerEnteroConfiguracion(valor, "OPTATIVAS_REQUERIDAS_PLAN", "plan " + idPlan);
+    }
+
+    @Override
 	public ConfiguracionCargaRegularDTO obtenerConfiguracionRestriccionesAcademicasGenerales() {
 		String sql = "SELECT cri.nombre AS nombre_regla,cri.descripcion AS descripcion_regla,cri.activo AS activo_regla,"
 				+ "MAX(CASE WHEN p.clave_parametro='PORCENTAJE_MINIMO_TRAMO_FINAL' THEN p.valor_default END) AS porcentaje_minimo_tramo_final,"

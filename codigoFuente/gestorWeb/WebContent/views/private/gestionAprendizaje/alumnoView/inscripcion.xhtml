@@ -109,24 +109,18 @@
 					rendered="#{not empty inscripcionBean.contextoInscripcion.mensajeSeriacion}">
 					<div class="alert alert-info mb-0" role="alert">#{inscripcionBean.contextoInscripcion.mensajeSeriacion}</div>
 				</p:outputPanel>
-				<p:outputPanel rendered="#{not empty inscripcionBean.contextoInscripcion.mensajeReferencia}">
-					<div class="alert alert-warning" role="alert">
-						<h:outputText value="#{inscripcionBean.contextoInscripcion.mensajeReferencia}" />
-					</div>
-				</p:outputPanel>
 
 				<p:outputPanel styleClass="mt-2"
 					rendered="#{not empty inscripcionBean.contextoInscripcion.mensajeLimiteReprobacionesAlcanzado}">
 					<div class="alert alert-#{inscripcionBean.contextoInscripcion.permiteInscripcionLimiteReprobadas ? 'warning' : 'danger'} mb-0" role="alert">#{inscripcionBean.contextoInscripcion.mensajeLimiteReprobacionesAlcanzado}</div>
 				</p:outputPanel>
 
-                <p:outputPanel rendered="#{not empty inscripcionBean.contextoInscripcion.estadoAcademico.avisoCargaIntegral
+                <p:outputPanel rendered="#{not empty inscripcionBean.contextoInscripcion.mensajeReferencia
+                    or not empty inscripcionBean.contextoInscripcion.estadoAcademico.avisoCargaIntegral
                     or not empty inscripcionBean.contextoInscripcion.estadoAcademico.avisoCargaMaxima}">
-                    <div class="alert alert-info mb-0" role="status">
-                        <h:outputFormat value="#{sistema.obtenerTexto('gw.inscripcion.oferta.avisoEstudiante')}">
-                            <f:param value="#{inscripcionBean.contextoInscripcion.cargaMaximaActual}" />
-                        </h:outputFormat>
-                    </div>
+                    <p role="status" style="margin: 1rem 0 0; padding: .65rem .9rem; line-height: 1.45; background: #fff; color: #2f4046; border: 1px solid #d9e5e9; border-left: 3px solid #4f8c9b; border-radius: .25rem;">
+                        <h:outputText value="#{sistema.obtenerTexto('gw.inscripcion.oferta.avisoEstudiante')}" />
+                    </p>
                 </p:outputPanel>
 				 <p:outputPanel rendered="#{not empty inscripcionBean.contextoInscripcion.estadoAcademico.avisoCupoOptativas}">
                 <div class="alert alert-warning" role="alert">
@@ -149,6 +143,10 @@
 										<h:outputText value="#{sistema.obtenerTexto('gw.alumno.inscripcion.unidadesDidacticasDisponibles.curso')}" />
 									</f:facet>
 									<h:outputText value="#{inscripcion.nombreTentativoPrograma}" />
+                                    <h:panelGroup layout="block" styleClass="small text-muted"
+                                        rendered="#{not empty inscripcion.idAntecedenteCondicionado}">
+                                        <h:outputText value="#{sistema.obtenerTexto('gw.inscripcion.seriacion.interbloque.pendiente')}" />
+                                    </h:panelGroup>
 								</p:column>
 
 								<p:column styleClass="text-center">
@@ -215,11 +213,6 @@
 							target="_blank">#{sistema.obtenerTexto('gw.alumno.inscripcion.terminos')}</h:outputLink>
 					</div>
 				</h:panelGroup>
-
-                <ui:include src="/views/private/inscripcion/historialOptativasInscripcion.xhtml">
-                    <ui:param name="contextoOptativas" value="#{inscripcionBean.contextoInscripcion}" />
-                    <ui:param name="detalleOptativas" value="#{false}" />
-                </ui:include>
 
 				<p:outputPanel id="panelFinalizar" styleClass="text-center mt-2" rendered="#{not empty inscripcionBean.contextoInscripcion.estadoAcademico.materiasDisponibles}">
 					<p:commandButton id="finalizarBtn"

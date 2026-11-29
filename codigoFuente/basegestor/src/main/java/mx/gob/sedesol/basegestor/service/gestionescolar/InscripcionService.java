@@ -199,6 +199,8 @@ public interface InscripcionService {
 
 	ConfiguracionCargaRegularDTO obtenerConfiguracionRestriccionesAcademicasGenerales();
 
+	int obtenerOptativasRequeridasParaCargaMinima(Long idPlan);
+
 	void guardarConfiguracionRestriccionesAcademicasGenerales(ConfiguracionCargaRegularDTO configuracion,
 			Long idUsuario);
 

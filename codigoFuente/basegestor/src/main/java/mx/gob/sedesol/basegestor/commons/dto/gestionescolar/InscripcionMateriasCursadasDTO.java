@@ -1,6 +1,16 @@
 package mx.gob.sedesol.basegestor.commons.dto.gestionescolar;
 
 public class InscripcionMateriasCursadasDTO {
+    private boolean actaCerrada;
+
+    public boolean isActaCerrada() {
+        return actaCerrada;
+    }
+
+    public void setActaCerrada(boolean actaCerrada) {
+        this.actaCerrada = actaCerrada;
+    }
+
     private boolean optativaAdicional;
     public boolean isOptativaAdicional() { return optativaAdicional; }
     public void setOptativaAdicional(boolean v) { optativaAdicional=v; }
