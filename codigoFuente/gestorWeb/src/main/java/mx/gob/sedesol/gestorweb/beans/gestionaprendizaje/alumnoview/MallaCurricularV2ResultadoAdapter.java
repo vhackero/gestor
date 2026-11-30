@@ -70,6 +70,9 @@ public class MallaCurricularV2ResultadoAdapter {
 			if (nodo == null || decision == null) {
 				continue;
 			}
+			if (StringUtils.isBlank(nodo.getDetalleMotivoPrincipal())) {
+				nodo.setDetalleMotivoPrincipal(describirEstadoEstudiante(nodo));
+			}
 			contarEstatus(aplicacion, nodo);
 			if (Boolean.TRUE.equals(decision.getHabilitada())) {
 				aplicacion.habilitadas++;
@@ -92,6 +95,18 @@ public class MallaCurricularV2ResultadoAdapter {
 			}
 		}
 		return aplicacion;
+	}
+
+	/** Texto del panel de detalle; no expone códigos internos ni infiere oferta para una UD acreditada. */
+	public String describirEstadoEstudiante(MallaDiagramaNodoDTO nodo) {
+		String estado = normalizarEstatusDetalle(nodo == null ? null : nodo.getEstatus(), nodo);
+		if (ESTATUS_APROBADA.equals(estado)) return "Acreditada; sus créditos forman parte de tu avance curricular.";
+		if (ESTATUS_NO_ACREDITADA.equals(estado)) return "No acreditada; requiere regularización para resolver el adeudo.";
+		if (ESTATUS_EN_CURSO.equals(estado)) return "En curso; el resultado actual aún no concluye.";
+		if (ESTATUS_BAJA.equals(estado)) return "Baja autorizada; no equivale a una reprobación.";
+		return nodo != null && nodo.isBloqueada()
+				? "Pendiente por seriación; requiere acreditar la unidad didáctica antecedente."
+				: "Por cursar; revisa la oferta y las condiciones aplicables.";
 	}
 
 	private String construirMotivoVisible(DecisionUnidadCurricularV2DTO decision, MallaDiagramaNodoDTO nodo) {

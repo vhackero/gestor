@@ -1448,8 +1448,12 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
             escenario.setMateriasBloqueadas(Integer.valueOf(restringidas.size()));
             escenario.setCargaMaximaNormativa(resultado.getEvaluacionCargaAcademica() != null
                     ? resultado.getEvaluacionCargaAcademica().getCargaMaximaNormativa() : null);
-            escenario.getRecomendaciones().add("Situación hipotética: " + resultado.getSituacionAcademicaCalculada() + ". Reprobadas vigentes: " + resultado.getCantidadReprobadasVigentes() + ".");
-            if (!resultado.getRestricciones().isEmpty()) escenario.getRecomendaciones().add("Restricciones vigentes: " + resultado.getRestricciones() + ".");
+            escenario.getRecomendaciones().add("Situación hipotética: "
+                    + etiquetaSituacionEstudiante(resultado.getSituacionAcademicaCalculada())
+                    + ". Reprobadas vigentes: " + resultado.getCantidadReprobadasVigentes() + ".");
+            if (!resultado.getRestricciones().isEmpty()) {
+                escenario.getRecomendaciones().add("Existen restricciones curriculares vigentes que deben revisarse antes de integrar la siguiente carga.");
+            }
         } catch (RuntimeException ex) {
             escenario.setResultadoHipotetico("NO_DETERMINADO");
             escenario.setMateriasHabilitadas(null);
@@ -1457,6 +1461,12 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
             escenario.getRecomendaciones().add("La evaluación del escenario no pudo completarse; no se presenta una conclusión sin sustento actual.");
         }
         return escenario;
+    }
+
+    private static String etiquetaSituacionEstudiante(String situacion) {
+        if ("REGULAR".equalsIgnoreCase(situacion)) return "situación regular";
+        if ("IRREGULAR".equalsIgnoreCase(situacion)) return "situación con irregularidad";
+        return "situación pendiente de determinación";
     }
 
     static ContextoEvaluacionCurricularV2DTO copiarContextoExpectativa(ContextoEvaluacionCurricularV2DTO contexto) {

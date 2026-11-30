@@ -37,8 +37,81 @@ import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.PeriodoTrayectori
 import mx.gob.sedesol.basegestor.service.gestionescolar.InscripcionService;
 import mx.gob.sedesol.basegestor.service.gestionescolar.GrupoParticipanteService;
 import mx.gob.sedesol.basegestor.service.inscripcion.InscripcionPreviaMateriasService;
+import mx.gob.sedesol.gestorweb.commons.dto.MallaDiagramaNodoDTO;
 
 public class AsistenteCurricularV2ResultadoAdapterTest {
+	@Test
+	public void proyeccionUsaSituacionRegistradaHastaQueSeSeleccionaUnaHipotesis() throws Exception {
+		TablaCurricularAsistidaBean bean = Mockito.mock(TablaCurricularAsistidaBean.class, Mockito.CALLS_REAL_METHODS);
+		mx.gob.sedesol.basegestor.commons.dto.gestionescolar.ProyeccionSiguientePeriodoDTO expectativa =
+				new mx.gob.sedesol.basegestor.commons.dto.gestionescolar.ProyeccionSiguientePeriodoDTO();
+		mx.gob.sedesol.basegestor.commons.dto.gestionescolar.EscenarioProyeccionDTO registrada =
+				escenario("Situación registrada", "IRREGULAR", 1);
+		mx.gob.sedesol.basegestor.commons.dto.gestionescolar.EscenarioProyeccionDTO hipotetica =
+				escenario("Si no acreditas las UD seleccionadas", "REGULAR", 0);
+		expectativa.getEscenarios().add(registrada);
+		expectativa.getEscenarios().add(hipotetica);
+		Field campo = TablaCurricularAsistidaBean.class.getDeclaredField("expectativaLogro");
+		campo.setAccessible(true);
+		campo.set(bean, expectativa);
+
+		assertEquals(bean.getEscenarioBaseProyeccion().getResultadoHipotetico(), "IRREGULAR");
+		Field seleccionada = TablaCurricularAsistidaBean.class.getDeclaredField("expectativaHipotesisSeleccionada");
+		seleccionada.setAccessible(true);
+		seleccionada.setBoolean(bean, true);
+		assertEquals(bean.getEscenarioBaseProyeccion().getResultadoHipotetico(), "REGULAR");
+	}
+
+	@Test
+	public void simuladorTraduceEstadosYPrioridadesYNoPermiteSeleccionarUnaUdEnCurso() {
+		TablaCurricularAsistidaBean bean = Mockito.mock(TablaCurricularAsistidaBean.class, Mockito.CALLS_REAL_METHODS);
+		TablaCurricularAsistidaBean.FilaAsistidaDTO fila = new TablaCurricularAsistidaBean.FilaAsistidaDTO();
+		fila.setEstatusHistorico("NO_INSCRITA");
+		fila.setEstatusPeriodo("EN_CURSO");
+		fila.setPrioridad("BAJA");
+		assertEquals(bean.getEstatusHistoricoVisible(fila), "Por cursar");
+		assertEquals(bean.getEstatusPeriodoVisible(fila), "En curso - resultado pendiente");
+		assertEquals(bean.getPrioridadVisible(fila), "Opcional");
+		assertFalse(bean.isSeleccionableEnSimulador(fila));
+		fila.setPrioridad("PRIORITARIA");
+		fila.setEstatusPeriodo("Por cursar");
+		assertEquals(bean.getPrioridadVisible(fila), "Prioritaria");
+		assertTrue(bean.isSeleccionableEnSimulador(fila));
+	}
+
+	@Test
+	public void d15UsaSingularYPluralEnLosMensajesDeUnidades() {
+		assertEquals(TablaCurricularAsistidaBean.describirUnidades(0), "0 unidades didácticas");
+		assertEquals(TablaCurricularAsistidaBean.describirUnidades(1), "1 unidad didáctica");
+		assertEquals(TablaCurricularAsistidaBean.describirUnidades(2), "2 unidades didácticas");
+	}
+
+	@Test
+	public void d13DescribeEstadosDeMallaSinAtribuirOfertaAUnaUdAcreditada() {
+		MallaCurricularV2ResultadoAdapter adaptador = new MallaCurricularV2ResultadoAdapter();
+		MallaDiagramaNodoDTO nodo = new MallaDiagramaNodoDTO();
+		nodo.setEstatus("Aprobada");
+		assertEquals(adaptador.describirEstadoEstudiante(nodo), "Acreditada; sus créditos forman parte de tu avance curricular.");
+		nodo.setEstatus("No acreditada");
+		assertTrue(adaptador.describirEstadoEstudiante(nodo).contains("regularización"));
+		nodo.setEstatus("En curso");
+		assertTrue(adaptador.describirEstadoEstudiante(nodo).contains("resultado actual"));
+		nodo.setEstatus("Baja");
+		assertTrue(adaptador.describirEstadoEstudiante(nodo).contains("no equivale"));
+		nodo.setEstatus("No inscrita");
+		nodo.setBloqueada(true);
+		assertTrue(adaptador.describirEstadoEstudiante(nodo).contains("seriación"));
+	}
+
+	private mx.gob.sedesol.basegestor.commons.dto.gestionescolar.EscenarioProyeccionDTO escenario(
+			String nombre, String situacion, int adeudos) {
+		mx.gob.sedesol.basegestor.commons.dto.gestionescolar.EscenarioProyeccionDTO escenario =
+				new mx.gob.sedesol.basegestor.commons.dto.gestionescolar.EscenarioProyeccionDTO();
+		escenario.setNombre(nombre);
+		escenario.setResultadoHipotetico(situacion);
+		escenario.setReprobadasVigentes(Integer.valueOf(adeudos));
+		return escenario;
+	}
 	@Test
 	public void trayectoriaDistingueBajaTemporalYPeriodoSinInscripcion() throws Exception {
 		TablaCurricularAsistidaBean bean = Mockito.mock(TablaCurricularAsistidaBean.class, Mockito.CALLS_REAL_METHODS);
@@ -187,9 +260,21 @@ public class AsistenteCurricularV2ResultadoAdapterTest {
 
 		String resumen = TablaCurricularAsistidaBean.resumirFuentesConsulta(metadatos);
 		assertTrue(resumen.contains("Trayectoria: parcial (corte 30/10/2026)"));
-		assertTrue(resumen.contains("Expediente: disponible"));
+		assertTrue(resumen.contains("Expediente: disponible (sin fecha de corte en la fuente)"));
 		assertTrue(resumen.contains("Trayectoria: parcial"));
 		assertTrue(resumen.contains("Oferta: sin registros"));
+	}
+
+	@Test
+	public void d14IndicaLaFuenteDisponibleSinFechaDeCorte() {
+		MetadatosConsultaAsistenteDTO metadatos = new MetadatosConsultaAsistenteDTO();
+		metadatos.setEstadoExpediente(EstadoFuenteConsultaAsistente.DISPONIBLE);
+		metadatos.setEstadoTrayectoria(EstadoFuenteConsultaAsistente.DISPONIBLE);
+		metadatos.setEstadoOferta(EstadoFuenteConsultaAsistente.DISPONIBLE);
+		metadatos.setEstadoEvaluacionV2(EstadoFuenteConsultaAsistente.DISPONIBLE);
+		String resumen = TablaCurricularAsistidaBean.resumirFuentesConsulta(metadatos);
+		assertTrue(resumen.contains("Expediente: disponible (sin fecha de corte en la fuente)"));
+		assertTrue(resumen.contains("Oferta: disponible (sin fecha de corte en la fuente)"));
 	}
 
 	@Test

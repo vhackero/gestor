@@ -139,6 +139,8 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     /** Selección transitoria de resultados hipotéticos de la pestaña Expectativa. */
     private List<ExpectativaUnidadDTO> unidadesExpectativaLogro;
     private ProyeccionSiguientePeriodoDTO expectativaLogro;
+    /** Sólo una interacción explícita permite que Proyección use una hipótesis de Expectativa. */
+    private boolean expectativaHipotesisSeleccionada;
     /** Vista interna de la pestaña Simulador: selección o revisión final. */
     private boolean mostrarRevisionSeleccion;
 
@@ -329,15 +331,21 @@ public class TablaCurricularAsistidaBean extends BaseBean {
 		if (metadatos == null) return "Información de consulta parcial: no se identificó el corte de datos.";
 		String version = StringUtils.isBlank(metadatos.getVersionReglas()) ? "versión normativa no disponible"
 				: "versión " + metadatos.getVersionReglas();
-		return version + " · Expediente: " + etiquetaEstadoFuente(metadatos.getEstadoExpediente())
-				+ " (corte " + formatearCorteFuente(metadatos.getFechaCorteExpediente()) + ") · Trayectoria: "
+		return version + " · Expediente: " + etiquetaEstadoConCorte(metadatos.getEstadoExpediente(), metadatos.getFechaCorteExpediente())
+				+ " · Trayectoria: "
 				+ etiquetaEstadoFuente(metadatos.getEstadoTrayectoria()) + " (corte "
 				+ formatearCorteFuente(metadatos.getFechaCorteTrayectoria() != null
 						? metadatos.getFechaCorteTrayectoria() : metadatos.getFechaCorte()) + ") · Oferta: "
-				+ etiquetaEstadoFuente(metadatos.getEstadoOferta()) + " (corte "
-				+ formatearCorteFuente(metadatos.getFechaCorteOferta()) + ") · Evaluación curricular: "
+				+ etiquetaEstadoConCorte(metadatos.getEstadoOferta(), metadatos.getFechaCorteOferta()) + " · Evaluación curricular: "
 				+ etiquetaEstadoFuente(metadatos.getEstadoEvaluacionV2()) + " (evaluada "
 				+ formatearCorteFuente(metadatos.getFechaEvaluacionV2()) + ").";
+	}
+
+	private static String etiquetaEstadoConCorte(EstadoFuenteConsultaAsistente estado, Date corte) {
+		if (estado == EstadoFuenteConsultaAsistente.DISPONIBLE && corte == null) {
+			return "disponible (sin fecha de corte en la fuente)";
+		}
+		return etiquetaEstadoFuente(estado) + " (corte " + formatearCorteFuente(corte) + ")";
 	}
 
 	private static String formatearCorteFuente(Date fecha) {
@@ -719,6 +727,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
             if (!Boolean.TRUE.equals(unidad.getAcredita()) && unidad.getUdId() != null) noAcreditadas.add(unidad.getUdId());
         }
         try {
+            expectativaHipotesisSeleccionada = true;
             AsistenteInscripcionContextoDTO actualizado = asistenteInscripcionService
                     .obtenerExpectativaLogro(idPersonaObjetivo, noAcreditadas);
             expectativaLogro = actualizado != null ? actualizado.getProyeccionSiguientePeriodo() : null;
@@ -733,6 +742,55 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     public void restablecerExpectativaLogro() {
         for (ExpectativaUnidadDTO unidad : getUnidadesExpectativaLogro()) unidad.setAcredita(Boolean.TRUE);
         actualizarExpectativaLogro();
+    }
+
+    /** Resultado que da base a Proyección: registrado hasta que exista una hipótesis explícita. */
+    public EscenarioProyeccionDTO getEscenarioBaseProyeccion() {
+        return expectativaHipotesisSeleccionada
+                ? getEscenarioSeleccionadoExpectativa() : getEscenarioReferenciaExpectativa();
+    }
+
+    public boolean isProyeccionBasadaEnHipotesis() {
+        return expectativaHipotesisSeleccionada;
+    }
+
+    public boolean isSeleccionableEnSimulador(FilaAsistidaDTO fila) {
+        if (fila == null || isSimuladorSoloConsulta()) return false;
+        String estado = fila.getEstatusPeriodo();
+        return !("EN_CURSO".equalsIgnoreCase(estado) || "EN CURSO".equalsIgnoreCase(estado));
+    }
+
+    public String getEstatusHistoricoVisible(FilaAsistidaDTO fila) {
+        return etiquetaEstadoVisible(fila == null ? null : fila.getEstatusHistorico());
+    }
+
+    public String getEstatusPeriodoVisible(FilaAsistidaDTO fila) {
+        String estado = fila == null ? null : fila.getEstatusPeriodo();
+        if ("EN_CURSO".equalsIgnoreCase(estado) || "EN CURSO".equalsIgnoreCase(estado)) {
+            return "En curso - resultado pendiente";
+        }
+        return etiquetaEstadoVisible(estado);
+    }
+
+    public String getPrioridadVisible(FilaAsistidaDTO fila) {
+        String prioridad = fila == null ? null : fila.getPrioridad();
+        if ("BAJA".equalsIgnoreCase(prioridad)) return "Opcional";
+        if ("PRIORITARIA".equalsIgnoreCase(prioridad)) return "Prioritaria";
+        return etiquetaEstadoVisible(prioridad);
+    }
+
+    public String situacionVisible(EscenarioProyeccionDTO escenario) {
+        return escenario == null ? "No determinada" : etiquetaEstadoVisible(escenario.getResultadoHipotetico());
+    }
+
+    private String etiquetaEstadoVisible(String valor) {
+        if (StringUtils.isBlank(valor)) return "No disponible";
+        if ("NO_INSCRITA".equalsIgnoreCase(valor)) return "Por cursar";
+        if ("NO_ACREDITADA".equalsIgnoreCase(valor) || "REPROBADA".equalsIgnoreCase(valor)) return "No acreditada";
+        if ("ACREDITADA".equalsIgnoreCase(valor) || "APROBADA".equalsIgnoreCase(valor)) return "Acreditada";
+        if ("REGULAR".equalsIgnoreCase(valor)) return "Situación regular";
+        if ("IRREGULAR".equalsIgnoreCase(valor)) return "Situación con irregularidad";
+        return valor.replace('_', ' ');
     }
 
     public String getPeriodoProyectadoExpectativa() {
@@ -799,7 +857,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     }
 
     public String getResumenBaseProyeccion() {
-        EscenarioProyeccionDTO seleccionado = getEscenarioSeleccionadoExpectativa();
+        EscenarioProyeccionDTO seleccionado = getEscenarioBaseProyeccion();
         if (seleccionado != null) return "Base de esta proyección: " + seleccionado.getDescripcion();
         return "Base de esta proyección: situación registrada, sin hipótesis de resultado.";
     }
@@ -1557,8 +1615,8 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         String periodo = getPeriodoReinscripcionObjetivo();
         switch (resolverEscenarioRiesgoPanel()) {
         case "SERIACION":
-            factores.add("Acreditar la(s) unidad(es) didáctica(s) antecedente(s) es requisito obligatorio para desbloquear y poder inscribir las unidades didácticas subsecuentes de tu Programa Educativo.");
-            factores.add("Debes integrar como máxima prioridad en tu reinscripción " + periodo + " la(s) unidad(es) didáctica(s) seriada(s) pendiente(s), siempre y cuando cuenten con oferta académica activa.");
+            factores.add("Acreditar las unidades didácticas antecedentes es requisito obligatorio para desbloquear las unidades didácticas subsecuentes de tu Programa Educativo.");
+            factores.add("Debes integrar como máxima prioridad en tu reinscripción " + periodo + " las unidades didácticas seriadas pendientes, siempre y cuando cuenten con oferta académica activa.");
             break;
         case "BAJA":
             factores.add("Al reincorporarte, es prioritario revisar la oferta educativa vigente para el próximo periodo de reinscripción " + periodo + " y registrar las unidades didácticas que reactiven tu avance académico.");
@@ -2311,8 +2369,8 @@ public class TablaCurricularAsistidaBean extends BaseBean {
             return "Te encuentras en reincorporación. Tu atención inmediata es seleccionar las unidades didácticas ofertadas en este periodo para reactivar tu trayectoria académica.";
         default:
             return "Presentas una situación académica con irregularidad con "
-                    + getConteoUdNoAcreditadasPanel()
-                    + " unidad(es) didáctica(s) pendiente(s). Tu atención inmediata es dar prioridad de registro en cuanto se oferten.";
+                    + describirUnidades(getConteoUdNoAcreditadasPanel())
+                    + " pendientes. Tu atención inmediata es dar prioridad de registro en cuanto se oferten.";
         }
     }
 
@@ -2399,15 +2457,15 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         case "REGULAR":
             return "Conservas una situación académica regular sin unidades didácticas pendientes. Tu objetivo es seleccionar la carga del bloque/semestre correspondiente para mantener la continuidad de tu trayectoria académica.";
         case "SERIACION":
-            return "Presentas " + getConteoAntecedentesPendientesRiesgo()
-                    + " unidad(es) didáctica(s) antecedente(s) pendiente(s) que bloquean el registro de "
-                    + getConteoSeriacionPanel() + " unidad(es) didáctica(s) posterior(es).";
+            return "Presentas " + describirUnidades(getConteoAntecedentesPendientesRiesgo())
+                    + " antecedentes pendientes que bloquean el registro de "
+                    + describirUnidades(getConteoSeriacionPanel()) + " posteriores.";
         case "BAJA":
-            return "Registras " + getConteoUdPendientesBaja()
-                    + " unidad(es) didáctica(s) pendientes por reincorporación. Revisa la oferta educativa vigente para reactivar tu avance académico.";
+            return "Registras " + describirUnidades(getConteoUdPendientesBaja())
+                    + " pendientes por reincorporación. Revisa la oferta educativa vigente para reactivar tu avance académico.";
         default:
-            return "Presentas " + getConteoUdNoAcreditadasPanel()
-                    + " unidad(es) didáctica(s) pendiente(s) por regularizar. Tu prioridad es registrar estas unidades didácticas en cuanto se oferten.";
+            return "Presentas " + describirUnidades(getConteoUdNoAcreditadasPanel())
+                    + " pendientes por regularizar. Tu prioridad es registrar estas unidades didácticas en cuanto se oferten.";
         }
     }
 
@@ -2839,8 +2897,8 @@ public class TablaCurricularAsistidaBean extends BaseBean {
             return "Presentas una situación académica con irregularidad y seriación pendiente. Tu atención inmediata es dar prioridad de registro a las unidades didácticas antecedentes en cuanto se oferten.";
         }
         return "Presentas una situación académica con irregularidad con "
-                + getConteoUdNoAcreditadasPanel()
-                + " unidad(es) didáctica(s) pendiente(s). Tu atención inmediata es dar prioridad de registro a estas unidades didácticas en cuanto se oferten.";
+                + describirUnidades(getConteoUdNoAcreditadasPanel())
+                + " pendientes. Tu atención inmediata es dar prioridad de registro a estas unidades didácticas en cuanto se oferten.";
     }
 
     private String construirRespuestaUdPrimero() {
@@ -3474,7 +3532,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     }
 
     /** Redacción visible para contadores; evita formas genéricas como "unidad(es)". */
-    private String describirUnidades(int cantidad) {
+	static String describirUnidades(int cantidad) {
         return cantidad + (cantidad == 1 ? " unidad didáctica" : " unidades didácticas");
     }
 
@@ -4149,6 +4207,12 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     }
 
     public String getRecursamientosAntecedenteRecursamiento(FilaAsistidaDTO fila) {
+		OportunidadAcreditacionDTO oportunidad = obtenerOportunidadesAcreditacionPrioritarias()
+				.get(claveUnicaFilaPrioritaria(fila));
+		if (oportunidad != null) {
+			return Math.max(0, oportunidad.getOportunidadesUtilizadas() - 1) + " de "
+					+ MAXIMO_RECURSAMIENTOS_POR_UD;
+		}
         AntecedenteRecursamientoDTO antecedente = obtenerAntecedentesRecursamientoPrioritarios()
                 .get(claveUnicaFilaPrioritaria(fila));
         return antecedente != null && antecedente.getRecursamientos() != null

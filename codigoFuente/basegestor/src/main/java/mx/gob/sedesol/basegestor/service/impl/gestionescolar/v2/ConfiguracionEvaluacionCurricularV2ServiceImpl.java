@@ -42,6 +42,7 @@ public class ConfiguracionEvaluacionCurricularV2ServiceImpl implements Configura
         parametros.setUmbralRezagoSevero(obtenerEntero("V2_UMBRAL_REZAGO_SEVERO", Integer.valueOf(4)));
         parametros.setMaxSemestresBajaTemporal(obtenerEntero("V2_MAX_SEMESTRES_BAJA_TEMPORAL", Integer.valueOf(3)));
         parametros.setOptativasRequeridas(obtenerEntero("V2_OPTATIVAS_REQUERIDAS", Integer.valueOf(8)));
+        parametros.setTotalCreditosAvance(obtenerPropiedad("V2_TOTAL_CREDITOS_AVANCE", "REQUISITO_SIN_ADICIONALES"));
         parametros.setCtr01PeriodoInicio(configuracion.getCtr01PeriodoInicio());
         parametros.setCtr01Semestre(configuracion.getCtr01SemestreObjetivo());
         parametros.setDocumentoRespaldo("P2024-2027- Reglas de negocio_Octubre 2026_20261119_0055.docx");

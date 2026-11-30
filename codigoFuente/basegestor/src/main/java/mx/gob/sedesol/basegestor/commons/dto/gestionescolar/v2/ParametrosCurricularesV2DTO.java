@@ -13,6 +13,8 @@ public class ParametrosCurricularesV2DTO implements Serializable {
     private Integer umbralRezagoSevero = Integer.valueOf(4);
     private Integer maxSemestresBajaTemporal = Integer.valueOf(3);
     private Integer optativasRequeridas = Integer.valueOf(8);
+    /** Denominador de avance; pendiente de confirmación institucional. */
+    private String totalCreditosAvance = "REQUISITO_SIN_ADICIONALES";
     private String ctr01PeriodoInicio = "2027-1";
     private Integer ctr01Semestre = Integer.valueOf(5);
     private String documentoRespaldo;
@@ -53,6 +55,7 @@ public class ParametrosCurricularesV2DTO implements Serializable {
     public Integer getUmbralRezagoSevero() { return umbralRezagoSevero; } public void setUmbralRezagoSevero(Integer v) { umbralRezagoSevero = v; }
     public Integer getMaxSemestresBajaTemporal() { return maxSemestresBajaTemporal; } public void setMaxSemestresBajaTemporal(Integer v) { maxSemestresBajaTemporal = v; }
     public Integer getOptativasRequeridas() { return optativasRequeridas; } public void setOptativasRequeridas(Integer v) { optativasRequeridas = v; }
+    public String getTotalCreditosAvance() { return totalCreditosAvance; } public void setTotalCreditosAvance(String v) { totalCreditosAvance = v; }
     public String getCtr01PeriodoInicio() { return ctr01PeriodoInicio; } public void setCtr01PeriodoInicio(String v) { ctr01PeriodoInicio = v; }
     public Integer getCtr01Semestre() { return ctr01Semestre; } public void setCtr01Semestre(Integer v) { ctr01Semestre = v; }
     public String getDocumentoRespaldo() { return documentoRespaldo; } public void setDocumentoRespaldo(String v) { documentoRespaldo = v; }

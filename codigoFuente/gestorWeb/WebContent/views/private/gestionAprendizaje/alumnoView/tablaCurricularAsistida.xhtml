@@ -2477,8 +2477,8 @@
                                     <p class="proyeccion-subtitulo">Compara propuestas académicas construidas con las decisiones curriculares vigentes.</p>
                                     <div class="proyeccion-contexto">
                                         <span><strong>Periodo objetivo:</strong> #{tablaCurricularAsistidaBean.periodoProyectadoExpectativa}</span>
-                                        <span><strong>Situación proyectada:</strong> #{tablaCurricularAsistidaBean.escenarioSeleccionadoExpectativa ne null ? tablaCurricularAsistidaBean.escenarioSeleccionadoExpectativa.resultadoHipotetico : tablaCurricularAsistidaBean.descripcionSituacionAcademica}</span>
-                                        <span><strong>UD reprobadas pendientes:</strong> #{tablaCurricularAsistidaBean.escenarioSeleccionadoExpectativa ne null ? tablaCurricularAsistidaBean.escenarioSeleccionadoExpectativa.reprobadasVigentes : 'No determinado'}</span>
+                                        <span><strong>Situación proyectada:</strong> #{tablaCurricularAsistidaBean.escenarioBaseProyeccion ne null ? tablaCurricularAsistidaBean.situacionVisible(tablaCurricularAsistidaBean.escenarioBaseProyeccion) : tablaCurricularAsistidaBean.descripcionSituacionAcademica}</span>
+                                        <span><strong>UD reprobadas pendientes:</strong> #{tablaCurricularAsistidaBean.escenarioBaseProyeccion ne null ? tablaCurricularAsistidaBean.escenarioBaseProyeccion.reprobadasVigentes : 'No determinado'}</span>
                                     </div>
                                     <div class="proyeccion-aviso"><i class="fa fa-info-circle" /> #{tablaCurricularAsistidaBean.resumenBaseProyeccion} La oferta de referencia requiere confirmación y ninguna propuesta reserva cupo.</div>
                                     <div class="proyeccion-grid">
@@ -2639,7 +2639,7 @@
                                                             data-v2-estado-8-1="#{tablaCurricularAsistidaBean.v2Estado81Fila(fila)}">
                                                             <td class="sim-check">
                                                                 <p:selectBooleanCheckbox value="#{fila.seleccionada}"
-                                                                    disabled="#{tablaCurricularAsistidaBean.simuladorSoloConsulta}" />
+                                                                    disabled="#{not tablaCurricularAsistidaBean.seleccionableEnSimulador(fila)}" />
                                                                 <div>
                                                                     <p:commandLink action="#{tablaCurricularAsistidaBean.toggleDetalle(fila)}"
                                                                         process="@this" update="@form" styleClass="sim-toggle"
@@ -2655,12 +2655,12 @@
                                                             <td style="text-align:center;">#{fila.clave}</td>
                                                             <td style="text-align:center;">#{fila.creditos}</td>
                                                             <td style="text-align:center;">
-                                                                <span class="#{tablaCurricularAsistidaBean.obtenerClaseEstado(fila.estatusHistorico)}">#{fila.estatusHistorico}</span>
+                                                                <span class="#{tablaCurricularAsistidaBean.obtenerClaseEstado(fila.estatusHistorico)}">#{tablaCurricularAsistidaBean.estatusHistoricoVisible(fila)}</span>
                                                             </td>
                                                             <td style="text-align:center;">
-                                                                <span class="#{tablaCurricularAsistidaBean.obtenerClaseEstado(fila.estatusPeriodo)}">#{fila.estatusPeriodo}</span>
+                                                                <span class="#{tablaCurricularAsistidaBean.obtenerClaseEstado(fila.estatusPeriodo)}">#{tablaCurricularAsistidaBean.estatusPeriodoVisible(fila)}</span>
                                                             </td>
-                                                            <td style="text-align:center;">#{fila.prioridad}</td>
+                                                            <td style="text-align:center;">#{tablaCurricularAsistidaBean.prioridadVisible(fila)}</td>
                                                             <td>#{fila.motivoPrincipal}</td>
                                                             <td>#{fila.accionSugerida}</td>
                                                         </tr>
