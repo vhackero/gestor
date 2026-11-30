@@ -2658,12 +2658,12 @@
                                                             <td style="text-align:center;">#{fila.clave}</td>
                                                             <td style="text-align:center;">#{fila.creditos}</td>
                                                             <td style="text-align:center;">
-                                                                <span class="#{tablaCurricularAsistidaBean.obtenerClaseEstado(fila.estatusHistorico)}">#{tablaCurricularAsistidaBean.estatusHistoricoVisible(fila)}</span>
+                                                                <span class="#{tablaCurricularAsistidaBean.obtenerClaseEstado(fila.estatusHistorico)}">#{tablaCurricularAsistidaBean.getEstatusHistoricoVisible(fila)}</span>
                                                             </td>
                                                             <td style="text-align:center;">
-                                                                <span class="#{tablaCurricularAsistidaBean.obtenerClaseEstado(fila.estatusPeriodo)}">#{tablaCurricularAsistidaBean.estatusPeriodoVisible(fila)}</span>
+                                                                <span class="#{tablaCurricularAsistidaBean.obtenerClaseEstado(fila.estatusPeriodo)}">#{tablaCurricularAsistidaBean.getEstatusPeriodoVisible(fila)}</span>
                                                             </td>
-                                                            <td style="text-align:center;">#{tablaCurricularAsistidaBean.prioridadVisible(fila)}</td>
+                                                            <td style="text-align:center;">#{tablaCurricularAsistidaBean.getPrioridadVisible(fila)}</td>
                                                             <td>#{fila.motivoPrincipal}</td>
                                                             <td>#{fila.accionSugerida}</td>
                                                         </tr>
@@ -2679,7 +2679,7 @@
                                                                                 </div>
                                                                                 <div class="sim-detail-item">
                                                                                     <span class="detail-label">Prioridad</span>
-                                                                                    <span class="detail-value">#{tablaCurricularAsistidaBean.prioridadVisible(fila)}</span>
+                                                                                    <span class="detail-value">#{tablaCurricularAsistidaBean.getPrioridadVisible(fila)}</span>
                                                                                 </div>
                                                                             </div>
                                                                             <div class="sim-detail-col">
@@ -2690,7 +2690,7 @@
                                                                                 <div class="sim-detail-item">
                                                                                     <span class="detail-label">Estatus histórico</span>
                                                                                     <span class="detail-value">
-                                                                                        <span class="#{tablaCurricularAsistidaBean.obtenerClaseEstado(fila.estatusHistorico)}">#{tablaCurricularAsistidaBean.estatusHistoricoVisible(fila)}</span>
+                                                                                        <span class="#{tablaCurricularAsistidaBean.obtenerClaseEstado(fila.estatusHistorico)}">#{tablaCurricularAsistidaBean.getEstatusHistoricoVisible(fila)}</span>
                                                                                     </span>
                                                                                 </div>
                                                                             </div>
@@ -2838,7 +2838,7 @@
                                                                     <td>#{filaValidacionGestor.asignatura}</td>
                                                                     <td style="text-align:center;">#{filaValidacionGestor.tipo}</td>
                                                                     <td style="text-align:center;">#{filaValidacionGestor.creditos}</td>
-                                                                    <td style="text-align:center;">#{tablaCurricularAsistidaBean.prioridadVisible(filaValidacionGestor)}</td>
+                                                                    <td style="text-align:center;">#{tablaCurricularAsistidaBean.getPrioridadVisible(filaValidacionGestor)}</td>
                                                                     <td style="text-align:center;">
                                                                         <span class="#{tablaCurricularAsistidaBean.claseResultadoRevisionGestor(filaValidacionGestor)}">#{tablaCurricularAsistidaBean.resultadoRevisionGestor(filaValidacionGestor)}</span>
                                                                     </td>
@@ -2933,7 +2933,7 @@
                                                                     <td>#{filaValidacion.asignatura}</td>
                                                                     <td style="text-align:center;">#{filaValidacion.tipo}</td>
                                                                     <td style="text-align:center;">#{filaValidacion.bloqueada ? 'Con bloqueo' : 'Ninguna'}</td>
-                                                                    <td style="text-align:center;">#{tablaCurricularAsistidaBean.estatusHistoricoVisible(filaValidacion)}</td>
+                                                                    <td style="text-align:center;">#{tablaCurricularAsistidaBean.getEstatusHistoricoVisible(filaValidacion)}</td>
                                                                     <td style="text-align:center;">#{filaValidacion.ofertada ? 'Abierta' : 'No ofertada'}</td>
                                                                     <td>#{tablaCurricularAsistidaBean.observacionValidacion(filaValidacion)}</td>
                                                                 </tr>
@@ -3024,7 +3024,7 @@
                             <strong>#{filaIrregular.clave} - #{filaIrregular.asignatura}</strong><br />
                             <span class="ud-irregulares-ubicacion">#{tablaCurricularAsistidaBean.getUbicacionFilaIrregular(filaIrregular)}</span>
                             <span> | #{tablaCurricularAsistidaBean.getTipoCurricularFilaIrregular(filaIrregular)}</span>
-                            <span> | #{tablaCurricularAsistidaBean.estatusHistoricoVisible(filaIrregular)}</span>
+                            <span> | #{tablaCurricularAsistidaBean.getEstatusHistoricoVisible(filaIrregular)}</span>
                         </li>
                     </ui:repeat>
                 </ul>

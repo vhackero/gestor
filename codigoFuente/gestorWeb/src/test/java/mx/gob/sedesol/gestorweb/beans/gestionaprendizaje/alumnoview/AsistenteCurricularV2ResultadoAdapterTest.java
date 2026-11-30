@@ -137,6 +137,12 @@ public class AsistenteCurricularV2ResultadoAdapterTest {
 		assertFalse(vista.contains("#{fila.prioridad}"));
 		assertFalse(vista.contains("#{fila.estatusHistorico}"));
 		assertFalse(vista.contains("#{fila.estatusPeriodo}"));
+		assertFalse(vista.contains(".estatusHistoricoVisible(fila)"));
+		assertFalse(vista.contains(".estatusPeriodoVisible(fila)"));
+		assertFalse(vista.contains(".prioridadVisible(fila)"));
+		assertTrue(vista.contains(".getEstatusHistoricoVisible(fila)"));
+		assertTrue(vista.contains(".getEstatusPeriodoVisible(fila)"));
+		assertTrue(vista.contains(".getPrioridadVisible(fila)"));
 		assertFalse(vista.contains("#{tablaCurricularAsistidaBean.escenarioBaseProyeccion.resultadoHipotetico}"));
 		assertFalse(vista.contains("seleccionableEnSimulador(fila)"));
 		assertTrue(vista.contains("disabled=\"#{not fila.seleccionable or tablaCurricularAsistidaBean.simuladorSoloConsulta}\""));
