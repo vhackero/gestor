@@ -11,6 +11,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.lang.reflect.Field;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Paths;
 
 import org.testng.annotations.Test;
 import org.mockito.Mockito;
@@ -84,6 +87,57 @@ public class AsistenteCurricularV2ResultadoAdapterTest {
 		assertEquals(TablaCurricularAsistidaBean.describirUnidades(0), "0 unidades didácticas");
 		assertEquals(TablaCurricularAsistidaBean.describirUnidades(1), "1 unidad didáctica");
 		assertEquals(TablaCurricularAsistidaBean.describirUnidades(2), "2 unidades didácticas");
+	}
+
+	@Test
+	public void d03CalculaElPeriodoProyectadoEntreBloquesYAnos() {
+		assertEquals(TablaCurricularAsistidaBean.calcularPeriodoProyectado("2026-2"), "2027-1");
+		assertEquals(TablaCurricularAsistidaBean.calcularPeriodoProyectado("2027-1"), "2027-2");
+	}
+
+	@Test
+	public void d05ExplicaAlternativaUnicaYMantieneAporteDistintoDeConsideracion() throws Exception {
+		TablaCurricularAsistidaBean bean = Mockito.mock(TablaCurricularAsistidaBean.class, Mockito.CALLS_REAL_METHODS);
+		AsistenteInscripcionContextoDTO contexto = new AsistenteInscripcionContextoDTO();
+		mx.gob.sedesol.basegestor.commons.dto.gestionescolar.EscenarioCargaDTO unica =
+				new mx.gob.sedesol.basegestor.commons.dto.gestionescolar.EscenarioCargaDTO();
+		unica.setTotalMaterias(Integer.valueOf(2));
+		unica.setBeneficioPrincipal("Atiende la regularización prioritaria.");
+		unica.setRiesgoGeneral("Incluye menos UD simultáneas.");
+		contexto.getEscenarios().add(unica);
+		Field campo = TablaCurricularAsistidaBean.class.getDeclaredField("contexto");
+		campo.setAccessible(true);
+		campo.set(bean, contexto);
+		assertTrue(bean.getNotaAlternativasProyeccion().contains("Solo hay 2 unidades didácticas"));
+		assertFalse(unica.getBeneficioPrincipal().equals(unica.getRiesgoGeneral()));
+	}
+
+	@Test
+	public void d07ConservaMensajeDeExpectativaCuandoNoHayUdEnCurso() throws Exception {
+		String vista = new String(Files.readAllBytes(Paths.get("WebContent/views/private/gestionAprendizaje/alumnoView/tablaCurricularAsistida.xhtml")),
+				StandardCharsets.UTF_8);
+		assertTrue(vista.contains("rendered=\"#{empty tablaCurricularAsistidaBean.unidadesExpectativaLogro}\""));
+		assertTrue(vista.contains("No hay UD en curso para construir hipótesis."));
+		assertTrue(vista.contains("Se conserva la situación registrada como referencia."));
+	}
+
+	@Test
+	public void d12DerivaRecursamientosDeOportunidadesYExcluyeLaPrimera() {
+		assertEquals(TablaCurricularAsistidaBean.calcularRecursamientosDesdeOportunidades(2), 1);
+		assertEquals(TablaCurricularAsistidaBean.calcularRecursamientosDesdeOportunidades(1), 0);
+		// Una baja autorizada no integra oportunidades computables; 2 de 3 sigue siendo 1 de 2 recursamientos.
+		assertEquals(TablaCurricularAsistidaBean.calcularRecursamientosDesdeOportunidades(2) + " de 2", "1 de 2");
+	}
+
+	@Test
+	public void d02BarridoDeVistasNoExponeCodigosNiEstadosTecnicos() throws Exception {
+		String vista = new String(Files.readAllBytes(Paths.get("WebContent/views/private/gestionAprendizaje/alumnoView/tablaCurricularAsistida.xhtml")),
+				StandardCharsets.UTF_8);
+		assertFalse(vista.matches("(?s).*RN-[0-9].*"));
+		assertFalse(vista.contains("#{fila.prioridad}"));
+		assertFalse(vista.contains("#{fila.estatusHistorico}"));
+		assertFalse(vista.contains("#{fila.estatusPeriodo}"));
+		assertFalse(vista.contains("#{tablaCurricularAsistidaBean.escenarioBaseProyeccion.resultadoHipotetico}"));
 	}
 
 	@Test

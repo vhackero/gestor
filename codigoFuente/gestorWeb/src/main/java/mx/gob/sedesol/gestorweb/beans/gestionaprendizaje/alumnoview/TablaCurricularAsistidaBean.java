@@ -794,7 +794,10 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     }
 
     public String getPeriodoProyectadoExpectativa() {
-        String periodo = resolverPeriodoResumenActual();
+        return calcularPeriodoProyectado(resolverPeriodoResumenActual());
+    }
+
+    static String calcularPeriodoProyectado(String periodo) {
         if (StringUtils.isBlank(periodo) || !periodo.matches("\\d{4}-[12]")) {
             return "Pendiente de calendario institucional";
         }
@@ -845,6 +848,17 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         if ("BALANCEADO".equals(escenario.getTipoEscenario())) return "Entre el mínimo y tu límite";
         if ("MAXIMO".equals(escenario.getTipoEscenario())) return "Máxima aplicable en tu caso";
         return escenario.getDescripcion();
+    }
+
+    public String getNotaAlternativasProyeccion() {
+        int cantidad = contexto == null || contexto.getEscenarios() == null ? 0 : contexto.getEscenarios().size();
+        if (cantidad == 1) {
+            EscenarioCargaDTO escenario = contexto.getEscenarios().get(0);
+            int uds = escenario == null || escenario.getTotalMaterias() == null ? 0 : escenario.getTotalMaterias().intValue();
+            return "Solo hay " + describirUnidades(uds)
+                    + " compatibles con oferta y seriación; no se pueden formar alternativas distintas.";
+        }
+        return null;
     }
 
     public String getFinalidadProyeccion(FilaAsistidaDTO fila) {
@@ -4210,7 +4224,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
 		OportunidadAcreditacionDTO oportunidad = obtenerOportunidadesAcreditacionPrioritarias()
 				.get(claveUnicaFilaPrioritaria(fila));
 		if (oportunidad != null) {
-			return Math.max(0, oportunidad.getOportunidadesUtilizadas() - 1) + " de "
+			return calcularRecursamientosDesdeOportunidades(oportunidad.getOportunidadesUtilizadas()) + " de "
 					+ MAXIMO_RECURSAMIENTOS_POR_UD;
 		}
         AntecedenteRecursamientoDTO antecedente = obtenerAntecedentesRecursamientoPrioritarios()
@@ -4218,6 +4232,10 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         return antecedente != null && antecedente.getRecursamientos() != null
                 ? antecedente.getRecursamientos() + " de " + MAXIMO_RECURSAMIENTOS_POR_UD
                 : "Dato no disponible";
+    }
+
+    static int calcularRecursamientosDesdeOportunidades(int oportunidadesComputables) {
+        return Math.max(0, oportunidadesComputables - 1);
     }
 
     public String recursamientosAntecedenteRecursamiento(FilaAsistidaDTO fila) {
