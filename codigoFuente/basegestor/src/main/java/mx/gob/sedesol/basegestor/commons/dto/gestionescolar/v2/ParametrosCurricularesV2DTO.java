@@ -36,6 +36,15 @@ public class ParametrosCurricularesV2DTO implements Serializable {
     private String textoComunicadoInstitucional;
     private String referenciaComunicadoInstitucional;
     private String vigenciaComunicadoInstitucional;
+    /** G1/G2: supuestos provisionales de cierre académico, configurables sin alterar datos. */
+    private String tratamientoG1ActaAbierta = "EN_CURSO_HASTA_CIERRE_ACTA";
+    private String tratamientoG2ActaCerrada = "ACTA_CERRADA_RESULTADO_DEFINITIVO";
+    private String documentoRespaldoG1G2;
+    private String vigenciaG1G2;
+    /** G3: calendario institucional B2; vacío conserva la revisión por falta de fuente. */
+    private String calendarioConfirmacionAjusteB2;
+    private String documentoRespaldoG3;
+    private String vigenciaG3;
     public Integer getOportunidadesPorUd() { return oportunidadesPorUd; } public void setOportunidadesPorUd(Integer v) { oportunidadesPorUd = v; }
     public Integer getCalificacionMinimaAprobatoria() { return calificacionMinimaAprobatoria; } public void setCalificacionMinimaAprobatoria(Integer v) { calificacionMinimaAprobatoria = v; }
     public Integer getCargaMinima() { return cargaMinima; } public void setCargaMinima(Integer v) { cargaMinima = v; }
@@ -62,4 +71,11 @@ public class ParametrosCurricularesV2DTO implements Serializable {
     public String getTextoComunicadoInstitucional() { return textoComunicadoInstitucional; } public void setTextoComunicadoInstitucional(String v) { textoComunicadoInstitucional = v; }
     public String getReferenciaComunicadoInstitucional() { return referenciaComunicadoInstitucional; } public void setReferenciaComunicadoInstitucional(String v) { referenciaComunicadoInstitucional = v; }
     public String getVigenciaComunicadoInstitucional() { return vigenciaComunicadoInstitucional; } public void setVigenciaComunicadoInstitucional(String v) { vigenciaComunicadoInstitucional = v; }
+    public String getTratamientoG1ActaAbierta() { return tratamientoG1ActaAbierta; } public void setTratamientoG1ActaAbierta(String v) { tratamientoG1ActaAbierta = v; }
+    public String getTratamientoG2ActaCerrada() { return tratamientoG2ActaCerrada; } public void setTratamientoG2ActaCerrada(String v) { tratamientoG2ActaCerrada = v; }
+    public String getDocumentoRespaldoG1G2() { return documentoRespaldoG1G2; } public void setDocumentoRespaldoG1G2(String v) { documentoRespaldoG1G2 = v; }
+    public String getVigenciaG1G2() { return vigenciaG1G2; } public void setVigenciaG1G2(String v) { vigenciaG1G2 = v; }
+    public String getCalendarioConfirmacionAjusteB2() { return calendarioConfirmacionAjusteB2; } public void setCalendarioConfirmacionAjusteB2(String v) { calendarioConfirmacionAjusteB2 = v; }
+    public String getDocumentoRespaldoG3() { return documentoRespaldoG3; } public void setDocumentoRespaldoG3(String v) { documentoRespaldoG3 = v; }
+    public String getVigenciaG3() { return vigenciaG3; } public void setVigenciaG3(String v) { vigenciaG3 = v; }
 }

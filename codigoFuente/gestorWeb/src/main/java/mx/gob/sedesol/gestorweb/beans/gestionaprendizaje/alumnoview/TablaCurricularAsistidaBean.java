@@ -430,6 +430,18 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         return null;
     }
 
+    /** Visible sólo cuando el contexto fue complementado por el proveedor externo de pruebas. */
+    public String getAvisoEscenarioPrueba() {
+        if (resultadoEvaluacionV2 == null || resultadoEvaluacionV2.getAvisos() == null) return null;
+        for (AvisoEvaluacionCurricularV2DTO aviso : resultadoEvaluacionV2.getAvisos()) {
+            if (aviso != null && aviso.getCodigo() == CodigoAvisoEvaluacionCurricularV2.ESCENARIO_DE_PRUEBA
+                    && !StringUtils.isBlank(aviso.getTexto())) return aviso.getTexto();
+        }
+        return null;
+    }
+
+    public boolean isMostrarAvisoEscenarioPrueba() { return getAvisoEscenarioPrueba() != null; }
+
 	static String construirResumenClasificacionNoRegularV2(ResultadoEvaluacionCurricularV2DTO resultado) {
 		if (resultado == null || "REGULAR".equals(resultado.getSituacionAcademicaCalculada())) return null;
 		if ("IRREGULAR".equals(resultado.getSituacionAcademicaCalculada())) {

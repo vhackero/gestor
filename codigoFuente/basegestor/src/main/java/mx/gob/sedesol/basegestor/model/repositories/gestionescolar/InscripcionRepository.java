@@ -204,15 +204,21 @@ public class InscripcionRepository implements IinscripcionRepository {
 		} else if (calificacion == null) {
 			// G1/G2 vigente: mientras el acta siga abierta, NULL no es resultado definitivo.
 			// La fecha del evento se conserva para medición y no sustituye el cierre del acta.
-			intento.setEstado(actaCerrada ? EstadoIntentoAcreditacionV2.NO_DETERMINADO : EstadoIntentoAcreditacionV2.EN_CURSO);
+			boolean enCursoPorG1 = !actaCerrada && aplicaG1HastaCierreActa();
+			intento.setEstado(enCursoPorG1 ? EstadoIntentoAcreditacionV2.EN_CURSO : EstadoIntentoAcreditacionV2.NO_DETERMINADO);
 			intento.setEvidenciaFuente((conservaResultado
 					? "REL_PERSONA_BAJAS_CONTABILIZAR_1:TIPO=" + tipoBaja + ";ESTADO_EXPEDIENTE=BAJA_DEFINITIVA;"
 					: "") + (actaCerrada ? "ACTA_CERRADA_SIN_CALIFICACION_REQUIERE_REVISION"
-							: "PARTICIPACION_EN_CURSO_ACTA_ABIERTA")
+					: (enCursoPorG1 ? "SUPUESTO_PROVISIONAL_G1:PARTICIPACION_EN_CURSO_ACTA_ABIERTA"
+							: "ACTA_ABIERTA_SIN_SUPUESTO_G1_REQUIERE_REVISION"))
 							+ ";FECHA_FIN_EVENTO=" + (fechaFinEvento == null ? "SIN_DATO" : fechaFinEvento)
 							+ ";FECHA_FIN_PERIODO=" + (fechaFinPeriodo == null ? "SIN_DATO" : fechaFinPeriodo));
 		} else if (calificacion.doubleValue() < 0D || calificacion.doubleValue() > 100D) {
 			intento.setEstado(EstadoIntentoAcreditacionV2.NO_DETERMINADO); intento.setEvidenciaFuente("NP_SIN_BAJA_REQUIERE_REVISION:CALIFICACION_FUERA_RANGO_0_100");
+		} else if (!actaCerrada && aplicaG2ActaCerradaComoResultadoDefinitivo()) {
+			// G2: una calificación capturada antes del cierre de acta es provisional.
+			intento.setEstado(EstadoIntentoAcreditacionV2.EN_CURSO);
+			intento.setEvidenciaFuente("SUPUESTO_PROVISIONAL_G2:ACTA_ABIERTA_CALIFICACION_NO_DEFINITIVA;CALIFICACION=" + calificacion);
 		} else {
 			int umbral = umbralAprobatorioV2();
 			intento.setEstado(calificacion.doubleValue() >= umbral ? EstadoIntentoAcreditacionV2.ACREDITADO : EstadoIntentoAcreditacionV2.REPROBADO);
@@ -221,6 +227,16 @@ public class InscripcionRepository implements IinscripcionRepository {
 					: "") + "INSCRIPCION_GRUPO_ACTA:UMBRAL_V2=" + umbral);
 		}
 		return intento;
+	}
+
+	private boolean aplicaG2ActaCerradaComoResultadoDefinitivo() {
+		String valor = System.getProperty("V2_G2_ACTA_CERRADA", "ACTA_CERRADA_RESULTADO_DEFINITIVO");
+		return "ACTA_CERRADA_RESULTADO_DEFINITIVO".equalsIgnoreCase(valor == null ? "" : valor.trim());
+	}
+
+	private boolean aplicaG1HastaCierreActa() {
+		String valor = System.getProperty("V2_G1_ACTA_ABIERTA", "EN_CURSO_HASTA_CIERRE_ACTA");
+		return "EN_CURSO_HASTA_CIERRE_ACTA".equalsIgnoreCase(valor == null ? "" : valor.trim());
 	}
 
 	private int umbralAprobatorioV2() {

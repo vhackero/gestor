@@ -1,0 +1,29 @@
+{
+  "escenarios": [
+    {
+      "id": "B8-G4-EXCEPCION",
+      "personas": [901],
+      "periodo": "2027-1",
+      "contexto": {
+        "referenciaConvocatoriaOResolucionRn62": "CONV-PRUEBA-2024",
+        "excepcionInstitucional": {
+          "referencia": "EXC-PRUEBA-01",
+          "autoridad": "INSTANCIA_DE_PRUEBA",
+          "reglasComprendidas": "RN-2.3",
+          "criterioBeneficiarios": "CUENTA_DE_PRUEBA",
+          "proceso": "VALIDACION_SOMBRA",
+          "periodoAplicacion": "2027-1",
+          "inicioVigencia": "2026-11-29",
+          "finVigencia": "2027-12-31",
+          "alcance": "CONSULTA",
+          "aplicable": true,
+          "revocada": false
+        }
+      },
+      "parametros": {
+        "calendarioConfirmacionAjusteB2": "2027-1:B2:confirmacion=2027-05-01;ajuste=2027-05-01..2027-05-07",
+        "referenciaGlpiRn616": "GLPI-PRUEBA-01"
+      }
+    }
+  ]
+}

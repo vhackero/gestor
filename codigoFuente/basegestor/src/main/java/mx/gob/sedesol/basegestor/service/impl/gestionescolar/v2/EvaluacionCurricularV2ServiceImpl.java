@@ -259,6 +259,7 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
         evaluarAvanceUltimosSemestresRn93(resultado, contexto, unidadesNormalizadas);
         evaluarRequisitosAcreditacionEgresoRn94(resultado, contexto, unidadesNormalizadas);
         evaluarReinscripcionExtemporaneaRn91(resultado, contexto);
+        agregarAvisoEscenarioPrueba(resultado, contexto);
         auditarCoberturaTrazabilidadRn95(resultado, contexto, unidadesNormalizadas);
         registrarTraza(resultado, contexto, CodigoReglaCurricularV2.CTR_04, null, 15,
                 "EVALUACION_CONCURRENTE",
@@ -270,6 +271,27 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
         if (Boolean.FALSE.equals(contexto.getUniversoMapaCompleto()) || Boolean.FALSE.equals(contexto.getHistorialCompleto()))
             resultado.getMensajes().add("Evaluación parcial: falta integrar el mapa completo del plan o el historial completo; no equivale a ausencia de pendientes.");
         return resultado;
+    }
+
+    /** El escenario sólo identifica una fuente sintética; no crea efectos escolares. */
+    private void agregarAvisoEscenarioPrueba(ResultadoEvaluacionCurricularV2DTO resultado,
+            ContextoEvaluacionCurricularV2DTO contexto) {
+        if (contexto.getEscenariosPrueba() == null || contexto.getEscenariosPrueba().isEmpty()) return;
+        StringBuilder idsBuilder = new StringBuilder();
+        for (String id : contexto.getEscenariosPrueba()) {
+            if (idsBuilder.length() > 0) idsBuilder.append(", ");
+            idsBuilder.append(id);
+        }
+        String ids = idsBuilder.toString();
+        AvisoEvaluacionCurricularV2DTO aviso = new AvisoEvaluacionCurricularV2DTO();
+        aviso.setCodigo(CodigoAvisoEvaluacionCurricularV2.ESCENARIO_DE_PRUEBA);
+        aviso.setTexto("ESCENARIO DE PRUEBA: " + ids + ". Resultado generado con fuentes sintéticas de validación; no corresponde a un registro escolar.");
+        aviso.setReferencia(ids);
+        aviso.setPeriodoAplicacion(contexto.getPeriodoNormativo());
+        aviso.setVigencia("Sólo ambiente de pruebas");
+        resultado.getAvisos().add(aviso);
+        registrarTraza(resultado, contexto, CodigoReglaCurricularV2.RN_9_5, null, 90,
+                "ESCENARIO_DE_PRUEBA", "ESCENARIO DE PRUEBA=" + ids);
     }
 
     /**
@@ -903,6 +925,22 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
                     + "; decision=" + (decision == null ? "NO_DETERMINADA" : decision.getEstadosSombra())
                     + "; motivos=" + (decision == null ? "[]" : decision.getMotivos());
             registrarTraza(resultado, contexto, CodigoReglaCurricularV2.RN_9_5, null, 90, "RN95_COBERTURA_UD", detalle);
+            registrarSupuestosProvisionalesG1G2(resultado, contexto, unidad);
+        }
+    }
+
+    private void registrarSupuestosProvisionalesG1G2(ResultadoEvaluacionCurricularV2DTO resultado,
+            ContextoEvaluacionCurricularV2DTO contexto, UnidadEvaluacionCurricularV2DTO unidad) {
+        if (unidad == null || unidad.getIntentosAcreditacion() == null) return;
+        for (IntentoAcreditacionUnidadV2DTO intento : unidad.getIntentosAcreditacion()) {
+            String evidencia = intento == null ? null : intento.getEvidenciaFuente();
+            if (evidencia == null) continue;
+            if (evidencia.contains("SUPUESTO_PROVISIONAL_G1")) registrarTraza(resultado, contexto,
+                    CodigoReglaCurricularV2.RN_9_5, null, 90, "SUPUESTO_PROVISIONAL_G1",
+                    "UD=" + unidad.getIdPrograma() + "; " + evidencia);
+            if (evidencia.contains("SUPUESTO_PROVISIONAL_G2")) registrarTraza(resultado, contexto,
+                    CodigoReglaCurricularV2.RN_9_5, null, 90, "SUPUESTO_PROVISIONAL_G2",
+                    "UD=" + unidad.getIdPrograma() + "; " + evidencia);
         }
     }
 

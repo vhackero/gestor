@@ -2077,6 +2077,9 @@
                                         <ui:fragment rendered="#{tablaCurricularAsistidaBean.mostrarAvisoComunicadoInstitucional}">
                                             <div class="alert-box alert-box-info">#{tablaCurricularAsistidaBean.avisoComunicadoInstitucional}</div>
                                         </ui:fragment>
+                                        <ui:fragment rendered="#{tablaCurricularAsistidaBean.mostrarAvisoEscenarioPrueba}">
+                                            <div class="alert-box alert-box-warning">#{tablaCurricularAsistidaBean.avisoEscenarioPrueba}</div>
+                                        </ui:fragment>
                                         <div class="consulta-fuentes">#{tablaCurricularAsistidaBean.resumenFuentesSituacion}</div>
                                         <h:panelGroup rendered="#{not empty tablaCurricularAsistidaBean.resumenAdeudosV2}" layout="block" styleClass="consulta-fuentes">#{tablaCurricularAsistidaBean.resumenAdeudosV2}</h:panelGroup>
 

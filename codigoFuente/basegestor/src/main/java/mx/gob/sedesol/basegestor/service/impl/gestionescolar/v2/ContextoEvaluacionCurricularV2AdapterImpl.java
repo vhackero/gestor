@@ -8,6 +8,7 @@ import java.util.Date;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.AsistenteInscripcionContextoDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionContextoDTO;
@@ -38,6 +39,9 @@ import mx.gob.sedesol.basegestor.service.gestionescolar.v2.ContextoEvaluacionCur
  */
 @Service("contextoEvaluacionCurricularV2Adapter")
 public class ContextoEvaluacionCurricularV2AdapterImpl implements ContextoEvaluacionCurricularV2Adapter {
+
+    @Autowired(required = false)
+    private mx.gob.sedesol.basegestor.service.gestionescolar.v2.EscenariosPruebaCurricularV2Service escenariosPruebaCurricularV2Service;
 
     @Override
     public ContextoEvaluacionCurricularV2DTO construirDesdeInscripcion(InscripcionContextoDTO contextoInscripcion,
@@ -103,6 +107,7 @@ public class ContextoEvaluacionCurricularV2AdapterImpl implements ContextoEvalua
         resultado.setCargaMaximaOrigen(contextoAsistente.getCargaMaxima());
         resultado.setBajaTemporalRegistrada(Boolean.valueOf(existeBajaTemporal(contextoAsistente.getContextoBase())));
         registrarEvidenciaActividad(resultado, contextoAsistente.getContextoBase());
+        if (escenariosPruebaCurricularV2Service != null) escenariosPruebaCurricularV2Service.aplicar(resultado);
         return resultado;
     }
 
@@ -319,6 +324,7 @@ public class ContextoEvaluacionCurricularV2AdapterImpl implements ContextoEvalua
         parametros.setCatalogoOptativas(configuracion.getParametrosCurriculares().getCatalogoOptativas());
         parametros.setTratamientoCeroSinBaja(configuracion.getParametrosCurriculares().getTratamientoCeroSinBaja());
         parametros.setTratamientoRecursamientoQuinto(configuracion.getParametrosCurriculares().getTratamientoRecursamientoQuinto());
+        parametros.setTratamientoRecursamientoQuintoCon64(configuracion.getParametrosCurriculares().getTratamientoRecursamientoQuintoCon64());
         parametros.setTratamientoOptativasFaltantesQuintoAOcho(configuracion.getParametrosCurriculares().getTratamientoOptativasFaltantesQuintoAOcho());
         parametros.setTratamientoBloqueOptativaBajaOSustituta(configuracion.getParametrosCurriculares().getTratamientoBloqueOptativaBajaOSustituta());
         parametros.setTratamientoUdB2SeriadaCarga(configuracion.getParametrosCurriculares().getTratamientoUdB2SeriadaCarga());
@@ -328,6 +334,13 @@ public class ContextoEvaluacionCurricularV2AdapterImpl implements ContextoEvalua
         parametros.setTextoComunicadoInstitucional(configuracion.getParametrosCurriculares().getTextoComunicadoInstitucional());
         parametros.setReferenciaComunicadoInstitucional(configuracion.getParametrosCurriculares().getReferenciaComunicadoInstitucional());
         parametros.setVigenciaComunicadoInstitucional(configuracion.getParametrosCurriculares().getVigenciaComunicadoInstitucional());
+        parametros.setTratamientoG1ActaAbierta(configuracion.getParametrosCurriculares().getTratamientoG1ActaAbierta());
+        parametros.setTratamientoG2ActaCerrada(configuracion.getParametrosCurriculares().getTratamientoG2ActaCerrada());
+        parametros.setDocumentoRespaldoG1G2(configuracion.getParametrosCurriculares().getDocumentoRespaldoG1G2());
+        parametros.setVigenciaG1G2(configuracion.getParametrosCurriculares().getVigenciaG1G2());
+        parametros.setCalendarioConfirmacionAjusteB2(configuracion.getParametrosCurriculares().getCalendarioConfirmacionAjusteB2());
+        parametros.setDocumentoRespaldoG3(configuracion.getParametrosCurriculares().getDocumentoRespaldoG3());
+        parametros.setVigenciaG3(configuracion.getParametrosCurriculares().getVigenciaG3());
         parametros.setAmbito(configuracion.getParametrosCurriculares().getAmbito());
         parametros.setVigencia(configuracion.getParametrosCurriculares().getVigencia());
         parametros.setDocumentoRespaldo(configuracion.getParametrosCurriculares().getDocumentoRespaldo());
