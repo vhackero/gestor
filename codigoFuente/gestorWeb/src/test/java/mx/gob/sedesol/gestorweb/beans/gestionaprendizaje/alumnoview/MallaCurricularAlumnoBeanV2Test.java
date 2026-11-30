@@ -69,7 +69,7 @@ public class MallaCurricularAlumnoBeanV2Test {
 	}
 
 	@Test
-	public void explicaMotivosConTextoUsuarioYReglaSinExponerCodigosInternos() {
+	public void explicaMotivosConTextoUsuarioSinExponerCodigosDeRegla() {
 		DecisionUnidadCurricularV2DTO decision = decision(301L, false);
 		decision.getMotivos().add(CodigoMotivoCurricularV2.REPROBACION_ACUMULADA);
 		decision.getMotivos().add(CodigoMotivoCurricularV2.DATOS_INSUFICIENTES);
@@ -87,7 +87,7 @@ public class MallaCurricularAlumnoBeanV2Test {
 
 		assertEquals("No acreditada", nodo.getEstatus());
 		assertTrue(nodo.getDetalleMotivoPrincipal().contains("está reprobada"));
-		assertTrue(nodo.getDetalleMotivoPrincipal().contains("RN-1.2"));
+		assertFalse(nodo.getDetalleMotivoPrincipal().contains("RN-1.2"));
 		assertFalse(nodo.getDetalleMotivoPrincipal().contains("REPROBACION_ACUMULADA"));
 		assertFalse(nodo.getDetalleMotivoPrincipal().contains("DATOS_INSUFICIENTES"));
 	}

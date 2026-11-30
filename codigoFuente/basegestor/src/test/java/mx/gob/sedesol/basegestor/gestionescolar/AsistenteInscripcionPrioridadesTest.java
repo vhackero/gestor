@@ -202,6 +202,68 @@ public class AsistenteInscripcionPrioridadesTest {
         assertEquals(escenarios.get(escenarios.size() - 1).getUnidadesIds().size(), 4);
     }
 
+    @Test
+    public void expectativaCuentaUdsDistintasYConservaElMismoUniversoEnAmbosEscenarios() throws Exception {
+        ContextoEvaluacionCurricularV2DTO base = base();
+        ResultadoEvaluacionCurricularV2DTO resultado = resultado("IRREGULAR");
+        DecisionUnidadCurricularV2DTO primera = new DecisionUnidadCurricularV2DTO();
+        primera.setIdPrograma(Long.valueOf(1L));
+        primera.setHabilitada(Boolean.TRUE);
+        resultado.getDecisiones().add(primera);
+        DecisionUnidadCurricularV2DTO segunda = new DecisionUnidadCurricularV2DTO();
+        segunda.setIdPrograma(Long.valueOf(20L));
+        segunda.setHabilitada(Boolean.FALSE);
+        resultado.getDecisiones().add(segunda);
+        DecisionUnidadCurricularV2DTO duplicada = new DecisionUnidadCurricularV2DTO();
+        duplicada.setIdPrograma(Long.valueOf(20L));
+        duplicada.setHabilitada(Boolean.FALSE);
+        resultado.getDecisiones().add(duplicada);
+
+        ProyeccionSiguientePeriodoDTO proyeccion = invocarExpectativa(base, resultado, false);
+        for (EscenarioProyeccionDTO escenario : proyeccion.getEscenarios()) {
+            assertEquals(escenario.getMateriasEvaluadas(), Integer.valueOf(2));
+            assertEquals(Integer.valueOf(escenario.getMateriasHabilitadas().intValue()
+                    + escenario.getMateriasBloqueadas().intValue()), escenario.getMateriasEvaluadas());
+        }
+    }
+
+    @Test
+    public void proyeccionNoIncluyeUnaUdEnCursoSinHipotesisDeResultado() throws Exception {
+        AsistenteInscripcionContextoDTO contexto = new AsistenteInscripcionContextoDTO();
+        contexto.setUnidades(Arrays.asList(
+                unidadReal(1L, "PENDIENTE", "Reprobada", 3),
+                unidadReal(2L, "CURSO", "En curso", 3),
+                unidadReal(3L, "NUEVA", "No inscrita", 4)));
+        ContextoEvaluacionCurricularV2DTO contextoV2 = new ContextoEvaluacionCurricularV2DTO();
+        ResultadoEvaluacionCurricularV2DTO resultado = new ResultadoEvaluacionCurricularV2DTO();
+        EvaluacionCargaAcademicaV2DTO carga = new EvaluacionCargaAcademicaV2DTO();
+        carga.setCargaMinimaNormativa(Integer.valueOf(1));
+        carga.setCargaMaximaNormativa(Integer.valueOf(3));
+        resultado.setEvaluacionCargaAcademica(carga);
+        for (long id = 1; id <= 3; id++) {
+            DecisionUnidadCurricularV2DTO decision = new DecisionUnidadCurricularV2DTO();
+            decision.setIdPrograma(Long.valueOf(id));
+            decision.setHabilitada(Boolean.TRUE);
+            decision.setPrioritaria(Boolean.valueOf(id == 1));
+            resultado.getDecisiones().add(decision);
+        }
+        AsistenteInscripcionServiceImpl servicio = new AsistenteInscripcionServiceImpl();
+        ContextoEvaluacionCurricularV2Adapter adaptador = Mockito.mock(ContextoEvaluacionCurricularV2Adapter.class);
+        EvaluacionCurricularV2Service evaluador = Mockito.mock(EvaluacionCurricularV2Service.class);
+        Mockito.when(adaptador.construirDesdeAsistente(contexto)).thenReturn(contextoV2);
+        Mockito.when(evaluador.evaluarSombra(contextoV2)).thenReturn(resultado);
+        inyectar(servicio, "contextoEvaluacionCurricularV2Adapter", adaptador);
+        inyectar(servicio, "evaluacionCurricularV2Service", evaluador);
+        Method metodo = AsistenteInscripcionServiceImpl.class.getDeclaredMethod("construirEscenarios", AsistenteInscripcionContextoDTO.class);
+        metodo.setAccessible(true);
+        @SuppressWarnings("unchecked")
+        List<EscenarioCargaDTO> escenarios = (List<EscenarioCargaDTO>) metodo.invoke(servicio, contexto);
+
+        for (EscenarioCargaDTO escenario : escenarios) {
+            assertTrue(!escenario.getUnidadesIds().contains(Long.valueOf(2L)));
+        }
+    }
+
     private ProyeccionSiguientePeriodoDTO invocarExpectativa(ContextoEvaluacionCurricularV2DTO base,
             ResultadoEvaluacionCurricularV2DTO resultado, boolean falla) throws Exception {
         AsistenteInscripcionServiceImpl servicio = new AsistenteInscripcionServiceImpl();

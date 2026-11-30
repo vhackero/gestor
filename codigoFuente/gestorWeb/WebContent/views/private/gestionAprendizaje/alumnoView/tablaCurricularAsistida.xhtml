@@ -2169,7 +2169,7 @@
                                             <div class="kpi-card kpi-card-blue"><div class="kpi-title">UD acreditadas</div><div class="kpi-value" data-asistente-tooltip="#{tablaCurricularAsistidaBean.detalleUnidadesAcreditadasResumen}">#{tablaCurricularAsistidaBean.unidadesAcreditadasResumen} <span class="kpi-total">de <span class="kpi-total-numero">#{tablaCurricularAsistidaBean.totalUnidadesPlanResumen}</span></span></div></div>
                                             <div class="kpi-card kpi-card-blue"><div class="kpi-title">UD obligatorias acreditadas</div><div class="kpi-value" data-asistente-tooltip="#{tablaCurricularAsistidaBean.detalleUnidadesObligatoriasAcreditadasResumen}">#{tablaCurricularAsistidaBean.unidadesObligatoriasAcreditadasResumen} <span class="kpi-total">de <span class="kpi-total-numero">#{tablaCurricularAsistidaBean.totalUnidadesObligatoriasPlanResumen}</span></span></div></div>
                                             <div class="kpi-card kpi-card-blue"><div class="kpi-title">UD optativas requeridas acreditadas</div><div class="kpi-value" data-asistente-tooltip="#{tablaCurricularAsistidaBean.detalleUnidadesOptativasRequeridasAcreditadasResumen}">#{tablaCurricularAsistidaBean.unidadesOptativasRequeridasAcreditadasResumen} <span class="kpi-total">de <span class="kpi-total-numero">#{tablaCurricularAsistidaBean.totalUnidadesOptativasRequeridasPlanResumen}</span></span></div></div>
-                                            <div class="kpi-card kpi-card-blue"><div class="kpi-title">UD optativas adicionales acreditadas</div><div class="kpi-value" data-asistente-tooltip="#{tablaCurricularAsistidaBean.detalleUnidadesOptativasAdicionalesAcreditadasResumen}">#{tablaCurricularAsistidaBean.unidadesOptativasAdicionalesAcreditadasResumen} <span class="kpi-total">de <span class="kpi-total-numero">#{tablaCurricularAsistidaBean.totalUnidadesOptativasAdicionalesPlanResumen}</span></span></div></div>
+                                            <div class="kpi-card kpi-card-blue"><div class="kpi-title">UD optativas adicionales acreditadas</div><div class="kpi-value" data-asistente-tooltip="#{tablaCurricularAsistidaBean.detalleUnidadesOptativasAdicionalesAcreditadasResumen}">#{tablaCurricularAsistidaBean.unidadesOptativasAdicionalesAcreditadasResumen}</div></div>
                                             <div class="kpi-card kpi-card-blue"><div class="kpi-title">UD pendientes de regularizar</div><div class="kpi-value" data-asistente-tooltip="#{tablaCurricularAsistidaBean.detalleUnidadesPendientesRegularizarResumen}">#{tablaCurricularAsistidaBean.conteoUdPendientesPanel}</div></div>
                                         </div>
                                         <div class="kpi-resumen-note">Las claves muestran el nombre completo al pasar el cursor o seleccionarlas.</div>
@@ -2400,12 +2400,14 @@
                             </div>
                         </p:tab>
 
-                        <p:tab id="expectativaLogroTab" title="Expectativa de logro" rendered="#{tablaCurricularAsistidaBean.periodoCursamiento}">
-                            <p:outputPanel id="expectativaLogro" styleClass="asistente-section expectativa-logro">
+                        <p:tab id="expectativaLogroTab" title="Expectativa de logro">
+                            <p:outputPanel id="expectativaLogro" styleClass="asistente-section expectativa-logro"
+                                data-v2-periodo-evaluado="#{tablaCurricularAsistidaBean.periodoEvaluadoExpectativa}"
+                                data-v2-periodo-proyectado="#{tablaCurricularAsistidaBean.periodoProyectadoExpectativa}">
                                 <h2>Expectativa de logro</h2>
                                 <p class="expectativa-subtitulo">Consulta qué cambiaría según los resultados supuestos de tus UD en curso.</p>
                                 <div class="expectativa-contexto">
-                                    <span><strong>Periodo evaluado:</strong> #{tablaCurricularAsistidaBean.contexto.periodoActivo}</span>
+                                    <span><strong>Periodo evaluado:</strong> #{tablaCurricularAsistidaBean.periodoEvaluadoExpectativa}</span>
                                     <span><strong>Proyección:</strong> #{tablaCurricularAsistidaBean.periodoProyectadoExpectativa}</span>
                                     <span><strong>Carga actual:</strong> #{tablaCurricularAsistidaBean.unidadesExpectativaLogro.size()} UD</span>
                                     <span><strong>Reprobadas previas:</strong> #{tablaCurricularAsistidaBean.escenarioReferenciaExpectativa ne null ? tablaCurricularAsistidaBean.escenarioReferenciaExpectativa.reprobadasVigentes : 'No determinado'}</span>
@@ -2413,7 +2415,7 @@
                                 <div class="expectativa-aviso"><i class="fa fa-info-circle" />Resultados hipotéticos. Esta consulta no modifica tu historial ni formaliza tu inscripción.</div>
 
                                 <ui:fragment rendered="#{empty tablaCurricularAsistidaBean.unidadesExpectativaLogro}">
-                                    <div class="soft-panel"><strong>No hay UD en curso para construir hipótesis.</strong> Se conserva la situación registrada como referencia.</div>
+                                    <div class="soft-panel"><strong>No hay UD en curso para construir hipótesis.</strong> Se conserva la situación registrada como referencia. <a href="#udPrioritariasTab">Consultar UD prioritarias</a> | <a href="#proyeccionCargaTab">Consultar proyección de carga</a>.</div>
                                 </ui:fragment>
                                 <ui:fragment rendered="#{not empty tablaCurricularAsistidaBean.unidadesExpectativaLogro}">
                                     <div class="expectativa-comparacion">
@@ -2422,7 +2424,7 @@
                                             <ui:param name="acreditaToda" value="#{tablaCurricularAsistidaBean.escenarioAcreditaTodaCarga}" />
                                             <div class="expectativa-deuda"><strong>#{acreditaToda.reprobadasVigentes}</strong><span>UD reprobadas<br />pendientes</span></div>
                                             <div class="expectativa-kpis-modernas">
-                                                <div class="expectativa-kpi-moderna"><strong>#{tablaCurricularAsistidaBean.totalUnidadesEvaluadasExpectativa}</strong><span>UD evaluadas</span></div>
+                                                <div class="expectativa-kpi-moderna"><strong>#{acreditaToda.materiasEvaluadas ne null ? acreditaToda.materiasEvaluadas : tablaCurricularAsistidaBean.totalUnidadesEvaluadasExpectativa}</strong><span>UD evaluadas</span></div>
                                                 <div class="expectativa-kpi-moderna"><strong>#{acreditaToda.materiasHabilitadas ne null ? acreditaToda.materiasHabilitadas : '-'}</strong><span>Cumplen requisitos</span></div>
                                                 <div class="expectativa-kpi-moderna"><strong>#{acreditaToda.materiasBloqueadas ne null ? acreditaToda.materiasBloqueadas : '-'}</strong><span>Con restricciones</span></div>
                                                 <div class="expectativa-kpi-moderna"><strong>#{acreditaToda.cargaMaximaNormativa ne null ? acreditaToda.cargaMaximaNormativa : '-'}</strong><span>Carga máxima aplicable</span></div>
@@ -2443,7 +2445,7 @@
                                             <ui:param name="alternativo" value="#{tablaCurricularAsistidaBean.escenarioSeleccionadoExpectativa}" />
                                             <div class="expectativa-deuda"><strong>#{alternativo.reprobadasVigentes}</strong><span>UD reprobadas<br />pendientes</span></div>
                                             <div class="expectativa-kpis-modernas">
-                                                <div class="expectativa-kpi-moderna"><strong>#{tablaCurricularAsistidaBean.totalUnidadesEvaluadasExpectativa}</strong><span>UD evaluadas</span></div>
+                                                <div class="expectativa-kpi-moderna"><strong>#{alternativo.materiasEvaluadas ne null ? alternativo.materiasEvaluadas : tablaCurricularAsistidaBean.totalUnidadesEvaluadasExpectativa}</strong><span>UD evaluadas</span></div>
                                                 <div class="expectativa-kpi-moderna"><strong>#{alternativo.materiasHabilitadas ne null ? alternativo.materiasHabilitadas : '-'}</strong><span>Cumplen requisitos</span></div>
                                                 <div class="expectativa-kpi-moderna"><strong>#{alternativo.materiasBloqueadas ne null ? alternativo.materiasBloqueadas : '-'}</strong><span>Con restricciones</span></div>
                                                 <div class="expectativa-kpi-moderna"><strong>#{alternativo.cargaMaximaNormativa ne null ? alternativo.cargaMaximaNormativa : '-'}</strong><span>Carga máxima aplicable</span></div>
@@ -2462,8 +2464,8 @@
                             </p:outputPanel>
                         </p:tab>
 
-                        <p:tab title="Proyección de carga académica">
-                            <div class="asistente-section proyeccion-carga">
+                        <p:tab id="proyeccionCargaTab" title="Proyección de carga académica">
+                            <div class="asistente-section proyeccion-carga" data-v2-periodo-proyectado="#{tablaCurricularAsistidaBean.periodoProyectadoExpectativa}">
                                 <ui:fragment rendered="#{not tablaCurricularAsistidaBean.mostrarProyeccionConDatos}">
                                     <div class="soft-panel">
                                         <h3>Proyección de carga no disponible</h3>

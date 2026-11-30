@@ -11,6 +11,8 @@ public class EscenarioProyeccionDTO implements Serializable {
     private String nombre;
     private String descripcion;
     private Integer materiasOfertadas;
+    /** Universo común de UD evaluadas en los escenarios de expectativa. */
+    private Integer materiasEvaluadas;
     private Integer materiasHabilitadas;
     private Integer materiasBloqueadas;
     /** Límite de carga calculado por V2 para el escenario hipotético. */
@@ -61,6 +63,14 @@ public class EscenarioProyeccionDTO implements Serializable {
 
     public void setMateriasOfertadas(Integer materiasOfertadas) {
         this.materiasOfertadas = materiasOfertadas;
+    }
+
+    public Integer getMateriasEvaluadas() {
+        return materiasEvaluadas;
+    }
+
+    public void setMateriasEvaluadas(Integer materiasEvaluadas) {
+        this.materiasEvaluadas = materiasEvaluadas;
     }
 
     public Integer getMateriasBloqueadas() {

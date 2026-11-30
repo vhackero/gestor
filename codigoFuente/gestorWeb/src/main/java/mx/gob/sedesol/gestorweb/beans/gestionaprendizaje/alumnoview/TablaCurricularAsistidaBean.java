@@ -736,13 +736,25 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     }
 
     public String getPeriodoProyectadoExpectativa() {
-        String periodo = contexto != null ? contexto.getPeriodoActivo() : null;
-        if (StringUtils.isBlank(periodo) || !periodo.matches("\\d{4}-[12]")) return "No determinado";
+        String periodo = resolverPeriodoResumenActual();
+        if (StringUtils.isBlank(periodo) || !periodo.matches("\\d{4}-[12]")) {
+            return "Pendiente de calendario institucional";
+        }
         int anio = Integer.parseInt(periodo.substring(0, 4));
         return periodo.endsWith("-1") ? anio + "-2" : (anio + 1) + "-1";
     }
 
+    /** El periodo evaluado es el mismo que se muestra en el resumen de la trayectoria. */
+    public String getPeriodoEvaluadoExpectativa() {
+        String periodo = resolverPeriodoResumenActual();
+        return StringUtils.isBlank(periodo) ? "Pendiente de calendario institucional" : periodo;
+    }
+
     public int getTotalUnidadesEvaluadasExpectativa() {
+        EscenarioProyeccionDTO escenario = getEscenarioAcreditaTodaCarga();
+        if (escenario != null && escenario.getMateriasEvaluadas() != null) {
+            return escenario.getMateriasEvaluadas().intValue();
+        }
         return contexto != null && contexto.getUnidades() != null ? contexto.getUnidades().size() : 0;
     }
 
@@ -787,8 +799,9 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     }
 
     public String getResumenBaseProyeccion() {
-        EscenarioProyeccionDTO referencia = getEscenarioReferenciaExpectativa();
-        return referencia == null ? "Situación registrada." : "Base: " + referencia.getDescripcion();
+        EscenarioProyeccionDTO seleccionado = getEscenarioSeleccionadoExpectativa();
+        if (seleccionado != null) return "Base de esta proyección: " + seleccionado.getDescripcion();
+        return "Base de esta proyección: situación registrada, sin hipótesis de resultado.";
     }
 
     public boolean isPuedeProbarProyeccion() {
@@ -993,19 +1006,18 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         }
         if (isEscenarioBajaTemporalOParcial()) {
             return "Diagnóstico de reincorporación a la trayectoria académica. Presentas "
-                    + getConteoIncidenciasSituacion()
-                    + " unidad(es) didáctica(s) con baja previa que debes retomar en cuanto se oferten para recuperar continuidad.";
+                    + describirUnidades(getConteoIncidenciasSituacion())
+                    + " con baja previa que debes retomar en cuanto se oferten para recuperar continuidad.";
         }
         if (getConteoSeriacionPanel() > 0) {
             return "Situación académica con irregularidad. Presentas "
-                    + getConteoUdNoAcreditadasPanel()
-                    + " unidad(es) didáctica(s) antecedente(s) pendiente(s) que bloquean "
-                    + getConteoSeriacionPanel()
-                    + " unidad(es) didáctica(s) posterior(es).";
+                    + describirUnidades(getConteoUdNoAcreditadasPanel())
+                    + " antecedentes pendientes que bloquean "
+                    + describirUnidades(getConteoSeriacionPanel()) + " posteriores.";
         }
         return "Situación académica con irregularidad. Presentas "
-                + getConteoUdNoAcreditadasPanel()
-                + " unidad(es) didáctica(s) pendiente(s) de acreditar. Para continuar con tu trayectoria, es necesario priorizar su registro en cuanto se oferten.";
+                + describirUnidades(getConteoUdNoAcreditadasPanel())
+                + " pendientes de acreditar. Para continuar con tu trayectoria, es necesario priorizar su registro en cuanto se oferten.";
     }
 
     public boolean isMostrarContextoOrigen() {
@@ -3459,6 +3471,11 @@ public class TablaCurricularAsistidaBean extends BaseBean {
             }
         }
         return null;
+    }
+
+    /** Redacción visible para contadores; evita formas genéricas como "unidad(es)". */
+    private String describirUnidades(int cantidad) {
+        return cantidad + (cantidad == 1 ? " unidad didáctica" : " unidades didácticas");
     }
 
     private Integer resolverBloqueResumenActual() {

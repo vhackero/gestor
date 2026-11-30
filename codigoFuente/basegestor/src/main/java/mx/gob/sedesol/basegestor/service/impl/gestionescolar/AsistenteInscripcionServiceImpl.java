@@ -1430,13 +1430,22 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
             ResultadoEvaluacionCurricularV2DTO resultado = evaluacionCurricularV2Service.evaluarSombra(hipotetico);
             escenario.setResultadoHipotetico(resultado.getSituacionAcademicaCalculada());
             escenario.setReprobadasVigentes(resultado.getCantidadReprobadasVigentes());
-            int habilitadas = 0;
-            int restringidas = 0;
+            Set<Long> universoEvaluado = new HashSet<Long>();
+            Set<Long> habilitadas = new HashSet<Long>();
+            Set<Long> restringidas = new HashSet<Long>();
             for (DecisionUnidadCurricularV2DTO decision : resultado.getDecisiones()) {
-                if (Boolean.TRUE.equals(decision.getHabilitada())) habilitadas++; else restringidas++;
+                if (decision == null || decision.getIdPrograma() == null) continue;
+                // Una misma UD puede tener varios motivos; los indicadores cuentan UD distintas.
+                universoEvaluado.add(decision.getIdPrograma());
+                if (Boolean.TRUE.equals(decision.getHabilitada())) {
+                    habilitadas.add(decision.getIdPrograma());
+                } else {
+                    restringidas.add(decision.getIdPrograma());
+                }
             }
-            escenario.setMateriasHabilitadas(Integer.valueOf(habilitadas));
-            escenario.setMateriasBloqueadas(Integer.valueOf(restringidas));
+            escenario.setMateriasEvaluadas(Integer.valueOf(universoEvaluado.size()));
+            escenario.setMateriasHabilitadas(Integer.valueOf(habilitadas.size()));
+            escenario.setMateriasBloqueadas(Integer.valueOf(restringidas.size()));
             escenario.setCargaMaximaNormativa(resultado.getEvaluacionCargaAcademica() != null
                     ? resultado.getEvaluacionCargaAcademica().getCargaMaximaNormativa() : null);
             escenario.getRecomendaciones().add("Situación hipotética: " + resultado.getSituacionAcademicaCalculada() + ". Reprobadas vigentes: " + resultado.getCantidadReprobadasVigentes() + ".");
@@ -3583,6 +3592,9 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
         List<UnidadDecisionInscripcionDTO> candidatas = new ArrayList<UnidadDecisionInscripcionDTO>();
         for (UnidadDecisionInscripcionDTO unidad : contexto.getUnidades()) {
             if (unidad == null || unidad.getUdId() == null || "ACREDITADA".equalsIgnoreCase(unidad.getEstatusHistorico())) continue;
+            // La proyección usa el resultado registrado. Una UD en curso sólo puede
+            // incorporarse después de que Expectativa haya construido una hipótesis.
+            if (esUnidadEnCurso(unidad)) continue;
             DecisionUnidadCurricularV2DTO decision = decisiones.get(unidad.getUdId());
             boolean prioritaria = decision != null && Boolean.TRUE.equals(decision.getPrioritaria());
             boolean habilitada = decision != null && Boolean.TRUE.equals(decision.getHabilitada());
@@ -3610,6 +3622,13 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
         agregarEscenarioV2(escenarios, "BALANCEADO", "Carga intermedia", "Alternativa entre el mínimo aplicable y tu límite.", candidatas, intermedia, soloRegularizacion);
         agregarEscenarioV2(escenarios, "MAXIMO", "Carga intensiva", "Alternativa máxima compatible con tu límite.", candidatas, limite, soloRegularizacion);
         return escenarios;
+    }
+
+    private boolean esUnidadEnCurso(UnidadDecisionInscripcionDTO unidad) {
+        return unidad != null && ("EN_CURSO".equalsIgnoreCase(unidad.getEstatusHistorico())
+                || "EN CURSO".equalsIgnoreCase(unidad.getEstatusHistorico())
+                || "EN_CURSO".equalsIgnoreCase(unidad.getEstatusPeriodo())
+                || "EN CURSO".equalsIgnoreCase(unidad.getEstatusPeriodo()));
     }
 
     /** Orden de propuesta: reprobadas, bajas por UD y avance secuencial por tipo curricular. */
@@ -3647,12 +3666,19 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
             if (new LinkedHashSet<Long>(existente.getUnidadesIds()).equals(ids)) return;
         }
         EscenarioCargaDTO escenario = crearEscenarioBase(tipo, nombre, descripcion, seleccion);
-        escenario.setBeneficioPrincipal(soloRegularizacion
-                ? "Incluye exclusivamente UD destinadas a regularización."
-                : "Combina prioridades y UD académicamente habilitadas.");
-        escenario.setRiesgoGeneral(cantidad == candidatas.size()
-                ? "Integra el máximo disponible dentro del límite individual."
-                : "Incluye menos UD para atender simultáneamente.");
+        if ("MINIMO".equals(tipo)) {
+            escenario.setBeneficioPrincipal("Atiende primero las UD que requieren regularización o recuperación.");
+            escenario.setRiesgoGeneral("Incluye menos UD para atender simultáneamente.");
+        } else if ("BALANCEADO".equals(tipo)) {
+            escenario.setBeneficioPrincipal("Combina regularización, recuperación y avance compatible.");
+            escenario.setRiesgoGeneral("Agrega " + Math.max(0, cantidad - destinos.get(0).getTotalMaterias())
+                    + " UD respecto de la reducida.");
+        } else {
+            escenario.setBeneficioPrincipal(soloRegularizacion
+                    ? "Incluye las UD de regularización disponibles dentro de tu límite."
+                    : "Integra el mayor número de UD compatibles con tu límite individual.");
+            escenario.setRiesgoGeneral("Mayor número de UD simultáneas; usa tu máximo aplicable.");
+        }
         escenario.getRazones().add("Propuesta informativa: se valida nuevamente en el Simulador.");
         destinos.add(escenario);
     }

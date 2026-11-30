@@ -102,12 +102,12 @@ public class MallaCurricularV2ResultadoAdapter {
 				mensajes.add(mensaje);
 			}
 		}
-		String reglas = obtenerReglasAplicadas(decision);
 		String detalle = StringUtils.join(mensajes, " ");
 		if (StringUtils.isBlank(detalle)) {
 			detalle = "La unidad didáctica tiene una restricción curricular que debe revisarse antes de seleccionarla.";
 		}
-		return StringUtils.isBlank(reglas) ? detalle : detalle + " Regla aplicable: " + reglas + ".";
+		// Los códigos de regla permanecen en data-v2 y trazas; la malla usa lenguaje académico.
+		return detalle;
 	}
 
 	private String describirMotivo(CodigoMotivoCurricularV2 motivo, MallaDiagramaNodoDTO nodo) {
