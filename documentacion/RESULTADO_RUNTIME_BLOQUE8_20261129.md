@@ -4,6 +4,8 @@
 
 Cambios productivos preparados en modo sombra. **Pendiente recompilar y desplegar** el WAR antes de ejecutar la matriz runtime. El SHA-256 del WAR desplegado no se registra aún porque debe provenir del artefacto que el usuario compile con sus scripts.
 
+Commit de preparación: `6c18e883` (`feat: prepara validacion runtime bloque 8`).
+
 ## Configuración
 
 | Propiedad | Predeterminado | Alcance |
