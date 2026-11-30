@@ -58,6 +58,8 @@ import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.CodigoAvisoEvalua
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.ResultadoEvaluacionCurricularV2DTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.TrazaReglaAplicadaV2DTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.PeriodoTrayectoriaV2DTO;
+import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.EvaluacionIntentosUnidadV2DTO;
+import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.EstadoDecisionUnidadCurricularV2;
 import mx.gob.sedesol.basegestor.commons.utils.InscripcionException;
 import mx.gob.sedesol.basegestor.commons.utils.ObjectUtils;
 import mx.gob.sedesol.basegestor.commons.utils.ObjetoCurricularEnum;
@@ -396,6 +398,57 @@ public class TablaCurricularAsistidaBean extends BaseBean {
 				+ " - habilitadas=" + habilitadas + " - restringidas=" + restringidas
 				+ " - prioritarias=" + prioritarias + " - recomendadas=" + recomendadas);
 	}
+
+    /** Atributos de sólo lectura para la validación runtime; no recalculan reglas. */
+    public String getV2AdeudosVigentes() { return atributoV2(resultadoEvaluacionV2 == null ? null : resultadoEvaluacionV2.getAdeudosVigentes()); }
+    public String getV2AdeudosEnRevision() { return atributoV2(resultadoEvaluacionV2 == null ? null : resultadoEvaluacionV2.getAdeudosEnRevision()); }
+    public String getV2ResultadosReprobatorios() { return atributoV2(resultadoEvaluacionV2 == null ? null : resultadoEvaluacionV2.getResultadosReprobatoriosInformativos()); }
+    public String getV2SemestreReferencia() { return atributoV2(resultadoEvaluacionV2 == null ? null : resultadoEvaluacionV2.getSemestreReferencia()); }
+    public String getV2Avisos() {
+        if (resultadoEvaluacionV2 == null || resultadoEvaluacionV2.getAvisos().isEmpty()) return "";
+        List<String> codigos = new ArrayList<String>();
+        for (AvisoEvaluacionCurricularV2DTO aviso : resultadoEvaluacionV2.getAvisos())
+            if (aviso != null && aviso.getCodigo() != null) codigos.add(aviso.getCodigo().name());
+        return StringUtils.join(codigos, "|");
+    }
+    public String getV2SupuestosG1G2() {
+        if (resultadoEvaluacionV2 == null) return "";
+        List<String> supuestos = new ArrayList<String>();
+        for (TrazaReglaAplicadaV2DTO traza : resultadoEvaluacionV2.getTrazas()) {
+            if (traza == null || traza.getResultado() == null) continue;
+            if (traza.getResultado().contains("SUPUESTO_PROVISIONAL_G1")) supuestos.add("G1");
+            if (traza.getResultado().contains("SUPUESTO_PROVISIONAL_G2")) supuestos.add("G2");
+        }
+        return StringUtils.join(new LinkedHashSet<String>(supuestos), "|");
+    }
+    public String v2DecisionFila(FilaAsistidaDTO fila) {
+        DecisionUnidadCurricularV2DTO decision = decisionV2(fila);
+        if (decision == null || decision.getEstadosSombra().isEmpty()) return "";
+        if (decision.getEstadosSombra().contains(EstadoDecisionUnidadCurricularV2.BLOQUEADA)) return "BLOQUEADA";
+        if (decision.getEstadosSombra().contains(EstadoDecisionUnidadCurricularV2.PRIORITARIA)) return "PRIORITARIA";
+        if (decision.getEstadosSombra().contains(EstadoDecisionUnidadCurricularV2.REQUIERE_REVISION)) return "REQUIERE_REVISION";
+        return "HABILITADA";
+    }
+    public String v2MotivosFila(FilaAsistidaDTO fila) {
+        DecisionUnidadCurricularV2DTO decision = decisionV2(fila);
+        return decision == null ? "" : StringUtils.join(decision.getMotivos(), "|");
+    }
+    public String v2Estado81Fila(FilaAsistidaDTO fila) {
+        DecisionUnidadCurricularV2DTO decision = decisionV2(fila);
+        return decision == null ? "" : StringUtils.defaultString(decision.getEstadoOperativoInterbloque());
+    }
+    public String v2OportunidadesConsumidasFila(FilaAsistidaDTO fila) { return atributoV2(intentosV2(fila) == null ? null : intentosV2(fila).getOportunidadesConsumidas()); }
+    public String v2OportunidadesEnCursoFila(FilaAsistidaDTO fila) { return atributoV2(intentosV2(fila) == null ? null : intentosV2(fila).getIntentoEnCurso()); }
+    public String v2OportunidadesDisponiblesFila(FilaAsistidaDTO fila) { return atributoV2(intentosV2(fila) == null ? null : intentosV2(fila).getOportunidadesDisponibles()); }
+    public String v2RecursamientosFila(FilaAsistidaDTO fila) { return atributoV2(intentosV2(fila) == null ? null : intentosV2(fila).getRecursamientos()); }
+    private DecisionUnidadCurricularV2DTO decisionV2(FilaAsistidaDTO fila) { return fila == null || fila.getUdId() == null ? null : decisionesV2PorPrograma.get(fila.getUdId()); }
+    private EvaluacionIntentosUnidadV2DTO intentosV2(FilaAsistidaDTO fila) {
+        if (fila == null || fila.getUdId() == null || resultadoEvaluacionV2 == null) return null;
+        for (EvaluacionIntentosUnidadV2DTO intento : resultadoEvaluacionV2.getEvaluacionesIntentos())
+            if (fila.getUdId().equals(intento.getIdPrograma())) return intento;
+        return null;
+    }
+    private String atributoV2(Object valor) { return valor == null ? "" : String.valueOf(valor); }
 
 	/** Evidencia compacta exclusiva para clasificaciones no regulares. */
 	public String getResumenClasificacionNoRegularV2() {

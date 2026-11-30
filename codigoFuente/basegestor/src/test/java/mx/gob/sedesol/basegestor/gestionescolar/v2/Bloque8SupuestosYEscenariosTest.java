@@ -10,6 +10,7 @@ import java.lang.reflect.Method;
 import java.util.Date;
 
 import org.testng.annotations.AfterMethod;
+import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.ContextoEvaluacionCurricularV2DTO;
@@ -73,6 +74,32 @@ public class Bloque8SupuestosYEscenariosTest {
         archivo.delete();
     }
 
+    @DataProvider(name = "tiposEscenario") public Object[][] tiposEscenario() {
+        return new Object[][] { {"C2"}, {"G3"}, {"Q3"}, {"Q12"}, {"Q10"}, {"GLPI"}, {"RN_9_1"}, {"MAPA_PE2027"}, {"G1"} };
+    }
+
+    @Test(dataProvider = "tiposEscenario") public void proveedorRegistraCadaTipoDeFuenteExterna(String tipo) throws Exception {
+        File archivo = escenarioConFuente(tipo, true);
+        System.setProperty("V2_ESCENARIOS_PRUEBA_HABILITADOS", "true");
+        System.setProperty("V2_ESCENARIOS_PRUEBA_PERSONAS", "901");
+        System.setProperty("V2_ESCENARIOS_PRUEBA_ARCHIVO", archivo.getAbsolutePath());
+        ContextoEvaluacionCurricularV2DTO contexto = contexto(901L);
+        new EscenariosPruebaCurricularV2ServiceImpl().aplicar(contexto);
+        assertTrue(contexto.getEvidenciasActividad().contains("ESCENARIO_FUENTE:" + tipo + ":CONFIRMADA"));
+        archivo.delete();
+    }
+
+    @Test(dataProvider = "tiposEscenario") public void proveedorNoInfiereCuandoFaltaCadaFuenteExterna(String tipo) throws Exception {
+        File archivo = escenarioConFuente(tipo, false);
+        System.setProperty("V2_ESCENARIOS_PRUEBA_HABILITADOS", "true");
+        System.setProperty("V2_ESCENARIOS_PRUEBA_PERSONAS", "901");
+        System.setProperty("V2_ESCENARIOS_PRUEBA_ARCHIVO", archivo.getAbsolutePath());
+        ContextoEvaluacionCurricularV2DTO contexto = contexto(901L);
+        new EscenariosPruebaCurricularV2ServiceImpl().aplicar(contexto);
+        assertFalse(contexto.getEvidenciasActividad().contains("ESCENARIO_FUENTE:" + tipo + ":CONFIRMADA"));
+        archivo.delete();
+    }
+
     @Test public void rn95TrazaLosSupuestosProvisionalesG1YG2() {
         ContextoEvaluacionCurricularV2DTO contexto = contexto(901L);
         contexto.setAmbitoRnPe2024_2027("APLICA"); contexto.setFechaEvaluacion(new Date());
@@ -102,6 +129,13 @@ public class Bloque8SupuestosYEscenariosTest {
         File archivo = File.createTempFile("escenarios-v2", ".json");
         FileWriter salida = new FileWriter(archivo);
         salida.write("{\"escenarios\":[{\"id\":\"B8-G4-EXCEPCION\",\"personas\":[901],\"periodo\":\"2027-1\",\"contexto\":{\"referenciaConvocatoriaOResolucionRn62\":\"CONV-2024-PRUEBA\",\"excepcionInstitucional\":{\"referencia\":\"EXC-1\",\"autoridad\":\"PRUEBA\",\"aplicable\":true}}}]} ");
+        salida.close(); return archivo;
+    }
+    private File escenarioConFuente(String tipo, boolean presente) throws Exception {
+        File archivo = File.createTempFile("escenarios-v2", ".json");
+        FileWriter salida = new FileWriter(archivo);
+        salida.write("{\"escenarios\":[{\"id\":\"B8-" + tipo + "\",\"personas\":[901],\"periodo\":\"2027-1\""
+                + (presente ? ",\"fuentes\":{\"" + tipo + "\":\"CONFIRMADA\"}" : "") + "}]} ");
         salida.close(); return archivo;
     }
 }

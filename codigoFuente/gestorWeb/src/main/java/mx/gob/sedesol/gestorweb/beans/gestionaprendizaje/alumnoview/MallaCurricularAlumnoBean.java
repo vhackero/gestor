@@ -8,6 +8,7 @@ import java.text.Normalizer;
 import java.util.HashSet;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -26,6 +27,10 @@ import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.AsistenteInscripcion
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.ContextoAsistenteCurricularV2DTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.DecisionUnidadCurricularV2DTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.ResultadoEvaluacionCurricularV2DTO;
+import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.EvaluacionIntentosUnidadV2DTO;
+import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.EstadoDecisionUnidadCurricularV2;
+import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.AvisoEvaluacionCurricularV2DTO;
+import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.TrazaReglaAplicadaV2DTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestion.aprendizaje.EventoConstanciaDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionPersonaDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionBajasDTO;
@@ -557,6 +562,51 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 			estatusEstudiante = "Irregular";
 		}
 	}
+
+	/** Contrato pasivo para validación runtime; la Malla no interpreta de nuevo el resultado V2. */
+	public String getV2AdeudosVigentes() { return atributoV2(resultadoEvaluacionV2 == null ? null : resultadoEvaluacionV2.getAdeudosVigentes()); }
+	public String getV2AdeudosEnRevision() { return atributoV2(resultadoEvaluacionV2 == null ? null : resultadoEvaluacionV2.getAdeudosEnRevision()); }
+	public String getV2ResultadosReprobatorios() { return atributoV2(resultadoEvaluacionV2 == null ? null : resultadoEvaluacionV2.getResultadosReprobatoriosInformativos()); }
+	public String getV2SemestreReferencia() { return atributoV2(resultadoEvaluacionV2 == null ? null : resultadoEvaluacionV2.getSemestreReferencia()); }
+	public String getV2Avisos() {
+		if (resultadoEvaluacionV2 == null || resultadoEvaluacionV2.getAvisos().isEmpty()) return "";
+		List<String> codigos = new ArrayList<String>();
+		for (AvisoEvaluacionCurricularV2DTO aviso : resultadoEvaluacionV2.getAvisos())
+			if (aviso != null && aviso.getCodigo() != null) codigos.add(aviso.getCodigo().name());
+		return StringUtils.join(codigos, "|");
+	}
+	public String getV2SupuestosG1G2() {
+		if (resultadoEvaluacionV2 == null) return "";
+		Set<String> supuestos = new LinkedHashSet<String>();
+		for (TrazaReglaAplicadaV2DTO traza : resultadoEvaluacionV2.getTrazas()) {
+			if (traza == null || traza.getResultado() == null) continue;
+			if (traza.getResultado().contains("SUPUESTO_PROVISIONAL_G1")) supuestos.add("G1");
+			if (traza.getResultado().contains("SUPUESTO_PROVISIONAL_G2")) supuestos.add("G2");
+		}
+		return StringUtils.join(supuestos, "|");
+	}
+	public String v2DecisionNodo(MallaDiagramaNodoDTO nodo) {
+		DecisionUnidadCurricularV2DTO decision = decisionV2(nodo);
+		if (decision == null || decision.getEstadosSombra().isEmpty()) return "";
+		if (decision.getEstadosSombra().contains(EstadoDecisionUnidadCurricularV2.BLOQUEADA)) return "BLOQUEADA";
+		if (decision.getEstadosSombra().contains(EstadoDecisionUnidadCurricularV2.PRIORITARIA)) return "PRIORITARIA";
+		if (decision.getEstadosSombra().contains(EstadoDecisionUnidadCurricularV2.REQUIERE_REVISION)) return "REQUIERE_REVISION";
+		return "HABILITADA";
+	}
+	public String v2MotivosNodo(MallaDiagramaNodoDTO nodo) { DecisionUnidadCurricularV2DTO d = decisionV2(nodo); return d == null ? "" : StringUtils.join(d.getMotivos(), "|"); }
+	public String v2Estado81Nodo(MallaDiagramaNodoDTO nodo) { DecisionUnidadCurricularV2DTO d = decisionV2(nodo); return d == null ? "" : StringUtils.defaultString(d.getEstadoOperativoInterbloque()); }
+	public String v2OportunidadesConsumidasNodo(MallaDiagramaNodoDTO nodo) { EvaluacionIntentosUnidadV2DTO e = intentosV2(nodo); return atributoV2(e == null ? null : e.getOportunidadesConsumidas()); }
+	public String v2OportunidadesEnCursoNodo(MallaDiagramaNodoDTO nodo) { EvaluacionIntentosUnidadV2DTO e = intentosV2(nodo); return atributoV2(e == null ? null : e.getIntentoEnCurso()); }
+	public String v2OportunidadesDisponiblesNodo(MallaDiagramaNodoDTO nodo) { EvaluacionIntentosUnidadV2DTO e = intentosV2(nodo); return atributoV2(e == null ? null : e.getOportunidadesDisponibles()); }
+	public String v2RecursamientosNodo(MallaDiagramaNodoDTO nodo) { EvaluacionIntentosUnidadV2DTO e = intentosV2(nodo); return atributoV2(e == null ? null : e.getRecursamientos()); }
+	private DecisionUnidadCurricularV2DTO decisionV2(MallaDiagramaNodoDTO nodo) { return nodo == null || nodo.getProgramaId() == null ? null : decisionesV2PorPrograma.get(Long.valueOf(nodo.getProgramaId().longValue())); }
+	private EvaluacionIntentosUnidadV2DTO intentosV2(MallaDiagramaNodoDTO nodo) {
+		DecisionUnidadCurricularV2DTO decision = decisionV2(nodo);
+		if (decision == null || resultadoEvaluacionV2 == null) return null;
+		for (EvaluacionIntentosUnidadV2DTO e : resultadoEvaluacionV2.getEvaluacionesIntentos()) if (decision.getIdPrograma().equals(e.getIdPrograma())) return e;
+		return null;
+	}
+	private String atributoV2(Object valor) { return valor == null ? "" : String.valueOf(valor); }
 
 	private void actualizarFilasTabla(Map<Integer, ProgramaTablaDTO> filasTablaPorPrograma,
 			Map<Integer, MallaDiagramaNodoDTO> programasPorId) {

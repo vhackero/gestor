@@ -2047,15 +2047,21 @@
         <h:form id="mainForm">
 			<h1 class="asistente-title">#{tablaCurricularAsistidaBean.vistaGestor ? 'Asistente de inscripción y orientación educativa | Vista gestor' : 'Asistente de inscripción y orientación educativa'}</h1>
             <div class="asistente-context-strip">
-                <span class="asistente-context-chip">Estudiante: #{tablaCurricularAsistidaBean.nombrePersonaObjetivo}</span>
-                <span class="asistente-context-chip">Matrícula: #{tablaCurricularAsistidaBean.matriculaPersonaObjetivo}</span>
+                <span class="asistente-context-chip" data-pii="nombre">Estudiante: #{tablaCurricularAsistidaBean.nombrePersonaObjetivo}</span>
+                <span class="asistente-context-chip" data-pii="matricula">Matrícula: #{tablaCurricularAsistidaBean.matriculaPersonaObjetivo}</span>
             </div>
             <p:outputPanel rendered="#{not empty tablaCurricularAsistidaBean.mensajeError}">
                 <div class="alert alert-danger">#{tablaCurricularAsistidaBean.mensajeError}</div>
             </p:outputPanel>
 
             <p:outputPanel rendered="#{empty tablaCurricularAsistidaBean.mensajeError and not empty tablaCurricularAsistidaBean.contexto}">
-                <div class="asistente-wrap">
+                <div class="asistente-wrap" data-v2-evaluacion="true"
+                    data-v2-adeudos-vigentes="#{tablaCurricularAsistidaBean.v2AdeudosVigentes}"
+                    data-v2-adeudos-en-revision="#{tablaCurricularAsistidaBean.v2AdeudosEnRevision}"
+                    data-v2-resultados-reprobatorios="#{tablaCurricularAsistidaBean.v2ResultadosReprobatorios}"
+                    data-v2-semestre-referencia="#{tablaCurricularAsistidaBean.v2SemestreReferencia}"
+                    data-v2-avisos="#{tablaCurricularAsistidaBean.v2Avisos}"
+                    data-v2-supuestos-g1-g2="#{tablaCurricularAsistidaBean.v2SupuestosG1G2}">
                     <p:tabView id="asistenteTabs" styleClass="asistente-tabs" widgetVar="asistenteTabsWidget">
                         <p:tab title="Situación académica">
                             <div class="asistente-section">
@@ -2197,7 +2203,18 @@
                                         </div>
                                     </div>
 
-                                    <div class="assistant-right-rail asistente-plegable #{tablaCurricularAsistidaBean.vistaGestor ? 'gestor' : ''}">
+                                    <div class="assistant-right-rail asistente-plegable #{tablaCurricularAsistidaBean.vistaGestor ? 'gestor' : ''}" data-v2-consumidor="asistente-virtual"
+                                        data-v2-adeudos-vigentes="#{tablaCurricularAsistidaBean.v2AdeudosVigentes}"
+                                        data-v2-adeudos-en-revision="#{tablaCurricularAsistidaBean.v2AdeudosEnRevision}"
+                                        data-v2-resultados-reprobatorios="#{tablaCurricularAsistidaBean.v2ResultadosReprobatorios}"
+                                        data-v2-semestre-referencia="#{tablaCurricularAsistidaBean.v2SemestreReferencia}"
+                                        data-v2-avisos="#{tablaCurricularAsistidaBean.v2Avisos}">
+										<!-- Contrato pasivo por UD para comparar el panel virtual sin repetir la lógica del motor. -->
+										<div style="display:none" aria-hidden="true">
+											<ui:repeat value="#{tablaCurricularAsistidaBean.semestres}" var="semestreVirtual"><ui:repeat value="#{semestreVirtual.filas}" var="filaVirtual">
+												<span data-v2-ud="true" data-v2-clave="#{filaVirtual.clave}" data-v2-decision="#{tablaCurricularAsistidaBean.v2DecisionFila(filaVirtual)}" data-v2-motivo="#{tablaCurricularAsistidaBean.v2MotivosFila(filaVirtual)}" data-v2-oportunidades-consumidas="#{tablaCurricularAsistidaBean.v2OportunidadesConsumidasFila(filaVirtual)}" data-v2-oportunidades-en-curso="#{tablaCurricularAsistidaBean.v2OportunidadesEnCursoFila(filaVirtual)}" data-v2-oportunidades-disponibles="#{tablaCurricularAsistidaBean.v2OportunidadesDisponiblesFila(filaVirtual)}" data-v2-recursamientos="#{tablaCurricularAsistidaBean.v2RecursamientosFila(filaVirtual)}" data-v2-estado-8-1="#{tablaCurricularAsistidaBean.v2Estado81Fila(filaVirtual)}"></span>
+											</ui:repeat></ui:repeat>
+										</div>
                                         <div class="rail-head">#{tablaCurricularAsistidaBean.tituloPanelContextual}</div>
                                         <div class="rail-body">
                                             <p>#{tablaCurricularAsistidaBean.mensajePanelLateral}</p>
@@ -2610,7 +2627,14 @@
                                                 </thead>
                                                 <tbody>
                                                     <ui:repeat value="#{semestre.filas}" var="fila">
-                                                        <tr>
+                                                        <tr data-v2-ud="true" data-v2-clave="#{fila.clave}"
+                                                            data-v2-decision="#{tablaCurricularAsistidaBean.v2DecisionFila(fila)}"
+                                                            data-v2-motivo="#{tablaCurricularAsistidaBean.v2MotivosFila(fila)}"
+                                                            data-v2-oportunidades-consumidas="#{tablaCurricularAsistidaBean.v2OportunidadesConsumidasFila(fila)}"
+                                                            data-v2-oportunidades-en-curso="#{tablaCurricularAsistidaBean.v2OportunidadesEnCursoFila(fila)}"
+                                                            data-v2-oportunidades-disponibles="#{tablaCurricularAsistidaBean.v2OportunidadesDisponiblesFila(fila)}"
+                                                            data-v2-recursamientos="#{tablaCurricularAsistidaBean.v2RecursamientosFila(fila)}"
+                                                            data-v2-estado-8-1="#{tablaCurricularAsistidaBean.v2Estado81Fila(fila)}">
                                                             <td class="sim-check">
                                                                 <p:selectBooleanCheckbox value="#{fila.seleccionada}"
                                                                     disabled="#{tablaCurricularAsistidaBean.simuladorSoloConsulta}" />

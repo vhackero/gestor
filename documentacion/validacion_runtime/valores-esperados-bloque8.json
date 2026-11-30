@@ -1,0 +1,28 @@
+{
+  "casos": [
+    {
+      "id": "B8-EJEMPLO",
+      "esperado": {
+        "evaluacion": {
+          "adeudosVigentes": "0",
+          "adeudosEnRevision": "0",
+          "resultadosReprobatorios": "0",
+          "semestreReferencia": "1",
+          "avisos": "",
+          "supuestosG1G2": ""
+        },
+        "uds": {
+          "UD-EJEMPLO": {
+            "decision": "HABILITADA",
+            "motivo": "",
+            "oportunidadesConsumidas": "1",
+            "oportunidadesEnCurso": "false",
+            "oportunidadesDisponibles": "2",
+            "recursamientos": "0",
+            "estado81": "INSCRITA"
+          }
+        }
+      }
+    }
+  ]
+}

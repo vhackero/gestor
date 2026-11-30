@@ -1,10 +1,6 @@
 package mx.gob.sedesol.basegestor.service.impl.gestionescolar.v2;
 
 import java.io.File;
-import java.util.ArrayList;
-import java.util.Iterator;
-import java.util.List;
-
 import org.codehaus.jackson.JsonNode;
 import org.codehaus.jackson.map.ObjectMapper;
 import org.springframework.stereotype.Service;
@@ -69,6 +65,14 @@ public class EscenariosPruebaCurricularV2ServiceImpl implements EscenariosPrueba
             if (parametros.has("referenciaGlpiRn616"))
                 contexto.getEvidenciasActividad().add("REFERENCIA_GLPI_RN616:" + texto(parametros, "referenciaGlpiRn616"));
         }
+        JsonNode fuentes = escenario.get("fuentes");
+        if (fuentes != null && fuentes.isObject()) {
+            java.util.Iterator<String> nombres = fuentes.getFieldNames();
+            while (nombres.hasNext()) {
+                String nombre = nombres.next();
+                contexto.getEvidenciasActividad().add("ESCENARIO_FUENTE:" + nombre + ":" + texto(fuentes, nombre));
+            }
+        }
         JsonNode unidades = escenario.get("unidades");
         if (unidades != null && unidades.isArray()) for (JsonNode unidad : unidades) aplicarUnidad(contexto, unidad);
     }
@@ -107,6 +111,10 @@ public class EscenariosPruebaCurricularV2ServiceImpl implements EscenariosPrueba
             if (datos.has("ofertada")) unidad.setOfertada(Boolean.valueOf(datos.get("ofertada").asBoolean()));
             if (datos.has("seleccionableOrigen")) unidad.setSeleccionableOrigen(Boolean.valueOf(datos.get("seleccionableOrigen").asBoolean()));
             if (datos.has("estado")) try { unidad.setEstado(EstadoUnidadCurricularV2.valueOf(datos.get("estado").asText())); } catch (IllegalArgumentException e) { /* conserva real */ }
+            if (datos.has("idAdeudoOptativaOriginal")) unidad.setIdAdeudoOptativaOriginal(Long.valueOf(datos.get("idAdeudoOptativaOriginal").asLong()));
+            if (datos.has("sustitucionesUtilizadas")) unidad.setSustitucionesUtilizadas(Integer.valueOf(datos.get("sustitucionesUtilizadas").asInt()));
+            if (datos.has("seriadaDirecta")) unidad.setSeriacionDirectaConocida(Boolean.valueOf(datos.get("seriadaDirecta").asBoolean()));
+            if (datos.has("seminarioTitulacion")) unidad.setComponenteSeminarioTitulacion(Boolean.valueOf(datos.get("seminarioTitulacion").asBoolean()));
             unidad.getReferenciasHistoricas().add("ESCENARIO_DE_PRUEBA");
         }
     }

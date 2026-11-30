@@ -129,6 +129,8 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
             resultado.getMensajes().add("No fue posible construir el contexto de evaluación curricular.");
             return resultado;
         }
+        // Expone el mismo valor usado por el motor para las vistas de consulta.
+        resultado.setSemestreReferencia(contexto.getSemestreReferencia());
         if (!"APLICA".equals(contexto.getAmbitoRnPe2024_2027()) && !"REQUIERE_REVISION".equals(contexto.getAmbitoRnPe2024_2027())) {
             resultado.setSituacionAcademicaCalculada("REQUIERE_REVISION");
             resultado.getMensajes().add("El expediente no tiene ámbito validado para las RN PE2024-2027.");
