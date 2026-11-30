@@ -2642,7 +2642,7 @@
                                                             data-v2-estado-8-1="#{tablaCurricularAsistidaBean.v2Estado81Fila(fila)}">
                                                             <td class="sim-check">
                                                                 <p:selectBooleanCheckbox value="#{fila.seleccionada}"
-                                                                    disabled="#{not tablaCurricularAsistidaBean.seleccionableEnSimulador(fila)}" />
+                                                                    disabled="#{not fila.seleccionable or tablaCurricularAsistidaBean.simuladorSoloConsulta}" />
                                                                 <div>
                                                                     <p:commandLink action="#{tablaCurricularAsistidaBean.toggleDetalle(fila)}"
                                                                         process="@this" update="@form" styleClass="sim-toggle"
