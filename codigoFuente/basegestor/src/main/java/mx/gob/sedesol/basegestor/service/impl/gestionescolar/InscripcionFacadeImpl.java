@@ -2921,16 +2921,19 @@ private void validarHabilitacionInscripcion(Long idPersona) throws InscripcionEx
             vista.setMensajeCargaManual(mensaje);
             return;
         }
-        vista.setMensajeCargaEstudiante(textosInscripcion.obtenerTextoFormateado("gw.inscripcion.cargaConfirmada.reducida", carga));
         String motivo = String.valueOf(excepcion.get("motivo"));
         switch (motivo) {
             case "CIERRE_DEL_PLAN":
             case "OFERTA_ELEGIBLE_INSUFICIENTE":
             case "RECURSAMIENTO_UNICA_OBLIGATORIA":
             case "REQUERIMIENTO_OPTATIVAS_CUBIERTO":
+                vista.setMensajeCargaEstudiante(textosInscripcion.obtenerTextoFormateado(
+                    "gw.inscripcion.cargaConfirmada.estudiante." + motivo, carga));
                 vista.setMensajeCargaManual(textosInscripcion.obtenerTextoFormateado("gw.inscripcion.cargaConfirmada." + motivo, carga));
                 break;
             default:
+                vista.setMensajeCargaEstudiante(textosInscripcion.obtenerTextoFormateado(
+                    "gw.inscripcion.cargaConfirmada.reducida", carga));
                 vista.setMensajeCargaManual(vista.getMensajeCargaEstudiante());
         }
     }

@@ -119,7 +119,8 @@
                     or not empty inscripcionBean.contextoInscripcion.estadoAcademico.avisoCargaIntegral
                     or not empty inscripcionBean.contextoInscripcion.estadoAcademico.avisoCargaMaxima}">
                     <p role="status" style="margin: 1rem 0 0; padding: .65rem .9rem; line-height: 1.45; background: #fff; color: #2f4046; border: 1px solid #d9e5e9; border-left: 3px solid #4f8c9b; border-radius: .25rem;">
-                        <h:outputText value="#{sistema.obtenerTexto('gw.inscripcion.oferta.avisoEstudiante')}" />
+                        <h:outputText value="#{sistema.obtenerTexto(inscripcionBean.contextoInscripcion.estadoAcademico.motivosOfertaCargaMaxima.contains('regularizacion')
+                            ? 'gw.inscripcion.oferta.regularizacionEstudiante' : 'gw.inscripcion.oferta.avisoEstudiante')}" />
                     </p>
                 </p:outputPanel>
 				 <p:outputPanel rendered="#{not empty inscripcionBean.contextoInscripcion.estadoAcademico.avisoCupoOptativas}">
