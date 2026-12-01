@@ -23,6 +23,7 @@ import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionBajasDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionContextoDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionPersonaDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.MallaAlumnoProgramaDTO;
+import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.RelacionSeriacionDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.UnidadDecisionInscripcionDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestion.aprendizaje.EventoConstanciaDTO;
 import mx.gob.sedesol.basegestor.commons.dto.inscripcion.InscripcionPreviaMateriasDTO;
@@ -83,6 +84,21 @@ public class AsistenteCurricularV2ResultadoAdapterTest {
 	}
 
 	@Test
+	public void simuladorDaPrecedenciaAlCursamientoSobreLaSeriacion() {
+		TablaCurricularAsistidaBean.FilaAsistidaDTO fila = new TablaCurricularAsistidaBean.FilaAsistidaDTO();
+		fila.setEstatusPeriodo("EN_CURSO");
+		DecisionUnidadCurricularV2DTO decision = new DecisionUnidadCurricularV2DTO();
+		decision.setHabilitada(Boolean.FALSE);
+		decision.getMotivos().add(CodigoMotivoCurricularV2.SERIACION_DIRECTA);
+		new AsistenteCurricularV2ResultadoAdapter().aplicar(fila, decision);
+		assertFalse(fila.getSeleccionable());
+		assertFalse(fila.getBloqueada());
+		assertEquals(fila.getMotivoPrincipal(), "Inscrita en el periodo actual; el resultado está pendiente.");
+		assertEquals(fila.getAccionSugerida(), "No requiere acción: espera el resultado de la UD.");
+		assertTrue(fila.getMotivos().isEmpty());
+	}
+
+	@Test
 	public void d15UsaSingularYPluralEnLosMensajesDeUnidades() {
 		assertEquals(TablaCurricularAsistidaBean.describirUnidades(0), "0 unidades didácticas");
 		assertEquals(TablaCurricularAsistidaBean.describirUnidades(1), "1 unidad didáctica");
@@ -90,9 +106,28 @@ public class AsistenteCurricularV2ResultadoAdapterTest {
 	}
 
 	@Test
+	public void expectativaExplicaElEfectoDeLaSeriacionPorUnidad() throws Exception {
+		TablaCurricularAsistidaBean bean = Mockito.mock(TablaCurricularAsistidaBean.class, Mockito.CALLS_REAL_METHODS);
+		AsistenteInscripcionContextoDTO contexto = new AsistenteInscripcionContextoDTO();
+		UnidadDecisionInscripcionDTO subsecuente = new UnidadDecisionInscripcionDTO();
+		subsecuente.setClave("UD-SIGUIENTE");
+		subsecuente.getRequiere().add(new RelacionSeriacionDTO(11L, "UD-BASE", "Base", 1, 1));
+		contexto.getUnidades().add(subsecuente);
+		Field campo = TablaCurricularAsistidaBean.class.getDeclaredField("contexto");
+		campo.setAccessible(true);
+		campo.set(bean, contexto);
+		TablaCurricularAsistidaBean.ExpectativaUnidadDTO unidad = new TablaCurricularAsistidaBean.ExpectativaUnidadDTO();
+		unidad.setUdId(11L);
+		assertEquals(bean.getEfectoExpectativaUnidad(unidad, true), "Cubre la seriación de UD-SIGUIENTE.");
+		assertEquals(bean.getEfectoExpectativaUnidad(unidad, false),
+				"Se vuelve adeudo vigente; UD-SIGUIENTE queda pendiente por seriación.");
+	}
+
+	@Test
 	public void d03CalculaElPeriodoProyectadoEntreBloquesYAnos() {
 		assertEquals(TablaCurricularAsistidaBean.calcularPeriodoProyectado("2026-2"), "2027-1");
 		assertEquals(TablaCurricularAsistidaBean.calcularPeriodoProyectado("2027-1"), "2027-2");
+		assertEquals(TablaCurricularAsistidaBean.calcularPeriodoProyectado("1"), "Pendiente de calendario institucional");
 	}
 
 	@Test
@@ -155,9 +190,11 @@ public class AsistenteCurricularV2ResultadoAdapterTest {
 		nodo.setEstatus("Aprobada");
 		assertEquals(adaptador.describirEstadoEstudiante(nodo), "Acreditada; sus créditos forman parte de tu avance curricular.");
 		nodo.setEstatus("No acreditada");
-		assertTrue(adaptador.describirEstadoEstudiante(nodo).contains("regularización"));
+		assertEquals(adaptador.describirEstadoEstudiante(nodo), "Adeudo vigente; se regulariza recursando la UD.");
 		nodo.setEstatus("En curso");
-		assertTrue(adaptador.describirEstadoEstudiante(nodo).contains("resultado actual"));
+		assertEquals(adaptador.describirEstadoEstudiante(nodo), "Inscrita en el periodo actual; resultado pendiente.");
+		nodo.setEstatus("Regularizada");
+		assertEquals(adaptador.describirEstadoEstudiante(nodo), "Acreditada después de recursarla; conserva su antecedente.");
 		nodo.setEstatus("Baja");
 		assertTrue(adaptador.describirEstadoEstudiante(nodo).contains("no equivale"));
 		nodo.setEstatus("No inscrita");

@@ -41,6 +41,7 @@ import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionMateriasR
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.MallaAlumnoProgramaDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.ResultadoSimulacionDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.MotivoDecisionDTO;
+import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.RelacionSeriacionDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.UnidadDecisionInscripcionDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestion.aprendizaje.EventoConstanciaDTO;
 import mx.gob.sedesol.basegestor.commons.dto.inscripcion.InscripcionPreviaMateriasDTO;
@@ -693,6 +694,9 @@ public class TablaCurricularAsistidaBean extends BaseBean {
             // El contexto inicial conserva escenarios informativos. La pestaña
             // necesita desde el primer render la comparación conjunta V2.
             actualizarExpectativaLogro();
+            // El primer cálculo construye los escenarios, pero no representa
+            // una elección del estudiante.
+            expectativaHipotesisSeleccionada = false;
             if (expectativaLogro == null) expectativaLogro = contexto.getProyeccionSiguientePeriodo();
         }
         return expectativaLogro;
@@ -742,6 +746,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     public void restablecerExpectativaLogro() {
         for (ExpectativaUnidadDTO unidad : getUnidadesExpectativaLogro()) unidad.setAcredita(Boolean.TRUE);
         actualizarExpectativaLogro();
+        expectativaHipotesisSeleccionada = false;
     }
 
     /** Resultado que da base a Proyección: registrado hasta que exista una hipótesis explícita. */
@@ -769,6 +774,10 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         if ("EN_CURSO".equalsIgnoreCase(estado) || "EN CURSO".equalsIgnoreCase(estado)) {
             return "En curso - resultado pendiente";
         }
+        if ("RECOMENDADA".equalsIgnoreCase(estado)) return "Recomendada";
+        if ("OPCIONAL".equalsIgnoreCase(estado)) return "Opcional";
+        if ("BLOQUEADA".equalsIgnoreCase(estado)) return "Bloqueada";
+        if ("NINGUNA".equalsIgnoreCase(estado)) return "Sin prioridad";
         return etiquetaEstadoVisible(estado);
     }
 
@@ -776,6 +785,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         String prioridad = fila == null ? null : fila.getPrioridad();
         if ("BAJA".equalsIgnoreCase(prioridad)) return "Opcional";
         if ("PRIORITARIA".equalsIgnoreCase(prioridad)) return "Prioritaria";
+        if ("NINGUNA".equalsIgnoreCase(prioridad)) return "Sin prioridad";
         return etiquetaEstadoVisible(prioridad);
     }
 
@@ -871,9 +881,45 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     }
 
     public String getResumenBaseProyeccion() {
-        EscenarioProyeccionDTO seleccionado = getEscenarioBaseProyeccion();
-        if (seleccionado != null) return "Base de esta proyección: " + seleccionado.getDescripcion();
-        return "Base de esta proyección: situación registrada, sin hipótesis de resultado.";
+        if (!expectativaHipotesisSeleccionada) {
+            return "Base de esta proyección: tu situación registrada.";
+        }
+        List<String> noAcreditadas = new ArrayList<String>();
+        for (ExpectativaUnidadDTO unidad : getUnidadesExpectativaLogro()) {
+            if (unidad != null && !Boolean.TRUE.equals(unidad.getAcredita())
+                    && !StringUtils.isBlank(unidad.getClave())) {
+                noAcreditadas.add(unidad.getClave());
+            }
+        }
+        if (noAcreditadas.isEmpty()) {
+            return "Base: escenario supuesto en el que acreditas tus UD en curso.";
+        }
+        return "Base: escenario supuesto: no acreditas " + StringUtils.join(noAcreditadas, ", ")
+                + "; las demás UD en curso se suponen acreditadas.";
+    }
+
+    public String getEfectoExpectativaUnidad(ExpectativaUnidadDTO unidad, boolean acredita) {
+        if (unidad == null) return "Sin efecto identificado en la evaluación disponible.";
+        List<String> subsecuentes = new ArrayList<String>();
+        if (contexto != null && contexto.getUnidades() != null) {
+            for (UnidadDecisionInscripcionDTO candidata : contexto.getUnidades()) {
+                if (candidata == null || candidata.getRequiere() == null) continue;
+                for (RelacionSeriacionDTO antecedente : candidata.getRequiere()) {
+                    if (antecedente != null && unidad.getUdId() != null
+                            && unidad.getUdId().equals(antecedente.getUdId())
+                            && !StringUtils.isBlank(candidata.getClave())) {
+                        subsecuentes.add(candidata.getClave());
+                    }
+                }
+            }
+        }
+        if (acredita) {
+            return subsecuentes.isEmpty() ? "Sin efecto en seriación."
+                    : "Cubre la seriación de " + StringUtils.join(subsecuentes, ", ") + ".";
+        }
+        return subsecuentes.isEmpty() ? "Se vuelve adeudo vigente."
+                : "Se vuelve adeudo vigente; " + StringUtils.join(subsecuentes, ", ")
+                        + " queda pendiente por seriación.";
     }
 
     public boolean isPuedeProbarProyeccion() {
@@ -1591,11 +1637,31 @@ public class TablaCurricularAsistidaBean extends BaseBean {
                     + " unidades didácticas disponibles para registro en el próximo periodo de reinscripción "
                     + periodo + ".";
         default:
-            return "Presentas " + getConteoUdReprobadasOfertadasSiguientePeriodo()
-                    + " para registro y regularización en el siguiente periodo de inscripción " + periodo
-                    + " y " + getConteoUdReprobadasSiguienteAnioEscolar()
-                    + " para la continuidad de tu trayectoria académica.";
+            int adeudos = resultadoEvaluacionV2 == null || resultadoEvaluacionV2.getAdeudosVigentes() == null
+                    ? getConteoUdNoAcreditadasPanel() : resultadoEvaluacionV2.getAdeudosVigentes().intValue();
+            if (adeudos <= 0) return "No se identifican adeudos vigentes de regularización en la evaluación disponible.";
+            String claves = clavesAdeudosVigentes();
+            String detalle = StringUtils.isBlank(claves) ? "" : " (" + claves + ")";
+            if (adeudos >= 4) {
+                return "Tienes " + describirUnidades(adeudos) + " reprobadas pendientes de regularizar" + detalle
+                        + ". Tu carga se limita a regularización.";
+            }
+            return "Tienes " + describirUnidades(adeudos) + " reprobada pendiente de regularizar" + detalle
+                    + ". Inclúyela en tu siguiente inscripción " + periodo + " cuando tenga oferta.";
         }
+    }
+
+    private String clavesAdeudosVigentes() {
+        List<String> claves = new ArrayList<String>();
+        for (FilaAsistidaDTO fila : obtenerFilasPlanas()) {
+            if (fila != null && ("REPROBADA".equalsIgnoreCase(fila.getEstatusHistorico())
+                    || "NO_ACREDITADA".equalsIgnoreCase(fila.getEstatusHistorico()))
+                    && !StringUtils.isBlank(fila.getClave())) {
+                claves.add(fila.getClave());
+            }
+        }
+        Collections.sort(claves);
+        return StringUtils.join(claves, ", ");
     }
 
     public String getTituloFactoresAtencionRiesgo() {
@@ -3528,12 +3594,12 @@ public class TablaCurricularAsistidaBean extends BaseBean {
 
     private String resolverPeriodoResumenActual() {
         String periodoActivo = contexto != null ? contexto.getPeriodoActivo() : null;
-        if (!StringUtils.isBlank(periodoActivo)) {
+        if (esPeriodoAcademicoValido(periodoActivo)) {
             return periodoActivo;
         }
         if (contexto != null && contexto.getTrayectoriaPermanencia() != null) {
             String periodoCorte = contexto.getTrayectoriaPermanencia().getPeriodoCorte();
-            if (!StringUtils.isBlank(periodoCorte)) {
+            if (esPeriodoAcademicoValido(periodoCorte)) {
                 return periodoCorte;
             }
             Integer transcurridos = contexto.getTrayectoriaPermanencia().getPeriodosAcademicosTranscurridos();
@@ -3543,6 +3609,10 @@ public class TablaCurricularAsistidaBean extends BaseBean {
             }
         }
         return null;
+    }
+
+    private static boolean esPeriodoAcademicoValido(String periodo) {
+        return !StringUtils.isBlank(periodo) && periodo.matches("\\d{4}-[12]");
     }
 
     /** Redacción visible para contadores; evita formas genéricas como "unidad(es)". */
@@ -3701,14 +3771,19 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         if (esPeriodoTranscurridoSinInscripcion(semestre, evidenciaPeriodo)) {
             return "no-cursado";
         }
+        Integer transcurridos = contexto.getTrayectoriaPermanencia().getPeriodosAcademicosTranscurridos();
+        if ((StringUtils.equals(periodo, resolverPeriodoResumenActual())
+                && evidenciaPeriodo != null && (Boolean.TRUE.equals(evidenciaPeriodo.getParticipacionGrupo())
+                        || Boolean.TRUE.equals(evidenciaPeriodo.getInscripcionFormal())))
+                || (Boolean.TRUE.equals(contexto.getTrayectoriaPermanencia().getSemestreEnCurso())
+                && transcurridos != null && semestre.intValue() == transcurridos.intValue()
+                && evidenciaPeriodo != null && (Boolean.TRUE.equals(evidenciaPeriodo.getParticipacionGrupo())
+                        || Boolean.TRUE.equals(evidenciaPeriodo.getInscripcionFormal())))) {
+            return "actual";
+        }
         Integer concluidos = contexto.getTrayectoriaPermanencia().getSemestresConcluidos();
         if (concluidos != null && semestre.intValue() <= concluidos.intValue()) {
             return "concluido";
-        }
-        Integer transcurridos = contexto.getTrayectoriaPermanencia().getPeriodosAcademicosTranscurridos();
-        if (Boolean.TRUE.equals(contexto.getTrayectoriaPermanencia().getSemestreEnCurso())
-                && transcurridos != null && semestre.intValue() == transcurridos.intValue()) {
-            return "actual";
         }
         return "pendiente";
     }

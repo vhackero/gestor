@@ -2097,7 +2097,7 @@
                                                 </div>
                                                 <div class="avance-datos">
                                                     <div class="avance-dato-principal">#{tablaCurricularAsistidaBean.unidadesAcreditadasResumen} UD acreditadas<br /><span style="font-size:17px; font-weight:400;">de un total de #{tablaCurricularAsistidaBean.totalUnidadesPlanResumen} UD</span></div>
-                                                    <div class="avance-dato-principal">#{tablaCurricularAsistidaBean.contexto.creditosAcumulados} créditos obtenidos<br /><span style="font-size:17px; font-weight:400;">de un total de #{tablaCurricularAsistidaBean.contexto.creditosTotalesPlan}</span></div>
+                                                    <div class="avance-dato-principal">#{tablaCurricularAsistidaBean.contexto.creditosAcumulados} créditos obtenidos<br /><span style="font-size:17px; font-weight:400;">de un total de #{tablaCurricularAsistidaBean.contexto.creditosTotalesPlan}</span><br /><small>Total del plan según registro institucional; pendiente de confirmación.</small></div>
                                                 </div>
                                             </div>
                                             <div class="avance-panel avance-panel-tiempo">
@@ -2457,7 +2457,7 @@
                                     <div class="expectativa-aviso"><i class="fa fa-info-circle" />Cumplir requisitos evaluados no garantiza oferta ni determina la carga autorizada.</div>
                                     <h3>Qué cambia por unidad didáctica</h3>
                                     <table class="expectativa-tabla"><thead><tr><th>Unidad didáctica</th><th>Si acreditas toda la carga</th><th>Escenario seleccionado</th></tr></thead><tbody>
-                                        <ui:repeat value="#{tablaCurricularAsistidaBean.unidadesExpectativaLogro}" var="unidadExpectativa"><tr><td><strong>#{unidadExpectativa.clave}</strong><br />#{unidadExpectativa.nombre}</td><td>Se considera acreditada para esta hipótesis.</td><td>#{unidadExpectativa.acredita ? 'Se considera acreditada para esta hipótesis.' : 'Queda pendiente de regularización en esta hipótesis.'}</td></tr></ui:repeat>
+                                        <ui:repeat value="#{tablaCurricularAsistidaBean.unidadesExpectativaLogro}" var="unidadExpectativa"><tr><td><strong>#{unidadExpectativa.clave}</strong><br />#{unidadExpectativa.nombre}</td><td>#{tablaCurricularAsistidaBean.getEfectoExpectativaUnidad(unidadExpectativa, true)}</td><td>#{tablaCurricularAsistidaBean.getEfectoExpectativaUnidad(unidadExpectativa, unidadExpectativa.acredita)}</td></tr></ui:repeat>
                                     </tbody></table>
                                     <div class="expectativa-orientacion"><h3>Qué considerar para tu próxima inscripción</h3><ui:repeat value="#{tablaCurricularAsistidaBean.escenarioSeleccionadoExpectativa.recomendaciones}" var="recomendacion"><div>#{recomendacion}</div></ui:repeat></div>
                                 </ui:fragment>
@@ -2525,7 +2525,7 @@
                                         </div>
                                     </div>
                                     <div class="meta-strip-right">
-                                        <div class="meta-box">Créditos del Programa Educativo: <strong>#{tablaCurricularAsistidaBean.contexto.creditosTotalesPlan}</strong></div>
+                                        <div class="meta-box">Créditos del Programa Educativo: <strong>#{tablaCurricularAsistidaBean.contexto.creditosTotalesPlan}</strong><br /><small>Total del plan según registro institucional; pendiente de confirmación.</small></div>
                                         <div class="meta-box">Créditos acumulados: <strong>#{tablaCurricularAsistidaBean.contexto.creditosAcumulados}</strong></div>
                                         <div class="meta-box">% acumulado:
                                             <strong>

@@ -36,7 +36,7 @@ public class MallaCurricularAlumnoBeanV2Test {
 
 		assertTrue(nodo.isBloqueada());
 		assertEquals("No acreditada", nodo.getEstatus());
-		assertTrue(nodo.getDetalleMotivoPrincipal().contains("Requiere acreditar previamente"));
+		assertEquals(nodo.getDetalleMotivoPrincipal(), "Adeudo vigente; se regulariza recursando la UD.");
 		assertFalse(nodo.getDetalleMotivoPrincipal().contains("SERIACION_DIRECTA"));
 		assertTrue(nodo.getDetalleAccionSugerida().contains("prioritaria"));
 		assertFalse(nodo.getDetalleAccionSugerida().contains("V2"));
@@ -86,7 +86,7 @@ public class MallaCurricularAlumnoBeanV2Test {
 		new MallaCurricularV2ResultadoAdapter().aplicar(nodos, decisiones, "IRREGULAR");
 
 		assertEquals("No acreditada", nodo.getEstatus());
-		assertTrue(nodo.getDetalleMotivoPrincipal().contains("está reprobada"));
+		assertEquals(nodo.getDetalleMotivoPrincipal(), "Adeudo vigente; se regulariza recursando la UD.");
 		assertFalse(nodo.getDetalleMotivoPrincipal().contains("RN-1.2"));
 		assertFalse(nodo.getDetalleMotivoPrincipal().contains("REPROBACION_ACUMULADA"));
 		assertFalse(nodo.getDetalleMotivoPrincipal().contains("DATOS_INSUFICIENTES"));

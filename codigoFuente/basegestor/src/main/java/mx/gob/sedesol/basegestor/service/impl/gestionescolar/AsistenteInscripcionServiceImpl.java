@@ -1809,6 +1809,9 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
 
     private String construirAccionSugerida(UnidadDecisionInscripcionDTO ud) {
         if (Boolean.TRUE.equals(ud.getPrioritaria())) {
+            if (ud.getTipoUd() != null && InscripcionUtils.esMateriaOptativa(ud.getTipoUd())) {
+                return "Inclúyela en tu carga cuando tenga oferta.";
+            }
             return "Inclúyela en tu carga mínima.";
         }
         if ("REQUERIDA".equalsIgnoreCase(ud.getEstatusPeriodo())) {
@@ -4084,7 +4087,8 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
             if (unidad.getTipoUd() != null
                     && InscripcionUtils.esMateriaOptativa(unidad.getTipoUd())
                     && unidad.getUdId() != null
-                    && optativasOpcionalesIds.contains(unidad.getUdId())) {
+                    && optativasOpcionalesIds.contains(unidad.getUdId())
+                    && !Boolean.TRUE.equals(unidad.getPrioritaria())) {
                 unidad.setEstatusPeriodo("OPCIONAL");
                 unidad.setRecomendada(Boolean.FALSE);
                 unidad.setPrioridad("BAJA");
