@@ -2419,14 +2419,14 @@
                                         <div class="expectativa-panel">
                                             <h3>Si acreditas toda tu carga</h3>
                                             <ui:param name="acreditaToda" value="#{tablaCurricularAsistidaBean.escenarioAcreditaTodaCarga}" />
-                                            <div class="expectativa-deuda"><strong>#{acreditaToda.reprobadasVigentes}</strong><span>UD reprobadas<br />pendientes</span></div>
+                                            <div class="expectativa-deuda"><strong>#{acreditaToda.reprobadasVigentes}</strong><span>#{tablaCurricularAsistidaBean.getEtiquetaReprobadasExpectativa(acreditaToda)}</span></div>
                                             <div class="expectativa-kpis-modernas">
                                                 <div class="expectativa-kpi-moderna"><strong>#{acreditaToda.materiasEvaluadas ne null ? acreditaToda.materiasEvaluadas : tablaCurricularAsistidaBean.totalUnidadesEvaluadasExpectativa}</strong><span>UD evaluadas</span></div>
                                                 <div class="expectativa-kpi-moderna"><strong>#{acreditaToda.materiasHabilitadas ne null ? acreditaToda.materiasHabilitadas : '-'}</strong><span>Cumplen requisitos</span></div>
                                                 <div class="expectativa-kpi-moderna"><strong>#{acreditaToda.materiasBloqueadas ne null ? acreditaToda.materiasBloqueadas : '-'}</strong><span>Con restricciones</span></div>
                                                 <div class="expectativa-kpi-moderna"><strong>#{acreditaToda.cargaMaximaNormativa ne null ? acreditaToda.cargaMaximaNormativa : '-'}</strong><span>Carga máxima aplicable</span></div>
                                             </div>
-                                            <ul class="expectativa-resultados"><ui:repeat value="#{acreditaToda.recomendaciones}" var="recomendacion"><li><i class="fa fa-check-circle" /> #{recomendacion}</li></ui:repeat></ul>
+                                            <div class="expectativa-resultados"><div>En este escenario hipotético presentas <strong>#{tablaCurricularAsistidaBean.getSituacionHipoteticaExpectativa(acreditaToda)}</strong> #{tablaCurricularAsistidaBean.getDetalleSituacionHipoteticaExpectativa(acreditaToda)}</div><div>#{tablaCurricularAsistidaBean.getResumenRestriccionesExpectativa(acreditaToda)}</div><ui:fragment rendered="#{tablaCurricularAsistidaBean.tieneRestriccionesExpectativa(acreditaToda)}"><div>Revisa las restricciones curriculares en el <p:commandLink value="mapa curricular" action="MALLA_CURRICULAR_ALUMNO" ajax="false" /> antes de definir tu carga para el siguiente periodo.</div></ui:fragment></div>
                                             <div class="expectativa-supuesto"><ui:repeat value="#{acreditaToda.supuestos}" var="supuesto">#{supuesto}</ui:repeat></div>
                                         </div>
                                         <div class="expectativa-panel expectativa-panel-alternativo">
@@ -2440,23 +2440,23 @@
                                                 </ui:repeat>
                                             </tbody></table>
                                             <ui:param name="alternativo" value="#{tablaCurricularAsistidaBean.escenarioSeleccionadoExpectativa}" />
-                                            <div class="expectativa-deuda"><strong>#{alternativo.reprobadasVigentes}</strong><span>UD reprobadas<br />pendientes</span></div>
+                                            <div class="expectativa-deuda"><strong>#{alternativo.reprobadasVigentes}</strong><span>#{tablaCurricularAsistidaBean.getEtiquetaReprobadasExpectativa(alternativo)}</span></div>
                                             <div class="expectativa-kpis-modernas">
                                                 <div class="expectativa-kpi-moderna"><strong>#{alternativo.materiasEvaluadas ne null ? alternativo.materiasEvaluadas : tablaCurricularAsistidaBean.totalUnidadesEvaluadasExpectativa}</strong><span>UD evaluadas</span></div>
                                                 <div class="expectativa-kpi-moderna"><strong>#{alternativo.materiasHabilitadas ne null ? alternativo.materiasHabilitadas : '-'}</strong><span>Cumplen requisitos</span></div>
                                                 <div class="expectativa-kpi-moderna"><strong>#{alternativo.materiasBloqueadas ne null ? alternativo.materiasBloqueadas : '-'}</strong><span>Con restricciones</span></div>
                                                 <div class="expectativa-kpi-moderna"><strong>#{alternativo.cargaMaximaNormativa ne null ? alternativo.cargaMaximaNormativa : '-'}</strong><span>Carga máxima aplicable</span></div>
                                             </div>
-                                            <ul class="expectativa-resultados"><ui:repeat value="#{alternativo.recomendaciones}" var="recomendacion"><li><i class="fa fa-info-circle" /> #{recomendacion}</li></ui:repeat></ul>
+                                            <div class="expectativa-resultados"><div>En este escenario hipotético presentas <strong>#{tablaCurricularAsistidaBean.getSituacionHipoteticaExpectativa(alternativo)}</strong> #{tablaCurricularAsistidaBean.getDetalleSituacionHipoteticaExpectativa(alternativo)}</div><div>#{tablaCurricularAsistidaBean.getResumenRestriccionesExpectativa(alternativo)}</div><ui:fragment rendered="#{tablaCurricularAsistidaBean.tieneRestriccionesExpectativa(alternativo)}"><div>Revisa las restricciones curriculares en el <p:commandLink value="mapa curricular" action="MALLA_CURRICULAR_ALUMNO" ajax="false" /> antes de definir tu carga para el siguiente periodo.</div></ui:fragment></div>
                                             <div class="expectativa-supuesto"><ui:repeat value="#{alternativo.supuestos}" var="supuesto">#{supuesto}</ui:repeat></div>
                                         </div>
                                     </div>
-                                    <div class="expectativa-aviso"><i class="fa fa-info-circle" />Cumplir requisitos evaluados no garantiza oferta ni determina la carga autorizada.</div>
+                                    <div class="expectativa-aviso"><i class="fa fa-info-circle" />Cumplir con los requisitos evaluados no garantiza la oferta de la UD ni define la carga académica autorizada.</div>
                                     <h3>Qué cambia por unidad didáctica</h3>
                                     <table class="expectativa-tabla"><thead><tr><th>Unidad didáctica</th><th>Si acreditas toda la carga</th><th>Escenario seleccionado</th></tr></thead><tbody>
                                         <ui:repeat value="#{tablaCurricularAsistidaBean.unidadesExpectativaLogro}" var="unidadExpectativa"><tr><td><strong>#{unidadExpectativa.clave}</strong><br />#{unidadExpectativa.nombre}</td><td>#{tablaCurricularAsistidaBean.getEfectoExpectativaUnidad(unidadExpectativa, true)}</td><td>#{tablaCurricularAsistidaBean.getEfectoExpectativaUnidad(unidadExpectativa, unidadExpectativa.acredita)}</td></tr></ui:repeat>
                                     </tbody></table>
-                                    <div class="expectativa-orientacion"><h3>Qué considerar para tu próxima inscripción</h3><ui:repeat value="#{tablaCurricularAsistidaBean.escenarioSeleccionadoExpectativa.recomendaciones}" var="recomendacion"><div>#{recomendacion}</div></ui:repeat></div>
+                                    <div class="expectativa-orientacion"><h3>Qué considerar para tu próxima inscripción</h3><div>En este escenario hipotético presentas <strong>#{tablaCurricularAsistidaBean.getSituacionHipoteticaExpectativa(tablaCurricularAsistidaBean.escenarioSeleccionadoExpectativa)}</strong> #{tablaCurricularAsistidaBean.getDetalleSituacionHipoteticaExpectativa(tablaCurricularAsistidaBean.escenarioSeleccionadoExpectativa)}</div><div>#{tablaCurricularAsistidaBean.getResumenRestriccionesExpectativa(tablaCurricularAsistidaBean.escenarioSeleccionadoExpectativa)}</div><ui:fragment rendered="#{tablaCurricularAsistidaBean.tieneRestriccionesExpectativa(tablaCurricularAsistidaBean.escenarioSeleccionadoExpectativa)}"><div>Revisa las restricciones curriculares en el <p:commandLink value="mapa curricular" action="MALLA_CURRICULAR_ALUMNO" ajax="false" /> antes de definir tu carga para el siguiente periodo.</div></ui:fragment></div>
                                 </ui:fragment>
                             </p:outputPanel>
                         </p:tab>
@@ -2477,7 +2477,7 @@
                                         <span><strong>Situación proyectada:</strong> #{tablaCurricularAsistidaBean.escenarioBaseProyeccion ne null ? tablaCurricularAsistidaBean.situacionVisible(tablaCurricularAsistidaBean.escenarioBaseProyeccion) : tablaCurricularAsistidaBean.descripcionSituacionAcademica}</span>
                                         <span><strong>UD reprobadas pendientes:</strong> #{tablaCurricularAsistidaBean.escenarioBaseProyeccion ne null ? tablaCurricularAsistidaBean.escenarioBaseProyeccion.reprobadasVigentes : 'No determinado'}</span>
                                     </div>
-                                    <div class="proyeccion-aviso"><i class="fa fa-info-circle" /> #{tablaCurricularAsistidaBean.resumenBaseProyeccion} La oferta de referencia requiere confirmación y ninguna propuesta reserva cupo.</div>
+                                    <div class="proyeccion-aviso"><i class="fa fa-info-circle" /> #{tablaCurricularAsistidaBean.resumenBaseProyeccion}</div>
                                     <div class="proyeccion-grid">
                                         <ui:repeat value="#{tablaCurricularAsistidaBean.contexto.escenarios}" var="escenario">
                                             <div class="proyeccion-card">
@@ -2489,7 +2489,7 @@
                                                     <table class="proyeccion-tabla"><thead><tr><th>Unidad didáctica</th><th>Créditos</th><th>Bloque</th><th>Finalidad</th></tr></thead><tbody>
                                                         <ui:repeat value="#{tablaCurricularAsistidaBean.getFilasProyeccion(escenario)}" var="filaProyeccion"><tr><td><strong>#{filaProyeccion.clave}</strong><br />#{filaProyeccion.asignatura}</td><td>#{filaProyeccion.creditos}</td><td>B#{filaProyeccion.bloque}</td><td><span class="finalidad-proyeccion #{tablaCurricularAsistidaBean.getFinalidadProyeccion(filaProyeccion) eq 'Regularizar' ? 'regularizar' : ''}">#{tablaCurricularAsistidaBean.getFinalidadProyeccion(filaProyeccion)}</span></td></tr></ui:repeat>
                                                     </tbody></table>
-                                                    <div class="proyeccion-notas"><div><strong>Qué aporta:</strong> #{escenario.beneficioPrincipal}</div><div><strong>Qué considerar:</strong> #{escenario.riesgoGeneral}</div></div>
+                                                    <div class="proyeccion-notas"><div><strong>Qué aporta:</strong> #{escenario.beneficioPrincipal}</div><div><strong>Qué considerar:</strong> #{tablaCurricularAsistidaBean.getConsideracionProyeccion(escenario)}</div></div>
                                                     <p:commandButton value="Probar esta carga" actionListener="#{tablaCurricularAsistidaBean.probarProyeccion(escenario)}" process="@this" update="@form" disabled="#{not tablaCurricularAsistidaBean.puedeProbarProyeccion}" oncomplete="if (PF('asistenteTabsWidget')) { PF('asistenteTabsWidget').select(#{tablaCurricularAsistidaBean.indicePestanaSimulador}); }" styleClass="btn btn-primary" />
                                                     <div class="text-center small">#{tablaCurricularAsistidaBean.puedeProbarProyeccion ? 'La propuesta se volverá a validar en el Simulador; no formaliza inscripción.' : 'El simulador no está habilitado; esta consulta no formaliza inscripción.'}</div>
                                                 </div>
@@ -2499,7 +2499,7 @@
                                     <ui:fragment rendered="#{not empty tablaCurricularAsistidaBean.notaAlternativasProyeccion}">
                                         <div class="proyeccion-aviso">#{tablaCurricularAsistidaBean.notaAlternativasProyeccion}</div>
                                     </ui:fragment>
-                                    <div class="proyeccion-aviso"><strong>Para todas las alternativas.</strong> Si hay 4 o más reprobadas vigentes, la carga se limita a UD destinadas a regularización. Recuperar identifica una UD pendiente por baja autorizada, no una reprobación.</div>
+                                    <div class="proyeccion-aviso">En todas las propuestas, si tienes 4 o más UD reprobadas vigentes, tu carga se limitará a regularización. Cuando se mencione recuperar, corresponde a una UD pendiente por baja autorizada y no a una reprobación.</div>
                                 </ui:fragment>
                             </div>
                         </p:tab>

@@ -913,7 +913,8 @@ public class TablaCurricularAsistidaBean extends BaseBean {
 
     public String getResumenBaseProyeccion() {
         if (!expectativaHipotesisSeleccionada) {
-            return "Base de esta proyección: tu situación registrada.";
+            return "Esta proyección se elabora a partir de tu situación académica registrada. "
+                    + "La oferta mostrada es de referencia, requiere confirmación y no reserva cupo.";
         }
         List<String> noAcreditadas = new ArrayList<String>();
         for (ExpectativaUnidadDTO unidad : getUnidadesExpectativaLogro()) {
@@ -923,14 +924,114 @@ public class TablaCurricularAsistidaBean extends BaseBean {
             }
         }
         if (noAcreditadas.isEmpty()) {
-            return "Base: escenario supuesto en el que acreditas tus UD en curso.";
+            return "Esta proyección se elabora a partir del escenario hipotético que elegiste en Expectativa de logro. "
+                    + "La oferta mostrada es de referencia, requiere confirmación y no reserva cupo.";
         }
-        return "Base: escenario supuesto: no acreditas " + StringUtils.join(noAcreditadas, ", ")
-                + "; las demás UD en curso se suponen acreditadas.";
+        return "Esta proyección se elabora a partir del escenario hipotético que elegiste en Expectativa de logro "
+                + "(no acreditas " + StringUtils.join(noAcreditadas, ", ") + "). "
+                + "La oferta mostrada es de referencia, requiere confirmación y no reserva cupo.";
+    }
+
+    /** Texto de la ficha, sin reinterpretar el resultado hipotético calculado por V2. */
+    public String getEtiquetaReprobadasExpectativa(EscenarioProyeccionDTO escenario) {
+        int cantidad = escenario == null || escenario.getReprobadasVigentes() == null
+                ? 0 : escenario.getReprobadasVigentes().intValue();
+        return cantidad == 1 ? "1 UD reprobada pendiente" : cantidad + " UD reprobadas pendientes";
+    }
+
+    public String getSituacionHipoteticaExpectativa(EscenarioProyeccionDTO escenario) {
+        return "REGULAR".equalsIgnoreCase(escenario == null ? null : escenario.getResultadoHipotetico())
+                ? "situación académica regular" : "situación académica irregular";
+    }
+
+    public String getDetalleSituacionHipoteticaExpectativa(EscenarioProyeccionDTO escenario) {
+        int cantidad = escenario == null || escenario.getReprobadasVigentes() == null
+                ? 0 : escenario.getReprobadasVigentes().intValue();
+        if (cantidad == 0) return "(sin UD reprobadas vigentes).";
+        return cantidad == 1 ? "(1 UD reprobada vigente)." : "(" + cantidad + " UD reprobadas vigentes).";
+    }
+
+    public List<String> getRestriccionesExpectativa(EscenarioProyeccionDTO escenario) {
+        LinkedHashSet<String> etiquetas = new LinkedHashSet<String>();
+        if (escenario != null && escenario.getRestricciones() != null) {
+            for (CodigoMotivoCurricularV2 motivo : escenario.getRestricciones()) {
+                String etiqueta = etiquetaRestriccionExpectativa(motivo);
+                if (!StringUtils.isBlank(etiqueta)) etiquetas.add(etiqueta);
+            }
+        }
+        return new ArrayList<String>(etiquetas);
+    }
+
+    public boolean isTieneRestriccionesExpectativa(EscenarioProyeccionDTO escenario) {
+        return !getRestriccionesExpectativa(escenario).isEmpty();
+    }
+
+    public String getResumenRestriccionesExpectativa(EscenarioProyeccionDTO escenario) {
+        List<String> restricciones = getRestriccionesExpectativa(escenario);
+        if (restricciones.isEmpty()) return "No se identifican restricciones curriculares en este escenario.";
+        return "Se identifican restricciones asociadas a " + unirNaturalmente(restricciones)
+                + ", las cuales debes considerar al revisar tus opciones de carga.";
+    }
+
+    private static String unirNaturalmente(List<String> textos) {
+        if (textos == null || textos.isEmpty()) return "";
+        if (textos.size() == 1) return textos.get(0);
+        if (textos.size() == 2) return textos.get(0) + " y " + textos.get(1);
+        return StringUtils.join(textos.subList(0, textos.size() - 1), ", ") + " y " + textos.get(textos.size() - 1);
+    }
+
+    private static String etiquetaRestriccionExpectativa(CodigoMotivoCurricularV2 motivo) {
+        if (motivo == null) return null;
+        switch (motivo) {
+        case REPROBACION_ACUMULADA: return "reprobación acumulada";
+        case SERIACION_DIRECTA:
+        case SERIACION_INDIRECTA:
+        case PRESELECCION_CONDICIONADA_INTERBLOQUE: return "seriación directa";
+        case LIMITE_INTENTOS:
+        case LIMITE_SUPERADO_HISTORIAL_PREVIO: return "límite de oportunidades";
+        case SIN_OFERTA: return "UD sin oferta";
+        case REZAGO_SEVERO:
+        case REZAGO_SEVERO_SOLO_REGULARIZACION: return "4 o más UD reprobadas";
+        case OPTATIVA_SEMESTRE_REFERENCIA_PRIMERO:
+        case OPTATIVA_OTRO_SEMESTRE_SOLO_REGULAR:
+        case OPTATIVA_LIMITE_SELECCION:
+        case OPTATIVA_REQUERIDA_SIN_SUSTITUCION: return "selección de optativas";
+        case PENDIENTE_NO_CURSADA:
+        case RUTA_REGULARIZACION_NUNCA_INSCRITA: return "UD pendiente de cursar";
+        case BAJA_PARCIAL: return "baja autorizada";
+        case BAJA_TEMPORAL: return "baja temporal";
+        case INACTIVIDAD: return "periodos sin reinscripción";
+        case SANCION_IMPEDIMENTO:
+        case MEDIDA_ADMINISTRATIVA_VIGENTE: return "medida administrativa vigente";
+        case MEDIDA_ADMINISTRATIVA_SIN_VIGENCIA: return "medida administrativa por confirmar";
+        case MAXIMO_BAJAS_TEMPORALES_EXCEDIDO: return "máximo de bajas temporales excedido";
+        case AVANCE_CREDITOS_INSUFICIENTE: return "avance de créditos insuficiente";
+        case REQUISITO_CURRICULAR_PENDIENTE: return "requisito curricular pendiente";
+        case PENDIENTE_OMITIDA_AVANCE_CONDICIONADO: return "pendiente omitida";
+        case CARGA_MINIMA_EXCEPCION: return "carga mínima excepcional";
+        case DATOS_INSUFICIENTES:
+        case NO_DETERMINADO:
+        case ESTRUCTURA_PE_NO_DETERMINADA:
+        case PENDIENTE_CONCILIACION:
+        case OPORTUNIDADES_EN_REVISION:
+        case NP_SIN_BAJA_REQUIERE_REVISION:
+        case EXTRAORDINARIO_HISTORICO_REQUIERE_REVISION:
+        case BAJA_ADMINISTRATIVA_SEGUN_RESOLUCION:
+        case BAJA_ART40_SUBTIPO_NO_DETERMINADO:
+        case UMBRAL_64_EN_REVISION: return "información curricular pendiente de revisión";
+        default: return "restricción curricular";
+        }
+    }
+
+    public String getConsideracionProyeccion(EscenarioCargaDTO escenario) {
+        if (escenario != null && "MAXIMO".equals(escenario.getTipoEscenario())) {
+            return "Implica mayor carga de trabajo simultáneo; considera el límite aplicable a tu trayectoria.";
+        }
+        return escenario == null ? "" : escenario.getRiesgoGeneral();
     }
 
     public String getEfectoExpectativaUnidad(ExpectativaUnidadDTO unidad, boolean acredita) {
-        if (unidad == null) return "Sin efecto identificado en la evaluación disponible.";
+        if (unidad == null) return "Sin efecto identificado en la evaluación disponible";
         List<String> subsecuentes = new ArrayList<String>();
         if (contexto != null && contexto.getUnidades() != null) {
             for (UnidadDecisionInscripcionDTO candidata : contexto.getUnidades()) {
@@ -945,12 +1046,12 @@ public class TablaCurricularAsistidaBean extends BaseBean {
             }
         }
         if (acredita) {
-            return subsecuentes.isEmpty() ? "Sin efecto en seriación."
-                    : "Cubre la seriación de " + StringUtils.join(subsecuentes, ", ") + ".";
+            return subsecuentes.isEmpty() ? "Sin efecto en seriación"
+                    : "Cubre la seriación de " + StringUtils.join(subsecuentes, ", ");
         }
-        return subsecuentes.isEmpty() ? "Se vuelve adeudo vigente."
+        return subsecuentes.isEmpty() ? "Se vuelve adeudo vigente"
                 : "Se vuelve adeudo vigente; " + StringUtils.join(subsecuentes, ", ")
-                        + " queda pendiente por seriación.";
+                        + " queda pendiente por seriación";
     }
 
     public boolean isPuedeProbarProyeccion() {
@@ -1766,7 +1867,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         switch (resolverEscenarioRiesgoPanel()) {
         case "SERIACION":
             aspectos.add("Mientras no acredites una unidad didáctica antecedente, no podrás inscribir las unidades didácticas que dependen de ella.");
-            aspectos.add("En caso de que la unidad didáctica seriada no se esté ofertando en este periodo, puedes seleccionar unidades didácticas optativas para mantenerte como estudiante activo.");
+            aspectos.add("Si la unidad didáctica antecedente no tiene oferta en el periodo, podrás inscribir otras unidades didácticas que no dependan de ella para mantener la continuidad de tu trayectoria.");
             break;
         case "BAJA":
             aspectos.add("Reincorporarte de forma continua te ayuda a concluir tu plan de estudios dentro del plazo máximo.");

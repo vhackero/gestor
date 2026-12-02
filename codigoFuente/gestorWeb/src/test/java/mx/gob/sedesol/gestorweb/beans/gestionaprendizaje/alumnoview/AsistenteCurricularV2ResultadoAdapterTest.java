@@ -118,9 +118,9 @@ public class AsistenteCurricularV2ResultadoAdapterTest {
 		campo.set(bean, contexto);
 		TablaCurricularAsistidaBean.ExpectativaUnidadDTO unidad = new TablaCurricularAsistidaBean.ExpectativaUnidadDTO();
 		unidad.setUdId(11L);
-		assertEquals(bean.getEfectoExpectativaUnidad(unidad, true), "Cubre la seriación de UD-SIGUIENTE.");
+		assertEquals(bean.getEfectoExpectativaUnidad(unidad, true), "Cubre la seriación de UD-SIGUIENTE");
 		assertEquals(bean.getEfectoExpectativaUnidad(unidad, false),
-				"Se vuelve adeudo vigente; UD-SIGUIENTE queda pendiente por seriación.");
+				"Se vuelve adeudo vigente; UD-SIGUIENTE queda pendiente por seriación");
 	}
 
 	@Test

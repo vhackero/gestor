@@ -46,6 +46,7 @@ import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.UnidadDecisionInscri
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.TrayectoriaPermanenciaDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.ConfiguracionEvaluacionCurricularV2DTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.CausaPendienteUnidadV2;
+import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.CodigoMotivoCurricularV2;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.ContextoEvaluacionCurricularV2DTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.DecisionUnidadCurricularV2DTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.EstadoUnidadCurricularV2;
@@ -1403,7 +1404,7 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
         escenario.setPeriodoElegibilidad(base.getPeriodoNormativo());
         escenario.setVersionReglas(base.getVersionReglas());
         escenario.setCorteDatos("Corte de las fuentes consultadas en el contexto registrado");
-        if (!acreditadas.isEmpty()) escenario.getSupuestos().add("Las UD en curso indicadas se suponen acreditadas; las demás conservan su estado registrado.");
+        if (!acreditadas.isEmpty()) escenario.getSupuestos().add("En este supuesto se consideran acreditadas las UD en curso indicadas; el resto conserva su estado registrado.");
         if (!reprobadas.isEmpty()) escenario.getSupuestos().add("Sólo la UD indicada se supone no acreditada; las demás UD en curso conservan su estado registrado.");
         if (acreditadas.isEmpty() && reprobadas.isEmpty()) escenario.getSupuestos().add("Referencia registrada: no es un resultado futuro.");
         try {
@@ -1448,6 +1449,7 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
             escenario.setMateriasBloqueadas(Integer.valueOf(restringidas.size()));
             escenario.setCargaMaximaNormativa(resultado.getEvaluacionCargaAcademica() != null
                     ? resultado.getEvaluacionCargaAcademica().getCargaMaximaNormativa() : null);
+            escenario.setRestricciones(new ArrayList<CodigoMotivoCurricularV2>(resultado.getRestricciones()));
             escenario.getRecomendaciones().add("Situación hipotética: "
                     + etiquetaSituacionEstudiante(resultado.getSituacionAcademicaCalculada())
                     + ". Reprobadas vigentes: " + resultado.getCantidadReprobadasVigentes() + ".");
