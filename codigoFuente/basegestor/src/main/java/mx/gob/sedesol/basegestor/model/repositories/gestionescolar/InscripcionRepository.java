@@ -91,7 +91,9 @@ public class InscripcionRepository implements IinscripcionRepository {
 				+ "MAX(CASE WHEN rgp.calificacion_final IS NOT NULL THEN 1 ELSE 0 END), "
 				+ "1 AS participacion_grupo_v2, "
 				+ "MAX(CASE WHEN mb.tipo_baja_id IN (2,7,8) THEN 1 ELSE 0 END), "
-				+ "MAX(CASE WHEN mb.tipo_baja_id = 1 THEN 1 ELSE 0 END) "
+				+ "MAX(CASE WHEN mb.tipo_baja_id = 1 THEN 1 ELSE 0 END), "
+				// Un periodo sólo se presenta concluido cuando todas sus actas están cerradas.
+				+ "MIN(CASE WHEN COALESCE(g.acta_cerrada, 0) = 1 THEN 1 ELSE 0 END) "
 				+ "FROM rel_grupo_participante rgp "
 				+ "INNER JOIN tbl_grupos g ON g.id = rgp.id_grupo "
 				+ "INNER JOIN tbl_eventos e ON e.id_evento = g.id_evento "
@@ -114,6 +116,7 @@ public class InscripcionRepository implements IinscripcionRepository {
 			periodo.setParticipacionGrupo(Boolean.valueOf(getIntegerValue(fila[3]) != null && getIntegerValue(fila[3]).intValue() > 0));
 			periodo.setNpBajaParcial(Boolean.valueOf(getIntegerValue(fila[5]) != null && getIntegerValue(fila[5]).intValue() > 0));
 			periodo.setBajaTemporalCompleta(Boolean.valueOf(getIntegerValue(fila[4]) != null && getIntegerValue(fila[4]).intValue() > 0));
+			periodo.setActaCerrada(Boolean.valueOf(getIntegerValue(fila[6]) != null && getIntegerValue(fila[6]).intValue() > 0));
 			resultado.add(periodo);
 		}
 		return resultado;

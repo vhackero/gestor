@@ -239,6 +239,7 @@ public class AsistenteCurricularV2ResultadoAdapterTest {
 		PeriodoTrayectoriaV2DTO cursado = new PeriodoTrayectoriaV2DTO();
 		cursado.setPeriodo("2026-2");
 		cursado.setParticipacionGrupo(Boolean.TRUE);
+		cursado.setActaCerrada(Boolean.TRUE);
 		contexto.getPeriodosTrayectoriaV2().add(cursado);
 		Field campo = TablaCurricularAsistidaBean.class.getDeclaredField("contexto");
 		campo.setAccessible(true);
@@ -248,6 +249,29 @@ public class AsistenteCurricularV2ResultadoAdapterTest {
 		assertEquals(bean.getEstadoHitoTrayectoria(Integer.valueOf(2)), "concluido");
 		assertEquals(bean.getEstadoHitoTrayectoria(Integer.valueOf(3)), "no-cursado");
 		assertEquals(bean.getEstadoHitoTrayectoria(Integer.valueOf(4)), "pendiente");
+	}
+
+	@Test
+	public void trayectoriaNoMarcaConcluidoUnPeriodoConParticipacionYActaAbierta() throws Exception {
+		TablaCurricularAsistidaBean bean = Mockito.mock(TablaCurricularAsistidaBean.class, Mockito.CALLS_REAL_METHODS);
+		AsistenteInscripcionContextoDTO contexto = new AsistenteInscripcionContextoDTO();
+		TrayectoriaPermanenciaDTO trayectoria = new TrayectoriaPermanenciaDTO();
+		trayectoria.setPeriodoPrimeraInscripcion("2026-1");
+		trayectoria.setPeriodosAcademicosTranscurridos(Integer.valueOf(3));
+		trayectoria.setSemestresConcluidos(Integer.valueOf(2));
+		trayectoria.setSemestreEnCurso(Boolean.TRUE);
+		trayectoria.setDuracionNominalSemestres(Integer.valueOf(8));
+		contexto.setTrayectoriaPermanencia(trayectoria);
+		PeriodoTrayectoriaV2DTO periodoConActaAbierta = new PeriodoTrayectoriaV2DTO();
+		periodoConActaAbierta.setPeriodo("2026-2");
+		periodoConActaAbierta.setParticipacionGrupo(Boolean.TRUE);
+		periodoConActaAbierta.setActaCerrada(Boolean.FALSE);
+		contexto.getPeriodosTrayectoriaV2().add(periodoConActaAbierta);
+		Field campo = TablaCurricularAsistidaBean.class.getDeclaredField("contexto");
+		campo.setAccessible(true);
+		campo.set(bean, contexto);
+
+		assertEquals(bean.getEstadoHitoTrayectoria(Integer.valueOf(2)), "pendiente-acta");
 	}
 
 	@Test

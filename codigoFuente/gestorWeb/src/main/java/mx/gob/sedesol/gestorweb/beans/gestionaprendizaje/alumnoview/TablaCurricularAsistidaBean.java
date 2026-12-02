@@ -4123,8 +4123,14 @@ public class TablaCurricularAsistidaBean extends BaseBean {
             return "actual";
         }
         Integer concluidos = contexto.getTrayectoriaPermanencia().getSemestresConcluidos();
-        if (concluidos != null && semestre.intValue() <= concluidos.intValue()) {
+        if (concluidos != null && semestre.intValue() <= concluidos.intValue()
+                && evidenciaPeriodo != null && Boolean.TRUE.equals(evidenciaPeriodo.getActaCerrada())) {
             return "concluido";
+        }
+        if (concluidos != null && semestre.intValue() <= concluidos.intValue()
+                && evidenciaPeriodo != null && (Boolean.TRUE.equals(evidenciaPeriodo.getParticipacionGrupo())
+                        || Boolean.TRUE.equals(evidenciaPeriodo.getInscripcionFormal()))) {
+            return "pendiente-acta";
         }
         return "pendiente";
     }

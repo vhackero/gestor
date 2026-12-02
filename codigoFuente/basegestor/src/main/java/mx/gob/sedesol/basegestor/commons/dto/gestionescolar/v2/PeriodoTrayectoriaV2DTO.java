@@ -11,6 +11,8 @@ public class PeriodoTrayectoriaV2DTO implements Serializable {
     private Boolean npBajaParcial;
     private Boolean participacionGrupo;
     private Boolean bajaTemporalCompleta;
+    /** Verdadero sólo cuando todas las actas de las participaciones del periodo están cerradas. */
+    private Boolean actaCerrada;
 
     public String getPeriodo() { return periodo; }
     public void setPeriodo(String valor) { periodo = valor; }
@@ -24,4 +26,6 @@ public class PeriodoTrayectoriaV2DTO implements Serializable {
     public void setParticipacionGrupo(Boolean valor) { participacionGrupo = valor; }
     public Boolean getBajaTemporalCompleta() { return bajaTemporalCompleta; }
     public void setBajaTemporalCompleta(Boolean valor) { bajaTemporalCompleta = valor; }
+    public Boolean getActaCerrada() { return actaCerrada; }
+    public void setActaCerrada(Boolean valor) { actaCerrada = valor; }
 }
