@@ -42,6 +42,7 @@ import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.MallaAlumnoProgramaD
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.ResultadoSimulacionDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.MotivoDecisionDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.RelacionSeriacionDTO;
+import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.SustitucionOptativaAdicionalDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.UnidadDecisionInscripcionDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestion.aprendizaje.EventoConstanciaDTO;
 import mx.gob.sedesol.basegestor.commons.dto.inscripcion.InscripcionPreviaMateriasDTO;
@@ -1764,11 +1765,11 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         List<String> aspectos = new ArrayList<String>();
         switch (resolverEscenarioRiesgoPanel()) {
         case "SERIACION":
-            aspectos.add("Mientras no acredites las unidades didácticas antecedentes, se limitará la selección de unidades didácticas subsecuentes y de créditos a registrar por periodo.");
+            aspectos.add("Mientras no acredites una unidad didáctica antecedente, no podrás inscribir las unidades didácticas que dependen de ella.");
             aspectos.add("En caso de que la unidad didáctica seriada no se esté ofertando en este periodo, puedes seleccionar unidades didácticas optativas para mantenerte como estudiante activo.");
             break;
         case "BAJA":
-            aspectos.add("Reincorporarse de forma continua evita que se agoten las tres oportunidades para registrar, cursar y acreditar las unidades didácticas correspondientes.");
+            aspectos.add("Reincorporarte de forma continua te ayuda a concluir tu plan de estudios dentro del plazo máximo.");
             aspectos.add("Te recomendamos planificar tu carga académica considerando el tiempo disponible para asegurar la acreditación de las unidades didácticas registradas en tu reingreso.");
             break;
         case "REGULAR":
@@ -1776,8 +1777,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
             aspectos.add("Concluir satisfactoriamente tu carga del periodo activo asegura el cumplimiento en tiempo y forma de los créditos acumulados de tu Programa Educativo.");
             break;
         default:
-            aspectos.add("Acumular unidades didácticas no acreditadas o no cursadas reduce tu carga de unidades didácticas y afecta tu trayectoria académica.");
-            aspectos.add("Las unidades didácticas no acreditadas o no cursadas debes integrarlas como prioridad en tu próxima reinscripción, siempre y cuando se estén ofertando. Considera que tu situación académica está directamente asociada a la selección de tus unidades didácticas.");
+            aspectos.add("Acumular unidades didácticas no acreditadas reduce la carga que puedes registrar; con 4 o más, solo podrás inscribir unidades didácticas para regularizar. Intégralas como prioridad cuando tengan oferta.");
             break;
         }
         return aspectos;
@@ -4143,24 +4143,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     }
 
     public String getReferenciaOportunidadesPrioritarias() {
-        if (!fuenteOportunidadesDisponible()) {
-            return "Historial de oportunidades no disponible";
-        }
-        List<FilaAsistidaDTO> filas = getFilasOportunidadesAcreditacionPrioritarias();
-        if (filas.isEmpty()) {
-            return getFilasReprobadasPrioritarias().isEmpty()
-                    ? "Sin UD pendientes con oportunidades por revisar"
-                    : "Historial de oportunidades no disponible para todas las UD pendientes";
-        }
-        for (FilaAsistidaDTO fila : filas) {
-            OportunidadAcreditacionDTO oportunidad = obtenerOportunidadesAcreditacionPrioritarias()
-                    .get(claveUnicaFilaPrioritaria(fila));
-            if (oportunidad != null && oportunidad.isEnCurso()) {
-                return oportunidad.getOportunidadesUtilizadas() == MAXIMO_OPORTUNIDADES_ACREDITACION_POR_UD
-                        ? "Última oportunidad en curso" : "Oportunidad en curso";
-            }
-        }
-        return "Oportunidades individuales verificadas";
+        return "Registro de oportunidades por UD";
     }
 
     public String getConteoOportunidadesAcreditacionPrioritarias() {
@@ -4242,19 +4225,102 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     }
 
     public String getReferenciaRecursamientoPrioritarias() {
-        return "Antecedentes verificados en historial e inscripción vigente";
+        return "Historial e inscripción actual consultados";
     }
 
     public String getReferenciaSustitucionesPrioritarias() {
-        return "Relación de adeudo y sustitutas no disponible";
+        if (isSinOptativasAdicionalesRegistradasPrioritarias()) {
+            return "Sin UD optativas adicionales registradas.";
+        }
+        return getFilasSustitucionesOptativasAdicionalesPrioritarias().isEmpty()
+                ? "Información de sustituciones no disponible."
+                : "Relación de adeudo y sustitutas verificada.";
     }
 
     public String getReferenciaBajasParcialesPrioritarias() {
-        return "Solicitudes autorizadas y aplicadas; movimientos identificados";
+        return "Bajas parciales aplicadas en tu trayectoria";
     }
 
     public String getReferenciaBajasTemporalesPrioritarias() {
         return "Autorizadas y aplicadas; periodo e intervalo obtenidos del evento";
+    }
+
+    /** La fuente sólo debe llenar esta lista con una relación formal verificable. */
+    public List<SustitucionOptativaAdicionalDTO> getFilasSustitucionesOptativasAdicionalesPrioritarias() {
+        if (contexto == null || contexto.getSustitucionesOptativasAdicionales() == null) {
+            return Collections.emptyList();
+        }
+        return contexto.getSustitucionesOptativasAdicionales().stream()
+                .filter(sustitucion -> sustitucion != null)
+                .filter(sustitucion -> !StringUtils.isBlank(sustitucion.getClaveOriginal())
+                        && !StringUtils.isBlank(sustitucion.getClaveActual()))
+                .collect(Collectors.toList());
+    }
+
+    /** Reutiliza la clasificación del resumen de situación académica. */
+    public boolean isSinOptativasAdicionalesRegistradasPrioritarias() {
+        return getFilasSustitucionesOptativasAdicionalesPrioritarias().isEmpty()
+                && getUnidadesOptativasAdicionalesActualesResumen() == 0
+                && getUnidadesOptativasAdicionalesAcreditadasResumen() == 0;
+    }
+
+    public String getConteoSustitucionesOptativasAdicionalesPrioritarias() {
+        if (isSinOptativasAdicionalesRegistradasPrioritarias()) {
+            return "0";
+        }
+        return getFilasSustitucionesOptativasAdicionalesPrioritarias().isEmpty()
+                ? "—" : String.valueOf(getFilasSustitucionesOptativasAdicionalesPrioritarias().size());
+    }
+
+    public String getUnidadConteoSustitucionesOptativasAdicionalesPrioritarias() {
+        return getFilasSustitucionesOptativasAdicionalesPrioritarias().size() == 1 ? "caso" : "casos";
+    }
+
+    public String getMensajeSustitucionesOptativasAdicionalesPrioritarias() {
+        if (isSinOptativasAdicionalesRegistradasPrioritarias()) {
+            return "No has registrado unidades didácticas optativas adicionales con sustitución.";
+        }
+        return "Tus sustituciones de optativas adicionales se consultan en tu historial o con la instancia académica correspondiente.";
+    }
+
+    public String getNotaSustitucionesOptativasAdicionalesPrioritarias() {
+        return "Si no cuentas con UD optativas adicionales inscritas o sustituidas, este apartado se mostrará sin registros. Una sustitución no reinicia oportunidades ni regulariza el adeudo hasta acreditar la UD vinculada.";
+    }
+
+    public String getRutaSustitucionOptativaAdicionalPrioritaria(SustitucionOptativaAdicionalDTO sustitucion) {
+        if (sustitucion == null) return "No disponible";
+        return StringUtils.defaultIfBlank(sustitucion.getClaveOriginal(), "Sin clave") + " → "
+                + StringUtils.defaultIfBlank(sustitucion.getClaveActual(), "Sin clave");
+    }
+
+    public String getOportunidadesSustitucionOptativaAdicionalPrioritaria(SustitucionOptativaAdicionalDTO sustitucion) {
+        if (sustitucion == null || sustitucion.getOportunidadesConsumidas() == null) return "No disponible";
+        int disponibles = sustitucion.getOportunidadesDisponibles() != null
+                ? sustitucion.getOportunidadesDisponibles().intValue()
+                : Math.max(0, MAXIMO_OPORTUNIDADES_ACREDITACION_POR_UD
+                        - sustitucion.getOportunidadesConsumidas().intValue());
+        return sustitucion.getOportunidadesConsumidas() + " de " + MAXIMO_OPORTUNIDADES_ACREDITACION_POR_UD
+                + " · " + disponibles + " restantes";
+    }
+
+    public String getConteoSustitucionesOptativaAdicionalPrioritaria(SustitucionOptativaAdicionalDTO sustitucion) {
+        if (sustitucion == null || sustitucion.getSustitucionesUtilizadas() == null) return "No disponible";
+        int limite = sustitucion.getLimiteSustituciones() != null
+                ? sustitucion.getLimiteSustituciones().intValue() : 2;
+        return sustitucion.getSustitucionesUtilizadas() + " de " + limite;
+    }
+
+    public String getSituacionSustitucionOptativaAdicionalPrioritaria(SustitucionOptativaAdicionalDTO sustitucion) {
+        return sustitucion == null ? "No disponible"
+                : StringUtils.defaultIfBlank(sustitucion.getSituacion(), "Pendiente");
+    }
+
+    public String getUnidadConteoMovimientosBajaParcialPrioritarias() {
+        return getConteoMovimientosBajaParcialPrioritarias() == 1 ? "movimiento" : "movimientos";
+    }
+
+    public String getUnidadConteoBajasTemporalesPrioritarias() {
+        return getConteoBajasTemporalesPrioritarias() == 1 ? "periodo" : "periodos";
     }
 
     public String getPeriodoReprobacionPrioritaria(FilaAsistidaDTO fila) {
@@ -4663,7 +4729,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     }
 
     public String getResumenSustitucionesOptativasPrioritarias() {
-        return "La sustitución de optativas adicionales no cuenta con una fuente verificable en este contexto; requiere consulta institucional.";
+        return getMensajeSustitucionesOptativasAdicionalesPrioritarias();
     }
 
     public String getResumenOportunidadesAcreditacionPrioritarias() {

@@ -589,9 +589,9 @@ public class AsistenteCurricularV2ResultadoAdapterTest {
 		TablaCurricularAsistidaBean bean = Mockito.mock(TablaCurricularAsistidaBean.class, Mockito.CALLS_REAL_METHODS);
 		assertEquals(bean.getConteoOportunidadesAcreditacionPrioritarias(), "N/D");
 		assertFalse(bean.isOportunidadesAcreditacionDisponibles());
-		assertTrue(bean.getReferenciaOportunidadesPrioritarias().contains("no disponible"));
-		assertTrue(bean.getReferenciaSustitucionesPrioritarias().contains("no disponible"));
-		assertTrue(bean.getReferenciaBajasParcialesPrioritarias().contains("autorizadas y aplicadas"));
+		assertEquals(bean.getReferenciaOportunidadesPrioritarias(), "Registro de oportunidades por UD");
+		assertEquals(bean.getReferenciaSustitucionesPrioritarias(), "Sin UD optativas adicionales registradas.");
+		assertTrue(bean.getReferenciaBajasParcialesPrioritarias().contains("trayectoria"));
 		assertTrue(bean.getReferenciaBajasTemporalesPrioritarias().contains("Autorizadas y aplicadas"));
 		assertTrue(bean.getReferenciaBajasTemporalesPrioritarias().contains("evento"));
 	}
