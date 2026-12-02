@@ -184,6 +184,15 @@ public class AsistenteCurricularV2ResultadoAdapterTest {
 	}
 
 	@Test
+	public void asistenteVirtualDelSimuladorConservaLaPestanaDelSimulador() throws Exception {
+		String vista = new String(Files.readAllBytes(Paths.get("WebContent/views/private/gestionAprendizaje/alumnoView/tablaCurricularAsistida.xhtml")),
+				StandardCharsets.UTF_8);
+		assertTrue(vista.contains("accionContextualSimulador"));
+		assertTrue(vista.contains("PF('asistenteTabsWidget').select(#{tablaCurricularAsistidaBean.indicePestanaSimulador})"));
+		assertFalse(vista.contains("accionContextualSimulador)}\" process=\"@this\" update=\"@form\" oncomplete=\"if (PF('asistenteTabsWidget')) { PF('asistenteTabsWidget').select(3); }"));
+	}
+
+	@Test
 	public void d13DescribeEstadosDeMallaSinAtribuirOfertaAUnaUdAcreditada() {
 		MallaCurricularV2ResultadoAdapter adaptador = new MallaCurricularV2ResultadoAdapter();
 		MallaDiagramaNodoDTO nodo = new MallaDiagramaNodoDTO();

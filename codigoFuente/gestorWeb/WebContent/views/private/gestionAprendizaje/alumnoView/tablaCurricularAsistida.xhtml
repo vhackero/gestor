@@ -2646,7 +2646,7 @@
                                                                 <div>
                                                                     <p:commandLink action="#{tablaCurricularAsistidaBean.toggleDetalle(fila)}"
                                                                         process="@this" update="@form" styleClass="sim-toggle"
-                                                                        oncomplete="if (PF('asistenteTabsWidget')) { PF('asistenteTabsWidget').select(3); }"
+                                                                        oncomplete="if (PF('asistenteTabsWidget')) { PF('asistenteTabsWidget').select(#{tablaCurricularAsistidaBean.indicePestanaSimulador}); }"
                                                                         title="#{fila.detalleVisible ? 'Ocultar detalle' : 'Mostrar detalle'}">
                                                                         <i class="fa #{fila.detalleVisible ? 'fa-eye-slash' : 'fa-eye'}" style="font-size:16px;" />
                                                                     </p:commandLink>
@@ -2739,7 +2739,7 @@
                                         <p>#{tablaCurricularAsistidaBean.mensajePanelLateral}</p>
                                         <div class="rail-actions tabs">
                                             <ui:repeat value="#{tablaCurricularAsistidaBean.accionesPanelContextual}" var="accionContextualSimulador">
-                                                <p:commandButton value="#{accionContextualSimulador}" action="#{tablaCurricularAsistidaBean.seleccionarAccionPanel(accionContextualSimulador)}" process="@this" update="@form" oncomplete="if (PF('asistenteTabsWidget')) { PF('asistenteTabsWidget').select(3); } if (window.instalarControlesAsistente) { window.instalarControlesAsistente(); }" styleClass="rail-tab #{tablaCurricularAsistidaBean.accionPanelSeleccionada eq accionContextualSimulador ? 'active' : ''}" />
+                                                <p:commandButton value="#{accionContextualSimulador}" action="#{tablaCurricularAsistidaBean.seleccionarAccionPanel(accionContextualSimulador)}" process="@this" update="@form" oncomplete="if (PF('asistenteTabsWidget')) { PF('asistenteTabsWidget').select(#{tablaCurricularAsistidaBean.indicePestanaSimulador}); } if (window.instalarControlesAsistente) { window.instalarControlesAsistente(); }" styleClass="rail-tab #{tablaCurricularAsistidaBean.accionPanelSeleccionada eq accionContextualSimulador ? 'active' : ''}" />
                                             </ui:repeat>
                                         </div>
                                         <div class="rail-response">
