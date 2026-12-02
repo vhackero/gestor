@@ -2118,7 +2118,7 @@
 
                                         <div class="trayectoria-encabezado">
                                             <h3>Trayectoria y permanencia</h3>
-                                            <span>Semestres transcurridos: #{tablaCurricularAsistidaBean.contexto.trayectoriaPermanencia.periodosAcademicosTranscurridos} (#{tablaCurricularAsistidaBean.contexto.trayectoriaPermanencia.semestresConcluidos} concluidos y #{tablaCurricularAsistidaBean.contexto.trayectoriaPermanencia.semestreEnCurso ? 'uno en curso' : 'ninguno en curso'})</span>
+                                            <span>Periodos calendario desde tu ingreso: #{tablaCurricularAsistidaBean.contexto.trayectoriaPermanencia.periodosAcademicosTranscurridos} (#{tablaCurricularAsistidaBean.contexto.trayectoriaPermanencia.semestresConcluidos} concluidos y #{tablaCurricularAsistidaBean.contexto.trayectoriaPermanencia.semestreEnCurso ? 'uno en curso' : 'ninguno en curso'})</span>
                                         </div>
                                         <div class="trayectoria-linea">
                                             <ui:repeat value="#{tablaCurricularAsistidaBean.hitosTrayectoria}" var="semestreTrayectoria">
@@ -2130,6 +2130,7 @@
                                             <ui:repeat value="#{tablaCurricularAsistidaBean.hitosTrayectoria}" var="semestreTrayectoria"><div class="trayectoria-periodo">#{tablaCurricularAsistidaBean.getEtiquetaPeriodoTrayectoria(semestreTrayectoria)}<ui:fragment rendered="#{tablaCurricularAsistidaBean.getEstadoHitoTrayectoria(semestreTrayectoria) eq 'actual'}"><span class="en-curso">En curso</span></ui:fragment><ui:fragment rendered="#{tablaCurricularAsistidaBean.getEstadoHitoTrayectoria(semestreTrayectoria) eq 'baja-temporal'}"><span class="baja-temporal">Baja temporal</span></ui:fragment><ui:fragment rendered="#{tablaCurricularAsistidaBean.getEstadoHitoTrayectoria(semestreTrayectoria) eq 'no-cursado'}"><span class="no-cursado">No cursado</span></ui:fragment><ui:fragment rendered="#{semestreTrayectoria eq tablaCurricularAsistidaBean.contexto.trayectoriaPermanencia.duracionNominalSemestres}"><span class="duracion-plan">Duración del plan</span></ui:fragment></div></ui:repeat>
                                             <ui:fragment rendered="#{tablaCurricularAsistidaBean.semestresAdicionalesMaximo gt 0}"><div class="trayectoria-periodo adicional">Plazo adicional máximo</div></ui:fragment>
                                         </div>
+                                        <div class="kpi-inline-note">Los periodos calendario transcurridos no equivalen al semestre curricular más alto cursado ni a UD acreditadas.</div>
                                         <div class="kpi-inline-note"><strong>Plazo máximo total para concluir:</strong> #{tablaCurricularAsistidaBean.contexto.trayectoriaPermanencia.plazoMaximoAnios} años, incluidos los #{tablaCurricularAsistidaBean.contexto.trayectoriaPermanencia.duracionNominalAnios} años de duración nominal del plan.</div>
                                         <ui:fragment rendered="#{not empty tablaCurricularAsistidaBean.contexto.trayectoriaPermanencia.mensajeRevision}">
                                             <div class="kpi-inline-note">
