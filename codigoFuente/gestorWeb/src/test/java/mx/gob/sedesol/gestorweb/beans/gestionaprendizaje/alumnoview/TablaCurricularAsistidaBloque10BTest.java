@@ -113,7 +113,9 @@ public class TablaCurricularAsistidaBloque10BTest {
 				StandardCharsets.UTF_8);
 		assertFalse(vista.contains("malla-ver-mas"));
 		assertTrue(vista.contains("aria-label=\"#{nodo.tipo eq 'PROGRAMA' ? 'Ver detalle de '"));
+		assertTrue(vista.contains("<tr role=\"button\" tabindex=\"0\" aria-label=\"Ver detalle de #{fila.clave}"));
 		assertTrue(vista.contains("event.key === 'Enter' || event.key === ' '"));
+		assertTrue(vista.contains("function seleccionarFilaLista(row)"));
 		assertTrue(vista.contains("enfocarPanelDetalle(true);"));
 	}
 

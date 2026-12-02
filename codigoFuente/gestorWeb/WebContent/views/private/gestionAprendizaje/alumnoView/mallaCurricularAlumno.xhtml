@@ -1199,7 +1199,7 @@
 									</thead>
 									<tbody>
 										<ui:repeat value="#{semestreTabla.filas}" var="fila">
-											<tr>
+											<tr role="button" tabindex="0" aria-label="Ver detalle de #{fila.clave} – #{fila.asignatura}">
 												<td class="malla-bloque-cell">#{fila.bloque}</td>
 												<td class="malla-asig-cell" style="border-left-color: #{fila.tipoBorderColor};">#{fila.asignatura}</td>
 												<td>#{fila.clave}</td>
@@ -1413,9 +1413,7 @@
 					if (primerPrograma) {
 						seleccionarNodoPrograma(primerPrograma);
 					}
-					var listRows = document.querySelectorAll('#mallaListView .malla-table tbody tr');
-					listRows.forEach(function(row) {
-						row.addEventListener('click', function() {
+					function seleccionarFilaLista(row) {
 							var cells = row.querySelectorAll('td');
 							if (!cells || cells.length < 5) {
 								return;
@@ -1435,6 +1433,18 @@
 								tipo: 'Consulta desde vista en lista',
 								motivo: 'La unidad fue seleccionada desde la tabla de trayectoria para revisar su impacto en el asistente.'
 							});
+							enfocarPanelDetalle(true);
+					}
+					var listRows = document.querySelectorAll('#mallaListView .malla-table tbody tr');
+					listRows.forEach(function(row) {
+						row.addEventListener('click', function() {
+							seleccionarFilaLista(row);
+						});
+						row.addEventListener('keydown', function(event) {
+							if (event.key === 'Enter' || event.key === ' ') {
+								event.preventDefault();
+								seleccionarFilaLista(row);
+							}
 						});
 					});
 					var toggles = root.querySelectorAll('.malla-toggle');
