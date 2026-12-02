@@ -2077,7 +2077,7 @@
                                             <div class="alert-box alert-box-warning situacion-alerta warning">
                                                 <i class="fa fa-exclamation-triangle" />
                                                 <div class="situacion-alerta-texto"><strong>ATENCIÓN -</strong> #{tablaCurricularAsistidaBean.textoAlertaSituacionAcademica}</div>
-                                                <p:commandButton value="#{tablaCurricularAsistidaBean.conteoUdPendientesAlerta eq 1 ? 'Consultar UD pendiente' : 'Consultar UDs pendientes'}" type="button" styleClass="btn btn-primary" onclick="PF('udIrregularesDialog').show(); return false;" />
+                                                <p:commandButton value="#{tablaCurricularAsistidaBean.conteoUdPendientesAlerta eq 1 ? 'Consultar UD pendiente' : 'Consultar unidades pendientes'}" type="button" styleClass="btn btn-primary" onclick="PF('udIrregularesDialog').show(); return false;" />
                                             </div>
                                         </ui:fragment>
                                         <ui:fragment rendered="#{tablaCurricularAsistidaBean.mostrarAvisoComunicadoInstitucional}">

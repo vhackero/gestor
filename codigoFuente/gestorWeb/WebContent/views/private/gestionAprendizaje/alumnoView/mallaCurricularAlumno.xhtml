@@ -924,8 +924,8 @@
 				display: block;
 				font-size: 12px;
 				font-weight: 700;
-				letter-spacing: 0.04em;
-				text-transform: uppercase;
+				letter-spacing: normal;
+				text-transform: none;
 				color: #6b7e86;
 				margin-bottom: 4px;
 			}
@@ -1151,11 +1151,11 @@
 							data-detalle-estatus="#{nodo.detalleEstatusPeriodo}"
 							style="left: #{nodo.x}px; top: #{nodo.y}px; height: #{nodo.height}px; width: #{nodo.width}px; #{nodo.tipoStyle}">
 							<ui:fragment rendered="#{nodo.tipo eq 'SEMESTRE'}">
-								<span class="malla-toggle" data-semestre="#{nodo.semestre}"></span>
-								<span class="malla-toggle-v" data-semestre="#{nodo.semestre}"></span>
+								<span class="malla-toggle" data-semestre="#{nodo.semestre}" role="button" tabindex="0" title="Contraer o ampliar semestre" aria-label="Contraer o ampliar semestre"></span>
+								<span class="malla-toggle-v" data-semestre="#{nodo.semestre}" role="button" tabindex="0" title="Contraer o ampliar semestre" aria-label="Contraer o ampliar semestre"></span>
 							</ui:fragment>
 							<ui:fragment rendered="#{nodo.tipo eq 'BLOQUE'}">
-								<span class="malla-toggle-v" data-bloque="#{nodo.bloqueId}"></span>
+								<span class="malla-toggle-v" data-bloque="#{nodo.bloqueId}" role="button" tabindex="0" title="Contraer o ampliar bloque" aria-label="Contraer o ampliar bloque"></span>
 							</ui:fragment>
 							<span class="malla-texto full"
 								data-tooltip="#{nodo.tipo eq 'PROGRAMA' ? nodo.clavePrograma : ''}">#{nodo.texto}</span>
@@ -1269,11 +1269,11 @@
 								<span id="mallaDetailEstado" class="malla-detail-value">Sin selección</span>
 							</div>
 							<div class="malla-detail-section">
-								<span class="malla-detail-label">Tipo de Unidad didáctica</span>
+								<span class="malla-detail-label">Tipo de unidad didáctica</span>
 								<span id="mallaDetailTipo" class="malla-detail-value">Sin selección</span>
 							</div>
 							<div class="malla-detail-section">
-								<span class="malla-detail-label">Situación académica de la Unidad didáctica</span>
+								<span class="malla-detail-label">Situación académica</span>
 								<span id="mallaDetailMotivo" class="malla-detail-value">Selecciona una UD para consultar su situación académica.</span>
 							</div>
 							<div class="malla-detail-section">

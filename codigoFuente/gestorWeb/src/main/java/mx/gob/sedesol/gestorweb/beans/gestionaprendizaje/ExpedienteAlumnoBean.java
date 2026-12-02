@@ -735,15 +735,7 @@ public class ExpedienteAlumnoBean extends BaseBean {
 	}
 
 	public String getEstatusHistorialFormateado() {
-		if (historial == null || ObjectUtils.isNullOrEmpty(historial.getEstatus())) {
-			return "Sin dato";
-		}
-		String estatus = historial.getEstatus().trim();
-		if (estatus.startsWith("Estudiante ")) {
-			String resto = estatus.substring("Estudiante ".length()).trim().toLowerCase();
-			return "Estudiante de " + resto;
-		}
-		return estatus;
+		return ConstanciasBean.extraerEstatusAcademico(historial != null ? historial.getEstatus() : null);
 	}
 
 	public int getTotalUnidadesDidacticasTrayectoria() {

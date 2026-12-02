@@ -173,6 +173,27 @@ public class MallaCurricularAlumnoBeanV2Test {
 	}
 
 	@Test
+	public void presentaTextosAprobadosParaRecursamientoYNoAcreditada() {
+		assertEquals(MallaCurricularAlumnoBean.textoSituacionRecursamiento(),
+				"Esta unidad didáctica está en recursamiento; debe acreditarse para cambiar tu situación académica.");
+		assertEquals(MallaCurricularAlumnoBean.textoRecomendacionRecursamiento(),
+				"Acredita esta unidad didáctica para no frenar tu trayectoria académica.");
+		assertEquals(MallaCurricularAlumnoBean.textoSituacionNoAcreditada(),
+				"Esta unidad didáctica no está acreditada; debe acreditarse para cambiar tu situación académica.");
+		assertEquals(MallaCurricularAlumnoBean.textoRecomendacionNoAcreditada(),
+				"Inscríbela en cuanto tenga oferta para no frenar tu trayectoria académica.");
+	}
+
+	@Test
+	public void presentaAcreditadaEnLugarDeAprobadaSinCambiarElEstadoInterno() {
+		MallaDiagramaNodoDTO nodo = new MallaDiagramaNodoDTO();
+		nodo.setEstatus("Aprobada");
+
+		assertEquals(nodo.getEstatus(), "Aprobada");
+		assertEquals(nodo.getEstatusTooltip(), "Acreditada");
+	}
+
+	@Test
 	public void bloqueoCurricularNoConvierteObligatoriaEnSeriada() {
 		MallaDiagramaNodoDTO nodo = new MallaDiagramaNodoDTO();
 		nodo.setBloqueada(true);
