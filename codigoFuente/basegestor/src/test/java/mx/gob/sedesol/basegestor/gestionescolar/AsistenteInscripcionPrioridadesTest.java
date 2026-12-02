@@ -7,6 +7,7 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Date;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -34,10 +35,34 @@ import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.DecisionUnidadCur
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.EvaluacionCargaAcademicaV2DTO;
 import mx.gob.sedesol.basegestor.service.gestionescolar.v2.ContextoEvaluacionCurricularV2Adapter;
 import mx.gob.sedesol.basegestor.service.gestionescolar.v2.EvaluacionCurricularV2Service;
+import mx.gob.sedesol.basegestor.service.gestionescolar.InscripcionService;
 import mx.gob.sedesol.basegestor.service.impl.gestionescolar.v2.ContextoEvaluacionCurricularV2AdapterImpl;
 import mx.gob.sedesol.basegestor.service.impl.gestionescolar.v2.EvaluacionCurricularV2ServiceImpl;
 
 public class AsistenteInscripcionPrioridadesTest {
+
+    @Test
+    public void usaFechaInyectableParaLaMismaVentanaOperativaDelSimuladorYSituacion() throws Exception {
+        final Date fechaVentana = new Date(1770000000000L);
+        ServicioConFechaFija servicio = new ServicioConFechaFija(fechaVentana);
+        InscripcionService inscripcion = Mockito.mock(InscripcionService.class);
+        InscripcionContextoDTO contexto = new InscripcionContextoDTO();
+        InscripcionPersonaDTO persona = new InscripcionPersonaDTO();
+        persona.setIdPlan(Long.valueOf(10L));
+        persona.setIdConvocatoria(Long.valueOf(20L));
+        contexto.setInscripcionPersona(persona);
+        inyectar(servicio, "inscripcionService", inscripcion);
+
+        Mockito.when(inscripcion.obtenerMateriasPorPeriodoInscripcion(Long.valueOf(10L), fechaVentana, Long.valueOf(20L)))
+                .thenReturn(Collections.singletonList(new mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionMateriasDTO()));
+        Method oferta = AsistenteInscripcionServiceImpl.class.getDeclaredMethod("tieneOfertaVigenteReal", InscripcionContextoDTO.class);
+        oferta.setAccessible(true);
+        assertTrue(((Boolean) oferta.invoke(servicio, contexto)).booleanValue());
+
+        Mockito.when(inscripcion.obtenerMateriasPorPeriodoInscripcion(Long.valueOf(10L), fechaVentana, Long.valueOf(20L)))
+                .thenReturn(Collections.<mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionMateriasDTO>emptyList());
+        assertTrue(!((Boolean) oferta.invoke(servicio, contexto)).booleanValue());
+    }
 
     @Test
     public void cuentaIntentosPorIdentidadDeUdSinDuplicarPersonasNiUnidades() {
@@ -350,7 +375,20 @@ public class AsistenteInscripcionPrioridadesTest {
         return materia;
     }
 
-    private void inyectar(Object destino, String nombre, Object valor) throws Exception { Field campo = destino.getClass().getDeclaredField(nombre); campo.setAccessible(true); campo.set(destino, valor); }
+    private void inyectar(Object destino, String nombre, Object valor) throws Exception {
+        Class<?> tipo = destino.getClass();
+        while (tipo != null) {
+            try {
+                Field campo = tipo.getDeclaredField(nombre);
+                campo.setAccessible(true);
+                campo.set(destino, valor);
+                return;
+            } catch (NoSuchFieldException noExisteEnEsteNivel) {
+                tipo = tipo.getSuperclass();
+            }
+        }
+        throw new NoSuchFieldException(nombre);
+    }
     private ContextoEvaluacionCurricularV2DTO base() { ContextoEvaluacionCurricularV2DTO c=new ContextoEvaluacionCurricularV2DTO(); UnidadEvaluacionCurricularV2DTO u=new UnidadEvaluacionCurricularV2DTO();u.setIdPrograma(1L);u.setEstado(EstadoUnidadCurricularV2.EN_CURSO);c.getUnidades().add(u);return c; }
     private ResultadoEvaluacionCurricularV2DTO resultado(String situacion) { ResultadoEvaluacionCurricularV2DTO r=new ResultadoEvaluacionCurricularV2DTO();r.setSituacionAcademicaCalculada(situacion);return r; }
 
@@ -367,5 +405,18 @@ public class AsistenteInscripcionPrioridadesTest {
         baja.setIdPrograma(idPrograma);
         baja.setTipoBaja(tipo);
         return baja;
+    }
+
+    private static final class ServicioConFechaFija extends AsistenteInscripcionServiceImpl {
+        private final Date fecha;
+
+        private ServicioConFechaFija(Date fecha) {
+            this.fecha = fecha;
+        }
+
+        @Override
+        protected Date fechaActual() {
+            return fecha;
+        }
     }
 }

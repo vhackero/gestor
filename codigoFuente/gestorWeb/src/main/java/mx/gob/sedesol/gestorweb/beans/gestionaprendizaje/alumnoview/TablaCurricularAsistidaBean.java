@@ -406,6 +406,36 @@ public class TablaCurricularAsistidaBean extends BaseBean {
 		logger.info("[ASISTENTE_V2] Resumen - situacion=" + resultadoEvaluacionV2.getSituacionAcademicaCalculada()
 				+ " - habilitadas=" + habilitadas + " - restringidas=" + restringidas
 				+ " - prioritarias=" + prioritarias + " - recomendadas=" + recomendadas);
+		registrarBitacoraEvaluacionCurricular();
+	}
+
+	void registrarBitacoraEvaluacionCurricular() {
+		logger.info(construirLineaBitacoraEvaluacionCurricular(idPersonaObjetivo, resultadoEvaluacionV2,
+				contexto != null ? contexto.getMetadatosConsulta() : null, new Date()));
+	}
+
+	/**
+	 * Evidencia técnica de la evaluación para seguimiento institucional. No se
+	 * muestra en ninguna pestaña y sólo conserva el identificador interno.
+	 */
+	static String construirLineaBitacoraEvaluacionCurricular(Long idPersona,
+			ResultadoEvaluacionCurricularV2DTO resultado, MetadatosConsultaAsistenteDTO metadatos,
+			Date fechaEvaluacion) {
+		int vigentes = resultado == null || resultado.getAdeudosVigentes() == null ? 0
+				: resultado.getAdeudosVigentes().intValue();
+		int revision = resultado == null || resultado.getAdeudosEnRevision() == null ? 0
+				: resultado.getAdeudosEnRevision().intValue();
+		int informativos = resultado == null || resultado.getResultadosReprobatoriosInformativos() == null ? 0
+				: resultado.getResultadosReprobatoriosInformativos().intValue();
+		String fecha = fechaEvaluacion == null ? "no informada"
+				: new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss").format(fechaEvaluacion);
+		return "[ASISTENTE_CURRICULAR] evaluacion id_persona="
+				+ (idPersona == null ? "no informado" : idPersona)
+				+ " fecha_evaluacion=" + fecha
+				+ " fuentes={" + resumirFuentesConsulta(metadatos) + "}"
+				+ " adeudos_vigentes=" + vigentes
+				+ " adeudos_en_revision=" + revision
+				+ " resultados_reprobatorios_informativos=" + informativos;
 	}
 
     /** Atributos de sólo lectura para la validación runtime; no recalculan reglas. */
@@ -1337,6 +1367,16 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         return isEstadoOperativoInscripcion();
     }
 
+	/** Usa exactamente el mismo estado operativo que controla el Simulador. */
+	public boolean isMostrarFactoresAtencionDiagnostico() {
+		return isEstadoOperativoInscripcion();
+	}
+
+	/** Fuera de la ventana operativa se muestra el seguimiento del cursamiento. */
+	public boolean isMostrarAspectosContinuidadDiagnostico() {
+		return !isEstadoOperativoInscripcion();
+	}
+
     public boolean isPermiteValidacionFinal() {
         return isEstadoOperativoInscripcion();
     }
@@ -1639,16 +1679,26 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         default:
             int adeudos = resultadoEvaluacionV2 == null || resultadoEvaluacionV2.getAdeudosVigentes() == null
                     ? getConteoUdNoAcreditadasPanel() : resultadoEvaluacionV2.getAdeudosVigentes().intValue();
-            if (adeudos <= 0) return "No se identifican adeudos vigentes de regularización en la evaluación disponible.";
             String claves = clavesAdeudosVigentes();
-            String detalle = StringUtils.isBlank(claves) ? "" : " (" + claves + ")";
-            if (adeudos >= 4) {
-                return "Tienes " + describirUnidades(adeudos) + " reprobadas pendientes de regularizar" + detalle
-                        + ". Tu carga se limita a regularización.";
-            }
-            return "Tienes " + describirUnidades(adeudos) + " reprobada pendiente de regularizar" + detalle
+            return construirResumenFactoresAtencionInscripcion(adeudos, claves, periodo);
+        }
+    }
+
+    static String construirResumenFactoresAtencionInscripcion(int adeudos, String claves, String periodo) {
+        if (adeudos <= 0) {
+            return "No se identifican adeudos vigentes de regularización en la evaluación disponible.";
+        }
+        String detalle = StringUtils.isBlank(claves) ? "" : " (" + claves + ")";
+        if (adeudos >= 4) {
+            return "Tienes " + describirUnidades(adeudos) + " reprobadas pendientes de regularizar" + detalle
+                    + ". Tu carga se limita a regularización.";
+        }
+        if (adeudos == 1) {
+            return "Tienes 1 unidad didáctica reprobada pendiente de regularizar" + detalle
                     + ". Inclúyela en tu siguiente inscripción " + periodo + " cuando tenga oferta.";
         }
+        return "Tienes " + adeudos + " unidades didácticas reprobadas pendientes de regularizar" + detalle
+                + ". Inclúyelas en tu siguiente inscripción " + periodo + " cuando tengan oferta.";
     }
 
     private String clavesAdeudosVigentes() {
@@ -1665,14 +1715,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     }
 
     public String getTituloFactoresAtencionRiesgo() {
-        switch (resolverEscenarioRiesgoPanel()) {
-        case "SERIACION":
-            return "Factores de atención por seriación curricular";
-        case "BAJA":
-            return "Factores de reincorporación y oferta";
-        default:
-            return "Factores de atención prioritaria";
-        }
+		return "Factores de atención prioritaria";
     }
 
     public String getTituloPrincipalRiesgo() {
@@ -1703,7 +1746,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
 			factores.add("Si alguna unidad didáctica de tu Mapa curricular dinámico no se encuentra ofertada en este periodo, puedes seleccionar unidades didácticas optativas para mantener tu estatus de estudiante activo.");
             break;
         case "REGULAR":
-            factores.add("Mantener tu condición regular te permite seleccionar la totalidad de unidades didácticas correspondientes a tu bloque/semestre en el periodo de inscripción activo.");
+            factores.add("Tu situación académica es regular y te permite seleccionar las unidades didácticas correspondientes a tu bloque o semestre en el periodo de inscripción activo.");
             break;
         default:
             factores.add("Contar con unidades didácticas reprobadas o pendientes puede restringir el registro a unidades didácticas del siguiente año académico.");
@@ -4398,7 +4441,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
 
     public String getTextoAlertaSituacionAcademica() {
         if (isEstudianteRegularContexto()) {
-            return "Tu situación académica es regular. Continúa con tu trayectoria conforme a las UD disponibles.";
+            return "Continúa con tu trayectoria conforme a las UD disponibles.";
         }
         int pendientes = getConteoUdPendientesAlerta();
         return "Tienes " + pendientes + " " + (pendientes == 1 ? "unidad didáctica pendiente" : "unidades didácticas pendientes")

@@ -2070,13 +2070,13 @@
                                         <ui:fragment rendered="#{tablaCurricularAsistidaBean.estudianteRegularContexto}">
                                             <div class="alert-box situacion-alerta regular">
                                                 <i class="fa fa-check-circle" />
-                                                <div class="situacion-alerta-texto"><strong>Estudiante regular.</strong> #{tablaCurricularAsistidaBean.textoAlertaSituacionAcademica}</div>
+                                                <div class="situacion-alerta-texto"><strong>Tu situación académica es regular.</strong> #{tablaCurricularAsistidaBean.textoAlertaSituacionAcademica}</div>
                                             </div>
                                         </ui:fragment>
                                         <ui:fragment rendered="#{not tablaCurricularAsistidaBean.estudianteRegularContexto}">
                                             <div class="alert-box alert-box-warning situacion-alerta warning">
                                                 <i class="fa fa-exclamation-triangle" />
-                                                <div class="situacion-alerta-texto"><strong>ATENCIÓN -</strong> #{tablaCurricularAsistidaBean.textoAlertaSituacionAcademica}</div>
+                                                <div class="situacion-alerta-texto"><strong>Tu situación académica es irregular.</strong> #{tablaCurricularAsistidaBean.textoAlertaSituacionAcademica}</div>
                                                 <p:commandButton value="#{tablaCurricularAsistidaBean.conteoUdPendientesAlerta eq 1 ? 'Consultar UD pendiente' : 'Consultar unidades pendientes'}" type="button" styleClass="btn btn-primary" onclick="PF('udIrregularesDialog').show(); return false;" />
                                             </div>
                                         </ui:fragment>
@@ -2086,9 +2086,6 @@
                                         <ui:fragment rendered="#{tablaCurricularAsistidaBean.mostrarAvisoEscenarioPrueba}">
                                             <div class="alert-box alert-box-warning">#{tablaCurricularAsistidaBean.avisoEscenarioPrueba}</div>
                                         </ui:fragment>
-                                        <div class="consulta-fuentes">#{tablaCurricularAsistidaBean.resumenFuentesSituacion}</div>
-                                        <h:panelGroup rendered="#{not empty tablaCurricularAsistidaBean.resumenAdeudosV2}" layout="block" styleClass="consulta-fuentes">#{tablaCurricularAsistidaBean.resumenAdeudosV2}</h:panelGroup>
-
                                         <div class="avance-grid">
                                             <div class="avance-panel avance-panel-creditos">
                                                 <h3>Avance curricular acreditado</h3>
@@ -2178,13 +2175,13 @@
                                             <div class="riesgo-nivel">
                                                 <i class="fa fa-warning" /> #{tablaCurricularAsistidaBean.etiquetaNivelRiesgoPanel}
                                             </div>
-                                            <h3>#{tablaCurricularAsistidaBean.tituloPrincipalRiesgo}</h3>
-                                            <div>#{tablaCurricularAsistidaBean.resumenRiesgoPanel}</div>
+                                            <ui:fragment rendered="#{tablaCurricularAsistidaBean.mostrarFactoresAtencionDiagnostico}">
+                                                <h3>Factores de atención</h3>
+                                                <div>#{tablaCurricularAsistidaBean.resumenRiesgoPanel}</div>
+                                            </ui:fragment>
 
                                             <ui:fragment rendered="#{not empty tablaCurricularAsistidaBean.factoresAtencionRiesgo}">
-                                                <ui:fragment rendered="#{tablaCurricularAsistidaBean.mostrarTituloFactoresAtencionRiesgo}">
-                                                    <div style="margin-top:18px;"><strong>#{tablaCurricularAsistidaBean.tituloFactoresAtencionRiesgo}</strong></div>
-                                                </ui:fragment>
+                                                <div style="margin-top:18px;"><strong>#{tablaCurricularAsistidaBean.tituloFactoresAtencionRiesgo}</strong></div>
                                                 <ul>
                                                     <ui:repeat value="#{tablaCurricularAsistidaBean.factoresAtencionRiesgo}" var="factorAtencion">
                                                         <li>#{factorAtencion}</li>
@@ -2192,7 +2189,7 @@
                                                 </ul>
                                             </ui:fragment>
 
-                                            <ui:fragment rendered="#{not empty tablaCurricularAsistidaBean.aspectosContinuidadRiesgo}">
+                                            <ui:fragment rendered="#{tablaCurricularAsistidaBean.mostrarAspectosContinuidadDiagnostico and not empty tablaCurricularAsistidaBean.aspectosContinuidadRiesgo}">
                                                 <div style="margin-top:18px;"><strong>#{tablaCurricularAsistidaBean.tituloContinuidadRiesgo}</strong></div>
                                                 <ul>
                                                     <ui:repeat value="#{tablaCurricularAsistidaBean.aspectosContinuidadRiesgo}" var="aspectoContinuidad">
@@ -3008,12 +3005,6 @@
                         </p:tab>
 
                     </p:tabView>
-                    <h:panelGroup rendered="#{not empty tablaCurricularAsistidaBean.resumenClasificacionNoRegularV2}" layout="block" styleClass="asistente-v2-trace">
-                        <i class="fa fa-info-circle" aria-hidden="true" />
-                        <h:outputText id="clasificacionNoRegularV2" value="#{tablaCurricularAsistidaBean.resumenClasificacionNoRegularV2} Ver fundamento." title="#{tablaCurricularAsistidaBean.detalleClasificacionNoRegularV2}" />
-                        <p:tooltip for="clasificacionNoRegularV2" value="#{tablaCurricularAsistidaBean.detalleClasificacionNoRegularV2}" position="top" />
-                        <h:outputText value=" #{tablaCurricularAsistidaBean.resumenAdeudosV2}" />
-                    </h:panelGroup>
                 </div>
             </p:outputPanel>
             <p:dialog widgetVar="udIrregularesDialog" header="UD pendientes de regularizar" modal="true" closable="false" resizable="false" width="560" styleClass="ud-irregulares-modal">

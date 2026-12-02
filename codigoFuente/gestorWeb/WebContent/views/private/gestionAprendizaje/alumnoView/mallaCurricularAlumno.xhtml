@@ -319,21 +319,6 @@
 				background-image: url("#{resource['images/seriada.svg']}");
 				filter: brightness(0) invert(1);
 			}
-			.malla-ver-mas {
-				position: absolute;
-				top: 3px;
-				right: 8px;
-				width: 14px;
-				height: 14px;
-				background-repeat: no-repeat;
-				background-position: center;
-				background-size: 14px 14px;
-				background-image: url("#{resource['images/ver-mas.svg']}");
-				filter: none;
-			}
-			.malla-elemento.colapsado.programa .malla-ver-mas {
-				display: none;
-			}
 			.malla-programa-row {
 				display: flex;
 				align-items: center;
@@ -718,8 +703,7 @@
 			.malla-tool-btn svg,
 			.malla-toggle svg,
 			.malla-toggle-v svg,
-			.malla-dependencia svg,
-			.malla-ver-mas svg {
+			.malla-dependencia svg {
 				fill: #ffffff;
 				stroke: #ffffff;
 			}
@@ -1126,6 +1110,9 @@
 					<ui:repeat value="#{mallaCurricularAlumnoBean.nodos}" var="nodo">
 						<div id="#{nodo.id}"
 							class="malla-elemento #{nodo.tipoCss} #{nodo.tipoProgramaCss} #{nodo.enCursoCss} #{nodo.bloqueadaCss}"
+							role="#{nodo.tipo eq 'PROGRAMA' ? 'button' : ''}"
+							tabindex="#{nodo.tipo eq 'PROGRAMA' ? '0' : ''}"
+							aria-label="#{nodo.tipo eq 'PROGRAMA' ? 'Ver detalle de '.concat(nodo.clavePrograma).concat(' – ').concat(nodo.texto) : ''}"
 							data-semestre="#{nodo.semestre}"
 							data-left="#{nodo.x}"
 							data-top="#{nodo.y}"
@@ -1162,7 +1149,6 @@
 							<span class="malla-texto compacto"
 								data-tooltip="#{nodo.tipo eq 'PROGRAMA' ? nodo.texto : ''}">#{nodo.textoCompacto}</span>
 							<ui:fragment rendered="#{nodo.tipo eq 'PROGRAMA'}">
-								<span class="malla-ver-mas" title="Ver panel de detalle contextual" aria-label="Ver panel de detalle contextual"></span>
 								<div class="malla-programa-row">
 									<ui:fragment rendered="#{nodo.creditos ne null}">
 										<span class="malla-creditos" data-tooltip="Créditos: #{nodo.creditos}">
@@ -1412,16 +1398,15 @@
 							node.addEventListener('click', function(event) {
 								event.preventDefault();
 								seleccionarNodoPrograma(node);
+								enfocarPanelDetalle(true);
 							});
-							var verMas = node.querySelector('.malla-ver-mas');
-							if (verMas) {
-								verMas.addEventListener('click', function(event) {
+							node.addEventListener('keydown', function(event) {
+								if (event.key === 'Enter' || event.key === ' ') {
 									event.preventDefault();
-									event.stopPropagation();
 									seleccionarNodoPrograma(node);
 									enfocarPanelDetalle(true);
-								});
-							}
+								}
+							});
 						}
 					});
 					var primerPrograma = root.querySelector('.malla-elemento.programa');

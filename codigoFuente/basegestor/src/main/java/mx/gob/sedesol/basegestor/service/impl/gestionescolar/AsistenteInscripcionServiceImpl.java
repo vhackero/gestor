@@ -2769,9 +2769,18 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
         }
         List<InscripcionMateriasDTO> materias = inscripcionService.obtenerMateriasPorPeriodoInscripcion(
                 contextoBase.getInscripcionPersona().getIdPlan(),
-                new Date(),
+                fechaActual(),
                 contextoBase.getInscripcionPersona().getIdConvocatoria());
         return materias != null && !materias.isEmpty();
+    }
+
+    /**
+     * Punto único para la fecha con que se consulta la ventana operativa. La
+     * implementación productiva usa el reloj del servidor; las pruebas pueden
+     * fijarla sin alterar las reglas de inscripción.
+     */
+    protected Date fechaActual() {
+        return new Date();
     }
 
     private String resolverEstadoOperativoSimulador(InscripcionContextoDTO contextoBase,
