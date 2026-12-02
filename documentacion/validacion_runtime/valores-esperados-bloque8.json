@@ -23,6 +23,17 @@
             "recursamientos": "0",
             "estado81": "INSCRITA"
           }
+        },
+        "textos": {
+          "simulador": [
+            "Base de simulación:",
+            "Escenario de simulación con tus UD pendientes de periodos anteriores y la proyección del siguiente periodo.",
+            "Impacto en el siguiente periodo académico:"
+          ],
+          "prohibidos": [
+            "Total del plan según registro institucional; pendiente de confirmación",
+            "Escenario restringido por reglas academicas y validaciones complementarias del simulador."
+          ]
         }
       }
     }

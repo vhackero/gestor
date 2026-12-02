@@ -80,6 +80,13 @@ async function abrirMapa(page) {
   await page.getByText(/Mapa curricular dinámico/i).first().click();
   await page.waitForLoadState('networkidle');
 }
+async function abrirHistorial(page) {
+  const historial = page.getByText(/^Historial académico$/i).first();
+  if (await historial.count()) {
+    await historial.click();
+    await page.waitForLoadState('networkidle');
+  }
+}
 async function abrirAsistente(page) {
   await page.getByText(/Asistente de inscripción|Asistente curricular/i).first().click();
   await page.waitForLoadState('networkidle');
@@ -94,6 +101,19 @@ async function registrar(page, caso, pantalla, dispositivo) {
   await ocultarYVerificarPii(page);
   const obtenido = await contratoPagina(page);
   const diferencias = comparar(caso.esperado || { evaluacion: {}, uds: {} }, obtenido);
+  const textos = (caso.esperado || {}).textos || {};
+  if (pantalla === 'Simulador') {
+    const contenido = await page.locator('body').innerText();
+    (textos.simulador || []).forEach(texto => {
+      if (!contenido.includes(texto)) diferencias.push(`texto.simulador:ausente:${texto}`);
+    });
+    (textos.prohibidos || []).forEach(texto => {
+      if (contenido.includes(texto)) diferencias.push(`texto.simulador:prohibido:${texto}`);
+    });
+  }
+  const contenido = await page.locator('body').innerText();
+  const textoInterno = /\bUDs\b|\(es\)|\bRN-\d|\b[A-Z]{3,}_[A-Z_]+\b|Estudiante\s+(regular|irregular)\b/;
+  if (textoInterno.test(contenido)) diferencias.push('texto.interno_o_generico_visible');
   const captura = `CASO-${caso.id}_${pantalla}_${dispositivo}.png`;
   await page.screenshot({ path: path.join(salida, captura), fullPage: true });
   return { caso: caso.id, pantalla, dispositivo, esperado: caso.esperado || {}, obtenido, conforme: !diferencias.length, diferencias, captura };
@@ -115,8 +135,13 @@ async function login(page, usuario, contrasena) {
     for (const variante of [{ nombre: 'escritorio', opciones: { viewport: { width: 1366, height: 768 } } }, { nombre: 'movil', opciones: devices['iPhone 13'] }]) {
       const contexto = await navegador.newContext(variante.opciones); const page = await contexto.newPage();
       await login(page, usuario, contrasena);
+      await abrirHistorial(page); resultados.push(await registrar(page, caso, 'HistorialAcademico', variante.nombre));
       await abrirMapa(page); resultados.push(await registrar(page, caso, 'Malla', variante.nombre));
-      await abrirAsistente(page); resultados.push(await registrar(page, caso, 'SituacionAcademica', variante.nombre));
+      await abrirAsistente(page);
+      resultados.push(await registrar(page, caso, 'SituacionAcademica', variante.nombre));
+      await abrirPestana(page, 'UD prioritarias'); resultados.push(await registrar(page, caso, 'UdPrioritarias', variante.nombre));
+      await abrirPestana(page, 'Expectativa de logro'); resultados.push(await registrar(page, caso, 'ExpectativaLogro', variante.nombre));
+      await abrirPestana(page, 'Proyección de carga académica'); resultados.push(await registrar(page, caso, 'ProyeccionCarga', variante.nombre));
       await abrirPestana(page, 'Simulador'); resultados.push(await registrar(page, caso, 'Simulador', variante.nombre));
       const panel = page.locator('[data-v2-consumidor="asistente-virtual"]');
       if (await panel.count()) resultados.push(await registrar(page, caso, 'AsistenteVirtual', variante.nombre));

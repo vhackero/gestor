@@ -1323,6 +1323,10 @@
                 color: #dc3f36;
                 font-weight: 700;
             }
+            .simulacion-warning {
+                color: #b06b00;
+                font-weight: 700;
+            }
             .simulacion-list {
                 margin-top: 12px;
             }
@@ -2094,7 +2098,7 @@
                                                 </div>
                                                 <div class="avance-datos">
                                                     <div class="avance-dato-principal">#{tablaCurricularAsistidaBean.unidadesAcreditadasResumen} UD acreditadas<br /><span style="font-size:17px; font-weight:400;">de un total de #{tablaCurricularAsistidaBean.totalUnidadesPlanResumen} UD</span></div>
-                                                    <div class="avance-dato-principal">#{tablaCurricularAsistidaBean.contexto.creditosAcumulados} créditos obtenidos<br /><span style="font-size:17px; font-weight:400;">de un total de #{tablaCurricularAsistidaBean.contexto.creditosTotalesPlan}</span><br /><small>Total del plan según registro institucional; pendiente de confirmación.</small></div>
+                                                    <div class="avance-dato-principal">#{tablaCurricularAsistidaBean.contexto.creditosAcumulados} créditos obtenidos<br /><span style="font-size:17px; font-weight:400;">de un total de #{tablaCurricularAsistidaBean.contexto.creditosTotalesPlan}</span></div>
                                                 </div>
                                             </div>
                                             <div class="avance-panel avance-panel-tiempo">
@@ -2518,11 +2522,11 @@
                                     <div class="meta-strip-left">
                                         <div class="meta-pill">
                                             <strong>#{tablaCurricularAsistidaBean.descripcionSituacionAcademica}</strong>
-                                            <span style="margin-left:20px;"><strong>#{tablaCurricularAsistidaBean.etiquetaPeriodoInscripcion}:</strong> #{tablaCurricularAsistidaBean.contexto.periodoActivo}</span>
+                                            <span style="margin-left:20px;"><strong>#{tablaCurricularAsistidaBean.etiquetaPeriodoInscripcion}:</strong> #{tablaCurricularAsistidaBean.periodoMostradoSimulador}</span>
                                         </div>
                                     </div>
                                     <div class="meta-strip-right">
-                                        <div class="meta-box">Créditos del Programa Educativo: <strong>#{tablaCurricularAsistidaBean.contexto.creditosTotalesPlan}</strong><br /><small>Total del plan según registro institucional; pendiente de confirmación.</small></div>
+                                        <div class="meta-box">Créditos del Programa Educativo: <strong>#{tablaCurricularAsistidaBean.contexto.creditosTotalesPlan}</strong></div>
                                         <div class="meta-box">Créditos acumulados: <strong>#{tablaCurricularAsistidaBean.contexto.creditosAcumulados}</strong></div>
                                         <div class="meta-box">% acumulado:
                                             <strong>
@@ -2556,41 +2560,41 @@
                                         disabled="#{not tablaCurricularAsistidaBean.permiteValidacionFinal}" />
                                 </div>
 
-                                <p:outputPanel rendered="#{tablaCurricularAsistidaBean.mostrarAvisoProyeccionSimulador}">
-                                    <div class="alert-box alert-box-info">
-                                        #{tablaCurricularAsistidaBean.mensajeSimulacionHipotetica}
-                                    </div>
-                                </p:outputPanel>
-
-                                <p:outputPanel rendered="#{not tablaCurricularAsistidaBean.permiteValidacionFinal}">
-                                    <div class="alert-box alert-box-warning">
-                                        #{tablaCurricularAsistidaBean.mensajePeriodoValidacion}
-                                    </div>
-                                </p:outputPanel>
+                                <div class="alert-box alert-box-info">
+                                    #{tablaCurricularAsistidaBean.avisoSimulador}
+                                </div>
 
                                 <p:outputPanel rendered="#{not empty tablaCurricularAsistidaBean.resultadoSimulacion}">
                                     <div class="simulacion-panel">
-                                        <div class="#{tablaCurricularAsistidaBean.resultadoSimulacion.valida ? 'simulacion-ok' : 'simulacion-error'}">
-                                            #{tablaCurricularAsistidaBean.resultadoSimulacion.mensajeGeneral}
+                                        <div class="#{tablaCurricularAsistidaBean.claseResultadoSimulacion}">
+                                            #{tablaCurricularAsistidaBean.encabezadoResultadoSimulacion}
                                         </div>
                                         <div style="margin-top:10px;">
                                             <strong>UD seleccionadas:</strong> #{tablaCurricularAsistidaBean.resultadoSimulacion.totalMaterias}
                                             <br />
                                             <strong>Créditos seleccionados:</strong> #{tablaCurricularAsistidaBean.resultadoSimulacion.totalCreditos}
                                             <br />
-                                            <strong>Impacto en el siguiente periodo académico:</strong> #{tablaCurricularAsistidaBean.resultadoSimulacion.impactoSiguientePeriodo}
+                                            <strong>Impacto en el siguiente periodo académico:</strong> #{tablaCurricularAsistidaBean.impactoSiguientePeriodoVisible}
                                         </div>
 
-                                        <ui:fragment rendered="#{not empty tablaCurricularAsistidaBean.resultadoSimulacion.motivos}">
+                                        <ui:fragment rendered="#{not empty tablaCurricularAsistidaBean.restriccionesResultadoSimulacion}">
                                             <div class="simulacion-list">
                                                 <strong>Restricciones detectadas</strong>
                                                 <ul>
-                                                    <ui:repeat value="#{tablaCurricularAsistidaBean.resultadoSimulacion.motivos}" var="motivo">
+                                                    <ui:repeat value="#{tablaCurricularAsistidaBean.restriccionesResultadoSimulacion}" var="restriccion">
                                                         <li>
-                                                            <strong>#{motivo.mensajeCorto}</strong>: #{motivo.mensajeDetallado}
+                                                            <strong>#{restriccion.titulo}</strong>: #{restriccion.textoVisible}
                                                         </li>
                                                     </ui:repeat>
                                                 </ul>
+                                            </div>
+                                        </ui:fragment>
+
+                                        <ui:fragment rendered="#{not empty tablaCurricularAsistidaBean.regularizacionesResultadoSimulacion}">
+                                            <div class="simulacion-list">
+                                                <ui:repeat value="#{tablaCurricularAsistidaBean.regularizacionesResultadoSimulacion}" var="regularizacion">
+                                                    <div><strong>#{regularizacion.titulo}:</strong> #{regularizacion.claves}.</div>
+                                                </ui:repeat>
                                             </div>
                                         </ui:fragment>
 
@@ -2886,17 +2890,24 @@
                                                 </div>
                                                 <p:outputPanel rendered="#{not empty tablaCurricularAsistidaBean.resultadoSimulacion}">
                                                     <div class="simulacion-panel">
-                                                        <div class="#{tablaCurricularAsistidaBean.resultadoSimulacion.valida ? 'simulacion-ok' : 'simulacion-error'}">
-                                                            #{tablaCurricularAsistidaBean.resultadoSimulacion.mensajeGeneral}
+                                                        <div class="#{tablaCurricularAsistidaBean.claseResultadoSimulacion}">
+                                                            #{tablaCurricularAsistidaBean.encabezadoResultadoSimulacion}
                                                         </div>
-                                                        <ui:fragment rendered="#{not empty tablaCurricularAsistidaBean.resultadoSimulacion.motivos}">
+                                                        <ui:fragment rendered="#{not empty tablaCurricularAsistidaBean.restriccionesResultadoSimulacion}">
                                                             <div class="simulacion-list">
                                                                 <strong>Aspectos por revisar</strong>
                                                                 <ul>
-                                                                    <ui:repeat value="#{tablaCurricularAsistidaBean.resultadoSimulacion.motivos}" var="motivo">
-                                                                        <li><strong>#{motivo.mensajeCorto}</strong>: #{motivo.mensajeDetallado}</li>
+                                                                    <ui:repeat value="#{tablaCurricularAsistidaBean.restriccionesResultadoSimulacion}" var="restriccion">
+                                                                        <li><strong>#{restriccion.titulo}</strong>: #{restriccion.textoVisible}</li>
                                                                     </ui:repeat>
                                                                 </ul>
+                                                            </div>
+                                                        </ui:fragment>
+                                                        <ui:fragment rendered="#{not empty tablaCurricularAsistidaBean.regularizacionesResultadoSimulacion}">
+                                                            <div class="simulacion-list">
+                                                                <ui:repeat value="#{tablaCurricularAsistidaBean.regularizacionesResultadoSimulacion}" var="regularizacion">
+                                                                    <div><strong>#{regularizacion.titulo}:</strong> #{regularizacion.claves}.</div>
+                                                                </ui:repeat>
                                                             </div>
                                                         </ui:fragment>
                                                         <ui:fragment rendered="#{not empty tablaCurricularAsistidaBean.resultadoSimulacion.advertencias}">

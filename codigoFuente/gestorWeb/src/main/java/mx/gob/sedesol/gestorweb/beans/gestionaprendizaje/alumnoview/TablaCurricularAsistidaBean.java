@@ -984,9 +984,10 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         if (motivo == null) return null;
         switch (motivo) {
         case REPROBACION_ACUMULADA: return "reprobación acumulada";
-        case SERIACION_DIRECTA:
-        case SERIACION_INDIRECTA:
-        case PRESELECCION_CONDICIONADA_INTERBLOQUE: return "seriación directa";
+        case SERIACION_DIRECTA: return "seriación directa";
+        case SERIACION_INDIRECTA: return "seriación indirecta";
+        case PRESELECCION_CONDICIONADA_INTERBLOQUE:
+            return "UD condicionada a la antecedente del bloque 1";
         case LIMITE_INTENTOS:
         case LIMITE_SUPERADO_HISTORIAL_PREVIO: return "límite de oportunidades";
         case SIN_OFERTA: return "UD sin oferta";
@@ -998,7 +999,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         case OPTATIVA_REQUERIDA_SIN_SUSTITUCION: return "selección de optativas";
         case PENDIENTE_NO_CURSADA:
         case RUTA_REGULARIZACION_NUNCA_INSCRITA: return "UD pendiente de cursar";
-        case BAJA_PARCIAL: return "baja autorizada";
+        case BAJA_PARCIAL: return "UD pendiente por baja autorizada";
         case BAJA_TEMPORAL: return "baja temporal";
         case INACTIVIDAD: return "periodos sin reinscripción";
         case SANCION_IMPEDIMENTO:
@@ -1119,7 +1120,11 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     }
 
     public String getEtiquetaIncidenciaSituacion() {
-        return isEscenarioBajaTemporalOParcial() ? "UD no presentada(s)" : "UD no acreditada(s)";
+        int incidencias = getConteoIncidenciasSituacion();
+        if (isEscenarioBajaTemporalOParcial()) {
+            return incidencias == 1 ? "UD no presentada" : "UD no presentadas";
+        }
+        return incidencias == 1 ? "UD no acreditada" : "UD no acreditadas";
     }
 
     public String getTituloIndicadorIncidencias() {
@@ -1511,6 +1516,13 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         return "Proyección del siguiente periodo";
     }
 
+    /** El Simulador consulta el mismo periodo objetivo que Expectativa y Proyección. */
+    public String getPeriodoMostradoSimulador() {
+        return isEstadoOperativoInscripcion()
+                ? valorTexto(contexto == null ? null : contexto.getPeriodoActivo(), "Periodo activo")
+                : getPeriodoProyectadoExpectativa();
+    }
+
     public String getMensajePeriodoValidacion() {
         if (isEstadoOperativoInscripcion()) {
             return "Periodo activo de inscripción/reinscripción habilitado para validar y confirmar tu selección.";
@@ -1556,6 +1568,14 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         return !isEstadoOperativoInscripcion() && !isEstadoOperativoBajaTemporal();
     }
 
+    /** Unifica el aviso operativo para evitar duplicar la misma condición. */
+    public String getAvisoSimulador() {
+        if (isEstadoOperativoInscripcion()) {
+            return getMensajePeriodoValidacion();
+        }
+        return "Esta simulación es hipotética y sirve para preparar tu carga. La validación final se habilitará cuando inicie un periodo operativo real de inscripción o reinscripción.";
+    }
+
     public String getBaseSimulacion() {
         if (isEstadoOperativoInscripcion()) {
             return "Oferta académica vigente";
@@ -1563,7 +1583,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         if (isEstadoOperativoCursamientoParcial()) {
             return "Proyección hipotética del siguiente periodo considerando las UD dadas de baja.";
         }
-        return "Universo curricular hipotético con UD pendientes de ciclos académicos anteriores y proyección del siguiente periodo.";
+        return "Escenario de simulación con tus UD pendientes de periodos anteriores y la proyección del siguiente periodo.";
     }
 
     public String getMensajeSimulacionHipotetica() {
@@ -1571,6 +1591,155 @@ public class TablaCurricularAsistidaBean extends BaseBean {
             return "La simulación es hipotética y considera las unidades didácticas dadas de baja como prioridad para la siguiente proyección. La validación final no está habilitada.";
         }
         return "La simulación es hipotética y te permite preparar el siguiente periodo. La validación final no está habilitada mientras no exista un periodo operativo real de inscripción/reinscripción.";
+    }
+
+    /** Encabezado visible, sin referir la mecánica interna de la evaluación. */
+    public String getEncabezadoResultadoSimulacion() {
+        if (resultadoSimulacion == null) return "";
+        if (Boolean.TRUE.equals(resultadoSimulacion.getValida())) {
+            return "Tu selección cumple las condiciones evaluadas.";
+        }
+        return isResultadoSimulacionEnRevision()
+                ? "Tu selección requiere revisión: falta información para evaluar algunas UD."
+                : "Tu selección tiene restricciones que debes revisar.";
+    }
+
+    public String getClaseResultadoSimulacion() {
+        if (resultadoSimulacion == null || Boolean.TRUE.equals(resultadoSimulacion.getValida())) return "simulacion-ok";
+        return isResultadoSimulacionEnRevision() ? "simulacion-warning" : "simulacion-error";
+    }
+
+    public String getImpactoSiguientePeriodoVisible() {
+        return "resultado hipotético; no modifica tu inscripción ni la oferta.";
+    }
+
+    /** Agrupa causas por UD y conserva sólo la causa más específica de cada una. */
+    public List<ResumenResultadoSimulacionDTO> getRestriccionesResultadoSimulacion() {
+        return construirResumenesResultadoSimulacion(false);
+    }
+
+    /** Regularizar una UD seleccionada es una acción esperada, no una restricción. */
+    public List<ResumenResultadoSimulacionDTO> getRegularizacionesResultadoSimulacion() {
+        return construirResumenesResultadoSimulacion(true);
+    }
+
+    public boolean isResultadoSimulacionEnRevision() {
+        for (ResumenResultadoSimulacionDTO resumen : construirResumenesResultadoSimulacion(false)) {
+            if (resumen.isRevision()) return true;
+        }
+        return false;
+    }
+
+    private List<ResumenResultadoSimulacionDTO> construirResumenesResultadoSimulacion(boolean soloRegularizaciones) {
+        if (resultadoSimulacion == null || resultadoSimulacion.getMotivos() == null) return Collections.emptyList();
+        Map<String, Integer> categoriaPorClave = new LinkedHashMap<String, Integer>();
+        Map<String, LinkedHashSet<String>> clavesPorCategoria = new LinkedHashMap<String, LinkedHashSet<String>>();
+        for (MotivoDecisionDTO motivo : resultadoSimulacion.getMotivos()) {
+            if (motivo == null) continue;
+            String categoria = categoriaResultadoSimulacion(motivo);
+            for (String clave : clavesMotivoSimulacion(motivo)) {
+                Integer previa = categoriaPorClave.get(clave);
+                if (previa == null || prioridadCategoriaResultado(categoria) > previa.intValue()) {
+                    categoriaPorClave.put(clave, Integer.valueOf(prioridadCategoriaResultado(categoria)));
+                }
+            }
+        }
+        for (MotivoDecisionDTO motivo : resultadoSimulacion.getMotivos()) {
+            if (motivo == null) continue;
+            String categoria = categoriaResultadoSimulacion(motivo);
+            for (String clave : clavesMotivoSimulacion(motivo)) {
+                if (categoriaPorClave.get(clave) != null
+                        && categoriaPorClave.get(clave).intValue() == prioridadCategoriaResultado(categoria)) {
+                    LinkedHashSet<String> claves = clavesPorCategoria.get(categoria);
+                    if (claves == null) {
+                        claves = new LinkedHashSet<String>();
+                        clavesPorCategoria.put(categoria, claves);
+                    }
+                    claves.add(clave);
+                }
+            }
+        }
+        List<ResumenResultadoSimulacionDTO> resumenes = new ArrayList<ResumenResultadoSimulacionDTO>();
+        for (Map.Entry<String, LinkedHashSet<String>> entrada : clavesPorCategoria.entrySet()) {
+            boolean regularizacion = "REGULARIZACION".equals(entrada.getKey());
+            if (regularizacion != soloRegularizaciones || entrada.getValue().isEmpty()) continue;
+            resumenes.add(crearResumenResultadoSimulacion(entrada.getKey(), entrada.getValue()));
+        }
+        return resumenes;
+    }
+
+    private String categoriaResultadoSimulacion(MotivoDecisionDTO motivo) {
+        String codigo = StringUtils.defaultString(motivo.getCodigo()).toUpperCase(Locale.ROOT);
+        String detalle = StringUtils.defaultString(motivo.getMensajeDetallado()).toUpperCase(Locale.ROOT);
+        if ("REPROBACION_ACUMULADA".equals(codigo)) return "REGULARIZACION";
+        if ("SIN_OFERTA".equals(codigo)) return "SIN_OFERTA";
+        if (codigo.contains("DATOS_INSUFICIENTES") || codigo.contains("NO_DETERMINADO")
+                || codigo.contains("REVISION") || detalle.contains("NO FUE POSIBLE CONFIRMAR")
+                || detalle.contains("NO FUE POSIBLE DETERMINAR")) return "REVISION";
+        return "RESTRICCION";
+    }
+
+    private int prioridadCategoriaResultado(String categoria) {
+        if ("REVISION".equals(categoria)) return 4;
+        if ("SIN_OFERTA".equals(categoria)) return 3;
+        if ("RESTRICCION".equals(categoria)) return 2;
+        return 1;
+    }
+
+    private List<String> clavesMotivoSimulacion(MotivoDecisionDTO motivo) {
+        String detalle = StringUtils.defaultString(motivo.getMensajeDetallado());
+        int indice = detalle.indexOf("Claves:");
+        int longitud = "Claves:".length();
+        if (indice < 0) {
+            indice = detalle.indexOf("Clave:");
+            longitud = "Clave:".length();
+        }
+        if (indice < 0) return clavesSeleccionadasSimulador();
+        String texto = detalle.substring(indice + longitud).replace('.', ' ').trim();
+        if (StringUtils.isBlank(texto)) return clavesSeleccionadasSimulador();
+        List<String> claves = new ArrayList<String>();
+        for (String clave : texto.split(",")) {
+            if (!StringUtils.isBlank(clave)) claves.add(clave.trim());
+        }
+        return claves.isEmpty() ? clavesSeleccionadasSimulador() : claves;
+    }
+
+    /** Las restricciones agregadas conservan las claves seleccionadas cuando el motivo no las detalla. */
+    private List<String> clavesSeleccionadasSimulador() {
+        if (resultadoSimulacion == null || resultadoSimulacion.getUnidadesSeleccionadas() == null
+                || resultadoSimulacion.getUnidadesSeleccionadas().isEmpty()) {
+            return Collections.singletonList("Clave no disponible");
+        }
+        Set<Long> seleccionadas = new LinkedHashSet<Long>(resultadoSimulacion.getUnidadesSeleccionadas());
+        List<String> claves = new ArrayList<String>();
+        for (FilaAsistidaDTO fila : obtenerFilasPlanas()) {
+            if (fila != null && fila.getUdId() != null && seleccionadas.contains(fila.getUdId())
+                    && !StringUtils.isBlank(fila.getClave()) && !claves.contains(fila.getClave())) {
+                claves.add(fila.getClave());
+            }
+        }
+        return claves.isEmpty() ? Collections.singletonList("Clave no disponible") : claves;
+    }
+
+    private ResumenResultadoSimulacionDTO crearResumenResultadoSimulacion(String categoria, Set<String> claves) {
+        List<String> lista = new ArrayList<String>(claves);
+        String clavesVisibles = StringUtils.join(lista, ", ");
+        boolean plural = lista.size() != 1;
+        if ("REGULARIZACION".equals(categoria)) {
+            return new ResumenResultadoSimulacionDTO("Incluyes UD para regularizar", clavesVisibles, false);
+        }
+        if ("SIN_OFERTA".equals(categoria)) {
+            return new ResumenResultadoSimulacionDTO("UD sin oferta en el periodo",
+                    plural ? "no tienen oferta disponible" : "no tiene oferta disponible", false, clavesVisibles);
+        }
+        if ("REVISION".equals(categoria)) {
+            return new ResumenResultadoSimulacionDTO("Información en revisión",
+                    plural ? "no fue posible confirmar los datos necesarios para evaluar estas UD"
+                            : "no fue posible confirmar los datos necesarios para evaluar esta UD",
+                    true, clavesVisibles);
+        }
+        return new ResumenResultadoSimulacionDTO("Restricción curricular",
+                "revisa su detalle en el mapa curricular", false, clavesVisibles);
     }
 
     public List<String> getMensajesClaveContextuales() {
@@ -2544,7 +2713,8 @@ public class TablaCurricularAsistidaBean extends BaseBean {
             texto.append("En inscripción la regla se usa para validar prioridad, seriación y carga máxima de ").append(getCargaMaximaPanel()).append(" UD. ");
         }
         if (getConteoSeriacionPanel() > 0) {
-            texto.append("La trayectoria presenta ").append(getConteoSeriacionPanel()).append(" caso(s) que requieren revisar seriación antes de cerrar decisión.");
+            texto.append("La trayectoria presenta ").append(describirCasos(getConteoSeriacionPanel()))
+                    .append(" que requieren revisar seriación antes de cerrar decisión.");
         } else {
             texto.append("No hay bloqueos de seriación detectados en la recomendación actual.");
         }
@@ -2593,8 +2763,9 @@ public class TablaCurricularAsistidaBean extends BaseBean {
             return "Te encuentras en reincorporación. Tu atención inmediata es seleccionar las unidades didácticas ofertadas en este periodo para reactivar tu trayectoria académica.";
         default:
             return "Presentas una situación académica con irregularidad con "
-                    + describirUnidades(getConteoUdNoAcreditadasPanel())
-                    + " pendientes. Tu atención inmediata es dar prioridad de registro en cuanto se oferten.";
+                    + describirUnidadesPendientes(getConteoUdNoAcreditadasPanel())
+                    + ". Tu atención inmediata es dar prioridad de registro en cuanto "
+                    + formaOferta(getConteoUdNoAcreditadasPanel()) + ".";
         }
     }
 
@@ -2618,7 +2789,8 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         texto.append("Debes cuidar tres puntos: ");
         texto.append("1) seriación");
         if (getConteoSeriacionPanel() > 0) {
-            texto.append(" porque hay ").append(getConteoSeriacionPanel()).append(" restricción(es) activa(s)");
+            texto.append(" porque hay ").append(describirRestricciones(getConteoSeriacionPanel()))
+                    .append(" activas");
         }
         texto.append(", 2) carga máxima de ").append(getCargaMaximaPanel()).append(" UD, ");
         texto.append("y 3) prioridad de las UD no acreditadas u obligatorias antes de agregar opciones adicionales.");
@@ -2681,15 +2853,17 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         case "REGULAR":
             return "Conservas una situación académica regular sin unidades didácticas pendientes. Tu objetivo es seleccionar la carga del bloque/semestre correspondiente para mantener la continuidad de tu trayectoria académica.";
         case "SERIACION":
-            return "Presentas " + describirUnidades(getConteoAntecedentesPendientesRiesgo())
-                    + " antecedentes pendientes que bloquean el registro de "
+            return "Presentas " + describirUnidadesPendientes(getConteoAntecedentesPendientesRiesgo())
+                    + " que bloquean el registro de "
                     + describirUnidades(getConteoSeriacionPanel()) + " posteriores.";
         case "BAJA":
-            return "Registras " + describirUnidades(getConteoUdPendientesBaja())
-                    + " pendientes por reincorporación. Revisa la oferta educativa vigente para reactivar tu avance académico.";
+            return "Registras " + describirUnidadesPendientes(getConteoUdPendientesBaja())
+                    + " por reincorporación. Revisa la oferta educativa vigente para reactivar tu avance académico.";
         default:
-            return "Presentas " + describirUnidades(getConteoUdNoAcreditadasPanel())
-                    + " pendientes por regularizar. Tu prioridad es registrar estas unidades didácticas en cuanto se oferten.";
+            int pendientes = getConteoUdNoAcreditadasPanel();
+            return "Presentas " + describirUnidadesPendientes(pendientes)
+                    + " por regularizar. Tu prioridad es registrar " + referenciaUnidades(pendientes)
+                    + " en cuanto " + formaOferta(pendientes) + ".";
         }
     }
 
@@ -3261,7 +3435,8 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         }
         if (getConteoSeriacionPanel() > 0) {
             agregarMensajeUnico(mensajes, "Hay " + getConteoSeriacionPanel()
-                    + " restricción(es) por seriación; una UD bloqueada sólo se libera acreditando el antecedente.");
+                    + (getConteoSeriacionPanel() == 1 ? " restricción" : " restricciones")
+                    + " por seriación; una UD bloqueada sólo se libera acreditando el antecedente.");
         }
         if (getConteoUdPendientesPanel() > 0) {
             agregarMensajeUnico(mensajes, "La prioridad actual es ordenar tus " + getConteoUdPendientesPanel()
@@ -3328,7 +3503,8 @@ public class TablaCurricularAsistidaBean extends BaseBean {
             texto.append("Tu trayectoria no muestra un bloqueo crítico inmediato.");
         }
         if (getConteoSeriacionPanel() > 0) {
-            texto.append(" Además, hay ").append(getConteoSeriacionPanel()).append(" restricción(es) de seriación activas.");
+            texto.append(" Además, hay ").append(describirRestricciones(getConteoSeriacionPanel()))
+                    .append(" de seriación activas.");
         }
         return texto.toString();
     }
@@ -3759,9 +3935,30 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         return !StringUtils.isBlank(periodo) && periodo.matches("\\d{4}-[12]");
     }
 
-    /** Redacción visible para contadores; evita formas genéricas como "unidad(es)". */
+    /** Redacción visible para contadores; evita formas genéricas que mezclan singular y plural. */
 	static String describirUnidades(int cantidad) {
         return cantidad + (cantidad == 1 ? " unidad didáctica" : " unidades didácticas");
+    }
+
+    static String describirUnidadesPendientes(int cantidad) {
+        return cantidad == 1 ? "1 unidad didáctica pendiente"
+                : cantidad + " unidades didácticas pendientes";
+    }
+
+    private static String describirCasos(int cantidad) {
+        return cantidad == 1 ? "1 caso" : cantidad + " casos";
+    }
+
+    private static String describirRestricciones(int cantidad) {
+        return cantidad == 1 ? "1 restricción" : cantidad + " restricciones";
+    }
+
+    private static String referenciaUnidades(int cantidad) {
+        return cantidad == 1 ? "esta unidad didáctica" : "estas unidades didácticas";
+    }
+
+    private static String formaOferta(int cantidad) {
+        return cantidad == 1 ? "se oferte" : "se oferten";
     }
 
     private Integer resolverBloqueResumenActual() {
@@ -5611,6 +5808,35 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         public void setTipo(String tipo) { this.tipo = tipo; }
         public Boolean getAcredita() { return acredita; }
         public void setAcredita(Boolean acredita) { this.acredita = acredita; }
+    }
+
+    /** Texto de presentación del resultado del Simulador; no altera sus motivos internos. */
+    public static class ResumenResultadoSimulacionDTO implements Serializable {
+        private static final long serialVersionUID = 1L;
+        private final String titulo;
+        private final String descripcion;
+        private final String claves;
+        private final boolean revision;
+
+        ResumenResultadoSimulacionDTO(String titulo, String claves, boolean revision) {
+            this(titulo, null, revision, claves);
+        }
+
+        ResumenResultadoSimulacionDTO(String titulo, String descripcion, boolean revision, String claves) {
+            this.titulo = titulo;
+            this.descripcion = descripcion;
+            this.claves = claves;
+            this.revision = revision;
+        }
+
+        public String getTitulo() { return titulo; }
+        public String getDescripcion() { return descripcion; }
+        public String getClaves() { return claves; }
+        public boolean isRevision() { return revision; }
+        public String getTextoVisible() {
+            if (StringUtils.isBlank(descripcion)) return claves + ".";
+            return descripcion + " (" + claves + ").";
+        }
     }
 
     public static class FilaAsistidaDTO implements Serializable {
