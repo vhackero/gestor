@@ -62,7 +62,7 @@ public final class EvaluacionInscripcionRepository {
         Map<String,Object> e=new LinkedHashMap<>();
         e.put("fuente","P2024-2027- Reglas de negocio_Octubre 2026.docx");
         e.put("sha256Fuente","bc10a51804a36ae461de90bff241d88ab794541e55dfa052dfd4dbedc5dbb7f8");
-        e.put("numerales",Arrays.asList("1.2","1.3","4.2","6.9","7.1.1","9.5"));
+        e.put("numerales",Arrays.asList("1.2","1.3","4.2","5.1","6.9","7.1.1","9.5"));
         e.put("persona",persona); e.put("plan",plan);
         List<?> actuales=repo.entityManager.createNativeQuery("SELECT DISTINCT nombre_periodo FROM tbl_periodos_inscripcion "
             + "WHERE :fecha BETWEEN fecha_inicio AND fecha_finalizacion AND nombre_periodo REGEXP '^[0-9]{4}-[12]$' ORDER BY nombre_periodo")

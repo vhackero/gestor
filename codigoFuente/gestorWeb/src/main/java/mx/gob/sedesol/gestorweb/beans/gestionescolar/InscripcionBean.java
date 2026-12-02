@@ -54,6 +54,7 @@ public class InscripcionBean extends BaseBean {
 	private Boolean aceptaTerminos;
 
 	private Boolean mostrarAviso;
+	private boolean mostrarAvisoPrioridadReprobadas;
 
 	private String tipoAviso;
 
@@ -115,6 +116,16 @@ public class InscripcionBean extends BaseBean {
 			manejarErrorGeneral(materiaSeleccionada, e);
 		}
 
+	}
+
+	public void cambiarSeleccionMateria(InscripcionMateriasDTO materiaSeleccionada) {
+		mostrarAvisoPrioridadReprobadas = materiaSeleccionada.isPremarcadaPorReprobacion()
+				&& Boolean.FALSE.equals(materiaSeleccionada.getCheck());
+		validarSeleccionMateria(materiaSeleccionada);
+	}
+
+	public boolean isMostrarAvisoPrioridadReprobadas() {
+		return mostrarAvisoPrioridadReprobadas;
 	}
 
 	public boolean isMostrarSelectorAdeudo() {

@@ -42,12 +42,21 @@ public class InscripcionMateriasDTO {
     private String perfil;
     private Boolean check; 
     private Boolean disabled;
+    private boolean premarcadaPorReprobacion;
     private Boolean esMateriaSeriada;
     private Long idProcesoInscripcion;
     
 	public Boolean getDisabled() {
 		return disabled;
 	}
+
+    public boolean isPremarcadaPorReprobacion() {
+        return premarcadaPorReprobacion;
+    }
+
+    public void setPremarcadaPorReprobacion(boolean premarcadaPorReprobacion) {
+        this.premarcadaPorReprobacion = premarcadaPorReprobacion;
+    }
 	
 	public void setDisabled(Boolean disabled) {
 		this.disabled = disabled;

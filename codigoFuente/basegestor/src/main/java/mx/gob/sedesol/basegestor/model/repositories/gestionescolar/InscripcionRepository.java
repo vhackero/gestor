@@ -2734,7 +2734,8 @@ public class InscripcionRepository implements IinscripcionRepository {
 				+ "MAX(CASE WHEN p.clave_parametro='MARCAR_REPROBADAS_OBLIGATORIAS' THEN " + valor + " END) AS marcar_reprobadas_obligatorias,"
 				+ "MAX(CASE WHEN p.clave_parametro='MARCAR_REPROBADAS_OPTATIVAS' THEN " + valor + " END) AS marcar_reprobadas_optativas,"
 				+ "MAX(CASE WHEN p.clave_parametro='MARCAR_OBLIGATORIAS_SEMESTRE_RESTRINGIDO' THEN " + valor + " END) AS marcar_obligatorias_semestre_restringido,"
-				+ "MAX(CASE WHEN p.clave_parametro='MIN_REPROBADAS_PRIORIZAR_ASISTENTE' THEN " + valor + " END) AS min_reprobadas_priorizar_asistente "
+				+ "MAX(CASE WHEN p.clave_parametro='MIN_REPROBADAS_PRIORIZAR_ASISTENTE' THEN " + valor + " END) AS min_reprobadas_priorizar_asistente,"
+				+ "MAX(CASE WHEN p.clave_parametro='BLOQUEAR_REPROBADAS_PREMARCADAS' THEN p.valor_default END) AS bloquear_reprobadas_premarcadas "
 				+ origen + "JOIN cat_parametros_regla_inscripcion p ON p.clave_regla=cri.clave "
 				+ unionRegla + unionValores + where + group + (soloConfiguradas ? "ORDER BY tp.nombre" : "");
 	}
@@ -2758,6 +2759,7 @@ public class InscripcionRepository implements IinscripcionRepository {
 		dto.setMarcarReprobadasOptativas(obtenerBooleanoConfiguracion(row[14], "MARCAR_REPROBADAS_OPTATIVAS", "carga irregular"));
 		dto.setMarcarObligatoriasSemestreRestringido(obtenerBooleanoConfiguracion(row[15], "MARCAR_OBLIGATORIAS_SEMESTRE_RESTRINGIDO", "carga irregular"));
 		dto.setMinReprobadasPriorizarAsistente(obtenerEnteroConfiguracion(row[16], "MIN_REPROBADAS_PRIORIZAR_ASISTENTE", "carga irregular"));
+		dto.setBloquearReprobadasPremarcadas(obtenerBooleanoConfiguracion(row[17], "BLOQUEAR_REPROBADAS_PREMARCADAS", "carga irregular"));
 		validarConfiguracionIrregular(dto);
 		return dto;
 	}
@@ -2776,6 +2778,7 @@ public class InscripcionRepository implements IinscripcionRepository {
 		guardarValorDefaultRegla("CARGA_ESTUDIANTE_IRREGULAR", "RESTRINGIR_OPTATIVAS_POR_REZAGO", booleano(configuracion.getRestringirOptativasPorRezago()));
 		guardarValorDefaultRegla("CARGA_ESTUDIANTE_IRREGULAR", "MARCAR_REPROBADAS_OBLIGATORIAS", booleano(configuracion.getMarcarReprobadasObligatorias()));
 		guardarValorDefaultRegla("CARGA_ESTUDIANTE_IRREGULAR", "MARCAR_REPROBADAS_OPTATIVAS", booleano(configuracion.getMarcarReprobadasOptativas()));
+		guardarValorDefaultRegla("CARGA_ESTUDIANTE_IRREGULAR", "BLOQUEAR_REPROBADAS_PREMARCADAS", booleano(configuracion.getBloquearReprobadasPremarcadas()));
 		guardarValorDefaultRegla("CARGA_ESTUDIANTE_IRREGULAR", "MARCAR_OBLIGATORIAS_SEMESTRE_RESTRINGIDO", booleano(configuracion.getMarcarObligatoriasSemestreRestringido()));
 		guardarValorDefaultRegla("CARGA_ESTUDIANTE_IRREGULAR", "MIN_REPROBADAS_PRIORIZAR_ASISTENTE", configuracion.getMinReprobadasPriorizarAsistente().toString());
 	}

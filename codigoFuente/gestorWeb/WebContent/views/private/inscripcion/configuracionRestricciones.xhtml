@@ -269,6 +269,13 @@
 								<ui:param name="configuracionIrregular" value="#{configuracionRestriccionesInscripcionBean.configuracionGeneralCargaIrregular}" />
 							</ui:include>
 						</f:subview>
+						<h:panelGrid columns="2" cellpadding="5">
+							<h:outputLabel for="bloquearReprobadasPremarcadas" value="Bloquear el desmarcado de las UD reprobadas premarcadas" />
+							<h:panelGroup>
+								<p:selectBooleanCheckbox id="bloquearReprobadasPremarcadas" value="#{configuracionRestriccionesInscripcionBean.configuracionGeneralCargaIrregular.bloquearReprobadasPremarcadas}" />
+								<small class="help-block">Aplica a todos los planes. Desactiva esta opción para permitir que el estudiante modifique la selección.</small>
+							</h:panelGroup>
+						</h:panelGrid>
 						<p:commandButton value="Guardar regla general de irregulares" icon="fa fa-save"
 							action="#{configuracionRestriccionesInscripcionBean.guardarCargaIrregularGeneral}" ajax="false" />
 					</p:panel>
