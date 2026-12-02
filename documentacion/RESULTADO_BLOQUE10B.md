@@ -3,6 +3,7 @@
 **Fecha:** 2026-12-02  
 **Rama:** `feature/ajustes_adicionales_motor_v2_20261130`  
 **Commit de implementación inicial:** `5b152f61` (`fix: atiende observaciones bloque 10-B`).  
+**Commit de cierre de accesibilidad:** `63a527cf` (`fix: completa accesibilidad del mapa bloque 10-B`).  
 **Alcance:** presentación, accesibilidad y bitácora del Asistente curricular. No se modifican reglas académicas, Inscripción ni datos institucionales; se conserva el modo sombra.
 
 ## Ajustes realizados
