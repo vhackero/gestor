@@ -37,6 +37,9 @@ public class TablaCurricularAsistidaBloque10DTest {
         assertEquals(bean.getResumenRestriccionesExpectativa(dos),
                 "Se identifican restricciones asociadas a seriación directa y UD sin oferta, las cuales debes considerar al revisar tus opciones de carga.");
         assertFalse(bean.getResumenRestriccionesExpectativa(dos).contains("SERIACION_DIRECTA"));
+        assertTrue(bean.tieneRestriccionesExpectativa(dos),
+                "La firma invocada por la expresión EL debe aceptar el escenario.");
+        assertFalse(bean.tieneRestriccionesExpectativa(regular));
         assertEquals(bean.getResumenRestriccionesExpectativa(regular),
                 "No se identifican restricciones curriculares en este escenario.");
     }

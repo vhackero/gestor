@@ -966,6 +966,14 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         return !getRestriccionesExpectativa(escenario).isEmpty();
     }
 
+    /**
+     * Firma invocable desde expresiones EL con argumento. El prefijo {@code is}
+     * sólo sirve para propiedades booleanas sin argumentos.
+     */
+    public boolean tieneRestriccionesExpectativa(EscenarioProyeccionDTO escenario) {
+        return isTieneRestriccionesExpectativa(escenario);
+    }
+
     public String getResumenRestriccionesExpectativa(EscenarioProyeccionDTO escenario) {
         List<String> restricciones = getRestriccionesExpectativa(escenario);
         if (restricciones.isEmpty()) return "No se identifican restricciones curriculares en este escenario.";
