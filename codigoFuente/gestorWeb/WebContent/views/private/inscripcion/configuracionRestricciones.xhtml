@@ -370,6 +370,13 @@
 						</h:panelGroup>
 						<h:outputLabel value="Máximo de optativas por bloque:" />
 						<p:inputText value="#{configuracionRestriccionesInscripcionBean.configuracionRestriccionesAcademicasGenerales.maximoOptativasPorBloque}" size="4" />
+                        <h:outputLabel for="regularizacionTrasConclusion" value="Permitir regularización después de la conclusión de estudios" />
+                        <h:panelGroup>
+                            <p:selectBooleanCheckbox id="regularizacionTrasConclusion"
+                                value="#{configuracionRestriccionesInscripcionBean.configuracionRestriccionesAcademicasGenerales.permitirRegularizacionTrasConclusion}" />
+                            <h:outputText styleClass="help-block"
+                                value="Permite confirmar únicamente unidades elegibles para regularizar adeudos vigentes de un plan concluido." />
+                        </h:panelGroup>
                         <h:outputLabel value="Priorizar optativas del semestre de referencia" />
                         <h:panelGroup>
                             <p:selectBooleanCheckbox value="#{configuracionRestriccionesInscripcionBean.configuracionRestriccionesAcademicasGenerales.priorizarOptativasSemestreReferencia}" />

@@ -39,6 +39,15 @@ public class ConfiguracionCargaRegularDTO implements Serializable {
     private Boolean validarComposicionCargaMinima;
     private Boolean registrarExcepcionesCargaMinima;
     private Boolean validarCargaIntegral;
+    private Boolean permitirRegularizacionTrasConclusion;
+
+    public Boolean getPermitirRegularizacionTrasConclusion() {
+        return permitirRegularizacionTrasConclusion;
+    }
+
+    public void setPermitirRegularizacionTrasConclusion(Boolean valor) {
+        permitirRegularizacionTrasConclusion = valor;
+    }
 
     public Boolean getValidarCargaIntegral() { return validarCargaIntegral; }
     public void setValidarCargaIntegral(Boolean valor) { validarCargaIntegral = valor; }

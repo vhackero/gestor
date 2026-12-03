@@ -2897,7 +2897,8 @@ public class InscripcionRepository implements IinscripcionRepository {
                 + "MAX(CASE WHEN p.clave_parametro='PRIORIZAR_OPTATIVAS_SEMESTRE_REFERENCIA' THEN p.valor_default END),"
                 + "MAX(CASE WHEN p.clave_parametro='VALIDAR_COMPOSICION_CARGA_MINIMA' THEN p.valor_default END),"
                 + "MAX(CASE WHEN p.clave_parametro='REGISTRAR_EXCEPCIONES_CARGA_MINIMA' THEN p.valor_default END),"
-                + "MAX(CASE WHEN p.clave_parametro='VALIDAR_CARGA_INTEGRAL' THEN p.valor_default END) "
+                + "MAX(CASE WHEN p.clave_parametro='VALIDAR_CARGA_INTEGRAL' THEN p.valor_default END),"
+                + "MAX(CASE WHEN p.clave_parametro='PERMITIR_REGULARIZACION_TRAS_CONCLUSION' THEN p.valor_default END) "
 				+ "FROM cat_reglas_inscripcion cri JOIN cat_parametros_regla_inscripcion p ON p.clave_regla=cri.clave "
 				+ "WHERE cri.clave='RESTRICCIONES_ACADEMICAS_GENERALES' GROUP BY cri.nombre,cri.descripcion,cri.activo";
 		List<Object[]> resultados = entityManager.createNativeQuery(sql).getResultList();
@@ -2932,6 +2933,8 @@ public class InscripcionRepository implements IinscripcionRepository {
         dto.setValidarComposicionCargaMinima(obtenerBooleanoConfiguracion(row[24], "VALIDAR_COMPOSICION_CARGA_MINIMA", "general"));
         dto.setRegistrarExcepcionesCargaMinima(obtenerBooleanoConfiguracion(row[25], "REGISTRAR_EXCEPCIONES_CARGA_MINIMA", "general"));
         dto.setValidarCargaIntegral(obtenerBooleanoConfiguracion(row[26], "VALIDAR_CARGA_INTEGRAL", "general"));
+        dto.setPermitirRegularizacionTrasConclusion(obtenerBooleanoConfiguracion(row[27],
+            "PERMITIR_REGULARIZACION_TRAS_CONCLUSION", "general"));
         dto.setLimitarOptativasOrdinariasPorPeriodo(obtenerBooleanoConfiguracion(row[21], "LIMITAR_OPTATIVAS_ORDINARIAS_POR_PERIODO", "general"));
         dto.setMaximoOptativasOrdinariasPorPeriodo(obtenerEnteroConfiguracion(row[22], "MAXIMO_OPTATIVAS_ORDINARIAS_POR_PERIODO", "general"));
 		validarRestriccionesAcademicas(dto);
@@ -2952,6 +2955,8 @@ public class InscripcionRepository implements IinscripcionRepository {
 		guardarValorDefaultRegla("RESTRICCIONES_ACADEMICAS_GENERALES", "MAXIMO_OPTATIVAS_POR_BLOQUE", configuracion.getMaximoOptativasPorBloque().toString());
         guardarValorDefaultRegla("RESTRICCIONES_ACADEMICAS_GENERALES", "VALIDAR_CARGA_INTEGRAL",
             booleano(configuracion.getValidarCargaIntegral()));
+        guardarValorDefaultRegla("RESTRICCIONES_ACADEMICAS_GENERALES", "PERMITIR_REGULARIZACION_TRAS_CONCLUSION",
+            booleano(configuracion.getPermitirRegularizacionTrasConclusion()));
         guardarValorDefaultRegla("RESTRICCIONES_ACADEMICAS_GENERALES", "REGISTRAR_EXCEPCIONES_CARGA_MINIMA",
             booleano(configuracion.getRegistrarExcepcionesCargaMinima()));
         guardarValorDefaultRegla("RESTRICCIONES_ACADEMICAS_GENERALES", "VALIDAR_COMPOSICION_CARGA_MINIMA",

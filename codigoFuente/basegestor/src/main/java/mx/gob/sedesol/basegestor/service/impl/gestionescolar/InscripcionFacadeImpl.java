@@ -109,7 +109,7 @@ public class InscripcionFacadeImpl implements InscripcionFacade {
 		InscripcionContextoDTO contexto = construirContextoInscripcion(idPersona, false);
 		validarVigenciaProcesos(contexto, false);
         validarOportunidades(contexto,false);
-		validarConclusionEstudios(contexto, true);
+		validarConclusionEstudios(contexto);
 		validarOmisionReinscripcion(contexto, true);
 		List<InscripcionMateriasDTO> materiasDisponibles = obtenerMateriasDisponibles(contexto);
 		Set<Long> idsSeleccionados = idsProgramas != null ? new HashSet<Long>(idsProgramas) : Collections.<Long>emptySet();
@@ -167,6 +167,7 @@ public class InscripcionFacadeImpl implements InscripcionFacade {
                 .filter(ud -> ud.getIdAntecedenteCondicionado() == null
                     || antecedentesSeleccionados.contains(ud.getIdAntecedenteCondicionado()))
                 .collect(Collectors.toList()));
+            aplicarRegularizacionTrasConclusion(c);
             prepararAvisoCargaMaxima(c);
             prepararMotivosAvanceManual(c, e.path("controlAvanceInscripcion"));
             e.set("estadoAcademico",mapper.valueToTree(c.getEstadoAcademico()));
@@ -256,7 +257,8 @@ public class InscripcionFacadeImpl implements InscripcionFacade {
 				limitesCargaAcademica, estadoAcademico);
 		validarOmisionReinscripcion(contexto, false);
         prepararOportunidades(contexto,true);
-        validarConclusionEstudios(contexto, false);
+        contexto.setConclusionEstudios(inscripcionService.evaluarConclusionEstudios(
+            persona.getIdPersona(), persona.getIdPlan(), persona.getIdConvocatoria()));
         avanceDetallado = avanceDetallado && !Boolean.TRUE.equals(estadoAcademico.getEsNuevoIngreso())
             && aplicaAvanceSegunSituacion(contexto);
         prepararEvidenciaEvaluacion(contexto, fechaActual, evidencia, avanceDetallado);
@@ -330,7 +332,7 @@ public class InscripcionFacadeImpl implements InscripcionFacade {
 		contexto = reconstruirSeleccionAlFinalizar(contexto);
         contexto.setSolicitudExtraordinaria(ticket != null);
         contexto.setTicketGlpi(ticket);
-        validarConclusionEstudios(contexto, true);
+        validarConclusionEstudios(contexto);
 		validarLimiteReprobacionesParaFinalizar(contexto);
 		validarSeleccionMateriasSegunEstatusAcademico(contexto);
 		contextoVista.setMensajeOmisionReinscripcion(contexto.getMensajeOmisionReinscripcion());
@@ -351,7 +353,7 @@ public class InscripcionFacadeImpl implements InscripcionFacade {
         registrarEvaluacion(actual,anterior,cambio?"CAMBIO_ANTES_CONFIRMAR":"VALIDACION_CONFIRMACION");
         if(cambio) {
             copiarEvaluacion(anterior,actual);
-            validarConclusionEstudios(anterior, true);
+            validarConclusionEstudios(anterior);
             String avisoCupo = actual.getEstadoAcademico().getAvisoCupoOptativas();
             throw new InscripcionException(textosInscripcion.obtenerTextoFormateado("gw.inscripcion.mensaje.tu.historial.o.las.reglas.cambiaron.se.actualizaron", (avisoCupo.isEmpty() ? "" : avisoCupo + " ")));
         }
@@ -889,6 +891,13 @@ public class InscripcionFacadeImpl implements InscripcionFacade {
         validarCargaIntegral(contexto, materiasDisponibles);
         validarPendientesDeAvance(contexto, materiasDisponibles);
 		validarMaximoMateriasSegunEstatus(resumen, contexto);
+        if (contexto.getConclusionEstudios().isSoloRegularizacion()) {
+            List<InscripcionMateriasDTO> seleccion = contexto.obtenerMateriasSeleccionadas();
+            if (seleccion.isEmpty() || seleccion.stream().anyMatch(ud -> !regularizaAdeudoTrasConclusion(contexto, ud, true))) {
+                throw new InscripcionException(contexto.getConclusionEstudios().getMensaje());
+            }
+            return;
+        }
 
 		boolean aplicarCargaNuevoIngreso = esNuevoIngreso(contexto);
 		if (esNuevoIngreso(contexto) || tienePrimerSemestrePendiente(contexto)) {
@@ -1417,7 +1426,7 @@ public class InscripcionFacadeImpl implements InscripcionFacade {
             if(d.isAgotada() && (Objects.equals(d.getIdPrograma(),materiaSeleccionada.getIdPrograma()) || (!nombreOportunidad.isEmpty() && nombreOportunidad.equals(normalizarNombreMateria(d.getNombre())))))
                 throw new InscripcionException(contexto.getConfiguracionOportunidades().mensaje(contexto.getConfiguracionOportunidades().getMensajeAgotada(),d));
         }
-        validarConclusionEstudios(contexto, true);
+        validarConclusionEstudios(contexto);
 		validarOmisionReinscripcion(contexto, true);
         validarOptativasAdicionales(contexto);
 
@@ -2063,12 +2072,46 @@ public class InscripcionFacadeImpl implements InscripcionFacade {
         contexto.setPermiteInscripcionOmision(c.getPermitirInscripcion());
         if (impedirAccion && !Boolean.TRUE.equals(c.getPermitirInscripcion())) throw new InscripcionException(mensaje);
     }
-    private void validarConclusionEstudios(InscripcionContextoDTO contexto, boolean impedir) throws InscripcionException {
-        InscripcionPersonaDTO persona=contexto.getInscripcionPersona();
-        mx.gob.sedesol.basegestor.commons.dto.gestionescolar.ConclusionEstudiosDTO resultado=
-            inscripcionService.evaluarConclusionEstudios(persona.getIdPersona(),persona.getIdPlan(),persona.getIdConvocatoria());
-        contexto.setConclusionEstudios(resultado);
-        if(impedir && resultado.isBloqueaInscripcion()) throw new InscripcionException(resultado.getMensaje());
+    private void aplicarRegularizacionTrasConclusion(InscripcionContextoDTO contexto) {
+        ConclusionEstudiosDTO conclusion = contexto.getConclusionEstudios();
+        if (!conclusion.isBloqueaInscripcion() || !Boolean.TRUE.equals(
+                obtenerConfiguracionRestriccionesAcademicasGenerales().getPermitirRegularizacionTrasConclusion())) {
+            return;
+        }
+        EstadoAcademicoDTO estado = contexto.getEstadoAcademico();
+        List<InscripcionMateriasDTO> elegibles = estado.getMateriasDisponibles().stream()
+            .filter(ud -> ud.getOportunidades() == null || !ud.getOportunidades().isAgotada())
+            .filter(ud -> prerrequisitoAcreditado(contexto, ud))
+            .filter(ud -> regularizaAdeudoTrasConclusion(contexto, ud, false))
+            .collect(Collectors.toList());
+        estado.setMateriasDisponibles(elegibles);
+        conclusion.setSoloRegularizacion(!elegibles.isEmpty());
+    }
+
+    private boolean regularizaAdeudoTrasConclusion(InscripcionContextoDTO contexto,
+            InscripcionMateriasDTO ud, boolean seleccion) {
+        EstadoAcademicoDTO estado = contexto.getEstadoAcademico();
+        if (estado.getMateriasReprobadas().stream()
+                .filter(deuda -> !(deuda instanceof AdeudoOptativaDTO))
+                .anyMatch(deuda -> crearComparacionMateriasReprobadas(Collections.singletonList(deuda)).test(ud))) {
+            return true;
+        }
+        return estado.getAdeudosOptativasAdicionales().stream()
+            .filter(deuda -> deuda.isVigente() && !deuda.isEnCurso() && deuda.isAdmiteOtraOportunidad())
+            .anyMatch(deuda -> {
+                boolean misma = mismaOptativa(ud, deuda);
+                boolean permiteSustitucion = ud.isAdmiteSustitucionOptativa() && deuda.isAdmiteSustitucion();
+                return (misma || permiteSustitucion)
+                    && (Objects.equals(ud.getIdAdeudoOptativa(), deuda.getIdOrigen())
+                        || (!seleccion && ud.getIdAdeudoOptativa() == null && permiteSustitucion));
+            });
+    }
+
+    private void validarConclusionEstudios(InscripcionContextoDTO contexto) throws InscripcionException {
+        ConclusionEstudiosDTO conclusion = contexto.getConclusionEstudios();
+        if (conclusion.isBloqueaInscripcion()) {
+            throw new InscripcionException(conclusion.getMensaje());
+        }
     }
 private void validarHabilitacionInscripcion(Long idPersona) throws InscripcionException {
 		if (inscripcionService.reglaInscripcionActiva("VALIDAR_USUARIO_ACTIVO_INSCRIPCION")

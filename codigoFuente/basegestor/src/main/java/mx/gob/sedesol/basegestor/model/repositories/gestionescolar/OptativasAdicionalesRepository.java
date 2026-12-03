@@ -34,7 +34,7 @@ public final class OptativasAdicionalesRepository {
             + "JOIN tbl_ficha_descriptiva_programa dest ON dest.id_plan=:plan AND "+repo.mismaUnidad("dest","f")
             + " JOIN rel_convocatoria_planesyprogramas cp ON cp.id_programa=dest.id_programa AND cp.id_plan=:plan AND cp.id_convocatoria=:conv "
             + "WHERE gp.id_persona_participante=:persona AND f.tipo='Optativa' AND dest.tipo='Optativa' "
-            + "AND dest.creditos>0 AND gp.calificacion_final>=f.calificacion_min_aprobatoria "
+            + "AND dest.creditos>0 AND g.acta_cerrada=1 AND gp.calificacion_final>=f.calificacion_min_aprobatoria "
             + "AND NULLIF(TRIM(dest.nombre_tentativo),'') IS NOT NULL AND "+repo.participacionSinBaja("gp","g","e","f")
             + " AND "+sinRegistroAdicional("gp.id_persona_participante","e.id_evento","f.id_programa")
             + " GROUP BY LOWER(TRIM(dest.nombre_tentativo))) acreditadas";
