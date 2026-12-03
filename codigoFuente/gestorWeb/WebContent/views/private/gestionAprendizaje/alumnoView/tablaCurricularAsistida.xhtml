@@ -2124,11 +2124,11 @@
 
                                         <div class="trayectoria-encabezado">
                                             <h3>Trayectoria y permanencia</h3>
-                                            <span>Periodos calendario desde tu ingreso: #{tablaCurricularAsistidaBean.contexto.trayectoriaPermanencia.periodosAcademicosTranscurridos} (#{tablaCurricularAsistidaBean.contexto.trayectoriaPermanencia.semestresConcluidos} periodos concluidos y #{tablaCurricularAsistidaBean.contexto.trayectoriaPermanencia.semestreEnCurso ? 'uno en curso' : 'ninguno en curso'})</span>
+                                            <span>Periodos calendario desde tu ingreso: #{tablaCurricularAsistidaBean.contexto.trayectoriaPermanencia.periodosAcademicosTranscurridos} (#{tablaCurricularAsistidaBean.contexto.trayectoriaPermanencia.semestresConcluidos} periodos concluidos y #{tablaCurricularAsistidaBean.contexto.trayectoriaPermanencia.semestreEnCurso ? 'uno en curso' : 'ninguno en curso'}) · Semestre curricular máximo con actividad: #{tablaCurricularAsistidaBean.semestreCurricularMaximoConActividad}</span>
                                         </div>
                                         <div class="trayectoria-linea">
                                             <ui:repeat value="#{tablaCurricularAsistidaBean.hitosTrayectoria}" var="semestreTrayectoria">
-                                                <div class="trayectoria-hito #{tablaCurricularAsistidaBean.getEstadoHitoTrayectoria(semestreTrayectoria)}">#{semestreTrayectoria}</div>
+                                                <div class="trayectoria-hito #{tablaCurricularAsistidaBean.getEstadoHitoTrayectoria(semestreTrayectoria)}">#{tablaCurricularAsistidaBean.getEtiquetaHitoTrayectoria(semestreTrayectoria)}</div>
                                             </ui:repeat>
                                             <ui:fragment rendered="#{tablaCurricularAsistidaBean.semestresAdicionalesMaximo gt 0}"><div class="trayectoria-hito adicional">#{tablaCurricularAsistidaBean.semestresAdicionalesMaximo} semestres más</div></ui:fragment>
                                         </div>

@@ -275,6 +275,32 @@ public class AsistenteCurricularV2ResultadoAdapterTest {
 	}
 
 	@Test
+	public void trayectoriaDistinguePeriodoCalendarioDeSemestreCurricularConActividad() throws Exception {
+		TablaCurricularAsistidaBean bean = Mockito.mock(TablaCurricularAsistidaBean.class, Mockito.CALLS_REAL_METHODS);
+		AsistenteInscripcionContextoDTO contexto = new AsistenteInscripcionContextoDTO();
+		UnidadDecisionInscripcionDTO acreditada = new UnidadDecisionInscripcionDTO();
+		acreditada.setSemestre(Integer.valueOf(3));
+		acreditada.setEstatusHistorico("ACREDITADA");
+		UnidadDecisionInscripcionDTO enCurso = new UnidadDecisionInscripcionDTO();
+		enCurso.setSemestre(Integer.valueOf(4));
+		enCurso.setEstatusHistorico("NO_INSCRITA");
+		enCurso.setEstatusPeriodo("EN_CURSO");
+		UnidadDecisionInscripcionDTO futura = new UnidadDecisionInscripcionDTO();
+		futura.setSemestre(Integer.valueOf(5));
+		futura.setEstatusHistorico("NO_INSCRITA");
+		futura.setEstatusPeriodo("RECOMENDADA");
+		contexto.getUnidades().add(acreditada);
+		contexto.getUnidades().add(enCurso);
+		contexto.getUnidades().add(futura);
+		Field campo = TablaCurricularAsistidaBean.class.getDeclaredField("contexto");
+		campo.setAccessible(true);
+		campo.set(bean, contexto);
+
+		assertEquals(bean.getEtiquetaHitoTrayectoria(Integer.valueOf(5)), "P5");
+		assertEquals(bean.getSemestreCurricularMaximoConActividad(), "S4");
+	}
+
+	@Test
 	public void comunicadoInstitucionalSeExponeSoloDesdeElResultadoV2() throws Exception {
 		TablaCurricularAsistidaBean bean = Mockito.mock(TablaCurricularAsistidaBean.class, Mockito.CALLS_REAL_METHODS);
 		ResultadoEvaluacionCurricularV2DTO resultado = new ResultadoEvaluacionCurricularV2DTO();

@@ -4106,6 +4106,47 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         return hitos;
     }
 
+    /**
+     * Los hitos de permanencia son periodos calendario, no semestres de la
+     * malla. El prefijo evita que el ordinal P5 se interprete como S5.
+     */
+    public String getEtiquetaHitoTrayectoria(Integer periodoOrdinal) {
+        return periodoOrdinal == null ? "" : "P" + periodoOrdinal;
+    }
+
+    /**
+     * Obtiene el semestre curricular de mayor nivel que tiene evidencia de
+     * cursamiento en la malla. Las UD recomendadas o pendientes no cuentan.
+     */
+    public String getSemestreCurricularMaximoConActividad() {
+        if (contexto == null || contexto.getUnidades() == null) {
+            return "No determinado";
+        }
+        Integer maximo = null;
+        for (UnidadDecisionInscripcionDTO unidad : contexto.getUnidades()) {
+            if (unidad == null || unidad.getSemestre() == null || unidad.getSemestre().intValue() <= 0
+                    || !tieneActividadCurricular(unidad)) {
+                continue;
+            }
+            if (maximo == null || unidad.getSemestre().intValue() > maximo.intValue()) {
+                maximo = unidad.getSemestre();
+            }
+        }
+        return maximo == null ? "No se identifica actividad curricular" : "S" + maximo;
+    }
+
+    private static boolean tieneActividadCurricular(UnidadDecisionInscripcionDTO unidad) {
+        String historico = StringUtils.defaultString(unidad.getEstatusHistorico()).trim().toUpperCase(Locale.ROOT);
+        String periodo = StringUtils.defaultString(unidad.getEstatusPeriodo()).trim().toUpperCase(Locale.ROOT);
+        if ("EN_CURSO".equals(historico) || "EN CURSO".equals(historico)
+                || "EN_CURSO".equals(periodo) || "EN CURSO".equals(periodo)
+                || "CURSANDO".equals(historico) || "CURSANDO".equals(periodo)) {
+            return true;
+        }
+        return !StringUtils.isBlank(historico) && !"NO_INSCRITA".equals(historico)
+                && !"NO INSCRITA".equals(historico);
+    }
+
     public String getEstadoHitoTrayectoria(Integer semestre) {
         if (semestre == null || contexto == null || contexto.getTrayectoriaPermanencia() == null) {
             return "pendiente";
