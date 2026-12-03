@@ -353,6 +353,13 @@ public class InscripcionServiceImpl implements InscripcionService {
 	}
 
 	@Override
+	public List<InscripcionMateriasDTO> obtenerMateriasPorSiguientePeriodoInscripcion(Long idPlan, Date fechaActual,
+			Long idConvocatoria) {
+		return inscripcionesRepository.obtenerMateriasPorSiguientePeriodoInscripcion(idPlan, fechaActual,
+				idConvocatoria);
+	}
+
+	@Override
 	public Boolean esEstudianteRegular(Long idPersona, Long idPlan) {
 		return inscripcionesRepository.esEstudianteRegular(idPersona, idPlan);
 	}

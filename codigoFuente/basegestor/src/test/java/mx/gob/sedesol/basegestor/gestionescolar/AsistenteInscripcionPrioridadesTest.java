@@ -65,6 +65,37 @@ public class AsistenteInscripcionPrioridadesTest {
     }
 
     @Test
+    public void duranteCursamientoConsultaLaOfertaPublicadaDelSiguientePeriodo() throws Exception {
+        final Date fechaVentana = new Date(1770000000000L);
+        ServicioConFechaFija servicio = new ServicioConFechaFija(fechaVentana);
+        InscripcionService inscripcion = Mockito.mock(InscripcionService.class);
+        InscripcionContextoDTO contexto = new InscripcionContextoDTO();
+        InscripcionPersonaDTO persona = new InscripcionPersonaDTO();
+        persona.setIdPlan(Long.valueOf(10L));
+        persona.setIdConvocatoria(Long.valueOf(20L));
+        contexto.setInscripcionPersona(persona);
+        inyectar(servicio, "inscripcionService", inscripcion);
+
+        mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionMateriasDTO sexta =
+                new mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionMateriasDTO();
+        sexta.setClavePrograma("UD-S6");
+        Mockito.when(inscripcion.obtenerMateriasPorSiguientePeriodoInscripcion(Long.valueOf(10L), fechaVentana,
+                Long.valueOf(20L))).thenReturn(Collections.singletonList(sexta));
+
+        Method oferta = AsistenteInscripcionServiceImpl.class.getDeclaredMethod(
+                "obtenerOfertaReferenciaSiguientePeriodo", InscripcionContextoDTO.class);
+        oferta.setAccessible(true);
+        @SuppressWarnings("unchecked")
+        List<mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionMateriasDTO> resultado =
+                (List<mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionMateriasDTO>) oferta.invoke(servicio, contexto);
+
+        assertEquals(resultado.size(), 1);
+        assertEquals(resultado.get(0).getClavePrograma(), "UD-S6");
+        Mockito.verify(inscripcion).obtenerMateriasPorSiguientePeriodoInscripcion(Long.valueOf(10L), fechaVentana,
+                Long.valueOf(20L));
+    }
+
+    @Test
     public void cuentaIntentosPorIdentidadDeUdSinDuplicarPersonasNiUnidades() {
         IntentosAsignaturasDTO primera = intento(100L, 2L);
         IntentosAsignaturasDTO segunda = intento(200L, 1L);

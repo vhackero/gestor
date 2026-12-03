@@ -62,6 +62,13 @@ public interface IinscripcionRepository {
 	List<InscripcionMateriasDTO> obtenerMateriasPorPeriodoInscripcion(Long idPlan, Date fechaActual,
 			Long idConvocatoria);
 
+	/**
+	 * Oferta de referencia del primer proceso posterior publicado para el plan y
+	 * convocatoria. Se usa durante cursamiento; no habilita una inscripción.
+	 */
+	List<InscripcionMateriasDTO> obtenerMateriasPorSiguientePeriodoInscripcion(Long idPlan, Date fechaActual,
+			Long idConvocatoria);
+
 	List<InscripcionMateriasDTO> obtenerMateriasElectivasDeOtrosPlanes(Long idPlanActual, Date fechaActual,
 			Long idConvocatoria, String semestreCinco, String semestreSeis);
 

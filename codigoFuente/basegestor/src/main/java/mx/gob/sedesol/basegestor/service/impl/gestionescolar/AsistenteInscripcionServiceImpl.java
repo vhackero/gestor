@@ -486,9 +486,15 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
         List<InscripcionMateriasDTO> materiasFuente = estado.getMateriasDisponibles() != null
                 ? new ArrayList<InscripcionMateriasDTO>(estado.getMateriasDisponibles())
                 : new ArrayList<InscripcionMateriasDTO>();
-        if (Boolean.TRUE.equals(dto.getInscripcionVigente())
-                && materiasFuente.isEmpty()) {
-            materiasFuente = construirMateriasSimuladas(contextoBase, programasPlan, materiasEnCurso, ubicacionesPlan);
+        if (Boolean.TRUE.equals(dto.getInscripcionVigente())) {
+            List<InscripcionMateriasDTO> ofertaSiguiente = obtenerOfertaReferenciaSiguientePeriodo(contextoBase);
+            if (ofertaSiguiente != null && !ofertaSiguiente.isEmpty()) {
+                // En cursamiento la carga vigente no se vuelve a seleccionar: las
+                // alternativas se construyen con la siguiente oferta publicada.
+                materiasFuente = new ArrayList<InscripcionMateriasDTO>(ofertaSiguiente);
+            } else if (materiasFuente.isEmpty()) {
+                materiasFuente = construirMateriasSimuladas(contextoBase, programasPlan, materiasEnCurso, ubicacionesPlan);
+            }
         }
 
         incorporarMateriasEnCursoNoPresentes(materiasFuente, materiasEnCurso, programasPlan, contextoBase,
@@ -2774,6 +2780,19 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
                 fechaActual(),
                 contextoBase.getInscripcionPersona().getIdConvocatoria());
         return materias != null && !materias.isEmpty();
+    }
+
+    /** Oferta futura de consulta; su ausencia no impide describir la carga vigente. */
+    private List<InscripcionMateriasDTO> obtenerOfertaReferenciaSiguientePeriodo(InscripcionContextoDTO contextoBase) {
+        if (contextoBase == null || contextoBase.getInscripcionPersona() == null
+                || contextoBase.getInscripcionPersona().getIdPlan() == null
+                || contextoBase.getInscripcionPersona().getIdConvocatoria() == null) {
+            return Collections.emptyList();
+        }
+        List<InscripcionMateriasDTO> materias = inscripcionService.obtenerMateriasPorSiguientePeriodoInscripcion(
+                contextoBase.getInscripcionPersona().getIdPlan(), fechaActual(),
+                contextoBase.getInscripcionPersona().getIdConvocatoria());
+        return materias != null ? materias : Collections.<InscripcionMateriasDTO>emptyList();
     }
 
     /**

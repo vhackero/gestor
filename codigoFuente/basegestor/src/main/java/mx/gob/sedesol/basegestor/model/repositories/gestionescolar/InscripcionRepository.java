@@ -1034,6 +1034,63 @@ public class InscripcionRepository implements IinscripcionRepository {
 	}
 
 	/**
+	 * Obtiene la primera oferta posterior publicada. A diferencia de la oferta
+	 * vigente, esta consulta es informativa: durante cursamiento permite
+	 * proyectar el siguiente periodo sin volver seleccionable la carga actual.
+	 */
+	@SuppressWarnings("unchecked")
+	@Override
+	public List<InscripcionMateriasDTO> obtenerMateriasPorSiguientePeriodoInscripcion(Long idPlan, Date fechaActual,
+			Long idConvocatoria) {
+		StringBuilder sql = new StringBuilder();
+		sql.append("SELECT ");
+		sql.append("    tp.identificador AS clave_plan, ");
+		sql.append("    tfd.identificador_final AS clave_programa, ");
+		sql.append("    tp.id_plan AS id_plan, ");
+		sql.append("    tp.nombre AS nombre_plan, ");
+		sql.append("    tfd.id_programa AS id_programa, ");
+		sql.append("    tfd.nombre_tentativo AS programa, ");
+		sql.append("    tmc.nombre AS subestructura, ");
+		sql.append("    (SELECT tmc2.nombre FROM tbl_malla_curricular tmc2 WHERE tmc2.id = tmc.id_padre) AS estructura, ");
+		sql.append("    cne.nombre AS nivel_ensenanza, ");
+		sql.append("    cdp.nombre AS division, ");
+		sql.append("    tfd.tipo AS tipo_programa, ");
+		sql.append("    tfd.id_programa_antecedente AS seriada, ");
+		sql.append("    (SELECT antecedente.nombre_tentativo FROM tbl_ficha_descriptiva_programa antecedente ");
+		sql.append("     WHERE antecedente.id_programa = tfd.id_programa_antecedente) AS nombre_antecedente, ");
+		sql.append("    tpi.semestre AS periodo, ");
+		sql.append("    tpi.perfil AS perfil, ");
+		sql.append("    tpi.proceso_inscripcion_id AS proceso_inscripcion_id ");
+		sql.append("FROM tbl_procesos_inscripcion tpi ");
+		sql.append("JOIN rel_proceso_inscipcion_planesyprogramas rpip ON rpip.id_plan = :idPlanInfopersona ");
+		sql.append("    AND tpi.proceso_inscripcion_id = rpip.id_proceso_inscripcion ");
+		sql.append("JOIN tbl_planes tp ON tp.id_plan = rpip.id_plan ");
+		sql.append("JOIN tbl_ficha_descriptiva_programa tfd ON tfd.id_plan = tp.id_plan ");
+		sql.append("    AND rpip.id_programa = tfd.id_programa ");
+		sql.append("JOIN tbl_malla_curricular tmc ON tmc.id = tfd.id_eje_capacitacion ");
+		sql.append("JOIN cat_nivel_ensenanza_programa cne ON cne.id = tp.id_nivel_ensenanza ");
+		sql.append("JOIN cat_divisiones_plan cdp ON cdp.id = tp.id_divisiones_plan ");
+		sql.append("WHERE tpi.proceso_inscripcion_id = ( ");
+		sql.append("    SELECT siguiente.proceso_inscripcion_id ");
+		sql.append("    FROM tbl_procesos_inscripcion siguiente ");
+		sql.append("    JOIN rel_proceso_inscipcion_planesyprogramas siguiente_rel ");
+		sql.append("      ON siguiente_rel.id_proceso_inscripcion = siguiente.proceso_inscripcion_id ");
+		sql.append("     AND siguiente_rel.id_plan = :idPlanInfopersona ");
+		sql.append("    WHERE siguiente.convocatoria_id = :idConvocatoria ");
+		sql.append("      AND siguiente.fecha_inicio > :fechaActual ");
+		sql.append("    ORDER BY siguiente.fecha_inicio ASC, siguiente.proceso_inscripcion_id ASC ");
+		sql.append("    LIMIT 1 ");
+		sql.append(") ");
+		sql.append("ORDER BY estructura ASC, subestructura ASC, programa ASC");
+
+		List<Object[]> resultados = entityManager.createNativeQuery(sql.toString())
+				.setParameter("idPlanInfopersona", idPlan).setParameter("fechaActual", fechaActual)
+				.setParameter("idConvocatoria", idConvocatoria).getResultList();
+
+		return mapearResultados(resultados);
+	}
+
+	/**
 	 * Mapea los resultados de Object[] a InscripcionMateriasDTO
 	 */
 	private List<InscripcionMateriasDTO> mapearResultados(List<Object[]> resultados) {
