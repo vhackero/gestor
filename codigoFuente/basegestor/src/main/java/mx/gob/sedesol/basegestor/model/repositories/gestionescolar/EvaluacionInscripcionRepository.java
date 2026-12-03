@@ -20,7 +20,7 @@ public final class EvaluacionInscripcionRepository {
     private void completarEvidenciaAvance(Map<String,Object> evidencia, Long persona, Long plan, Date fecha, String periodo) {
         String acreditada = "EXISTS(SELECT 1 FROM rel_grupo_participante gp JOIN tbl_grupos g ON g.id=gp.id_grupo "
             + "JOIN tbl_eventos ev ON ev.id_evento=g.id_evento JOIN tbl_ficha_descriptiva_programa origen ON origen.id_programa=ev.id_programa "
-            + "WHERE gp.id_persona_participante=:persona AND gp.calificacion_final>=origen.calificacion_min_aprobatoria "
+            + "WHERE gp.id_persona_participante=:persona AND g.acta_cerrada=1 AND gp.calificacion_final>=origen.calificacion_min_aprobatoria "
             + "AND origen.calificacion_min_aprobatoria>0 AND " + repo.mismaUnidad("f","origen") + " AND "
             + repo.participacionSinBaja("gp","g","ev","origen") + ")";
         evidencia.put("mapaObligatorioAvance", filas(
@@ -38,15 +38,27 @@ public final class EvaluacionInscripcionRepository {
             + "JOIN tbl_malla_curricular b ON b.id=f.id_eje_capacitacion "
             + "WHERE oferta.id_plan=:plan AND p.estatus=1 AND :fecha BETWEEN p.fecha_inicio AND p.fecha_fin "
             + "ORDER BY p.proceso_inscripcion_id,oferta.id_programa").setParameter("plan",plan).setParameter("fecha",fecha).getResultList());
-        evidencia.put("cuposAgotadosAvance", periodo == null ? Collections.emptyList() : repo.entityManager.createNativeQuery(
-            "SELECT cupos.ud FROM (SELECT f.id_programa AS ud,g.id AS grupo,g.num_max_alumnos AS capacidad, "
+        List<?> cupos = periodo == null ? Collections.emptyList() : repo.entityManager.createNativeQuery(
+            "SELECT cupos.ud, MIN(CASE WHEN cupos.capacidad>0 AND cupos.ocupacion>=cupos.capacidad "
+            + "THEN 1 ELSE 0 END) AS agotado FROM (SELECT f.id_programa AS ud,g.id AS grupo,g.num_max_alumnos AS capacidad, "
             + "(SELECT COUNT(DISTINCT gp.id_persona_participante) FROM rel_grupo_participante gp "
             + "WHERE gp.id_grupo=g.id AND " + repo.participacionSinBaja("gp","g","e","f") + ") AS ocupacion "
             + "FROM tbl_ficha_descriptiva_programa f JOIN tbl_eventos e ON e.id_programa=f.id_programa "
             + "JOIN tbl_grupos g ON g.id_evento=e.id_evento AND g.acta_cerrada=0 "
             + "WHERE f.id_plan=:plan AND SUBSTRING_INDEX(e.cve_evento_cap,'-',-2)=:periodo) cupos "
-            + "GROUP BY cupos.ud HAVING MIN(CASE WHEN cupos.capacidad>0 AND cupos.ocupacion>=cupos.capacidad "
-            + "THEN 1 ELSE 0 END)=1 ORDER BY cupos.ud").setParameter("plan",plan).setParameter("periodo",periodo).getResultList());
+            + "GROUP BY cupos.ud ORDER BY cupos.ud").setParameter("plan",plan).setParameter("periodo",periodo).getResultList();
+        List<Long> unidadesConGruposHabilitados = new ArrayList<>();
+        List<Long> unidadesConCupoAgotado = new ArrayList<>();
+        for (Object fila : cupos) {
+            Object[] datos = (Object[]) fila;
+            Long idUnidad = n(datos[0]);
+            unidadesConGruposHabilitados.add(idUnidad);
+            if (n(datos[1]) == 1) {
+                unidadesConCupoAgotado.add(idUnidad);
+            }
+        }
+        evidencia.put("unidadesConGruposHabilitadosAvance", unidadesConGruposHabilitados);
+        evidencia.put("cuposAgotadosAvance", unidadesConCupoAgotado);
         evidencia.put("impedimentosAvance", repo.entityManager.createNativeQuery(
             "SELECT id, id_programa, id_proceso, causa, referencia, autoridad, alcance, "
             + "CASE WHEN causa IN ('GRUPO_NO_ABIERTO','GRUPO_CANCELADO') THEN 'VIGENTE' "
@@ -69,7 +81,15 @@ public final class EvaluacionInscripcionRepository {
             .setParameter("fecha",fecha).getResultList();
         String actual=actuales.size()==1?actuales.get(0).toString():null;
         e.put("periodoEvaluado",actual);
-        String periodo="COALESCE(NULLIF(SUBSTRING_INDEX(ev.cve_evento_cap,'-',-2),''),SUBSTRING_INDEX(i.groupbase,'-',-2))";
+        String periodoEvento = "SUBSTRING_INDEX(ev.cve_evento_cap,'-',-2)";
+        String periodoClave = "SUBSTRING_INDEX(i.groupbase,'-',-2)";
+        String formatoPeriodo = " REGEXP '^[0-9]{4}-[12]$'";
+        String periodoPorFecha = "(SELECT CASE WHEN COUNT(*)=1 THEN MAX(p.nombre_periodo) END "
+            + "FROM tbl_periodos_inscripcion p WHERE p.nombre_periodo" + formatoPeriodo
+            + " AND i.fecha_registro BETWEEN p.fecha_inicio AND p.fecha_finalizacion)";
+        String periodo = "(CASE WHEN " + periodoEvento + formatoPeriodo + " THEN " + periodoEvento
+            + " WHEN " + periodoClave + formatoPeriodo + " THEN " + periodoClave
+            + " ELSE " + periodoPorFecha + " END)";
         List<Object[]> ins=filas("SELECT i.id AS inscripcion_id,i.idplan AS plan_id,i.idprograma AS programa_id,i.idevento AS evento_id,"+periodo+" AS periodo_inscripcion, "
             + "CASE WHEN i.idplan=:plan THEN 1 ELSE EXISTS(SELECT 1 FROM rel_periodo_origen_validado v "
             + "WHERE v.id_persona=:persona AND v.id_plan_destino=:plan AND v.id_plan_origen=i.idplan AND BINARY v.periodo=BINARY "+periodo+") END AS correspondencia_validada "
@@ -117,10 +137,10 @@ public final class EvaluacionInscripcionRepository {
         e.put("conciliacionDetalles",new LinkedHashSet<>(motivos));
         e.put("conciliacion",motivos.isEmpty()?"":repo.textosInscripcion().obtenerTexto("gw.inscripcion.mensaje.semestre.de.referencia.pendiente.de.conciliacion.hay.periodos"));
         e.put("correspondenciasOrigen",filas("SELECT id_plan_origen,periodo,documento,usuario_valido,fecha_validacion FROM rel_periodo_origen_validado WHERE id_persona=:persona AND id_plan_destino=:plan ORDER BY id_plan_origen,periodo",persona,plan));
-        e.put("historial_columnas",Arrays.asList("participacion","grupo","evento","UD","plan","periodo","nota","minimaAprobatoria","sinBajaAplicable","nombreUD"));
+        e.put("historial_columnas",Arrays.asList("participacion","grupo","evento","UD","plan","periodo","nota","minimaAprobatoria","sinBajaAplicable","nombreUD","actaCerrada"));
         // Hibernate descubre las columnas por etiqueta: cada proyección debe tener un alias único.
         e.put("historial",filas("SELECT gp.id AS participacion_id,g.id AS grupo_id,ev.id_evento AS evento_id,f.id_programa AS programa_id,f.id_plan AS plan_id,SUBSTRING_INDEX(ev.cve_evento_cap,'-',-2) AS periodo_evento,gp.calificacion_final AS calificacion_final,f.calificacion_min_aprobatoria AS minima_aprobatoria,"
-            + repo.participacionSinBaja("gp","g","ev","f")+" AS sin_baja_aplicable,f.nombre_tentativo AS nombre_ud FROM rel_grupo_participante gp JOIN tbl_grupos g ON g.id=gp.id_grupo "
+            + repo.participacionSinBaja("gp","g","ev","f")+" AS sin_baja_aplicable,f.nombre_tentativo AS nombre_ud,g.acta_cerrada AS acta_cerrada FROM rel_grupo_participante gp JOIN tbl_grupos g ON g.id=gp.id_grupo "
             + "JOIN tbl_eventos ev ON ev.id_evento=g.id_evento JOIN tbl_ficha_descriptiva_programa f ON f.id_programa=ev.id_programa "
             + "WHERE gp.id_persona_participante=:persona ORDER BY gp.id",persona,plan));
         e.put("obligatoriasSinInscripcion_columnas",Arrays.asList("UD","nombre","semestre"));

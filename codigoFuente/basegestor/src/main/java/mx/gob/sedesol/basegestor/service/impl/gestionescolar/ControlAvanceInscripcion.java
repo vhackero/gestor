@@ -17,8 +17,8 @@ final class ControlAvanceInscripcion {
     }
 
     List<InscripcionMateriasDTO> evaluar(InscripcionContextoDTO contexto, ObjectNode evidencia, Set<Integer> niveles,
+            List<InscripcionMateriasDTO> oferta, boolean rezagoSevero, Set<InscripcionMateriasDTO> regularizacion,
             Predicate<InscripcionMateriasDTO> prerrequisito, Predicate<JsonNode> adeudoVigente) {
-        List<InscripcionMateriasDTO> oferta = contexto.getEstadoAcademico().getMateriasDisponibles();
         Map<Long, Set<Long>> requeridas = contexto.getPendientesPorUnidadDeAvance();
         requeridas.clear();
         List<InscripcionMateriasDTO> habilitadas = new ArrayList<>();
@@ -53,7 +53,7 @@ final class ControlAvanceInscripcion {
                 }
                 considerarFaltaOferta |= Arrays.asList("FUERA_DE_OFERTA","FUERA_DEL_BLOQUE","GRUPO_NO_ABIERTO","GRUPO_CANCELADO")
                     .contains(disponibilidad);
-                revisar |= "POR_CONCILIAR".equals(causa);
+                revisar |= "POR_CONCILIAR".equals(causa) || "IMPEDIMENTO_SIN_SUSTENTO".equals(disponibilidad);
                 Map<String, Object> dato = new LinkedHashMap<>();
                 dato.put("idPrograma", id);
                 dato.put("nombre", item.path(1).asText());
@@ -66,16 +66,16 @@ final class ControlAvanceInscripcion {
                 pendientes.add(dato);
             }
             String decision;
-            List<Long> impedimentos = obtenerImpedimentos(evidencia, ud);
-            if (evidencia.path("periodoEvaluado").isNull() || !evidencia.hasNonNull("periodoEvaluado") || base.isEmpty()
+            List<Long> impedimentos = obtenerImpedimentos(evidencia, ud, publicadas);
+            if (rezagoSevero) {
+                decision = regularizacion.contains(ud) ? "REGULARIZACION_EXCLUSIVA" : "REZAGO_SEVERO";
+            } else if (evidencia.path("periodoEvaluado").isNull() || !evidencia.hasNonNull("periodoEvaluado") || base.isEmpty()
                     || revisar || !baseComprobable(evidencia, semestre)) {
                 decision = "REQUIERE_REVISION";
             } else if (!impedimentos.isEmpty()) {
                 decision = "IMPEDIMENTO_INSTITUCIONAL_O_VIGENCIA_POR_CONFIRMAR";
             } else if (!Objects.equals(ud.getIdPlan(), contexto.getInscripcionPersona().getIdPlan()) || !prerrequisito.test(ud)) {
                 decision = "REQUISITOS_DE_LA_UD";
-            } else if (contexto.getEstadoAcademico().getMateriasReprobadas().size() >= 4 && !pendientes.isEmpty()) {
-                decision = "REZAGO_SEVERO";
             } else if (incorporar.size() + 1 > Integer.parseInt(contexto.getCargaMaximaActual())) {
                 decision = "PRIORIDADES_EXCEDEN_CARGA_MAXIMA";
             } else {
@@ -174,27 +174,46 @@ final class ControlAvanceInscripcion {
 
     private String disponibilidad(JsonNode evidencia, long id, Long proceso, String bloque, Set<String> bloques,
             Map<Long, String> publicadas, Map<Long, InscripcionMateriasDTO> opciones) {
-        for (JsonNode impedimento : evidencia.path("impedimentosAvance")) {
-            String causa = impedimento.path(3).asText();
-            if (impedimento.path(1).asLong() == id && Objects.equals(proceso, impedimento.path(2).asLong())
-                    && (causa.equals("GRUPO_NO_ABIERTO") || causa.equals("GRUPO_CANCELADO"))
-                    && documentado(impedimento)) {
-                return causa;
-            }
-        }
         if (!publicadas.containsKey(id)) {
             return !bloques.isEmpty() && !bloques.contains(bloque) ? "FUERA_DEL_BLOQUE" : "FUERA_DE_OFERTA";
         }
-        for (JsonNode sinCupo : evidencia.path("cuposAgotadosAvance")) {
-            if (sinCupo.asLong() == id) {
-                return "CUPO_AGOTADO";
+        if (contieneUnidad(evidencia.path("cuposAgotadosAvance"), id)) {
+            return "CUPO_AGOTADO";
+        }
+        if (!contieneUnidad(evidencia.path("unidadesConGruposHabilitadosAvance"), id)) {
+            boolean hayConstancia = false;
+            for (JsonNode impedimento : evidencia.path("impedimentosAvance")) {
+                String causa = impedimento.path(3).asText();
+                if (impedimento.path(1).asLong() == id && Objects.equals(proceso, impedimento.path(2).asLong())
+                        && cierreDeGrupo(causa)) {
+                    if (documentado(impedimento)) {
+                        return causa;
+                    }
+                    hayConstancia = true;
+                }
+            }
+            if (hayConstancia) {
+                return "IMPEDIMENTO_SIN_SUSTENTO";
             }
         }
         InscripcionMateriasDTO opcion = opciones.get(id);
         return opcion != null && utilizable(opcion) ? "OFERTADA" : "OFERTADA_CON_RESTRICCION";
     }
 
-    private List<Long> obtenerImpedimentos(JsonNode evidencia, InscripcionMateriasDTO ud) {
+    private boolean contieneUnidad(JsonNode unidades, long id) {
+        for (JsonNode unidad : unidades) {
+            if (unidad.asLong() == id) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean cierreDeGrupo(String causa) {
+        return "GRUPO_NO_ABIERTO".equals(causa) || "GRUPO_CANCELADO".equals(causa);
+    }
+
+    private List<Long> obtenerImpedimentos(JsonNode evidencia, InscripcionMateriasDTO ud, Map<Long, String> publicadas) {
         List<Long> ids = new ArrayList<>();
         for (JsonNode dato : evidencia.path("impedimentosAvance")) {
             if ((!dato.path(1).isNull() && !Objects.equals(ud.getIdPrograma(), dato.path(1).asLong()))
@@ -204,7 +223,8 @@ final class ControlAvanceInscripcion {
             String causa = dato.path(3).asText();
             if (!"FUERA_DE_VIGENCIA".equals(dato.path(7).asText())
                     && ("MEDIDA_ADMINISTRATIVA".equals(causa) || "RESTRICCION_PLAN".equals(causa)
-                        || (("GRUPO_NO_ABIERTO".equals(causa) || "GRUPO_CANCELADO".equals(causa)) && documentado(dato)))) {
+                        || (cierreDeGrupo(causa) && publicadas.containsKey(ud.getIdPrograma())
+                            && !contieneUnidad(evidencia.path("unidadesConGruposHabilitadosAvance"), ud.getIdPrograma())))) {
                 ids.add(dato.path(0).asLong());
             }
         }

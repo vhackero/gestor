@@ -148,9 +148,10 @@ public class InscripcionFacadeImpl implements InscripcionFacade {
                     c.getObligatoriasNuncaInscritas().add(unidad.path(0).longValue());
                 }
             }
+            List<InscripcionMateriasDTO> ofertaAntesDeRegularizacion = c.getEstadoAcademico().getMateriasDisponibles();
             aplicarRestriccionesCargaIntegral(c);
-            if (avanceDetallado && !tieneRezagoSevero(c.getEstadoAcademico().getMateriasReprobadas())) {
-                aplicarAvanceParametrizado(c, e);
+            if (avanceDetallado) {
+                aplicarAvanceParametrizado(c, e, ofertaAntesDeRegularizacion);
             }
             ordenarOptativasPorSemestreReferencia(c);
             filtrarOfertaDelTramoFinal(c.getEstadoAcademico());
@@ -177,11 +178,12 @@ public class InscripcionFacadeImpl implements InscripcionFacade {
             e.put("mensajeSeriacion",c.getMensajeSeriacion());
             e.put("mensajeLimiteReprobaciones",c.getMensajeLimiteReprobacionesAlcanzado());
             e.put("mensajeOmision",c.getMensajeOmisionReinscripcion());
+            e.set("periodosSinReinscripcion", mapper.valueToTree(c.getPeriodosSinReinscripcion()));
             e.put("permiteOmision",Boolean.TRUE.equals(c.getPermiteInscripcionOmision()));
             com.fasterxml.jackson.databind.node.ArrayNode resultados=mapper.createArrayNode();
             for(com.fasterxml.jackson.databind.JsonNode fila:e.path("historial")) {
                 boolean baja=fila.path(8).asInt()==0;
-                String causa=baja?"NP_POR_BAJA_AUTORIZADA":fila.path(6).isNull()?"EN_CURSO":
+                String causa=baja?"NP_POR_BAJA_AUTORIZADA":(fila.path(6).isNull() || fila.path(10).asInt()!=1)?"EN_CURSO":
                     fila.path(6).asDouble()>=fila.path(7).asDouble()?"ACREDITADA":"REPROBACION";
                 String nombre=normalizarNombreMateria(fila.path(9).asText());
                 boolean vigente="REPROBACION".equals(causa) && c.getEstadoAcademico().getMateriasReprobadas().stream().anyMatch(d ->
@@ -245,6 +247,7 @@ public class InscripcionFacadeImpl implements InscripcionFacade {
 		CreditosTotalesPlanDTO creditosTotalesPlan = obtenerCreditosTotalesPorPlan(persona.getIdPlan());
 		LimitesCargaAcademicaDTO limitesCargaAcademica = obtenerLimitesCargaAcademicaPorPlan(persona.getIdPlan());
         com.fasterxml.jackson.databind.node.ObjectNode evidencia = leerEvidenciaInscripcion(persona, fechaActual);
+        validarBajaTemporalDelPeriodo(persona, evidencia);
         boolean avanceDetallado = validarCargaIntegralActiva()
             && ControlAvanceInscripcion.correspondeAlPeriodo(evidencia.path("periodoEvaluado").asText(null));
 		EstadoAcademicoDTO estadoAcademico = obtenerEstadoAcademico(persona, fechaActual, creditosTotalesPlan,
@@ -260,6 +263,30 @@ public class InscripcionFacadeImpl implements InscripcionFacade {
         contexto.setHistorialOptativas(inscripcionService.obtenerHistorialOptativasInscripcion(persona.getIdPersona(), persona.getIdPlan()));
 		return contexto;
 	}
+
+    private void validarBajaTemporalDelPeriodo(InscripcionPersonaDTO persona,
+            com.fasterxml.jackson.databind.node.ObjectNode evidencia) throws InscripcionException {
+        String periodo = evidencia.path("periodoEvaluado").asText(null);
+        if (periodo == null) {
+            return;
+        }
+        for (com.fasterxml.jackson.databind.JsonNode baja : evidencia.path("bajas")) {
+            int tipo = baja.path(6).asInt();
+            boolean temporal = tipo == 2 || tipo == 7 || tipo == 8;
+            boolean periodoComprobado = periodo.equals(baja.path(8).asText())
+                && (baja.path(2).asLong() == 0 || periodo.equals(baja.path(9).asText()));
+            if (temporal && periodoComprobado && baja.path(7).asInt() == 1
+                    && Objects.equals(persona.getIdPlan(), baja.path(1).asLong())) {
+                String mensaje = textosInscripcion.obtenerTextoFormateado(
+                    "gw.inscripcion.bajaTemporal.periodoVigente", periodo);
+                evidencia.put("bajaTemporalBloqueante", baja.path(0).asLong());
+                evidencia.put("motivoBloqueoInscripcion", mensaje);
+                inscripcionService.registrarEvaluacion(persona.getIdPersona(), persona.getIdPlan(), null,
+                    "BLOQUEO_BAJA_TEMPORAL", null, evidencia.toString());
+                throw new InscripcionException(mensaje);
+            }
+        }
+    }
 
     private com.fasterxml.jackson.databind.node.ObjectNode leerEvidenciaInscripcion(InscripcionPersonaDTO persona,
             Date fecha) throws InscripcionException {
@@ -1620,7 +1647,8 @@ public class InscripcionFacadeImpl implements InscripcionFacade {
         }
     }
 
-    private void aplicarAvanceParametrizado(InscripcionContextoDTO contexto, com.fasterxml.jackson.databind.node.ObjectNode evidencia) {
+    private void aplicarAvanceParametrizado(InscripcionContextoDTO contexto,
+            com.fasterxml.jackson.databind.node.ObjectNode evidencia, List<InscripcionMateriasDTO> oferta) {
         EstadoAcademicoDTO estado = contexto.getEstadoAcademico();
         Set<Integer> niveles = obtenerConfiguracionRestriccionesAcademicasGenerales().getSemestresAplicacionAvanceAnual();
         Set<Long> idsAdeudo = estado.getMateriasReprobadas().stream()
@@ -1630,11 +1658,16 @@ public class InscripcionFacadeImpl implements InscripcionFacade {
             .filter(deuda -> !(deuda instanceof AdeudoOptativaDTO))
             .map(deuda -> normalizarNombreMateria(deuda.getNombrePrograma())).filter(nombre -> !nombre.isEmpty())
             .collect(Collectors.toSet());
-        List<InscripcionMateriasDTO> oferta = estado.getMateriasDisponibles();
+        boolean rezagoSevero = tieneRezagoSevero(estado.getMateriasReprobadas());
+        Set<InscripcionMateriasDTO> regularizacion = rezagoSevero
+            ? new HashSet<>(estado.getMateriasDisponibles()) : Collections.emptySet();
         List<InscripcionMateriasDTO> elegibles = new ControlAvanceInscripcion().evaluar(contexto, evidencia, niveles,
-            ud -> prerrequisitoAcreditado(contexto, ud),
+            oferta, rezagoSevero, regularizacion, ud -> prerrequisitoAcreditado(contexto, ud),
             fila -> idsAdeudo.contains(fila.path(0).longValue())
                 || nombresAdeudo.contains(normalizarNombreMateria(fila.path(1).asText())));
+        if (rezagoSevero) {
+            return;
+        }
         if (elegibles.size() < oferta.size()) {
             estado.getMotivosOfertaCargaMaxima().add("avance");
             estado.setAvisoCargaIntegral(textosInscripcion.obtenerTexto("gw.inscripcion.avance.detallado"));

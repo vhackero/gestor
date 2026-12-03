@@ -71,7 +71,7 @@ public final class OportunidadesInscripcionRepository {
             + periodo+" REGEXP '^[0-9]{4}-[12]$' AND EXISTS(SELECT 1 FROM tbl_periodos_inscripcion pb WHERE pb.id_periodo=b.id_periodo AND pb.nombre_periodo="+periodo+"))))";
         String aprobada="EXISTS(SELECT 1 FROM rel_grupo_participante agp JOIN tbl_grupos ag ON ag.id=agp.id_grupo "
             + "JOIN tbl_eventos ae ON ae.id_evento=ag.id_evento JOIN tbl_ficha_descriptiva_programa af ON af.id_programa=ae.id_programa "
-            + "WHERE agp.id_persona_participante=:persona AND agp.calificacion_final>=af.calificacion_min_aprobatoria "
+            + "WHERE agp.id_persona_participante=:persona AND ag.acta_cerrada=1 AND agp.calificacion_final>=af.calificacion_min_aprobatoria "
             + "AND "+repo.mismaUnidad("destino","af")+" AND "+repo.participacionSinBaja("agp","ag","ae","af")+")";
         String sql="SELECT destino.id_programa AS programa_id,destino.nombre_tentativo AS nombre_ud,i.id AS inscripcion_id,COALESCE(e.id_evento,0) AS evento_id,i.groupbase AS clave_inscripcion,i.fecha_registro AS fecha_inscripcion,"+baja+" AS excluida_por_baja,"+aprobada+" AS acreditada "
             + "FROM tbl_inscripciones i JOIN tbl_ficha_descriptiva_programa f ON f.id_programa=i.idprograma "

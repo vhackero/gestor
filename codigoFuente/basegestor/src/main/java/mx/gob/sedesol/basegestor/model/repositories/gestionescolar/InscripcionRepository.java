@@ -361,7 +361,7 @@ public class InscripcionRepository implements IinscripcionRepository {
             + "WHERE destino.id_plan=:plan AND destino.tipo='Obligatoria' AND NOT EXISTS("
             + "SELECT 1 FROM rel_grupo_participante gp JOIN tbl_grupos g ON g.id=gp.id_grupo "
             + "JOIN tbl_eventos e ON e.id_evento=g.id_evento JOIN tbl_ficha_descriptiva_programa f ON f.id_programa=e.id_programa "
-            + "WHERE gp.id_persona_participante=:persona AND gp.calificacion_final>=f.calificacion_min_aprobatoria "
+            + "WHERE gp.id_persona_participante=:persona AND g.acta_cerrada=1 AND gp.calificacion_final>=f.calificacion_min_aprobatoria "
             + "AND "+mismaUnidad("destino","f")+" AND "+participacionSinBaja("gp","g","e","f")+"))";
         return ((Number)entityManager.createNativeQuery(sql).setParameter("plan",plan).setParameter("persona",persona).getSingleResult()).intValue()==1;
     }
@@ -1181,7 +1181,7 @@ public class InscripcionRepository implements IinscripcionRepository {
 		sql.append("INNER JOIN tbl_planes tpl ON tpl.id_plan = fd.id_plan ");
 		sql.append("INNER JOIN tbl_malla_curricular tmc ON tmc.id = fd.id_eje_capacitacion ");
 		sql.append("WHERE tp.id_persona = :idPersona ");
-		sql.append("AND rgp.calificacion_final < fd.calificacion_min_aprobatoria ");
+		sql.append("AND tg.acta_cerrada = 1 AND rgp.calificacion_final < fd.calificacion_min_aprobatoria ");
         sql.append("AND " + participacionSinBaja("rgp", "tg", "te", "fd") + " ");
 		sql.append("GROUP BY te.id_programa");
 
@@ -1322,7 +1322,7 @@ public class InscripcionRepository implements IinscripcionRepository {
 		sql.append(" JOIN tbl_eventos evento ON evento.id_evento = grupo.id_evento ");
 		sql.append(" JOIN tbl_ficha_descriptiva_programa aprobada ON aprobada.id_programa = evento.id_programa ");
 		sql.append(" WHERE participacion.id_persona_participante = baja.id_persona ");
-		sql.append(" AND participacion.calificacion_final >= aprobada.calificacion_min_aprobatoria ");
+		sql.append(" AND grupo.acta_cerrada = 1 AND participacion.calificacion_final >= aprobada.calificacion_min_aprobatoria ");
 		sql.append(" AND " + mismaUnidad("aprobada", "materia") + " ");
 		String periodoBaja = "COALESCE(periodo.nombre_periodo, SUBSTRING_INDEX(origen.cve_evento_cap, '-', -2))";
 		String periodoAprobacion = "SUBSTRING_INDEX(evento.cve_evento_cap, '-', -2)";
@@ -1354,13 +1354,13 @@ public class InscripcionRepository implements IinscripcionRepository {
         String sql="SELECT CASE WHEN EXISTS(SELECT 1 FROM rel_grupo_participante gp "
             + "JOIN tbl_grupos g ON g.id=gp.id_grupo JOIN tbl_eventos e ON e.id_evento=g.id_evento "
             + "JOIN tbl_ficha_descriptiva_programa f ON f.id_programa=e.id_programa "
-            + "WHERE gp.id_persona_participante=:persona AND gp.calificacion_final<f.calificacion_min_aprobatoria "
+            + "WHERE gp.id_persona_participante=:persona AND g.acta_cerrada=1 AND gp.calificacion_final<f.calificacion_min_aprobatoria "
             + "AND (f.id_plan=:plan OR EXISTS(SELECT 1 FROM tbl_ficha_descriptiva_programa destino "
             + "WHERE destino.id_plan=:plan AND "+mismaUnidad("destino","f")+")) "
             + "AND "+participacionSinBaja("gp","g","e","f")+" AND "+optativas().sinRegistroAdicional("gp.id_persona_participante","e.id_evento","f.id_programa")
             + " AND NOT EXISTS(SELECT 1 FROM rel_grupo_participante ap JOIN tbl_grupos ag ON ag.id=ap.id_grupo "
             + "JOIN tbl_eventos ae ON ae.id_evento=ag.id_evento JOIN tbl_ficha_descriptiva_programa af ON af.id_programa=ae.id_programa "
-            + "WHERE ap.id_persona_participante=gp.id_persona_participante AND ap.calificacion_final>=af.calificacion_min_aprobatoria "
+            + "WHERE ap.id_persona_participante=gp.id_persona_participante AND ag.acta_cerrada=1 AND ap.calificacion_final>=af.calificacion_min_aprobatoria "
             + "AND "+mismaUnidad("af","f")+" AND "+participacionSinBaja("ap","ag","ae","af")+")) THEN 0 ELSE 1 END";
         Number regular=(Number)entityManager.createNativeQuery(sql).setParameter("persona",idPersona).setParameter("plan",idPlan).getSingleResult();
         return regular.intValue()==1 && obtenerAdeudosOptativasAdicionales(idPersona,idPlan).isEmpty();
@@ -1517,7 +1517,7 @@ public class InscripcionRepository implements IinscripcionRepository {
 		sql.append("INNER JOIN tbl_ficha_descriptiva_programa fd ON fd.id_programa = te.id_programa ");
 		sql.append("INNER JOIN tbl_planes tpl ON tpl.id_plan = fd.id_plan ");
 		sql.append("INNER JOIN tbl_malla_curricular tmc ON tmc.id = fd.id_eje_capacitacion ");
-		sql.append("WHERE tp.id_persona = :idPersona AND " + participacionSinBaja("rgp","tg","te","fd"));
+		sql.append("WHERE tp.id_persona = :idPersona AND tg.acta_cerrada=1 AND " + participacionSinBaja("rgp","tg","te","fd"));
 
 		List<Object[]> resultados = entityManager.createNativeQuery(sql.toString()).setParameter("idPersona", idPersona)
 				.getResultList();
@@ -1613,7 +1613,7 @@ public class InscripcionRepository implements IinscripcionRepository {
         sql.append(" OR candidata.id_programa = fd.id_programa)) ");
         sql.append("INNER JOIN tbl_malla_curricular tmc ON tmc.id = destino.id_eje_capacitacion ");
 		sql.append("WHERE tp.id_persona = :id_persona ");
-		sql.append("  AND rgp.calificacion_final < fd.calificacion_min_aprobatoria ");
+		sql.append("  AND tg.acta_cerrada = 1 AND rgp.calificacion_final < fd.calificacion_min_aprobatoria ");
         sql.append(" AND " + optativas().sinRegistroAdicional("rgp.id_persona_participante","te.id_evento","fd.id_programa") + " ");
 		sql.append("  AND (fd.id_plan = :idPlan OR EXISTS( ");
 		sql.append("      SELECT 1 FROM tbl_ficha_descriptiva_programa fdPlan ");
@@ -1635,7 +1635,7 @@ public class InscripcionRepository implements IinscripcionRepository {
 		sql.append("      INNER JOIN tbl_eventos te2 ON te2.id_evento = tg2.id_evento ");
 		sql.append("      INNER JOIN tbl_ficha_descriptiva_programa fd2 ON fd2.id_programa = te2.id_programa ");
 		sql.append("      WHERE " + mismaUnidad("fd2", "fd") + " ");
-		sql.append("        AND rgp2.calificacion_final >= fd2.calificacion_min_aprobatoria ");
+		sql.append("        AND tg2.acta_cerrada = 1 AND rgp2.calificacion_final >= fd2.calificacion_min_aprobatoria ");
         sql.append(" AND " + participacionSinBaja("rgp2","tg2","te2","fd2") + " ");
 		sql.append("        AND rgp2.id_persona_participante = rgp.id_persona_participante ");
 		sql.append("  ) ");
@@ -1730,7 +1730,7 @@ public class InscripcionRepository implements IinscripcionRepository {
 		sql.append("          ON fd_acreditada.id_programa = te_acreditada.id_programa ");
 		sql.append("      WHERE rgp_acreditada.id_persona_participante = rpb.id_persona ");
 		sql.append("        AND te_acreditada.id_programa = rpb.id_programa ");
-		sql.append("        AND rgp_acreditada.calificacion_final >= fd_acreditada.calificacion_min_aprobatoria ");
+		sql.append("        AND tg_acreditada.acta_cerrada = 1 AND rgp_acreditada.calificacion_final >= fd_acreditada.calificacion_min_aprobatoria ");
         sql.append(" AND " + participacionSinBaja("rgp_acreditada", "tg_acreditada", "te_acreditada", "fd_acreditada") + " ");
 		sql.append("  )");
 
@@ -3088,7 +3088,7 @@ public class InscripcionRepository implements IinscripcionRepository {
 		sql.append("              INNER JOIN tbl_eventos te2 ON te2.id_evento = tg2.id_evento ");
 		sql.append("              INNER JOIN tbl_ficha_descriptiva_programa fd2 ON fd2.id_programa = te2.id_programa ");
 		sql.append("              WHERE rgp2.id_persona_participante = :idPersona ");
-		sql.append("                AND rgp2.calificacion_final >= fd2.calificacion_min_aprobatoria ");
+		sql.append("                AND tg2.acta_cerrada = 1 AND rgp2.calificacion_final >= fd2.calificacion_min_aprobatoria ");
         sql.append(" AND " + participacionSinBaja("rgp2","tg2","te2","fd2") + " ");
 		sql.append("                AND LOWER(TRIM(fd2.nombre_tentativo)) = LOWER(TRIM(fdPlan.nombre_tentativo)) ");
 		sql.append("          ) ");
