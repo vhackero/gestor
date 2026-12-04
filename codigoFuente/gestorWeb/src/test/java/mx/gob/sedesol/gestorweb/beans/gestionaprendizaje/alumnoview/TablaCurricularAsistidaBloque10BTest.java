@@ -62,8 +62,7 @@ public class TablaCurricularAsistidaBloque10BTest {
 		assertTrue(vista.contains("mostrarAspectosContinuidadDiagnostico"));
 		assertTrue(vista.contains("<h3>Factores de atención</h3>"));
 		assertTrue(vista.contains("tituloContinuidadRiesgo"));
-		assertTrue(vista.contains("Tu situación académica es regular."));
-		assertTrue(vista.contains("Tu situación académica es irregular."));
+		assertTrue(vista.contains("encabezadoSituacionAcademica"));
 		TablaCurricularAsistidaBean bean = Mockito.mock(TablaCurricularAsistidaBean.class, Mockito.CALLS_REAL_METHODS);
 		assertTrue(bean.getTituloContinuidadRiesgo().contains("Aspectos clave para la continuidad de tu trayectoria"));
 	}

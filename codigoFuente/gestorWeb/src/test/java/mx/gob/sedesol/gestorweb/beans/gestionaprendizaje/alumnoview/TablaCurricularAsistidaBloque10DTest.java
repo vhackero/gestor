@@ -65,8 +65,9 @@ public class TablaCurricularAsistidaBloque10DTest {
                 StandardCharsets.UTF_8);
 
         assertTrue(vista.contains("Cumplir con los requisitos evaluados no garantiza la oferta de la UD ni define la carga académica autorizada."));
-        assertTrue(vista.contains("En todas las propuestas, si tienes 4 o más UD reprobadas vigentes, tu carga se limitará a regularización."));
-        assertTrue(vista.contains("action=\"MALLA_CURRICULAR_ALUMNO\""));
+        assertTrue(vista.contains("si tienes 4 o más UD reprobadas vigentes"));
+        assertTrue(vista.contains("si el estudiante tiene 4 o más UD reprobadas vigentes"));
+        assertTrue(vista.contains("textoRestriccionesExpectativa"));
         assertTrue(bean.contains("Si la unidad didáctica antecedente no tiene oferta en el periodo, podrás inscribir otras unidades didácticas que no dependan de ella para mantener la continuidad de tu trayectoria."));
         assertTrue(bean.contains("Sin efecto en seriación\""));
         assertFalse(bean.contains("Sin efecto en seriación.\""));

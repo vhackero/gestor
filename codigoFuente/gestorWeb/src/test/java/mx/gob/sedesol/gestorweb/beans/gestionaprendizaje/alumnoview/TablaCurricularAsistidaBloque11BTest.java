@@ -79,6 +79,28 @@ public class TablaCurricularAsistidaBloque11BTest {
         assertTrue(vista.contains("marcaOfertaPrioritaria"));
     }
 
+    @Test
+    public void perfilGestorUsaNarrativaEnTerceraPersonaSinCambiarLaDelEstudiante() throws Exception {
+        TablaCurricularAsistidaBean bean = Mockito.mock(TablaCurricularAsistidaBean.class, Mockito.CALLS_REAL_METHODS);
+        AsistenteInscripcionContextoDTO contexto = new AsistenteInscripcionContextoDTO();
+        contexto.setCargaMaxima(Integer.valueOf(6));
+        bean.setContexto(contexto);
+
+        assertEquals(bean.getReferenciaProyeccion(escenario("MINIMO")), "Mínima aplicable en tu caso");
+        assertEquals(bean.getSubtituloExpectativa(), "Consulta qué cambiaría según los resultados supuestos de tus UD en curso.");
+
+        establecerVistaGestor(bean, true);
+        assertEquals(bean.getReferenciaProyeccion(escenario("MINIMO")), "Mínima aplicable al caso del estudiante");
+        assertEquals(bean.getReferenciaProyeccion(escenario("BALANCEADO")), "Entre el mínimo y el límite del estudiante");
+        assertEquals(bean.getReferenciaProyeccion(escenario("MAXIMO")), "Máxima aplicable al caso del estudiante");
+        assertTrue(bean.getSubtituloExpectativa().contains("del estudiante"));
+        assertTrue(bean.getAvisoExpectativa().contains("del estudiante"));
+        assertTrue(bean.getBaseSimulacion().contains("del estudiante"));
+        assertTrue(bean.getAvisoSimulador().contains("del estudiante"));
+        assertEquals(bean.getTituloContinuidadRiesgo(), "Aspectos clave para la continuidad de la trayectoria del estudiante");
+        assertFalse(bean.adaptarAccionSugeridaGestor("Inclúyela para fortalecer tu avance curricular").startsWith("Inclúyela"));
+    }
+
     @SuppressWarnings("unchecked")
     private List<UnidadDecisionInscripcionDTO> invocarFiltro(TablaCurricularAsistidaBean bean,
             List<UnidadDecisionInscripcionDTO> unidades) throws Exception {
@@ -120,5 +142,18 @@ public class TablaCurricularAsistidaBloque11BTest {
         fila.setClave(clave);
         fila.setSeleccionada(Boolean.valueOf(seleccionada));
         return fila;
+    }
+
+    private mx.gob.sedesol.basegestor.commons.dto.gestionescolar.EscenarioCargaDTO escenario(String tipo) {
+        mx.gob.sedesol.basegestor.commons.dto.gestionescolar.EscenarioCargaDTO escenario =
+                new mx.gob.sedesol.basegestor.commons.dto.gestionescolar.EscenarioCargaDTO();
+        escenario.setTipoEscenario(tipo);
+        return escenario;
+    }
+
+    private void establecerVistaGestor(TablaCurricularAsistidaBean bean, boolean vistaGestor) throws Exception {
+        Field campo = TablaCurricularAsistidaBean.class.getDeclaredField("vistaGestor");
+        campo.setAccessible(true);
+        campo.set(bean, Boolean.valueOf(vistaGestor));
     }
 }

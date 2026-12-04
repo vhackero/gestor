@@ -895,9 +895,12 @@ public class TablaCurricularAsistidaBean extends BaseBean {
 
     public String getReferenciaProyeccion(EscenarioCargaDTO escenario) {
         if (escenario == null) return "Propuesta sujeta a validación.";
-        if ("MINIMO".equals(escenario.getTipoEscenario())) return "Mínima aplicable en tu caso";
-        if ("BALANCEADO".equals(escenario.getTipoEscenario())) return "Entre el mínimo y tu límite";
-        if ("MAXIMO".equals(escenario.getTipoEscenario())) return "Máxima aplicable en tu caso";
+        if ("MINIMO".equals(escenario.getTipoEscenario())) return vistaGestor
+                ? "Mínima aplicable al caso del estudiante" : "Mínima aplicable en tu caso";
+        if ("BALANCEADO".equals(escenario.getTipoEscenario())) return vistaGestor
+                ? "Entre el mínimo y el límite del estudiante" : "Entre el mínimo y tu límite";
+        if ("MAXIMO".equals(escenario.getTipoEscenario())) return vistaGestor
+                ? "Máxima aplicable al caso del estudiante" : "Máxima aplicable en tu caso";
         return escenario.getDescripcion();
     }
 
@@ -932,7 +935,9 @@ public class TablaCurricularAsistidaBean extends BaseBean {
             }
         }
         if (!regularizaORecupera) {
-            return "Avanza con las UD del siguiente semestre disponibles en tu plan";
+            return vistaGestor
+                    ? "Avanza con las UD del siguiente semestre disponibles en el plan del estudiante"
+                    : "Avanza con las UD del siguiente semestre disponibles en tu plan";
         }
         return escenario == null ? "" : escenario.getBeneficioPrincipal();
     }
@@ -945,7 +950,8 @@ public class TablaCurricularAsistidaBean extends BaseBean {
 
     public String getResumenBaseProyeccion() {
         if (!expectativaHipotesisSeleccionada) {
-            return "Esta proyección se elabora a partir de tu situación académica registrada. "
+            return "Esta proyección se elabora a partir de " + (vistaGestor
+                    ? "la situación académica registrada del estudiante. " : "tu situación académica registrada. ")
                     + "La oferta mostrada es de referencia, requiere confirmación y no reserva cupo.";
         }
         List<String> noAcreditadas = new ArrayList<String>();
@@ -956,11 +962,14 @@ public class TablaCurricularAsistidaBean extends BaseBean {
             }
         }
         if (noAcreditadas.isEmpty()) {
-            return "Esta proyección se elabora a partir del escenario hipotético que elegiste en Expectativa de logro. "
+            return "Esta proyección se elabora a partir del escenario hipotético que " + (vistaGestor
+                    ? "se seleccionó" : "elegiste") + " en Expectativa de logro. "
                     + "La oferta mostrada es de referencia, requiere confirmación y no reserva cupo.";
         }
-        return "Esta proyección se elabora a partir del escenario hipotético que elegiste en Expectativa de logro "
-                + "(no acreditas " + StringUtils.join(noAcreditadas, ", ") + "). "
+        return "Esta proyección se elabora a partir del escenario hipotético " + (vistaGestor
+                ? "seleccionado" : "que elegiste") + " en Expectativa de logro "
+                + "(" + (vistaGestor ? "no acredita " : "no acreditas ")
+                + StringUtils.join(noAcreditadas, ", ") + "). "
                 + "La oferta mostrada es de referencia, requiere confirmación y no reserva cupo.";
     }
 
@@ -1010,7 +1019,31 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         List<String> restricciones = getRestriccionesExpectativa(escenario);
         if (restricciones.isEmpty()) return "No se identifican restricciones curriculares en este escenario.";
         return "Se identifican restricciones asociadas a " + unirNaturalmente(restricciones)
-                + ", las cuales debes considerar al revisar tus opciones de carga.";
+                + (vistaGestor ? ", las cuales deben considerarse al revisar las opciones de carga del estudiante."
+                        : ", las cuales debes considerar al revisar tus opciones de carga.");
+    }
+
+    public String getSubtituloExpectativa() {
+        return vistaGestor
+                ? "Permite revisar cómo cambiaría la trayectoria del estudiante según resultados hipotéticos de sus UD en curso."
+                : "Consulta qué cambiaría según los resultados supuestos de tus UD en curso.";
+    }
+
+    public String getAvisoExpectativa() {
+        return vistaGestor
+                ? "Resultados hipotéticos. Esta consulta no modifica el historial ni formaliza la inscripción del estudiante."
+                : "Resultados hipotéticos. Esta consulta no modifica tu historial ni formaliza tu inscripción.";
+    }
+
+    public String getTextoRestriccionesExpectativa() {
+        return vistaGestor
+                ? "Se revisan las restricciones curriculares en el mapa curricular antes de definir la carga del estudiante para el siguiente periodo."
+                : "Revisa las restricciones curriculares en el mapa curricular antes de definir tu carga para el siguiente periodo.";
+    }
+
+    public String getTituloOrientacionExpectativa() {
+        return vistaGestor ? "Qué considerar para la próxima inscripción del estudiante"
+                : "Qué considerar para tu próxima inscripción";
     }
 
     private static String unirNaturalmente(List<String> textos) {
@@ -1066,7 +1099,9 @@ public class TablaCurricularAsistidaBean extends BaseBean {
 
     public String getConsideracionProyeccion(EscenarioCargaDTO escenario) {
         if (escenario != null && "MAXIMO".equals(escenario.getTipoEscenario())) {
-            return "Implica mayor carga de trabajo simultáneo; considera el límite aplicable a tu trayectoria.";
+            return vistaGestor
+                    ? "Implica mayor carga de trabajo simultáneo; se considera el límite aplicable a la trayectoria del estudiante."
+                    : "Implica mayor carga de trabajo simultáneo; considera el límite aplicable a tu trayectoria.";
         }
         return escenario == null ? "" : escenario.getRiesgoGeneral();
     }
@@ -1615,6 +1650,10 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         if (isEstadoOperativoInscripcion()) {
             return getMensajePeriodoValidacion();
         }
+        if (vistaGestor) {
+            return "La simulación es hipotética y permite preparar la carga del estudiante para el siguiente periodo. "
+                    + "La validación final se habilitará cuando exista un periodo operativo real de inscripción o reinscripción.";
+        }
         return "Esta simulación es hipotética y sirve para preparar tu carga. La validación final se habilitará cuando inicie un periodo operativo real de inscripción o reinscripción.";
     }
 
@@ -1623,16 +1662,20 @@ public class TablaCurricularAsistidaBean extends BaseBean {
             return "Oferta académica vigente";
         }
         if (isEstadoOperativoCursamientoParcial()) {
-            return "Proyección hipotética del siguiente periodo considerando las UD dadas de baja.";
+            return vistaGestor ? "Proyección hipotética del siguiente periodo del estudiante, considerando las UD dadas de baja."
+                    : "Proyección hipotética del siguiente periodo considerando las UD dadas de baja.";
         }
-        return "Escenario de simulación con tus UD pendientes de periodos anteriores y la proyección del siguiente periodo.";
+        return vistaGestor ? "Escenario de simulación con las UD pendientes del estudiante de periodos anteriores y la proyección del siguiente periodo."
+                : "Escenario de simulación con tus UD pendientes de periodos anteriores y la proyección del siguiente periodo.";
     }
 
     public String getMensajeSimulacionHipotetica() {
         if (isEstadoOperativoCursamientoParcial()) {
-            return "La simulación es hipotética y considera las unidades didácticas dadas de baja como prioridad para la siguiente proyección. La validación final no está habilitada.";
+            return vistaGestor ? "La simulación es hipotética y considera las unidades didácticas dadas de baja del estudiante como prioridad para la siguiente proyección. La validación final no está habilitada."
+                    : "La simulación es hipotética y considera las unidades didácticas dadas de baja como prioridad para la siguiente proyección. La validación final no está habilitada.";
         }
-        return "La simulación es hipotética y te permite preparar el siguiente periodo. La validación final no está habilitada mientras no exista un periodo operativo real de inscripción/reinscripción.";
+        return vistaGestor ? "La simulación es hipotética y permite preparar el siguiente periodo del estudiante. La validación final no está habilitada mientras no exista un periodo operativo real de inscripción/reinscripción."
+                : "La simulación es hipotética y te permite preparar el siguiente periodo. La validación final no está habilitada mientras no exista un periodo operativo real de inscripción/reinscripción.";
     }
 
     /** Encabezado visible, sin referir la mecánica interna de la evaluación. */
@@ -1640,6 +1683,11 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         if (resultadoSimulacion == null) return "";
         if (Boolean.TRUE.equals(resultadoSimulacion.getValida())) {
             return "Escenario académico válido.";
+        }
+        if (vistaGestor) {
+            return isResultadoSimulacionEnRevision()
+                    ? "La selección del estudiante requiere revisión: falta información para evaluar algunas UD."
+                    : "La selección del estudiante tiene restricciones que deben revisarse.";
         }
         return isResultadoSimulacionEnRevision()
                 ? "Tu selección requiere revisión: falta información para evaluar algunas UD."
@@ -1652,7 +1700,8 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     }
 
     public String getImpactoSiguientePeriodoVisible() {
-        return "resultado hipotético; no modifica tu inscripción ni la oferta.";
+        return vistaGestor ? "resultado hipotético; no modifica la inscripción ni la oferta del estudiante."
+                : "resultado hipotético; no modifica tu inscripción ni la oferta.";
     }
 
     /** Agrupa causas por UD y conserva sólo la causa más específica de cada una. */
@@ -1997,6 +2046,55 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         }
     }
 
+    public String getResumenFactoresAtencionVisible() {
+        return adaptarNarrativaGestor(getResumenRiesgoPanel());
+    }
+
+    public List<String> getFactoresAtencionRiesgoVisibles() {
+        return adaptarNarrativaGestor(getFactoresAtencionRiesgo());
+    }
+
+    public List<String> getAspectosContinuidadRiesgoVisibles() {
+        return adaptarNarrativaGestor(getAspectosContinuidadRiesgo());
+    }
+
+    private String adaptarNarrativaGestor(String texto) {
+        if (!vistaGestor || StringUtils.isBlank(texto)) return texto;
+        return texto.replace("Presentas ", "El estudiante presenta ")
+                .replace("Tienes ", "El estudiante tiene ")
+                .replace("Tu carga ", "La carga del estudiante ")
+                .replace("Tu situación ", "La situación académica del estudiante ")
+                .replace("tu siguiente inscripción", "la siguiente inscripción del estudiante")
+                .replace("tu reinscripción", "la reinscripción del estudiante")
+                .replace("tu Programa Educativo", "el programa educativo del estudiante")
+                .replace("tu trayectoria", "la trayectoria del estudiante")
+                .replace("tus unidades didácticas", "las unidades didácticas del estudiante")
+                .replace("tus UD", "las UD del estudiante")
+                .replace("Puedes ", "El estudiante puede ")
+                .replace("puedes ", "el estudiante puede ")
+                .replace("Debes ", "El estudiante debe ")
+                .replace("debes ", "el estudiante debe ")
+                .replace("Al reincorporarte", "Al reincorporarse");
+    }
+
+    /** Texto visible del Simulador: la acción no debe dirigirse al personal que consulta. */
+    public String adaptarAccionSugeridaGestor(String accion) {
+        if (!vistaGestor || StringUtils.isBlank(accion)) return accion;
+        return accion.replace("Inclúyela", "Se sugiere incluirla")
+                .replace("Inclúyelo", "Se sugiere incluirlo")
+                .replace("Incluye", "Se sugiere incluir")
+                .replace("Consulta", "Se consulta")
+                .replace("Revisa", "Se revisa")
+                .replace("Acredita", "El estudiante debe acreditar");
+    }
+
+    private List<String> adaptarNarrativaGestor(List<String> textos) {
+        if (textos == null || textos.isEmpty()) return Collections.emptyList();
+        List<String> adaptados = new ArrayList<String>();
+        for (String texto : textos) adaptados.add(adaptarNarrativaGestor(texto));
+        return adaptados;
+    }
+
     static String construirResumenFactoresAtencionInscripcion(int adeudos, String claves, String periodo) {
         if (adeudos <= 0) {
             return "No se identifican adeudos vigentes de regularización en la evaluación disponible.";
@@ -2070,7 +2168,8 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     }
 
     public String getTituloContinuidadRiesgo() {
-        return "Aspectos clave para la continuidad de tu trayectoria";
+        return vistaGestor ? "Aspectos clave para la continuidad de la trayectoria del estudiante"
+                : "Aspectos clave para la continuidad de tu trayectoria";
     }
 
     public List<String> getAspectosContinuidadRiesgo() {
@@ -4944,12 +5043,46 @@ public class TablaCurricularAsistidaBean extends BaseBean {
 
     public String getTextoAlertaSituacionAcademica() {
         if (isEstudianteRegularContexto()) {
-            return "Continúa con tu trayectoria conforme a las UD disponibles.";
+            return vistaGestor
+                    ? "El estudiante puede dar continuidad a su trayectoria conforme a las unidades didácticas disponibles."
+                    : "Continúa con tu trayectoria conforme a las UD disponibles.";
         }
         int pendientes = getConteoUdPendientesAlerta();
+        if (vistaGestor) {
+            return "El estudiante tiene " + pendientes + " "
+                    + (pendientes == 1 ? "unidad didáctica pendiente" : "unidades didácticas pendientes")
+                    + " de regularizar. Las acciones disponibles para el siguiente periodo se consultan en UD prioritarias.";
+        }
         return "Tienes " + pendientes + " " + (pendientes == 1 ? "unidad didáctica pendiente" : "unidades didácticas pendientes")
                 + " de regularizar. Revisa las UD prioritarias para conocer las acciones disponibles en tu siguiente periodo.";
     }
+
+    public String getEncabezadoSituacionAcademica() {
+        if (vistaGestor) {
+            return isEstudianteRegularContexto() ? "Situación académica regular del estudiante."
+                    : "Situación académica irregular del estudiante.";
+        }
+        return isEstudianteRegularContexto() ? "Tu situación académica es regular."
+                : "Tu situación académica es irregular.";
+    }
+
+    public String getBotonConsultarPendientes() {
+        if (vistaGestor) {
+            return getConteoUdPendientesAlerta() == 1 ? "Consultar UD pendiente" : "Consultar UD pendientes";
+        }
+        return getConteoUdPendientesAlerta() == 1 ? "Consultar UD pendiente" : "Consultar unidades pendientes";
+    }
+
+    public String getResumenTrayectoriaPermanencia() {
+        if (contexto == null || contexto.getTrayectoriaPermanencia() == null) return "";
+        String sujeto = vistaGestor ? "el ingreso del estudiante" : "tu ingreso";
+        return "Periodos calendario desde " + sujeto + ": "
+                + contexto.getTrayectoriaPermanencia().getPeriodosAcademicosTranscurridos() + " ("
+                + contexto.getTrayectoriaPermanencia().getSemestresConcluidos() + " periodos concluidos y "
+                + (Boolean.TRUE.equals(contexto.getTrayectoriaPermanencia().getSemestreEnCurso()) ? "uno en curso" : "ninguno en curso")
+                + ") · Semestre curricular máximo con actividad: " + getSemestreCurricularMaximoConActividad();
+    }
+
 
     /** Si hay reprobadas vigentes, son el primer agrupamiento mostrado al estudiante. */
     public int getConteoUdPendientesAlerta() {
