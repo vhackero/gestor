@@ -218,20 +218,21 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     }
 
     private List<UnidadDecisionInscripcionDTO> filtrarUnidadesSimulador(List<UnidadDecisionInscripcionDTO> unidades) {
-        if (unidades == null || unidades.isEmpty() || contexto == null || !Boolean.TRUE.equals(contexto.getInscripcionVigente())) {
-            return unidades != null ? unidades : new ArrayList<UnidadDecisionInscripcionDTO>();
+        if (unidades == null || unidades.isEmpty()) {
+            return new ArrayList<UnidadDecisionInscripcionDTO>();
         }
-        // La carga vigente se usa para evaluar reglas, pero no se vuelve a
-        // mostrar como opción. Sólo se presentan UD de la oferta futura que
-        // aún pueden formar parte de una simulación.
+        // El Motor conserva las UD sin oferta para contar adeudos y aplicar
+        // reglas. La tabla sólo ofrece al estudiante las UD del periodo que
+        // realmente pueden seleccionarse en la simulación.
         return unidades.stream()
                 .filter(unidad -> unidad != null)
-                .filter(unidad -> !"ACREDITADA".equalsIgnoreCase(unidad.getEstatusHistorico()))
-                .filter(unidad -> !"EN_CURSO".equalsIgnoreCase(unidad.getEstatusHistorico()))
-                .filter(unidad -> !"EN CURSO".equalsIgnoreCase(unidad.getEstatusHistorico()))
-                .filter(unidad -> !"EN_CURSO".equalsIgnoreCase(unidad.getEstatusPeriodo()))
-                .filter(unidad -> !"EN CURSO".equalsIgnoreCase(unidad.getEstatusPeriodo()))
                 .filter(unidad -> Boolean.TRUE.equals(unidad.getOfertada()))
+                .filter(unidad -> contexto == null || !Boolean.TRUE.equals(contexto.getInscripcionVigente())
+                        || (!"ACREDITADA".equalsIgnoreCase(unidad.getEstatusHistorico())
+                                && !"EN_CURSO".equalsIgnoreCase(unidad.getEstatusHistorico())
+                                && !"EN CURSO".equalsIgnoreCase(unidad.getEstatusHistorico())
+                                && !"EN_CURSO".equalsIgnoreCase(unidad.getEstatusPeriodo())
+                                && !"EN CURSO".equalsIgnoreCase(unidad.getEstatusPeriodo())))
                 .collect(Collectors.toList());
     }
 
@@ -1638,7 +1639,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     public String getEncabezadoResultadoSimulacion() {
         if (resultadoSimulacion == null) return "";
         if (Boolean.TRUE.equals(resultadoSimulacion.getValida())) {
-            return "Tu selección cumple las condiciones evaluadas.";
+            return "Escenario académico válido.";
         }
         return isResultadoSimulacionEnRevision()
                 ? "Tu selección requiere revisión: falta información para evaluar algunas UD."
@@ -2382,6 +2383,49 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         return (int) getFilasUdPrioritarias().stream().filter(fila -> !Boolean.TRUE.equals(fila.getOfertada())).count();
     }
 
+    /** Pendientes que V2 conserva aunque no exista oferta en el periodo objetivo. */
+    public int getConteoPendientesSinOfertaSimulador() {
+        if (contexto != null && contexto.getUnidades() != null) {
+            Set<String> identidades = new LinkedHashSet<String>();
+            for (UnidadDecisionInscripcionDTO unidad : contexto.getUnidades()) {
+                if (esUnidadReprobadaSinOferta(unidad)) {
+                    identidades.add(unidad.getUdId() != null ? "ID:" + unidad.getUdId()
+                            : "CLAVE:" + StringUtils.defaultString(unidad.getClave()).toUpperCase(Locale.ROOT));
+                }
+            }
+            return identidades.size();
+        }
+        return (int) getFilasReprobadasPrioritarias().stream()
+                .filter(fila -> !Boolean.TRUE.equals(fila.getOfertada()))
+                .count();
+    }
+
+    private boolean esUnidadReprobadaSinOferta(UnidadDecisionInscripcionDTO unidad) {
+        if (unidad == null || Boolean.TRUE.equals(unidad.getOfertada())) {
+            return false;
+        }
+        String estado = StringUtils.defaultString(unidad.getEstatusHistorico()).toUpperCase(Locale.ROOT);
+        return estado.contains("NO_ACREDIT") || estado.contains("NO ACREDIT") || estado.contains("REPROB");
+    }
+
+    public boolean isMostrarAvisoPendientesSinOfertaSimulador() {
+        return getConteoPendientesSinOfertaSimulador() > 0;
+    }
+
+    public String getAvisoPendientesSinOfertaSimulador() {
+        int pendientes = getConteoPendientesSinOfertaSimulador();
+        String unidad = pendientes == 1 ? "UD pendiente" : "UD pendientes";
+        return "Tienes " + pendientes + " " + unidad + " sin oferta en "
+                + getPeriodoReinscripcionObjetivo() + "; puedes consultarlas en UD prioritarias.";
+    }
+
+    public String getMarcaOfertaPrioritaria(FilaAsistidaDTO fila) {
+        if (fila == null || Boolean.TRUE.equals(fila.getOfertada())) {
+            return "";
+        }
+        return "Sin oferta en " + getPeriodoReinscripcionObjetivo();
+    }
+
     public int getConteoFilasConBloqueo() {
         return (int) getFilasUdPrioritarias().stream().filter(fila -> Boolean.TRUE.equals(fila.getBloqueada())).count();
     }
@@ -2747,19 +2791,26 @@ public class TablaCurricularAsistidaBean extends BaseBean {
 
     private String construirRespuestaReglaAplicada() {
         StringBuilder texto = new StringBuilder();
-        texto.append("Regla principal: ").append(getResumenReglaAplicada()).append(". ");
-        if (esPeriodoCursamiento()) {
-            texto.append("En cursamiento la regla se usa para seguimiento y preparación; no para confirmar inscripción. ");
-        } else {
-            texto.append("En inscripción la regla se usa para validar prioridad, seriación y carga máxima de ").append(getCargaMaximaPanel()).append(" UD. ");
-        }
+        texto.append("Se priorizan las UD pendientes ofertadas antes de completar tu carga con UD disponibles. ");
+        texto.append("Durante la inscripción se verifica este orden de prioridad, el cumplimiento de seriación y el límite máximo de ")
+                .append(getCargaMaximaPanel()).append(" UD. ");
         if (getConteoSeriacionPanel() > 0) {
-            texto.append("La trayectoria presenta ").append(describirCasos(getConteoSeriacionPanel()))
-                    .append(" que requieren revisar seriación antes de cerrar decisión.");
+            texto.append("Se detectan bloqueos de seriación en ")
+                    .append(clavesBloqueadasSeriacion()).append("; revisa su detalle en el mapa curricular.");
         } else {
-            texto.append("No hay bloqueos de seriación detectados en la recomendación actual.");
+            texto.append("No se detectan bloqueos de seriación en tu selección actual.");
         }
         return texto.toString().trim();
+    }
+
+    private String clavesBloqueadasSeriacion() {
+        LinkedHashSet<String> claves = new LinkedHashSet<String>();
+        for (FilaAsistidaDTO fila : obtenerFilasPlanas()) {
+            if (fila != null && Boolean.TRUE.equals(fila.getBloqueada()) && !StringUtils.isBlank(fila.getClave())) {
+                claves.add(fila.getClave());
+            }
+        }
+        return claves.isEmpty() ? "las UD involucradas" : StringUtils.join(claves, ", ");
     }
 
     private String construirRespuestaPaqueteEvidencia() {
@@ -5687,6 +5738,15 @@ public class TablaCurricularAsistidaBean extends BaseBean {
 
     public String getNotaImportanteValidacion() {
         return "Si retiras una UD opcional, la carga estimada podría disminuir, pero se mantendrán las UD obligatorias requeridas.";
+    }
+
+    public boolean isMostrarNotasImportantesValidacion() {
+        for (FilaAsistidaDTO fila : getFilasValidacion()) {
+            if (esOptativaNoRequerida(fila)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public List<EstadoRevisionDTO> getEstadosRevisionGestor() {

@@ -47,7 +47,8 @@ public class SimuladorCurricularV2ServiceTest {
   assertEquals(servicio(fuente(),v2).simularSombra(9L,Arrays.asList(7L)).getEvaluacionCurricularV2().getCantidadReprobadasVigentes(),Integer.valueOf(0));
  }
  @Test public void f12A1B01RegularRespetaMaximoOchoDelResultadoV2() throws Exception {
-  assertTrue(servicio(fuenteConUnidades(8),resultadoConCarga(true,8,"REGULAR")).simularSombra(9L,seleccion(8)).getValida());
+  mx.gob.sedesol.basegestor.commons.dto.gestionescolar.ResultadoSimulacionDTO resultado=servicio(fuenteConUnidades(8),resultadoConCarga(true,8,"REGULAR")).simularSombra(9L,seleccion(8));
+  assertTrue(resultado.getValida());assertEquals(resultado.getMensajeGeneral(),"Escenario académico válido.");
  }
  @Test public void f12A1B02RegularSobreMaximoSeRestringePorRn42() throws Exception {
   mx.gob.sedesol.basegestor.commons.dto.gestionescolar.ResultadoSimulacionDTO r=servicio(fuenteConUnidades(9),resultadoConCarga(true,8,"REGULAR")).simularSombra(9L,seleccion(9));

@@ -66,7 +66,7 @@ public class SimuladorCurricularV2ServiceImpl implements SimuladorCurricularV2Se
         agregarAvisosDeEvaluacion(evaluacion, resultado);
         resultado.setValida(Boolean.valueOf(resultado.getMotivos().isEmpty()));
         resultado.setMensajeGeneral(Boolean.TRUE.equals(resultado.getValida())
-                ? "Escenario academico valido."
+                ? "Escenario académico válido."
                 : "Escenario restringido por reglas academicas y validaciones complementarias del simulador.");
         resultado.setImpactoSiguientePeriodo("Resultado académico hipotético; no modifica inscripción, oferta ni selección.");
         registrarResumenAplicacion(evaluacion, seleccionados.size(), resultado);

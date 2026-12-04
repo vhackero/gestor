@@ -75,7 +75,7 @@ public class TablaCurricularAsistidaBloque10ETest {
         ResultadoSimulacionDTO valido = new ResultadoSimulacionDTO();
         valido.setValida(Boolean.TRUE);
         bean.setResultadoSimulacion(valido);
-        assertEquals(bean.getEncabezadoResultadoSimulacion(), "Tu selección cumple las condiciones evaluadas.");
+        assertEquals(bean.getEncabezadoResultadoSimulacion(), "Escenario académico válido.");
 
         ResultadoSimulacionDTO restringido = new ResultadoSimulacionDTO();
         restringido.setValida(Boolean.FALSE);

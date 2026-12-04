@@ -2263,7 +2263,7 @@
                                             <h3>UD reprobadas pendientes</h3>
                                             <div class="prioridad-resumen"><div class="contador">#{tablaCurricularAsistidaBean.filasReprobadasPrioritarias.size()}</div><div class="prioridad-unidad">UD</div><div class="prioridad-referencia">#{tablaCurricularAsistidaBean.referenciaReprobadasPendientesPrioritarias}</div></div>
                                             <div class="prioridad-table-wrap">
-                                                <ui:fragment rendered="#{not empty tablaCurricularAsistidaBean.filasReprobadasPrioritarias}"><table><thead><tr><th>Unidad didáctica</th><th>Periodo de reprobación</th><th>Calificación</th></tr></thead><tbody><ui:repeat value="#{tablaCurricularAsistidaBean.filasReprobadasPrioritarias}" var="fila"><tr><td><span class="prioridad-clave">#{fila.clave}</span><span class="prioridad-nombre">#{fila.asignatura}</span></td><td>#{tablaCurricularAsistidaBean.periodoReprobacionPrioritaria(fila)}</td><td>#{tablaCurricularAsistidaBean.calificacionReprobacionPrioritaria(fila)}</td></tr></ui:repeat></tbody></table></ui:fragment>
+                                                <ui:fragment rendered="#{not empty tablaCurricularAsistidaBean.filasReprobadasPrioritarias}"><table><thead><tr><th>Unidad didáctica</th><th>Periodo de reprobación</th><th>Calificación</th></tr></thead><tbody><ui:repeat value="#{tablaCurricularAsistidaBean.filasReprobadasPrioritarias}" var="fila"><tr><td><span class="prioridad-clave">#{fila.clave}</span><span class="prioridad-nombre">#{fila.asignatura}</span><ui:fragment rendered="#{not empty tablaCurricularAsistidaBean.marcaOfertaPrioritaria(fila)}"><span class="prioridad-estado neutro">#{tablaCurricularAsistidaBean.marcaOfertaPrioritaria(fila)}</span></ui:fragment></td><td>#{tablaCurricularAsistidaBean.periodoReprobacionPrioritaria(fila)}</td><td>#{tablaCurricularAsistidaBean.calificacionReprobacionPrioritaria(fila)}</td></tr></ui:repeat></tbody></table></ui:fragment>
                                                 <ui:fragment rendered="#{empty tablaCurricularAsistidaBean.filasReprobadasPrioritarias}"><div class="prioridad-vacia">No se identifican adeudos vigentes por reprobación en la consulta disponible.</div></ui:fragment>
                                             </div>
                                             <div class="prioridad-nota">Si tienes 4 o más UD reprobadas, tu carga académica se limitará a regularización.</div>
@@ -2570,6 +2570,9 @@
                                 <div class="alert-box alert-box-info">
                                     #{tablaCurricularAsistidaBean.avisoSimulador}
                                 </div>
+                                <ui:fragment rendered="#{tablaCurricularAsistidaBean.mostrarAvisoPendientesSinOfertaSimulador}">
+                                    <div class="alert-box alert-box-info">#{tablaCurricularAsistidaBean.avisoPendientesSinOfertaSimulador}</div>
+                                </ui:fragment>
 
                                 <p:outputPanel rendered="#{not empty tablaCurricularAsistidaBean.resultadoSimulacion}">
                                     <div class="simulacion-panel">
@@ -2889,12 +2892,6 @@
                                         <div class="validation-shell">
                                             <div class="panel-head">Validación de selección</div>
                                             <div class="panel-body">
-                                                <div class="validation-info-box">
-                                                    <div class="validation-callout">
-                                                        <i class="fa fa-info-circle" style="margin-right:8px; font-size:18px; color:#3a89c5;" />
-                                                        La selección se define únicamente en el simulador. Esta vista la conserva y valida sin modificarla.
-                                                    </div>
-                                                </div>
                                                 <p:outputPanel rendered="#{not empty tablaCurricularAsistidaBean.resultadoSimulacion}">
                                                     <div class="simulacion-panel">
                                                         <div class="#{tablaCurricularAsistidaBean.claseResultadoSimulacion}">
@@ -2984,10 +2981,12 @@
                                                             </div>
                                                         </div>
                                                     </div>
+                                                    <ui:fragment rendered="#{tablaCurricularAsistidaBean.mostrarNotasImportantesValidacion}">
                                                     <div class="soft-panel highlight">
                                                         <h3>Notas importantes</h3>
                                                         <p>#{tablaCurricularAsistidaBean.notaImportanteValidacion}</p>
                                                     </div>
+                                                    </ui:fragment>
                                                 </div>
 
                                                 <div class="validation-actions">
