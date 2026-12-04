@@ -2874,6 +2874,9 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     }
 
     private String construirResumenContextual() {
+        if (vistaGestor) {
+            return construirResumenTecnicoGestor();
+        }
         if (!vistaGestor && obtenerMensajeEstudianteV2() != null) {
             StringBuilder textoV2 = new StringBuilder();
             textoV2.append(obtenerMensajeEstudianteV2());
@@ -2915,6 +2918,57 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         return texto.toString().trim();
     }
 
+    /**
+     * El resumen del gestor describe datos ya calculados; no vuelve a evaluar
+     * reglas ni modifica el expediente.
+     */
+    private String construirResumenTecnicoGestor() {
+        StringBuilder texto = new StringBuilder();
+        texto.append("Situación actual: ").append(getSituacionAcademicaVisibleGestor()).append(". ");
+        texto.append("Etapa o proceso: ").append(esPeriodoCursamiento() ? "Cursamiento" : "Inscripción/reinscripción").append(". ");
+        texto.append("Riesgo estimado: ").append(obtenerNivelRiesgo()).append(". ");
+        texto.append("UD pendientes: ").append(getConteoUdPendientesPanel()).append(". ");
+        texto.append(getConteoSeriacionPanel() > 0
+                ? "Se detectan bloqueos por seriación en " + clavesBloqueadasSeriacion() + ". "
+                : "No se detectan bloqueos activos por seriación. ");
+        FilaAsistidaDTO primera = primeraFilaPrioritaria();
+        if (primera != null) {
+            texto.append("Primera UD de atención: ").append(valorTexto(primera.getAsignatura(), "Sin referencia"))
+                    .append(" (").append(etiquetaUbicacionFila(primera)).append("); se sugiere incluirla para fortalecer el avance curricular del estudiante.");
+        }
+        return texto.toString().trim();
+    }
+
+    public String getSituacionAcademicaVisibleGestor() {
+        String situacion = contexto != null ? contexto.getSituacionAcademicaPeriodo() : null;
+        if (StringUtils.isBlank(situacion)) {
+            return "Sin clasificar";
+        }
+        return formatearEstadoEnOracion(situacion);
+    }
+
+    private FilaAsistidaDTO primeraFilaPrioritaria() {
+        List<FilaAsistidaDTO> filas = getFilasUdPrioritarias();
+        return filas.isEmpty() ? null : filas.get(0);
+    }
+
+    private String etiquetaUbicacionFila(FilaAsistidaDTO fila) {
+        if (fila == null) {
+            return "Ubicación no disponible";
+        }
+        StringBuilder etiqueta = new StringBuilder();
+        if (fila.getSemestre() != null) {
+            etiqueta.append("S").append(fila.getSemestre());
+        }
+        if (fila.getBloque() != null) {
+            if (etiqueta.length() > 0) {
+                etiqueta.append("/");
+            }
+            etiqueta.append("B").append(fila.getBloque());
+        }
+        return etiqueta.length() == 0 ? "Ubicación no disponible" : etiqueta.toString();
+    }
+
     private String describirRestriccionParaEstudiante(String restriccion) {
         String clave = StringUtils.defaultString(restriccion).trim().toUpperCase(Locale.ROOT);
         if ("SIN_RESTRICCION_DOMINANTE".equals(clave)) {
@@ -2937,14 +2991,24 @@ public class TablaCurricularAsistidaBean extends BaseBean {
 
     private String construirRespuestaReglaAplicada() {
         StringBuilder texto = new StringBuilder();
-        texto.append("Se priorizan las UD pendientes ofertadas antes de completar tu carga con UD disponibles. ");
-        texto.append("Durante la inscripción se verifica este orden de prioridad, el cumplimiento de seriación y el límite máximo de ")
+        if (vistaGestor) {
+            texto.append("Regla principal: Prioriza las UD pendientes ofertadas antes de completar la carga con UD disponibles. ");
+            texto.append("Durante la inscripción, valida este orden de prioridad, la seriación y la carga máxima de ");
+        } else {
+            texto.append("Se priorizan las UD pendientes ofertadas antes de completar tu carga con UD disponibles. ");
+            texto.append("Durante la inscripción se verifica este orden de prioridad, el cumplimiento de seriación y el límite máximo de ");
+        }
+        texto
                 .append(getCargaMaximaPanel()).append(" UD. ");
         if (getConteoSeriacionPanel() > 0) {
             texto.append("Se detectan bloqueos de seriación en ")
-                    .append(clavesBloqueadasSeriacion()).append("; revisa su detalle en el mapa curricular.");
+                    .append(clavesBloqueadasSeriacion()).append(vistaGestor
+                            ? "; se consulta su detalle en el mapa curricular."
+                            : "; revisa su detalle en el mapa curricular.");
         } else {
-            texto.append("No se detectan bloqueos de seriación en tu selección actual.");
+            texto.append(vistaGestor
+                    ? "No se detectan bloqueos de seriación en la recomendación actual."
+                    : "No se detectan bloqueos de seriación en tu selección actual.");
         }
         return texto.toString().trim();
     }
@@ -2960,6 +3024,9 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     }
 
     private String construirRespuestaPaqueteEvidencia() {
+        if (vistaGestor) {
+            return construirTextoPaqueteEvidenciaGestor();
+        }
         StringBuilder texto = new StringBuilder();
         texto.append("Para documentar el caso conviene integrar: estudiante ").append(valorTexto(matriculaPersonaObjetivo, "-"))
                 .append(", periodo ").append(valorTexto(contexto != null ? contexto.getPeriodoActivo() : null, "-"))
@@ -2974,21 +3041,94 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         return texto.toString().trim();
     }
 
+    public boolean isPaqueteEvidenciaPanelSeleccionado() {
+        return "Paquete de evidencia".equalsIgnoreCase(accionPanelSeleccionada);
+    }
+
+    public String getPeriodoEvidenciaGestor() {
+        return getPeriodoReinscripcionObjetivo();
+    }
+
+    public String getReglaAplicadaPanelGestor() {
+        return obtenerCodigoReglaAplicada();
+    }
+
+    public String getDetallePaqueteEvidenciaGestor() {
+        return getFilasUdPrioritarias().isEmpty()
+                ? "No se identificaron UD prioritarias visibles; se debe revisar la consistencia de datos del contexto."
+                : "Adjunta, al menos, la relación de unidades didácticas asociadas al caso y la acción sugerida por el asistente de inscripción y orientación educativa.";
+    }
+
+    private String construirTextoPaqueteEvidenciaGestor() {
+        StringBuilder texto = new StringBuilder();
+        texto.append("Para documentar este caso, integra los siguientes datos del expediente: ")
+                .append("Estudiante: ").append(valorTexto(matriculaPersonaObjetivo, "-")).append(". ")
+                .append("Periodo: ").append(getPeriodoEvidenciaGestor()).append(". ")
+                .append("Situación académica: ").append(getSituacionAcademicaVisibleGestor()).append(". ")
+                .append("Riesgo estimado: ").append(obtenerNivelRiesgo()).append(". ")
+                .append("UD prioritarias: ").append(getConteoUdPendientesPanel()).append(" y ")
+                .append("Regla aplicada: ").append(getReglaAplicadaPanelGestor()).append(". ")
+                .append(getDetallePaqueteEvidenciaGestor());
+        return texto.toString().trim();
+    }
+
     private String construirRespuestaMensajeSugerido() {
         if (vistaGestor) {
-            if (esPeriodoCursamiento()) {
-                return "Mensaje sugerido para el estudiante: actualmente estás en periodo de cursamiento y tu seguimiento muestra "
-                        + getConteoUdPendientesPanel() + " UD pendientes. En este momento no se modifica la carga final; la recomendación es concluir las UD activas, registrar incidencias si aparecen y preparar tu siguiente inscripción con base en las UD prioritarias.";
-            }
-            return "Mensaje sugerido para el estudiante: tu reinscripción requiere atender primero "
-                    + getConteoUdPendientesPanel() + " UD prioritarias. La selección debe respetar la regla "
-                    + obtenerCodigoReglaAplicada() + " y la carga máxima de " + getCargaMaximaPanel()
-                    + " UD. Registra primero las obligatorias y después valida si hay margen para adicionales.";
+            String texto = getIntroduccionMensajeSugeridoGestor();
+            List<String> vinetas = getVinetasMensajeSugeridoGestor();
+            return vinetas.isEmpty() ? texto : texto + " " + StringUtils.join(vinetas, " ");
         }
         if (obtenerMensajeEstudianteV2() != null) {
             return obtenerMensajeEstudianteV2();
         }
         return construirRespuestaIrregularidad();
+    }
+
+    public boolean isMensajeSugeridoPanelSeleccionado() {
+        return "Mensaje sugerido".equalsIgnoreCase(accionPanelSeleccionada);
+    }
+
+    public String getIntroduccionMensajeSugeridoGestor() {
+        int pendientes = getConteoUdPendientesPanel();
+        int cargaMaxima = getCargaMaximaPanel();
+        if (esPeriodoCursamiento()) {
+            if (pendientes >= 4) {
+                return "Apreciable estudiante: Te informamos que actualmente te encuentras en periodo de cursamiento y se identifican "
+                        + describirUnidades(pendientes) + " pendientes en tu trayectoria académica. Debido a la etapa del ciclo escolar, en este momento no es posible realizar modificaciones a tu carga académica vigente. Para dar continuidad adecuada a tu avance, te recomendamos:";
+            }
+            return "Apreciable estudiante: Te informamos que actualmente te encuentras en periodo de cursamiento y se identifican "
+                    + describirUnidades(pendientes) + " pendientes en tu trayectoria académica. En este momento no es posible realizar modificaciones a tu carga académica vigente. Para preparar tu siguiente reinscripción, te recomendamos:";
+        }
+        if (pendientes <= 0) {
+            return "Apreciable estudiante: Para tu próximo proceso de reinscripción, te informamos que actualmente no cuentas con unidades didácticas prioritarias pendientes, por lo que puedes continuar con la selección de tus unidades didácticas regulares. Te sugerimos considerar los siguientes criterios al conformar tu carga académica:";
+        }
+        if (pendientes >= 4) {
+            return "Apreciable estudiante: Te informamos que actualmente tu situación académica es irregular, ya que se identifican "
+                    + describirUnidades(pendientes) + " pendientes en tu trayectoria académica, por lo que en el próximo periodo de reinscripción tu carga se limitará a unidades didácticas de regularización. En este sentido, te recomendamos:";
+        }
+        return "Apreciable estudiante: Para tu reinscripción debes atender primero "
+                + describirUnidades(pendientes) + " prioritaria" + (pendientes == 1 ? "" : "s")
+                + " conforme a la oferta disponible y la carga máxima permitida de " + cargaMaxima
+                + " UD. Te sugerimos registrar primero tus unidades didácticas obligatorias y, posteriormente, validar si cuentas con margen para agregar más UD.";
+    }
+
+    public List<String> getVinetasMensajeSugeridoGestor() {
+        List<String> vinetas = new ArrayList<String>();
+        if (!vistaGestor) {
+            return vinetas;
+        }
+        int pendientes = getConteoUdPendientesPanel();
+        if (!esPeriodoCursamiento() && pendientes <= 0) {
+            vinetas.add("Respeta el cupo disponible y el límite máximo permitido de " + getCargaMaximaPanel() + " UD para el periodo.");
+            vinetas.add("Selecciona primero las unidades didácticas obligatorias correspondientes a tu avance y, posteriormente, verifica si cuentas con margen disponible para agregar unidades didácticas optativas o adicionales.");
+            return vinetas;
+        }
+        if ((!esPeriodoCursamiento() && pendientes >= 4) || (esPeriodoCursamiento() && pendientes >= 4)) {
+            vinetas.add("Concluye las unidades didácticas activas del periodo.");
+            vinetas.add("Reporta cualquier incidencia académica a la instancia institucional correspondiente.");
+            vinetas.add("Prepara la reinscripción priorizando las unidades didácticas pendientes.");
+        }
+        return vinetas;
     }
 
     private String construirRespuestaProgresoEstudiante() {
@@ -3865,6 +4005,15 @@ public class TablaCurricularAsistidaBean extends BaseBean {
 
     private String obtenerNivelRiesgo() {
         return valorTexto(contexto != null && contexto.getRiesgos() != null ? contexto.getRiesgos().getNivelRiesgo() : null, "Sin clasificar");
+    }
+
+    public String getNivelRiesgoVisible() {
+        return obtenerNivelRiesgo();
+    }
+
+    /** Compatibilidad con las expresiones EL ya incluidas en las vistas. */
+    public String getObtenerNivelRiesgoVisible() {
+        return getNivelRiesgoVisible();
     }
 
     private String valorTexto(String valor, String fallback) {

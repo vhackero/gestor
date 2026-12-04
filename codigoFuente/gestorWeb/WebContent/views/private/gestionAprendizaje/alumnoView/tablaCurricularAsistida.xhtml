@@ -2755,7 +2755,14 @@
                                         </div>
                                         <div class="rail-response">
                                             <strong>#{tablaCurricularAsistidaBean.accionPanelSeleccionada}</strong>
-                                            <span>#{tablaCurricularAsistidaBean.respuestaAccionPanel}</span>
+                                            <ui:fragment rendered="#{tablaCurricularAsistidaBean.vistaGestor and tablaCurricularAsistidaBean.paqueteEvidenciaPanelSeleccionado}">
+                                                <span>Para documentar este caso, integra los siguientes datos del expediente: <strong>Estudiante:</strong> <span data-pii="matricula">#{tablaCurricularAsistidaBean.matriculaPersonaObjetivo}</span>. <strong>Periodo:</strong> #{tablaCurricularAsistidaBean.periodoEvidenciaGestor}. <strong>Situación académica:</strong> #{tablaCurricularAsistidaBean.situacionAcademicaVisibleGestor}. <strong>Riesgo estimado:</strong> #{tablaCurricularAsistidaBean.obtenerNivelRiesgoVisible}. <strong>UD prioritarias:</strong> #{tablaCurricularAsistidaBean.conteoUdPendientesPanel} y <strong>Regla aplicada:</strong> #{tablaCurricularAsistidaBean.reglaAplicadaPanelGestor}. #{tablaCurricularAsistidaBean.detallePaqueteEvidenciaGestor}</span>
+                                            </ui:fragment>
+                                            <ui:fragment rendered="#{tablaCurricularAsistidaBean.vistaGestor and tablaCurricularAsistidaBean.mensajeSugeridoPanelSeleccionado}">
+                                                <p>#{tablaCurricularAsistidaBean.introduccionMensajeSugeridoGestor}</p>
+                                                <ui:fragment rendered="#{not empty tablaCurricularAsistidaBean.vinetasMensajeSugeridoGestor}"><ul><ui:repeat value="#{tablaCurricularAsistidaBean.vinetasMensajeSugeridoGestor}" var="vinetaMensajeGestor"><li>#{vinetaMensajeGestor}</li></ui:repeat></ul></ui:fragment>
+                                            </ui:fragment>
+                                            <ui:fragment rendered="#{not (tablaCurricularAsistidaBean.vistaGestor and (tablaCurricularAsistidaBean.paqueteEvidenciaPanelSeleccionado or tablaCurricularAsistidaBean.mensajeSugeridoPanelSeleccionado))}"><span>#{tablaCurricularAsistidaBean.respuestaAccionPanel}</span></ui:fragment>
                                         </div>
                                     </div>
                                 </div>
@@ -2801,7 +2808,11 @@
                                                     </div>
                                                     <div class="rail-response">
                                                         <strong>#{tablaCurricularAsistidaBean.accionPanelSeleccionada}</strong>
-                                                        <span>#{tablaCurricularAsistidaBean.respuestaAccionPanel}</span>
+                                                        <ui:fragment rendered="#{tablaCurricularAsistidaBean.vistaGestor and tablaCurricularAsistidaBean.paqueteEvidenciaPanelSeleccionado}">
+                                                            <span>Para documentar este caso, integra los siguientes datos del expediente: <strong>Estudiante:</strong> <span data-pii="matricula">#{tablaCurricularAsistidaBean.matriculaPersonaObjetivo}</span>. <strong>Periodo:</strong> #{tablaCurricularAsistidaBean.periodoEvidenciaGestor}. <strong>Situación académica:</strong> #{tablaCurricularAsistidaBean.situacionAcademicaVisibleGestor}. <strong>Riesgo estimado:</strong> #{tablaCurricularAsistidaBean.obtenerNivelRiesgoVisible}. <strong>UD prioritarias:</strong> #{tablaCurricularAsistidaBean.conteoUdPendientesPanel} y <strong>Regla aplicada:</strong> #{tablaCurricularAsistidaBean.reglaAplicadaPanelGestor}. #{tablaCurricularAsistidaBean.detallePaqueteEvidenciaGestor}</span>
+                                                        </ui:fragment>
+                                                        <ui:fragment rendered="#{tablaCurricularAsistidaBean.vistaGestor and tablaCurricularAsistidaBean.mensajeSugeridoPanelSeleccionado}"><p>#{tablaCurricularAsistidaBean.introduccionMensajeSugeridoGestor}</p><ui:fragment rendered="#{not empty tablaCurricularAsistidaBean.vinetasMensajeSugeridoGestor}"><ul><ui:repeat value="#{tablaCurricularAsistidaBean.vinetasMensajeSugeridoGestor}" var="vinetaMensajeGestor"><li>#{vinetaMensajeGestor}</li></ui:repeat></ul></ui:fragment></ui:fragment>
+                                                        <ui:fragment rendered="#{not (tablaCurricularAsistidaBean.vistaGestor and (tablaCurricularAsistidaBean.paqueteEvidenciaPanelSeleccionado or tablaCurricularAsistidaBean.mensajeSugeridoPanelSeleccionado))}"><span>#{tablaCurricularAsistidaBean.respuestaAccionPanel}</span></ui:fragment>
                                                     </div>
                                                 </div>
                                                 <div class="rail-next">
@@ -2876,7 +2887,11 @@
                                                     </div>
                                                     <div class="rail-response">
                                                         <strong>#{tablaCurricularAsistidaBean.accionPanelSeleccionada}</strong>
-                                                        <span>#{tablaCurricularAsistidaBean.respuestaAccionPanel}</span>
+                                                        <ui:fragment rendered="#{tablaCurricularAsistidaBean.vistaGestor and tablaCurricularAsistidaBean.paqueteEvidenciaPanelSeleccionado}">
+                                                            <span>Para documentar este caso, integra los siguientes datos del expediente: <strong>Estudiante:</strong> <span data-pii="matricula">#{tablaCurricularAsistidaBean.matriculaPersonaObjetivo}</span>. <strong>Periodo:</strong> #{tablaCurricularAsistidaBean.periodoEvidenciaGestor}. <strong>Situación académica:</strong> #{tablaCurricularAsistidaBean.situacionAcademicaVisibleGestor}. <strong>Riesgo estimado:</strong> #{tablaCurricularAsistidaBean.obtenerNivelRiesgoVisible}. <strong>UD prioritarias:</strong> #{tablaCurricularAsistidaBean.conteoUdPendientesPanel} y <strong>Regla aplicada:</strong> #{tablaCurricularAsistidaBean.reglaAplicadaPanelGestor}. #{tablaCurricularAsistidaBean.detallePaqueteEvidenciaGestor}</span>
+                                                        </ui:fragment>
+                                                        <ui:fragment rendered="#{tablaCurricularAsistidaBean.vistaGestor and tablaCurricularAsistidaBean.mensajeSugeridoPanelSeleccionado}"><p>#{tablaCurricularAsistidaBean.introduccionMensajeSugeridoGestor}</p><ui:fragment rendered="#{not empty tablaCurricularAsistidaBean.vinetasMensajeSugeridoGestor}"><ul><ui:repeat value="#{tablaCurricularAsistidaBean.vinetasMensajeSugeridoGestor}" var="vinetaMensajeGestor"><li>#{vinetaMensajeGestor}</li></ui:repeat></ul></ui:fragment></ui:fragment>
+                                                        <ui:fragment rendered="#{not (tablaCurricularAsistidaBean.vistaGestor and (tablaCurricularAsistidaBean.paqueteEvidenciaPanelSeleccionado or tablaCurricularAsistidaBean.mensajeSugeridoPanelSeleccionado))}"><span>#{tablaCurricularAsistidaBean.respuestaAccionPanel}</span></ui:fragment>
                                                     </div>
                                                 </div>
                                                 <div class="rail-next">
@@ -3006,7 +3021,11 @@
                                                 </div>
                                                 <div class="rail-response">
                                                     <strong>#{tablaCurricularAsistidaBean.accionPanelSeleccionada}</strong>
-                                                    <span>#{tablaCurricularAsistidaBean.respuestaAccionPanel}</span>
+                                                    <ui:fragment rendered="#{tablaCurricularAsistidaBean.vistaGestor and tablaCurricularAsistidaBean.paqueteEvidenciaPanelSeleccionado}">
+                                                        <span>Para documentar este caso, integra los siguientes datos del expediente: <strong>Estudiante:</strong> <span data-pii="matricula">#{tablaCurricularAsistidaBean.matriculaPersonaObjetivo}</span>. <strong>Periodo:</strong> #{tablaCurricularAsistidaBean.periodoEvidenciaGestor}. <strong>Situación académica:</strong> #{tablaCurricularAsistidaBean.situacionAcademicaVisibleGestor}. <strong>Riesgo estimado:</strong> #{tablaCurricularAsistidaBean.obtenerNivelRiesgoVisible}. <strong>UD prioritarias:</strong> #{tablaCurricularAsistidaBean.conteoUdPendientesPanel} y <strong>Regla aplicada:</strong> #{tablaCurricularAsistidaBean.reglaAplicadaPanelGestor}. #{tablaCurricularAsistidaBean.detallePaqueteEvidenciaGestor}</span>
+                                                    </ui:fragment>
+                                                    <ui:fragment rendered="#{tablaCurricularAsistidaBean.vistaGestor and tablaCurricularAsistidaBean.mensajeSugeridoPanelSeleccionado}"><p>#{tablaCurricularAsistidaBean.introduccionMensajeSugeridoGestor}</p><ui:fragment rendered="#{not empty tablaCurricularAsistidaBean.vinetasMensajeSugeridoGestor}"><ul><ui:repeat value="#{tablaCurricularAsistidaBean.vinetasMensajeSugeridoGestor}" var="vinetaMensajeGestor"><li>#{vinetaMensajeGestor}</li></ui:repeat></ul></ui:fragment></ui:fragment>
+                                                    <ui:fragment rendered="#{not (tablaCurricularAsistidaBean.vistaGestor and (tablaCurricularAsistidaBean.paqueteEvidenciaPanelSeleccionado or tablaCurricularAsistidaBean.mensajeSugeridoPanelSeleccionado))}"><span>#{tablaCurricularAsistidaBean.respuestaAccionPanel}</span></ui:fragment>
                                                 </div>
                                             </div>
                                             <div class="rail-next">
