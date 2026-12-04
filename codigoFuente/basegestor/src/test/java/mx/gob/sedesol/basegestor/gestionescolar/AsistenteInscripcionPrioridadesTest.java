@@ -23,6 +23,7 @@ import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.EstadoAcademicoDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionContextoDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionBajasDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionMateriasReprobadasDTO;
+import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionMateriasCursadasDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionPersonaDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.ProyeccionSiguientePeriodoDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.UnidadDecisionInscripcionDTO;
@@ -93,6 +94,41 @@ public class AsistenteInscripcionPrioridadesTest {
         assertEquals(resultado.get(0).getClavePrograma(), "UD-S6");
         Mockito.verify(inscripcion).obtenerMateriasPorSiguientePeriodoInscripcion(Long.valueOf(10L), fechaVentana,
                 Long.valueOf(20L));
+    }
+
+    @Test
+    public void ofertaDeProyeccionIncluyeSiguienteSemestreYPendientesDeMismaParidadSinAcreditadasNiEnCurso()
+            throws Exception {
+        AsistenteInscripcionServiceImpl servicio = new AsistenteInscripcionServiceImpl();
+        InscripcionContextoDTO contexto = new InscripcionContextoDTO();
+        EstadoAcademicoDTO estado = new EstadoAcademicoDTO();
+        InscripcionMateriasCursadasDTO aprobada = new InscripcionMateriasCursadasDTO();
+        aprobada.setIdPrograma(Long.valueOf(2L));
+        aprobada.setClavePrograma("UD-S2");
+        aprobada.setEstatusAprobacion(Integer.valueOf(1));
+        estado.setMateriasCursadas(Collections.singletonList(aprobada));
+        contexto.setEstadoAcademico(estado);
+
+        List<InscripcionPreviaMateriasDTO> cargaVigente = Collections.singletonList(materiaEnCurso(5L, "UD-S5"));
+        cargaVigente.get(0).setSemestre("5");
+        List<mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionMateriasDTO> oferta = Arrays.asList(
+                materiaOferta(2L, "UD-S2", "Semestre 2"),
+                materiaOferta(3L, "UD-S3", "Semestre 3"),
+                materiaOferta(4L, "UD-S4", "Semestre 4"),
+                materiaOferta(5L, "UD-S5", "Semestre 5"),
+                materiaOferta(6L, "UD-S6", "Semestre 6"));
+
+        Method filtro = AsistenteInscripcionServiceImpl.class.getDeclaredMethod(
+                "filtrarOfertaReferenciaSiguientePeriodo", List.class, InscripcionContextoDTO.class, List.class);
+        filtro.setAccessible(true);
+        @SuppressWarnings("unchecked")
+        List<mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionMateriasDTO> resultado =
+                (List<mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionMateriasDTO>) filtro.invoke(
+                        servicio, oferta, contexto, cargaVigente);
+
+        assertEquals(resultado.size(), 2);
+        assertEquals(resultado.get(0).getClavePrograma(), "UD-S4");
+        assertEquals(resultado.get(1).getClavePrograma(), "UD-S6");
     }
 
     @Test
@@ -403,6 +439,16 @@ public class AsistenteInscripcionPrioridadesTest {
         InscripcionPreviaMateriasDTO materia = new InscripcionPreviaMateriasDTO();
         materia.setIdPrograma(id);
         materia.setClavePrograma(clave);
+        return materia;
+    }
+
+    private mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionMateriasDTO materiaOferta(
+            Long id, String clave, String semestre) {
+        mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionMateriasDTO materia =
+                new mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionMateriasDTO();
+        materia.setIdPrograma(id);
+        materia.setClavePrograma(clave);
+        materia.setEstructura(semestre);
         return materia;
     }
 

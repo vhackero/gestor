@@ -221,11 +221,18 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         if (unidades == null || unidades.isEmpty() || contexto == null || !Boolean.TRUE.equals(contexto.getInscripcionVigente())) {
             return unidades != null ? unidades : new ArrayList<UnidadDecisionInscripcionDTO>();
         }
-        // Durante cursamiento el motor ya entrega una proyección depurada de
-        // pendientes requeridos y UD viables. No se filtra por paridad aquí:
-        // una trayectoria puede tener pendientes válidos de distintos
-        // semestres y ocultarlos impediría comparar escenarios reales.
-        return unidades;
+        // La carga vigente se usa para evaluar reglas, pero no se vuelve a
+        // mostrar como opción. Sólo se presentan UD de la oferta futura que
+        // aún pueden formar parte de una simulación.
+        return unidades.stream()
+                .filter(unidad -> unidad != null)
+                .filter(unidad -> !"ACREDITADA".equalsIgnoreCase(unidad.getEstatusHistorico()))
+                .filter(unidad -> !"EN_CURSO".equalsIgnoreCase(unidad.getEstatusHistorico()))
+                .filter(unidad -> !"EN CURSO".equalsIgnoreCase(unidad.getEstatusHistorico()))
+                .filter(unidad -> !"EN_CURSO".equalsIgnoreCase(unidad.getEstatusPeriodo()))
+                .filter(unidad -> !"EN CURSO".equalsIgnoreCase(unidad.getEstatusPeriodo()))
+                .filter(unidad -> Boolean.TRUE.equals(unidad.getOfertada()))
+                .collect(Collectors.toList());
     }
 
     private FilaAsistidaDTO convertirAFila(UnidadDecisionInscripcionDTO unidad) {

@@ -491,7 +491,8 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
             if (ofertaSiguiente != null && !ofertaSiguiente.isEmpty()) {
                 // En cursamiento la carga vigente no se vuelve a seleccionar: las
                 // alternativas se construyen con la siguiente oferta publicada.
-                materiasFuente = new ArrayList<InscripcionMateriasDTO>(ofertaSiguiente);
+                materiasFuente = filtrarOfertaReferenciaSiguientePeriodo(ofertaSiguiente, contextoBase,
+                        materiasEnCurso);
             } else if (materiasFuente.isEmpty()) {
                 materiasFuente = construirMateriasSimuladas(contextoBase, programasPlan, materiasEnCurso, ubicacionesPlan);
             }
@@ -2793,6 +2794,53 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
                 contextoBase.getInscripcionPersona().getIdPlan(), fechaActual(),
                 contextoBase.getInscripcionPersona().getIdConvocatoria());
         return materias != null ? materias : Collections.<InscripcionMateriasDTO>emptyList();
+    }
+
+    /**
+     * La oferta de referencia conserva el semestre inmediato y los pendientes
+     * de la misma paridad. Las UDs acreditadas o que ya integran la carga en
+     * curso siguen en el universo V2, pero no son opciones de reinscripción.
+     */
+    private List<InscripcionMateriasDTO> filtrarOfertaReferenciaSiguientePeriodo(
+            List<InscripcionMateriasDTO> oferta, InscripcionContextoDTO contextoBase,
+            List<InscripcionPreviaMateriasDTO> materiasEnCurso) {
+        if (oferta == null || oferta.isEmpty()) return Collections.emptyList();
+        int semestreActual = obtenerSemestreActual(materiasEnCurso, contextoBase, null);
+        if (semestreActual <= 0) return new ArrayList<InscripcionMateriasDTO>(oferta);
+
+        int semestreSiguiente = semestreActual + 1;
+        Set<Long> acreditadas = obtenerIdsProgramasAprobados(contextoBase);
+        Set<String> clavesAcreditadas = obtenerClavesProgramasAprobados(contextoBase);
+        Set<Long> enCurso = new HashSet<Long>();
+        Set<String> clavesEnCurso = new HashSet<String>();
+        if (materiasEnCurso != null) {
+            for (InscripcionPreviaMateriasDTO materia : materiasEnCurso) {
+                if (materia == null) continue;
+                if (materia.getIdPrograma() != null) enCurso.add(materia.getIdPrograma());
+                String clave = normalizarTexto(materia.getClavePrograma());
+                if (!clave.isEmpty()) clavesEnCurso.add(clave);
+            }
+        }
+
+        List<InscripcionMateriasDTO> resultado = new ArrayList<InscripcionMateriasDTO>();
+        for (InscripcionMateriasDTO materia : oferta) {
+            if (materia == null) continue;
+            Integer semestre = parseNumero(materia.getEstructura());
+            if (semestre == null) continue;
+            boolean semestreInmediato = semestre.intValue() == semestreSiguiente;
+            boolean pendienteMismaParidad = semestre.intValue() < semestreSiguiente
+                    && (semestre.intValue() % 2) == (semestreSiguiente % 2);
+            if (!semestreInmediato && !pendienteMismaParidad) continue;
+
+            Long idPrograma = materia.getIdPrograma();
+            String clave = normalizarTexto(materia.getClavePrograma());
+            boolean acreditada = (idPrograma != null && acreditadas.contains(idPrograma))
+                    || (!clave.isEmpty() && clavesAcreditadas.contains(clave));
+            boolean cursando = (idPrograma != null && enCurso.contains(idPrograma))
+                    || (!clave.isEmpty() && clavesEnCurso.contains(clave));
+            if (!acreditada && !cursando) resultado.add(materia);
+        }
+        return resultado;
     }
 
     /**
