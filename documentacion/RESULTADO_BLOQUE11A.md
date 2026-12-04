@@ -1,7 +1,7 @@
 # Resultado Bloque 11-A
 
-Fecha: 2026-12-03  
-Alcance: entrega 11-A de `Codex_INSTRUCCIONES_bloque11_matrices_REV2_gestor.md`.  
+Fecha: 2026-12-03
+Alcance: entrega 11-A de `Codex_INSTRUCCIONES_bloque11_matrices_REV2_gestor.md`.
 Modo: sombra; sin despliegue ni escrituras de datos.
 
 ## Cambios y evidencia
