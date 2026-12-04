@@ -38,7 +38,7 @@ public class HistorialAcademicoRepo implements IHistorialAcademicoRepo {
 		HistorialAcademicoDTO regresa = new HistorialAcademicoDTO();
 
 		String consulta = "SELECT  DISTINCT(p.sso_idUsuario) matricula,\n" +
-				"                CONCAT(cne.nombre,' en ', pl.nombre) programaEducativo,\n" +
+				"                CONCAT(cne.nombre, CASE WHEN LOWER(TRIM(pl.nombre)) LIKE 'en %' THEN ' ' ELSE ' en ' END, TRIM(pl.nombre)) programaEducativo,\n" +
 				"                (SELECT SUM(rgp.calificacion_final)/COUNT(rgp.calificacion_final)\n" +
 				"                 FROM tbl_persona tp\n" +
 				"                          INNER JOIN rel_grupo_participante rgp ON rgp.id_persona_participante = tp.id_persona\n" +

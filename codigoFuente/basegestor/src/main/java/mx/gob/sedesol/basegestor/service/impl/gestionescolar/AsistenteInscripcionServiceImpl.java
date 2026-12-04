@@ -5,6 +5,7 @@ import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -492,7 +493,7 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
                 // En cursamiento la carga vigente no se vuelve a seleccionar: las
                 // alternativas se construyen con la siguiente oferta publicada.
                 materiasFuente = filtrarOfertaReferenciaSiguientePeriodo(ofertaSiguiente, contextoBase,
-                        materiasEnCurso);
+                        materiasEnCurso, dto);
             } else if (materiasFuente.isEmpty()) {
                 materiasFuente = construirMateriasSimuladas(contextoBase, programasPlan, materiasEnCurso, ubicacionesPlan);
             }
@@ -1491,10 +1492,9 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
         int siguienteSemestre = semestreActual > 0 ? semestreActual + 1 : semestreActual;
         Set<Long> aprobadasPorId = obtenerIdsProgramasAprobados(contextoBase);
         Set<Long> enCursoPorId = obtenerIdsMateriasEnCurso(contexto, materiasEnCurso);
-        // En cursamiento, el simulador ya construyó el universo hipotético del
-        // siguiente periodo con la misma alternancia de oferta que inscripción:
-        // incluye el semestre siguiente y los pendientes de semestres previos
-        // de la misma paridad. La expectativa debe partir de ese mismo conjunto.
+        // En cursamiento, la oferta publicada del periodo objetivo integra el
+        // universo proyectable. No se descartan UDs por paridad: V2 conserva
+        // la decisión académica aplicable a cada unidad ofertada.
         int universoProyectable = Boolean.TRUE.equals(contexto.getInscripcionVigente())
                 ? contarUnidadesProyectablesContexto(contexto)
                 : contarUnidadesSemestre(contexto, siguienteSemestre);
@@ -2798,18 +2798,16 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
     }
 
     /**
-     * La oferta de referencia conserva el semestre inmediato y los pendientes
-     * de la misma paridad. Las UDs acreditadas o que ya integran la carga en
-     * curso siguen en el universo V2, pero no son opciones de reinscripción.
+     * La oferta publicada es el universo seleccionable del periodo objetivo.
+     * El filtro no aplica paridad ni anticipa decisiones curriculares: V2
+     * determina si cada UD llega habilitada, prioritaria o bloqueada. La
+     * referencia RN-6.9 solo ordena la lectura de una lista extensa.
      */
     private List<InscripcionMateriasDTO> filtrarOfertaReferenciaSiguientePeriodo(
             List<InscripcionMateriasDTO> oferta, InscripcionContextoDTO contextoBase,
-            List<InscripcionPreviaMateriasDTO> materiasEnCurso) {
+            List<InscripcionPreviaMateriasDTO> materiasEnCurso, AsistenteInscripcionContextoDTO contextoAsistente) {
         if (oferta == null || oferta.isEmpty()) return Collections.emptyList();
-        int semestreActual = obtenerSemestreActual(materiasEnCurso, contextoBase, null);
-        if (semestreActual <= 0) return new ArrayList<InscripcionMateriasDTO>(oferta);
 
-        int semestreSiguiente = semestreActual + 1;
         Set<Long> acreditadas = obtenerIdsProgramasAprobados(contextoBase);
         Set<String> clavesAcreditadas = obtenerClavesProgramasAprobados(contextoBase);
         Set<Long> enCurso = new HashSet<Long>();
@@ -2826,13 +2824,6 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
         List<InscripcionMateriasDTO> resultado = new ArrayList<InscripcionMateriasDTO>();
         for (InscripcionMateriasDTO materia : oferta) {
             if (materia == null) continue;
-            Integer semestre = parseNumero(materia.getEstructura());
-            if (semestre == null) continue;
-            boolean semestreInmediato = semestre.intValue() == semestreSiguiente;
-            boolean pendienteMismaParidad = semestre.intValue() < semestreSiguiente
-                    && (semestre.intValue() % 2) == (semestreSiguiente % 2);
-            if (!semestreInmediato && !pendienteMismaParidad) continue;
-
             Long idPrograma = materia.getIdPrograma();
             String clave = normalizarTexto(materia.getClavePrograma());
             boolean acreditada = (idPrograma != null && acreditadas.contains(idPrograma))
@@ -2841,7 +2832,48 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
                     || (!clave.isEmpty() && clavesEnCurso.contains(clave));
             if (!acreditada && !cursando) resultado.add(materia);
         }
+        final int semestreReferencia = obtenerSemestreReferenciaOferta(contextoAsistente, oferta);
+        Collections.sort(resultado, new Comparator<InscripcionMateriasDTO>() {
+            @Override
+            public int compare(InscripcionMateriasDTO izquierda, InscripcionMateriasDTO derecha) {
+                int semestreIzquierda = distanciaSemestreReferencia(izquierda, semestreReferencia);
+                int semestreDerecha = distanciaSemestreReferencia(derecha, semestreReferencia);
+                if (semestreIzquierda != semestreDerecha) return semestreIzquierda - semestreDerecha;
+                String claveIzquierda = normalizarTexto(izquierda != null ? izquierda.getClavePrograma() : null);
+                String claveDerecha = normalizarTexto(derecha != null ? derecha.getClavePrograma() : null);
+                return claveIzquierda.compareTo(claveDerecha);
+            }
+        });
         return resultado;
+    }
+
+    private int obtenerSemestreReferenciaOferta(AsistenteInscripcionContextoDTO contexto,
+            List<InscripcionMateriasDTO> oferta) {
+        if (contexto == null || contexto.getPeriodosTrayectoriaV2() == null) return 0;
+        String periodoObjetivo = null;
+        int ultimoSemestreMapa = 0;
+        for (InscripcionMateriasDTO materia : oferta) {
+            if (materia == null) continue;
+            if (periodoObjetivo == null && materia.getPeriodoAcademico() != null
+                    && materia.getPeriodoAcademico().matches("\\d{4}-[12]")) {
+                periodoObjetivo = materia.getPeriodoAcademico();
+            }
+            Integer semestre = parseNumero(materia.getEstructura());
+            if (semestre != null) ultimoSemestreMapa = Math.max(ultimoSemestreMapa, semestre.intValue());
+        }
+        if (periodoObjetivo == null) periodoObjetivo = contexto.getPeriodoActivo();
+        if (ultimoSemestreMapa < 1) return 0;
+        mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.SemestreReferenciaV2DTO referencia =
+                new mx.gob.sedesol.basegestor.service.impl.gestionescolar.v2.SemestreReferenciaV2ServiceImpl()
+                        .calcular(periodoObjetivo, Integer.valueOf(ultimoSemestreMapa),
+                                contexto.getPeriodosTrayectoriaV2(), null);
+        return referencia.getValor() != null ? referencia.getValor().intValue() : 0;
+    }
+
+    private int distanciaSemestreReferencia(InscripcionMateriasDTO materia, int semestreReferencia) {
+        Integer semestre = materia != null ? parseNumero(materia.getEstructura()) : null;
+        if (semestre == null || semestreReferencia <= 0) return Integer.MAX_VALUE;
+        return Math.abs(semestre.intValue() - semestreReferencia);
     }
 
     /**

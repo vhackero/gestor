@@ -374,7 +374,9 @@ public class ConstanciasBean extends BaseBean {
 	}
 
 	public String getMensajeContextualHistorial() {
-		return MENSAJE_CONTEXTUAL_HISTORIAL;
+		return vistaGestor
+				? "Aquí se consulta el registro histórico de las unidades didácticas cursadas por el estudiante, así como sus calificaciones y créditos obtenidos."
+				: MENSAJE_CONTEXTUAL_HISTORIAL;
 	}
 
 	public String getEtiquetaRolHistorial() {
@@ -388,7 +390,9 @@ public class ConstanciasBean extends BaseBean {
 	}
 
 	public String getMensajeTransicionAsistentePrevio() {
-		return MENSAJE_TRANSICION_ASISTENTE;
+		return vistaGestor
+				? "Para analizar cómo este historial impacta el próximo proceso de inscripción del estudiante, ingresa al "
+				: MENSAJE_TRANSICION_ASISTENTE;
 	}
 
 	/** Expone sólo el estatus académico; el nivel se presenta en su propio campo. */

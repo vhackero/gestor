@@ -16,6 +16,7 @@
 	</ui:define>
 
 	<ui:define name="content">
+		<sec:authorize access="hasPermission(null, 'ADMIN')">
 		<style type="text/css">
 			.expediente-gestor-copy {
 				color: #6a6f75;
@@ -226,5 +227,11 @@
 
 
 		</h:form>
+		</sec:authorize>
+		<sec:authorize access="!hasPermission(null, 'ADMIN')">
+			<p:panel header="Acceso denegado">
+				<h:outputText value="La consulta de estudiantes está disponible únicamente para el perfil administrador." />
+			</p:panel>
+		</sec:authorize>
 	</ui:define>
 </ui:composition>
