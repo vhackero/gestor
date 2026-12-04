@@ -72,6 +72,7 @@ public class AsistenteCurricularV2ResultadoAdapterTest {
 		TablaCurricularAsistidaBean.FilaAsistidaDTO fila = new TablaCurricularAsistidaBean.FilaAsistidaDTO();
 		fila.setEstatusHistorico("NO_INSCRITA");
 		fila.setEstatusPeriodo("EN_CURSO");
+		fila.setTipo("Optativa adicional");
 		fila.setPrioridad("BAJA");
 		assertEquals(bean.getEstatusHistoricoVisible(fila), "Por cursar");
 		assertEquals(bean.getEstatusPeriodoVisible(fila), "En curso - resultado pendiente");

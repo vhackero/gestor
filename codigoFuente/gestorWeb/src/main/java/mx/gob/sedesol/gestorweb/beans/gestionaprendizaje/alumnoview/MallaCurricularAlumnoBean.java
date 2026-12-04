@@ -703,19 +703,18 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 				? unidad.getTipoUd() : (programa != null ? programa.getTipo() : null);
 		String normalizado = normalizaTexto(tipo);
 		if (esUnidadOptativaOpcionalDetalle(programaNodo, programa, unidad) || normalizado.contains("optativa opcional")) {
-			return "Optativa opcional";
+			return "Optativa";
 		}
 		if (normalizado.contains("electiv")) {
-			return "Electiva";
+			return "Optativa";
 		}
 		if (normalizado.contains("optativ")) {
 			return "Optativa";
 		}
 		if (normalizado.contains("oblig")) {
-			return esObligatoriaSeriada(programaNodo)
-					? "Obligatoria seriada" : "Obligatoria";
+			return "Obligatoria";
 		}
-		return StringUtils.defaultIfBlank(tipo, "Sin información");
+		return "Obligatoria";
 	}
 
 	static boolean esObligatoriaSeriada(MallaDiagramaNodoDTO programaNodo) {
@@ -763,12 +762,9 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 			return "Registras una " + tipoBaja + " previa en esta unidad didáctica, debes cursarla en cuanto se oferte para continuar con tu trayectoria académica.";
 		}
 		if (programaNodo != null && programaNodo.isBloqueada()) {
-			return "Esta Unidad didáctica no está disponible para selección porque requiere haber acreditado previamente " + resolverNombreAntecedente(programa, programaNodo) + ".";
+			return "Unidad didáctica por cursar y acreditar en próximos periodos.";
 		}
 		if (programaNodo != null && ESTATUS_NO_ACREDITADA.equals(programaNodo.getEstatus())) {
-			if ("Obligatoria seriada".equalsIgnoreCase(formatearTipoDetalle(programaNodo, programa, unidad))) {
-				return "Esta Unidad didáctica seriada no está acreditada y debes inscribirla y cursarla en cuanto se oferte para continuar con tu trayectoria académica regular y poder registrar la siguiente Unidad didáctica.";
-			}
 			return textoSituacionNoAcreditada();
 		}
 		return "Unidad didáctica por cursar y acreditar en próximos periodos.";
@@ -792,8 +788,9 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 			return "Inscribe y cursa la unidad didáctica. Revisar elegibilidad, oferta y validación de registro de la UD en asistente de inscripción.";
 		}
 		if (programaNodo != null && programaNodo.isBloqueada()) {
-			String antecedente = resolverNombreAntecedente(programa, programaNodo);
-			return "Acredita la unidad didáctica pendiente, para poder registrar esta unidad didáctica, " + antecedente + ". Revisar elegibilidad, oferta y validación de registro de la UD en asistente de inscripción.";
+			String antecedente = resolverAntecedenteDetalle(programa, programaNodo);
+			return "Acredita la unidad didáctica antecedente " + antecedente
+					+ " para poder registrar esta unidad didáctica. Revisa su elegibilidad, oferta y validación de registro en el Asistente de inscripción y orientación educativa.";
 		}
 		if (programaNodo != null && ESTATUS_NO_ACREDITADA.equals(programaNodo.getEstatus())) {
 			return textoRecomendacionNoAcreditada();
@@ -857,6 +854,21 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 			return tooltip;
 		}
 		return "la unidad didáctica antecedente";
+	}
+
+	/** El detalle visible usa clave y nombre, nunca el identificador interno del programa. */
+	private String resolverAntecedenteDetalle(FichaDescProgramaDTO programa, MallaDiagramaNodoDTO programaNodo) {
+		if (programa != null && programa.getProgramaAntecedente() != null) {
+			FichaDescProgramaDTO antecedente = programa.getProgramaAntecedente();
+			String clave = StringUtils.trimToNull(antecedente.getCvePrograma());
+			String nombre = resolveNombrePrograma(antecedente);
+			if (StringUtils.isNotBlank(clave) && StringUtils.isNotBlank(nombre)
+					&& !"Programa sin nombre".equalsIgnoreCase(nombre)) {
+				return clave + " – " + nombre;
+			}
+		}
+		String nombre = resolverNombreAntecedente(programa, programaNodo);
+		return StringUtils.defaultIfBlank(nombre, "correspondiente");
 	}
 
 	private String resolverTipoBaja(UnidadDecisionInscripcionDTO unidad) {
@@ -1729,8 +1741,8 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 
 	public String getDescripcionSituacionAcademica() {
 		return "Irregular".equalsIgnoreCase(StringUtils.trimToEmpty(estatusEstudiante))
-				? "Situación académica con irregularidad"
-				: "Situación académica con regularidad";
+				? "Situación académica irregular"
+				: "Situación académica regular";
 	}
 
 	public List<SemestreTablaDTO> getSemestresTabla() {
@@ -1800,7 +1812,7 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 			return "Optativas";
 		}
 		if (clave.contains("electiv")) {
-			return "Electivas";
+			return "Optativas";
 		}
 		return normalizado;
 	}
@@ -1824,9 +1836,6 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 		}
 		if ("Optativas".equalsIgnoreCase(normalizado)) {
 			return "Créditos de UD optativas";
-		}
-		if ("Electivas".equalsIgnoreCase(normalizado)) {
-			return "Créditos de UD electivas";
 		}
 		return "Créditos de UD " + normalizado.toLowerCase(Locale.ROOT);
 	}

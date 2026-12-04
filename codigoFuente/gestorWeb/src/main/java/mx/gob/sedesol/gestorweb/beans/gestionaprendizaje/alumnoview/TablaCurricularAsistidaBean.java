@@ -820,11 +820,13 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     }
 
     public String getPrioridadVisible(FilaAsistidaDTO fila) {
-        String prioridad = fila == null ? null : fila.getPrioridad();
-        if ("BAJA".equalsIgnoreCase(prioridad)) return "Opcional";
-        if ("PRIORITARIA".equalsIgnoreCase(prioridad)) return "Prioritaria";
-        if ("NINGUNA".equalsIgnoreCase(prioridad)) return "Sin prioridad";
-        return etiquetaEstadoVisible(prioridad);
+        if (fila == null) return "Ordinaria";
+        if ("PRIORITARIA".equalsIgnoreCase(fila.getPrioridad()) || Boolean.TRUE.equals(fila.getPrioritaria())) {
+            return "Prioritaria";
+        }
+        String finalidad = getFinalidadProyeccion(fila);
+        if ("Regularizar".equals(finalidad) || "Recuperar".equals(finalidad)) return "Prioritaria";
+        return esOptativaNoRequerida(fila) ? "Opcional" : "Ordinaria";
     }
 
     public String situacionVisible(EscenarioProyeccionDTO escenario) {
@@ -837,7 +839,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         if ("NO_ACREDITADA".equalsIgnoreCase(valor) || "REPROBADA".equalsIgnoreCase(valor)) return "No acreditada";
         if ("ACREDITADA".equalsIgnoreCase(valor) || "APROBADA".equalsIgnoreCase(valor)) return "Acreditada";
         if ("REGULAR".equalsIgnoreCase(valor)) return "Situación regular";
-        if ("IRREGULAR".equalsIgnoreCase(valor)) return "Situación con irregularidad";
+        if ("IRREGULAR".equalsIgnoreCase(valor)) return "Situación académica irregular";
         return valor.replace('_', ' ');
     }
 
@@ -918,6 +920,28 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         return "Avanzar";
     }
 
+    /** La explicación se deriva de las finalidades presentes, no del tamaño de la alternativa. */
+    public String getBeneficioProyeccion(EscenarioCargaDTO escenario) {
+        boolean regularizaORecupera = false;
+        for (FilaAsistidaDTO fila : getFilasProyeccion(escenario)) {
+            String finalidad = getFinalidadProyeccion(fila);
+            if ("Regularizar".equals(finalidad) || "Recuperar".equals(finalidad)) {
+                regularizaORecupera = true;
+                break;
+            }
+        }
+        if (!regularizaORecupera) {
+            return "Avanza con las UD del siguiente semestre disponibles en tu plan";
+        }
+        return escenario == null ? "" : escenario.getBeneficioPrincipal();
+    }
+
+    private boolean esOptativaNoRequerida(FilaAsistidaDTO fila) {
+        String normalizado = StringUtils.lowerCase(StringUtils.defaultString(fila == null ? null : fila.getTipo()));
+        return normalizado.contains("optativa")
+                && (normalizado.contains("adicional") || normalizado.contains("opcional"));
+    }
+
     public String getResumenBaseProyeccion() {
         if (!expectativaHipotesisSeleccionada) {
             return "Esta proyección se elabora a partir de tu situación académica registrada. "
@@ -943,7 +967,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     public String getEtiquetaReprobadasExpectativa(EscenarioProyeccionDTO escenario) {
         int cantidad = escenario == null || escenario.getReprobadasVigentes() == null
                 ? 0 : escenario.getReprobadasVigentes().intValue();
-        return cantidad == 1 ? "1 UD reprobada pendiente" : cantidad + " UD reprobadas pendientes";
+        return cantidad == 1 ? "UD reprobada pendiente" : "UD reprobadas pendientes";
     }
 
     public String getSituacionHipoteticaExpectativa(EscenarioProyeccionDTO escenario) {
@@ -1258,12 +1282,12 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     public String getDescripcionSituacionAcademica() {
         String escenario = resolverEscenarioAsistente();
         if ("REGULAR".equals(escenario)) {
-            return "Situación académica con regularidad";
+            return "Situación académica regular";
         }
         if ("BAJA".equals(escenario)) {
             return "Situación académica de reincorporación";
         }
-        return "Situación académica con irregularidad";
+        return "Situación académica irregular";
     }
 
     public String getResumenDiagnosticoSituacion() {
@@ -1272,7 +1296,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
             return panel.getResumenContenido();
         }
         if (isEstudianteRegularContexto()) {
-            return "Situación académica con regularidad. No presentas unidades didácticas pendientes de acreditar. Continúa así para no afectar tu trayectoria académica.";
+            return "Situación académica regular. No presentas unidades didácticas pendientes de acreditar. Continúa así para no afectar tu trayectoria académica.";
         }
         if (isEscenarioBajaTemporalOParcial()) {
             return "Diagnóstico de reincorporación a la trayectoria académica. Presentas "
@@ -1280,12 +1304,12 @@ public class TablaCurricularAsistidaBean extends BaseBean {
                     + " con baja previa que debes retomar en cuanto se oferten para recuperar continuidad.";
         }
         if (getConteoSeriacionPanel() > 0) {
-            return "Situación académica con irregularidad. Presentas "
+            return "Situación académica irregular. Presentas "
                     + describirUnidades(getConteoUdNoAcreditadasPanel())
                     + " antecedentes pendientes que bloquean "
                     + describirUnidades(getConteoSeriacionPanel()) + " posteriores.";
         }
-        return "Situación académica con irregularidad. Presentas "
+        return "Situación académica irregular. Presentas "
                 + describirUnidades(getConteoUdNoAcreditadasPanel())
                 + " pendientes de acreditar. Para continuar con tu trayectoria, es necesario priorizar su registro en cuanto se oferten.";
     }
@@ -1533,14 +1557,16 @@ public class TablaCurricularAsistidaBean extends BaseBean {
 
     /** El Simulador consulta el mismo periodo objetivo que Expectativa y Proyección. */
     public String getPeriodoMostradoSimulador() {
-        return isEstadoOperativoInscripcion()
-                ? valorTexto(contexto == null ? null : contexto.getPeriodoActivo(), "Periodo activo")
-                : getPeriodoProyectadoExpectativa();
+        if (isEstadoOperativoInscripcion()) {
+            String periodo = contexto == null ? null : contexto.getPeriodoActivo();
+            return esPeriodoAcademicoValido(periodo) ? periodo : "Periodo activo no disponible";
+        }
+        return getPeriodoProyectadoExpectativa();
     }
 
     public String getMensajePeriodoValidacion() {
         if (isEstadoOperativoInscripcion()) {
-            return "Periodo activo de inscripción/reinscripción habilitado para validar y confirmar tu selección.";
+            return "El periodo de inscripción o reinscripción está activo: puedes validar y confirmar tu selección.";
         }
         if (isEstadoOperativoBajaTemporal()) {
             return vistaGestor
@@ -2777,7 +2803,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         case "BAJA":
             return "Te encuentras en reincorporación. Tu atención inmediata es seleccionar las unidades didácticas ofertadas en este periodo para reactivar tu trayectoria académica.";
         default:
-            return "Presentas una situación académica con irregularidad con "
+            return "Presentas una situación académica irregular con "
                     + describirUnidadesPendientes(getConteoUdNoAcreditadasPanel())
                     + ". Tu atención inmediata es dar prioridad de registro en cuanto "
                     + formaOferta(getConteoUdNoAcreditadasPanel()) + ".";
@@ -2866,7 +2892,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     private String getResumenDiagnosticoAsistenteVirtual() {
         switch (resolverEscenarioRiesgoPanel()) {
         case "REGULAR":
-            return "Conservas una situación académica regular sin unidades didácticas pendientes. Tu objetivo es seleccionar la carga del bloque/semestre correspondiente para mantener la continuidad de tu trayectoria académica.";
+            return "Conservas una situación académica regular sin unidades didácticas pendientes. Tu objetivo es seleccionar la carga del siguiente periodo para mantener la continuidad de tu trayectoria académica.";
         case "SERIACION":
             return "Presentas " + describirUnidadesPendientes(getConteoAntecedentesPendientesRiesgo())
                     + " que bloquean el registro de "
@@ -2905,7 +2931,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         case "BAJA":
             return "Situación académica actual: Reincorporación";
         default:
-            return "Situación académica con irregularidad";
+            return "Situación académica irregular";
         }
     }
 
@@ -3307,9 +3333,9 @@ public class TablaCurricularAsistidaBean extends BaseBean {
             return obtenerMensajeEstudianteV2();
         }
         if (getConteoSeriacionPanel() > 0) {
-            return "Presentas una situación académica con irregularidad y seriación pendiente. Tu atención inmediata es dar prioridad de registro a las unidades didácticas antecedentes en cuanto se oferten.";
+            return "Presentas una situación académica irregular y seriación pendiente. Tu atención inmediata es dar prioridad de registro a las unidades didácticas antecedentes en cuanto se oferten.";
         }
-        return "Presentas una situación académica con irregularidad con "
+        return "Presentas una situación académica irregular con "
                 + describirUnidades(getConteoUdNoAcreditadasPanel())
                 + " pendientes. Tu atención inmediata es dar prioridad de registro a estas unidades didácticas en cuanto se oferten.";
     }

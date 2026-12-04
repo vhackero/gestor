@@ -1012,6 +1012,9 @@ public class InscripcionRepository implements IinscripcionRepository {
 		sql.append("     WHERE antecedente.id_programa = tfd.id_programa_antecedente) AS nombre_antecedente, ");
 		sql.append("    tpi.semestre AS periodo, ");
 		sql.append("    tpi.perfil AS perfil, ");
+		sql.append("    (SELECT pi.nombre_periodo FROM tbl_periodos_inscripcion pi ");
+		sql.append("     WHERE tpi.fecha_inicio >= pi.fecha_inicio AND tpi.fecha_inicio <= pi.fecha_finalizacion ");
+		sql.append("     ORDER BY pi.fecha_inicio DESC, pi.id_periodo DESC LIMIT 1) AS periodo_academico, ");
 		sql.append("    tpi.proceso_inscripcion_id AS proceso_inscripcion_id ");
 		sql.append("FROM tbl_procesos_inscripcion tpi ");
 		sql.append("JOIN rel_proceso_inscipcion_planesyprogramas rpip ON rpip.id_plan = :idPlanInfopersona ");
@@ -1060,6 +1063,9 @@ public class InscripcionRepository implements IinscripcionRepository {
 		sql.append("     WHERE antecedente.id_programa = tfd.id_programa_antecedente) AS nombre_antecedente, ");
 		sql.append("    tpi.semestre AS periodo, ");
 		sql.append("    tpi.perfil AS perfil, ");
+		sql.append("    (SELECT pi.nombre_periodo FROM tbl_periodos_inscripcion pi ");
+		sql.append("     WHERE tpi.fecha_inicio >= pi.fecha_inicio AND tpi.fecha_inicio <= pi.fecha_finalizacion ");
+		sql.append("     ORDER BY pi.fecha_inicio DESC, pi.id_periodo DESC LIMIT 1) AS periodo_academico, ");
 		sql.append("    tpi.proceso_inscripcion_id AS proceso_inscripcion_id ");
 		sql.append("FROM tbl_procesos_inscripcion tpi ");
 		sql.append("JOIN rel_proceso_inscipcion_planesyprogramas rpip ON rpip.id_plan = :idPlanInfopersona ");
@@ -1120,7 +1126,8 @@ public class InscripcionRepository implements IinscripcionRepository {
 		dto.setCheck(false); // Valor por defecto
 		dto.setPeriodo(getIntegerValue(row[13])); // tpi.semestre
 		dto.setPerfil((String) row[14]); // tpi.perfil
-		dto.setIdProcesoInscripcion(getLongValue(row[15])); // tpi.proceso_inscripcion_id
+		dto.setPeriodoAcademico((String) row[15]); // tbl_periodos_inscripcion.nombre_periodo
+		dto.setIdProcesoInscripcion(getLongValue(row[16])); // tpi.proceso_inscripcion_id
 
 		return dto;
 	}

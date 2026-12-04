@@ -2452,8 +2452,9 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
     private String obtenerPeriodoActivo(InscripcionContextoDTO contextoBase) {
         EstadoAcademicoDTO estado = contextoBase.getEstadoAcademico();
         if (estado != null && estado.getMateriasDisponibles() != null && !estado.getMateriasDisponibles().isEmpty()) {
-            Integer periodo = estado.getMateriasDisponibles().get(0).getPeriodo();
-            return periodo != null ? String.valueOf(periodo) : null;
+            String periodoAcademico = estado.getMateriasDisponibles().get(0).getPeriodoAcademico();
+            return periodoAcademico != null && periodoAcademico.matches("\\d{4}-[12]")
+                    ? periodoAcademico : null;
         }
         return null;
     }

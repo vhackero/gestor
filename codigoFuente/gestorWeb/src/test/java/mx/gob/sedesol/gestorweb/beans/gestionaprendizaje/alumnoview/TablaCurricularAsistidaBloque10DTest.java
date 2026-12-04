@@ -28,8 +28,8 @@ public class TablaCurricularAsistidaBloque10DTest {
                 CodigoMotivoCurricularV2.SERIACION_DIRECTA, CodigoMotivoCurricularV2.SIN_OFERTA);
         EscenarioProyeccionDTO regular = escenario("REGULAR", 0);
 
-        assertEquals(bean.getEtiquetaReprobadasExpectativa(uno), "1 UD reprobada pendiente");
-        assertEquals(bean.getEtiquetaReprobadasExpectativa(dos), "2 UD reprobadas pendientes");
+        assertEquals(bean.getEtiquetaReprobadasExpectativa(uno), "UD reprobada pendiente");
+        assertEquals(bean.getEtiquetaReprobadasExpectativa(dos), "UD reprobadas pendientes");
         assertEquals(bean.getSituacionHipoteticaExpectativa(uno), "situación académica irregular");
         assertEquals(bean.getDetalleSituacionHipoteticaExpectativa(uno), "(1 UD reprobada vigente).");
         assertEquals(bean.getSituacionHipoteticaExpectativa(regular), "situación académica regular");

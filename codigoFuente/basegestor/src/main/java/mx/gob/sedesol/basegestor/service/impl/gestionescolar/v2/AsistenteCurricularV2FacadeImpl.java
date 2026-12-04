@@ -206,7 +206,7 @@ public class AsistenteCurricularV2FacadeImpl implements AsistenteCurricularV2Fac
 
         if ("REGULAR".equals(escenario)) {
             panel.setResumenTitulo("Situación académica regular");
-            panel.setResumenContenido("Conservas una situación académica regular sin unidades didácticas pendientes. Tu objetivo es seleccionar la carga del bloque/semestre correspondiente para mantener la continuidad de tu trayectoria académica.");
+            panel.setResumenContenido("Conservas una situación académica regular sin unidades didácticas pendientes. Tu objetivo es seleccionar la carga del siguiente periodo para mantener la continuidad de tu trayectoria académica.");
             panel.getAcciones().add(crearAccion("QUE_DEBO_ELEGIR", "¿Qué debo elegir?",
                     "Presentas una situación académica regular sin unidades didácticas pendientes. Tu atención prioritaria es acreditar la totalidad de unidades didácticas de tu semestre vigente para seleccionar la totalidad de tus unidades didácticas del próximo semestre.",
                     1));
@@ -225,7 +225,7 @@ public class AsistenteCurricularV2FacadeImpl implements AsistenteCurricularV2Fac
         }
 
         if ("SERIACION".equals(escenario)) {
-            panel.setResumenTitulo("Situación académica con irregularidad");
+            panel.setResumenTitulo("Situación académica irregular");
             panel.setResumenContenido("Presentas " + describirUnidades(antecedentes, "antecedente pendiente", "antecedentes pendientes")
                     + " que bloquean el registro de "
                     + describirUnidades(bloqueadas, "unidad didáctica posterior", "unidades didácticas posteriores") + ".");
@@ -263,12 +263,12 @@ public class AsistenteCurricularV2FacadeImpl implements AsistenteCurricularV2Fac
             return;
         }
 
-        panel.setResumenTitulo("Situación académica con irregularidad");
+        panel.setResumenTitulo("Situación académica irregular");
         panel.setResumenContenido("Presentas " + describirUnidades(noAcreditadas, "unidad didáctica pendiente", "unidades didácticas pendientes")
                 + " por regularizar. Tu prioridad es registrar " + referenciaUnidades(noAcreditadas)
                 + " en cuanto " + formaOfertar(noAcreditadas) + ".");
         panel.getAcciones().add(crearAccion("QUE_DEBO_ELEGIR", "¿Qué debo elegir?",
-                "Presentas una situación académica con irregularidad con "
+                "Presentas una situación académica irregular con "
                         + describirUnidades(noAcreditadas, "unidad didáctica pendiente", "unidades didácticas pendientes")
                         + ". Tu atención inmediata es dar prioridad de registro en cuanto " + formaOfertar(noAcreditadas) + ".",
                 1));
