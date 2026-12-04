@@ -80,16 +80,21 @@
 				}
 				.historial-actions .historial-action-button {
 					max-width: 100%;
-					min-height: 34px;
+					height: auto;
+					min-height: 38px;
+					padding: 8px 12px;
+					overflow: visible;
 					white-space: normal;
 					word-break: normal;
 				}
+				.historial-filter-input { min-width: 22rem; }
 				@media (max-width: 767px) {
 					.historial-actions .historial-action-button {
 						display: block;
 						margin: 0 0 10px !important;
 						width: 100%;
 					}
+					.historial-filter-input { min-width: 0; width: 100%; }
 				}
 			</style>
 			<script type="text/javascript">
@@ -172,7 +177,7 @@
 									<h:outputLabel value="#{sistema.obtenerTexto('gw.alumno.constancias.promedio')}" styleClass="bloque" />
 									<h:outputText
 										value="#{constanciasBean.promedioHistorial}">
-										<f:convertNumber pattern="#0.00" locale="es_MX" />
+										<f:convertNumber pattern="#0.00" locale="en_US" />
 									</h:outputText>
 								</div>
 
@@ -267,7 +272,7 @@
 										value="#{sistema.obtenerTexto('gw.global.tablas.etiqueta.busqueda')}" />
 									<p:inputText id="globalFilter"
 										onkeyup="PF('tblConstancias').filter()"
-										placeholder="Buscar por clave o nombre de unidad didáctica" />
+										placeholder="Buscar por clave o nombre de unidad didáctica" styleClass="historial-filter-input" />
 								</p:outputPanel>
 							</f:facet>
 							<ui:include src="columnasHistorial.xhtml" />

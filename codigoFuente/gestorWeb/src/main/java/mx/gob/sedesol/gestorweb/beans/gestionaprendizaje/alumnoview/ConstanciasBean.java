@@ -404,6 +404,9 @@ public class ConstanciasBean extends BaseBean {
 		if (StringUtils.isBlank(valor)) {
 			return "Sin dato";
 		}
+		if ("ACTIVO".equalsIgnoreCase(valor.trim()) || "INACTIVO".equalsIgnoreCase(valor.trim())) {
+			return StringUtils.capitalize(valor.trim().toLowerCase());
+		}
 		String estatus = valor.trim().replaceFirst("(?i)^Estudiante\\s+", "");
 		estatus = estatus.replaceFirst("(?i)^(Licenciatura|Técnico superior universitario|Posgrado)\\s+", "");
 		if (StringUtils.isBlank(estatus)) {

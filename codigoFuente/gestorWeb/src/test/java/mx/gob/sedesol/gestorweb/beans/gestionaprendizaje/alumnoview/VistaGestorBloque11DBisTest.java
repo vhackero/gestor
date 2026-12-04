@@ -96,8 +96,8 @@ public class VistaGestorBloque11DBisTest {
     public void historialFijaPuntoDecimalYConservaCabeceraGestor() throws Exception {
         String admin = leer("WebContent/views/private/gestionAprendizaje/alumnoView/constanciasAdmin.xhtml");
         String estudiante = leer("WebContent/views/private/gestionAprendizaje/alumnoView/constancias.xhtml");
-        assertTrue(admin.contains("<f:convertNumber pattern=\"#0.00\" locale=\"es_MX\" />"));
-        assertTrue(estudiante.contains("<f:convertNumber pattern=\"#0.00\" locale=\"es_MX\" />"));
+		assertTrue(admin.contains("<f:convertNumber pattern=\"#0.00\" locale=\"en_US\" />"));
+		assertTrue(estudiante.contains("<f:convertNumber pattern=\"#0.00\" locale=\"en_US\" />"));
         assertTrue(admin.contains("Estatus académico"));
         assertTrue(admin.contains("Buscar por clave o nombre de unidad didáctica"));
         assertTrue(admin.contains("Asistente de inscripción y orientación educativa"));

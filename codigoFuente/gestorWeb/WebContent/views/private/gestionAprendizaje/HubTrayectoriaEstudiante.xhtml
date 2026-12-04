@@ -141,6 +141,13 @@
 				border-radius: 8px;
 				padding: 16px;
 			}
+			.hub-subcard .btn {
+				height: auto;
+				min-height: 38px;
+				padding: 8px 12px;
+				overflow: visible;
+				white-space: normal;
+			}
 			.hub-subcard h3 {
 				margin: 0 0 10px;
 				font-size: 18px;
@@ -247,14 +254,14 @@
 							<span class="hub-kpi-value">#{empty expedienteAlumnoBean.historial.programaEducativo ? 'Sin dato' : expedienteAlumnoBean.historial.programaEducativo}</span>
 						</div>
 						<div class="hub-kpi-box">
-							<span class="hub-kpi-label">Estatus</span>
+							<span class="hub-kpi-label">Estatus académico</span>
 							<span class="hub-kpi-value">#{expedienteAlumnoBean.estatusHistorialFormateado}</span>
 						</div>
 						<div class="hub-kpi-box">
 							<span class="hub-kpi-label">Promedio</span>
 							<span class="hub-kpi-value">
 								<h:outputText value="#{expedienteAlumnoBean.promedioHistorialEscalaDiez}">
-									<f:convertNumber maxFractionDigits="2" />
+									<f:convertNumber pattern="#0.00" locale="en_US" />
 								</h:outputText>
 							</span>
 						</div>
@@ -459,9 +466,6 @@
 								</p:column>
 								<p:column headerText="Archivo">
 									<h:outputText value="#{expedienteAlumnoBean.obtenerNombreArchivoDesdeRuta(evidenciaV2.ruta)}" />
-								</p:column>
-								<p:column headerText="Ruta">
-									<h:outputText value="#{evidenciaV2.ruta}" />
 								</p:column>
 								<p:column headerText="Usuario">
 									<h:outputText value="#{evidenciaV2.usuario}" />

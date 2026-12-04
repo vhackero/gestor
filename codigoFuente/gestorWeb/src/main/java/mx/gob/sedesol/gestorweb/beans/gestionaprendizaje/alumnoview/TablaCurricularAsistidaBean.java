@@ -2099,12 +2099,19 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     /** Texto visible del Simulador: la acción no debe dirigirse al personal que consulta. */
     public String adaptarAccionSugeridaGestor(String accion) {
         if (!vistaGestor || StringUtils.isBlank(accion)) return accion;
-        return accion.replace("Inclúyela", "Se sugiere incluirla")
+        return accion.replace("Acredita tus UD", "El estudiante debe acreditar las UD")
+                .replace("Conviene incluirla para fortalecer tu avance curricular.",
+                        "Se sugiere incluirla para fortalecer el avance curricular del estudiante.")
+                .replace("Inclúyela", "Se sugiere incluirla")
                 .replace("Inclúyelo", "Se sugiere incluirlo")
                 .replace("Incluye", "Se sugiere incluir")
                 .replace("Consulta", "Se consulta")
                 .replace("Revisa", "Se revisa")
-                .replace("Acredita", "El estudiante debe acreditar");
+                .replace("Acredita", "El estudiante debe acreditar")
+                .replace("tu avance curricular", "el avance curricular del estudiante")
+                .replace("tu trayectoria", "la trayectoria del estudiante")
+                .replace("tus unidades didácticas", "las unidades didácticas del estudiante")
+                .replace("tus UD", "las UD del estudiante");
     }
 
     private List<String> adaptarNarrativaGestor(List<String> textos) {
@@ -2933,7 +2940,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
                 : "No se detectan bloqueos activos por seriación. ");
         FilaAsistidaDTO primera = primeraFilaPrioritaria();
         if (primera != null) {
-            texto.append("Primera UD de atención: ").append(valorTexto(primera.getAsignatura(), "Sin referencia"))
+            texto.append("Primera UD de atención: ").append(limpiaAsignatura(valorTexto(primera.getAsignatura(), "Sin referencia")))
                     .append(" (").append(etiquetaUbicacionFila(primera)).append("); se sugiere incluirla para fortalecer el avance curricular del estudiante.");
         }
         return texto.toString().trim();
@@ -4975,7 +4982,29 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     }
 
     public String getReferenciaBajasParcialesPrioritarias() {
-        return "Bajas parciales aplicadas en tu trayectoria";
+        return vistaGestor
+                ? "Bajas parciales aplicadas en la trayectoria del estudiante"
+                : "Bajas parciales aplicadas en tu trayectoria";
+    }
+
+    public String getNotaReprobadasPrioritarias() {
+        return vistaGestor
+                ? "Si el estudiante tiene 4 o más UD reprobadas, su carga académica se limitará a regularización."
+                : "Si tienes 4 o más UD reprobadas, tu carga académica se limitará a regularización.";
+    }
+
+    public String getNotaBajasTemporalesPrioritarias() {
+        return vistaGestor
+                ? "El semestre autorizado, la vigencia y la reincorporación se consultan en el historial del estudiante o con la instancia académica correspondiente."
+                : "El semestre autorizado, la vigencia y la reincorporación se consultan en tu historial o con la instancia académica correspondiente.";
+    }
+
+    public String getEtiquetaAcreditaExpectativa() {
+        return vistaGestor ? "Acredita" : "Acredito";
+    }
+
+    public String getEtiquetaNoAcreditaExpectativa() {
+        return vistaGestor ? "No acredita" : "No acredito";
     }
 
     public String getReferenciaBajasTemporalesPrioritarias() {

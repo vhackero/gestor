@@ -87,12 +87,14 @@ public class TablaCurricularAsistidaBloque10CTest {
                 "src/main/java/mx/gob/sedesol/gestorweb/beans/gestionaprendizaje/alumnoview/TablaCurricularAsistidaBean.java")),
                 StandardCharsets.UTF_8);
 
-        assertTrue(vista.contains("Si tienes 4 o más UD reprobadas, tu carga académica se limitará a regularización."));
+        assertTrue(vista.contains("#{tablaCurricularAsistidaBean.notaReprobadasPrioritarias}"));
         assertTrue(vista.contains("Considera inscripciones concluidas y la actual (sin contar bajas autorizadas)."));
-        assertTrue(vista.contains("El semestre autorizado, la vigencia y la reincorporación se consultan en tu historial o con la instancia académica correspondiente."));
+        assertTrue(vista.contains("#{tablaCurricularAsistidaBean.notaBajasTemporalesPrioritarias}"));
         assertTrue(bean.contains("Registro de oportunidades por UD"));
         assertTrue(bean.contains("Historial e inscripción actual consultados"));
         assertTrue(bean.contains("Bajas parciales aplicadas en tu trayectoria"));
+        assertTrue(bean.contains("Si tienes 4 o más UD reprobadas, tu carga académica se limitará a regularización."));
+        assertTrue(bean.contains("El semestre autorizado, la vigencia y la reincorporación se consultan en tu historial o con la instancia académica correspondiente."));
         assertTrue(bean.contains("Mientras no acredites una unidad didáctica antecedente, no podrás inscribir las unidades didácticas que dependen de ella."));
         assertTrue(bean.contains("Reincorporarte de forma continua te ayuda a concluir tu plan de estudios dentro del plazo máximo."));
     }
