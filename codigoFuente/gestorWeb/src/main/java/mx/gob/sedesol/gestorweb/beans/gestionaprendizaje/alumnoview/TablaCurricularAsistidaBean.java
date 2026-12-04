@@ -904,6 +904,20 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         return escenario.getDescripcion();
     }
 
+    /** Texto de contexto de Proyección; conserva la misma perspectiva que el resto de la vista. */
+    public String getSubtituloProyeccion() {
+        return vistaGestor
+                ? "Esta vista funciona para comparar las propuestas de carga académica que tiene el estudiante de acuerdo con su trayectoria."
+                : "Compara propuestas académicas construidas con las decisiones curriculares vigentes.";
+    }
+
+    /** Aclara el alcance común de las alternativas sin exponer reglas internas al usuario. */
+    public String getNotaComunProyeccion() {
+        return vistaGestor
+                ? "En todas las propuestas, si el estudiante tiene 4 o más UD reprobadas vigentes, su carga se limitará a regularización. Cuando se mencione recuperar, corresponde a una UD pendiente por baja autorizada y no a una reprobación."
+                : "En todas las propuestas, si tienes 4 o más UD reprobadas vigentes, tu carga se limitará a regularización. Cuando se mencione recuperar, corresponde a una UD pendiente por baja autorizada y no a una reprobación.";
+    }
+
     public String getNotaAlternativasProyeccion() {
         int cantidad = contexto == null || contexto.getEscenarios() == null ? 0 : contexto.getEscenarios().size();
         if (cantidad == 1) {
@@ -2047,6 +2061,11 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     }
 
     public String getResumenFactoresAtencionVisible() {
+        if (vistaGestor && "REGULAR".equals(resolverEscenarioRiesgoPanel())) {
+            return "El estudiante cuenta con " + getConteoUdDisponiblesProximoPeriodo() + " "
+                    + (getConteoUdDisponiblesProximoPeriodo() == 1 ? "unidad didáctica disponible" : "unidades didácticas disponibles")
+                    + " para registro en el próximo periodo de reinscripción " + getPeriodoReinscripcionObjetivo() + ".";
+        }
         return adaptarNarrativaGestor(getResumenRiesgoPanel());
     }
 
@@ -2149,26 +2168,40 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         String periodo = getPeriodoReinscripcionObjetivo();
         switch (resolverEscenarioRiesgoPanel()) {
         case "SERIACION":
-            factores.add("Acreditar las unidades didácticas antecedentes es requisito obligatorio para desbloquear las unidades didácticas subsecuentes de tu Programa Educativo.");
-            factores.add("Debes integrar como máxima prioridad en tu reinscripción " + periodo + " las unidades didácticas seriadas pendientes, siempre y cuando cuenten con oferta académica activa.");
+            factores.add(vistaGestor
+                    ? "Acreditar las unidades didácticas antecedentes es requisito obligatorio para desbloquear las unidades didácticas subsecuentes del programa educativo del estudiante."
+                    : "Acreditar las unidades didácticas antecedentes es requisito obligatorio para desbloquear las unidades didácticas subsecuentes de tu Programa Educativo.");
+            factores.add(vistaGestor
+                    ? "El estudiante debe integrar como máxima prioridad en su reinscripción " + periodo + " las unidades didácticas seriadas pendientes, siempre y cuando cuenten con oferta académica activa."
+                    : "Debes integrar como máxima prioridad en tu reinscripción " + periodo + " las unidades didácticas seriadas pendientes, siempre y cuando cuenten con oferta académica activa.");
             break;
         case "BAJA":
-            factores.add("Al reincorporarte, es prioritario revisar la oferta educativa vigente para el próximo periodo de reinscripción " + periodo + " y registrar las unidades didácticas que reactiven tu avance académico.");
-			factores.add("Si alguna unidad didáctica de tu Mapa curricular dinámico no se encuentra ofertada en este periodo, puedes seleccionar unidades didácticas optativas para mantener tu estatus de estudiante activo.");
+            factores.add(vistaGestor
+                    ? "Al reincorporarse, es prioritario revisar la oferta educativa vigente para el próximo periodo de reinscripción " + periodo + " y registrar las unidades didácticas que reactiven el avance académico del estudiante."
+                    : "Al reincorporarte, es prioritario revisar la oferta educativa vigente para el próximo periodo de reinscripción " + periodo + " y registrar las unidades didácticas que reactiven tu avance académico.");
+			factores.add(vistaGestor
+					? "Si alguna unidad didáctica del Mapa curricular dinámico del estudiante no se encuentra ofertada en este periodo, el estudiante puede seleccionar unidades didácticas optativas para mantener su estatus activo."
+					: "Si alguna unidad didáctica de tu Mapa curricular dinámico no se encuentra ofertada en este periodo, puedes seleccionar unidades didácticas optativas para mantener tu estatus de estudiante activo.");
             break;
         case "REGULAR":
-            factores.add("Tu situación académica es regular y te permite seleccionar las unidades didácticas correspondientes a tu bloque o semestre en el periodo de inscripción activo.");
+            factores.add(vistaGestor
+                    ? "Si el estudiante mantiene su condición regular tendrá la oportunidad de inscribir la totalidad de unidades didácticas correspondientes a su semestre en el periodo de inscripción activo."
+                    : "Tu situación académica es regular y te permite seleccionar las unidades didácticas correspondientes a tu bloque o semestre en el periodo de inscripción activo.");
             break;
         default:
-            factores.add("Contar con unidades didácticas reprobadas o pendientes puede restringir el registro a unidades didácticas del siguiente año académico.");
-            factores.add("Si alguna de tus unidades didácticas reprobadas o pendientes no cuenta con oferta en el periodo de reinscripción, puedes registrar unidades didácticas optativas para mantenerte como estudiante activo.");
+            factores.add(vistaGestor
+                    ? "Contar con unidades didácticas reprobadas o pendientes puede restringir el registro del estudiante a unidades didácticas del siguiente año académico."
+                    : "Contar con unidades didácticas reprobadas o pendientes puede restringir el registro a unidades didácticas del siguiente año académico.");
+            factores.add(vistaGestor
+                    ? "Si alguna unidad didáctica reprobada o pendiente del estudiante no cuenta con oferta en el periodo de reinscripción, el estudiante puede registrar unidades didácticas optativas para mantener su estatus activo."
+                    : "Si alguna de tus unidades didácticas reprobadas o pendientes no cuenta con oferta en el periodo de reinscripción, puedes registrar unidades didácticas optativas para mantenerte como estudiante activo.");
             break;
         }
         return factores;
     }
 
     public String getTituloContinuidadRiesgo() {
-        return vistaGestor ? "Aspectos clave para la continuidad de la trayectoria del estudiante"
+        return vistaGestor ? "Aspectos clave para la continuidad de su trayectoria"
                 : "Aspectos clave para la continuidad de tu trayectoria";
     }
 
@@ -2176,19 +2209,33 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         List<String> aspectos = new ArrayList<String>();
         switch (resolverEscenarioRiesgoPanel()) {
         case "SERIACION":
-            aspectos.add("Mientras no acredites una unidad didáctica antecedente, no podrás inscribir las unidades didácticas que dependen de ella.");
-            aspectos.add("Si la unidad didáctica antecedente no tiene oferta en el periodo, podrás inscribir otras unidades didácticas que no dependan de ella para mantener la continuidad de tu trayectoria.");
+            aspectos.add(vistaGestor
+                    ? "Mientras el estudiante no acredite una unidad didáctica antecedente, no podrá inscribir las unidades didácticas que dependen de ella."
+                    : "Mientras no acredites una unidad didáctica antecedente, no podrás inscribir las unidades didácticas que dependen de ella.");
+            aspectos.add(vistaGestor
+                    ? "Si la unidad didáctica antecedente no tiene oferta en el periodo, el estudiante podrá inscribir otras unidades didácticas que no dependan de ella para mantener la continuidad de su trayectoria."
+                    : "Si la unidad didáctica antecedente no tiene oferta en el periodo, podrás inscribir otras unidades didácticas que no dependan de ella para mantener la continuidad de tu trayectoria.");
             break;
         case "BAJA":
-            aspectos.add("Reincorporarte de forma continua te ayuda a concluir tu plan de estudios dentro del plazo máximo.");
-            aspectos.add("Te recomendamos planificar tu carga académica considerando el tiempo disponible para asegurar la acreditación de las unidades didácticas registradas en tu reingreso.");
+            aspectos.add(vistaGestor
+                    ? "La reincorporación continua del estudiante favorece la conclusión de su plan de estudios dentro del plazo máximo."
+                    : "Reincorporarte de forma continua te ayuda a concluir tu plan de estudios dentro del plazo máximo.");
+            aspectos.add(vistaGestor
+                    ? "Se recomienda planificar la carga académica del estudiante considerando el tiempo disponible para asegurar la acreditación de las unidades didácticas registradas en su reingreso."
+                    : "Te recomendamos planificar tu carga académica considerando el tiempo disponible para asegurar la acreditación de las unidades didácticas registradas en tu reingreso.");
             break;
         case "REGULAR":
-            aspectos.add("Acreditar las unidades didácticas registradas en este periodo te permitirá mantener tu trayectoria académica sin restricciones para los siguientes años académicos.");
-            aspectos.add("Concluir satisfactoriamente tu carga del periodo activo asegura el cumplimiento en tiempo y forma de los créditos acumulados de tu Programa Educativo.");
+            aspectos.add(vistaGestor
+                    ? "Acreditar las unidades didácticas registradas en este periodo le permitirá mantener su trayectoria académica sin restricciones para los siguientes años académicos."
+                    : "Acreditar las unidades didácticas registradas en este periodo te permitirá mantener tu trayectoria académica sin restricciones para los siguientes años académicos.");
+            aspectos.add(vistaGestor
+                    ? "Concluir satisfactoriamente su carga del periodo activo asegura el cumplimiento en tiempo y forma de los créditos acumulados de su Programa Educativo."
+                    : "Concluir satisfactoriamente tu carga del periodo activo asegura el cumplimiento en tiempo y forma de los créditos acumulados de tu Programa Educativo.");
             break;
         default:
-            aspectos.add("Acumular unidades didácticas no acreditadas reduce la carga que puedes registrar; con 4 o más, solo podrás inscribir unidades didácticas para regularizar. Intégralas como prioridad cuando tengan oferta.");
+            aspectos.add(vistaGestor
+                    ? "Acumular unidades didácticas no acreditadas reduce la carga que el estudiante puede registrar; con 4 o más, solo podrá inscribir unidades didácticas para regularizar. Deben integrarse como prioridad cuando tengan oferta."
+                    : "Acumular unidades didácticas no acreditadas reduce la carga que puedes registrar; con 4 o más, solo podrás inscribir unidades didácticas para regularizar. Intégralas como prioridad cuando tengan oferta.");
             break;
         }
         return aspectos;
@@ -3042,7 +3089,9 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     private String getResumenDiagnosticoAsistenteVirtual() {
         switch (resolverEscenarioRiesgoPanel()) {
         case "REGULAR":
-            return "Conservas una situación académica regular sin unidades didácticas pendientes. Tu objetivo es seleccionar la carga del siguiente periodo para mantener la continuidad de tu trayectoria académica.";
+            return vistaGestor
+                    ? "El estudiante conserva una situación académica regular sin unidades didácticas pendientes. El objetivo es orientar la selección de la carga del siguiente periodo para dar continuidad a su trayectoria académica."
+                    : "Conservas una situación académica regular sin unidades didácticas pendientes. Tu objetivo es seleccionar la carga del siguiente periodo para mantener la continuidad de tu trayectoria académica.";
         case "SERIACION":
             return "Presentas " + describirUnidadesPendientes(getConteoAntecedentesPendientesRiesgo())
                     + " que bloquean el registro de "
@@ -3091,6 +3140,9 @@ public class TablaCurricularAsistidaBean extends BaseBean {
 	}
 
     public String getContenidoResumenDiagnosticoAsistenteVirtual() {
+        if (vistaGestor && "REGULAR".equals(resolverEscenarioRiesgoPanel())) {
+            return "El estudiante conserva una situación académica regular sin unidades didácticas pendientes. El objetivo es orientar la selección de la carga del siguiente periodo para dar continuidad a su trayectoria académica.";
+        }
         if (isMostrarResultadoMotorV2()) {
             return getResumenMotorV2();
         }
@@ -4814,13 +4866,19 @@ public class TablaCurricularAsistidaBean extends BaseBean {
 
     public String getMensajeSustitucionesOptativasAdicionalesPrioritarias() {
         if (isSinOptativasAdicionalesRegistradasPrioritarias()) {
-            return "No has registrado unidades didácticas optativas adicionales con sustitución.";
+            return vistaGestor
+                    ? "No ha registrado unidades didácticas optativas adicionales con sustitución."
+                    : "No has registrado unidades didácticas optativas adicionales con sustitución.";
         }
-        return "Tus sustituciones de optativas adicionales se consultan en tu historial o con la instancia académica correspondiente.";
+        return vistaGestor
+                ? "Las sustituciones de optativas adicionales se consultan en el historial del estudiante o con la instancia académica correspondiente."
+                : "Tus sustituciones de optativas adicionales se consultan en tu historial o con la instancia académica correspondiente.";
     }
 
     public String getNotaSustitucionesOptativasAdicionalesPrioritarias() {
-        return "Si no cuentas con UD optativas adicionales inscritas o sustituidas, este apartado se mostrará sin registros. Una sustitución no reinicia oportunidades ni regulariza el adeudo hasta acreditar la UD vinculada.";
+        return vistaGestor
+                ? "Si el estudiante no cuenta con UD optativas adicionales inscritas o sustituidas, este apartado se muestra sin registros. Una sustitución no reinicia oportunidades ni regulariza el adeudo hasta acreditar la UD vinculada."
+                : "Si no cuentas con UD optativas adicionales inscritas o sustituidas, este apartado se mostrará sin registros. Una sustitución no reinicia oportunidades ni regulariza el adeudo hasta acreditar la UD vinculada.";
     }
 
     public String getRutaSustitucionOptativaAdicionalPrioritaria(SustitucionOptativaAdicionalDTO sustitucion) {
@@ -5044,7 +5102,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     public String getTextoAlertaSituacionAcademica() {
         if (isEstudianteRegularContexto()) {
             return vistaGestor
-                    ? "El estudiante puede dar continuidad a su trayectoria conforme a las unidades didácticas disponibles."
+                    ? "El estudiante mantiene una situación académica regular y puede dar continuidad a su trayectoria conforme a las unidades didácticas disponibles."
                     : "Continúa con tu trayectoria conforme a las UD disponibles.";
         }
         int pendientes = getConteoUdPendientesAlerta();
@@ -5059,8 +5117,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
 
     public String getEncabezadoSituacionAcademica() {
         if (vistaGestor) {
-            return isEstudianteRegularContexto() ? "Situación académica regular del estudiante."
-                    : "Situación académica irregular del estudiante.";
+            return "";
         }
         return isEstudianteRegularContexto() ? "Tu situación académica es regular."
                 : "Tu situación académica es irregular.";

@@ -746,14 +746,17 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 	private String construirSituacionDetalle(MallaDiagramaNodoDTO programaNodo, FichaDescProgramaDTO programa,
 			UnidadDecisionInscripcionDTO unidad) {
         if (esUnidadOptativaOpcionalDetalle(programaNodo, programa, unidad)) {
-			return "Corresponde a una unidad didáctica optativa adicional del semestre. Ya cubriste la carga mínima de 6 unidades didácticas acreditadas, por lo que esta unidad queda como una opción libre para ampliar tus créditos.";
+			return vistaGestor
+					? "Corresponde a una unidad didáctica optativa adicional del semestre. El estudiante ya cubrió la carga mínima de 6 unidades didácticas acreditadas, por lo que esta unidad queda como una opción libre para ampliar sus créditos."
+					: "Corresponde a una unidad didáctica optativa adicional del semestre. Ya cubriste la carga mínima de 6 unidades didácticas acreditadas, por lo que esta unidad queda como una opción libre para ampliar tus créditos.";
 		}
 		if (programaNodo != null && ESTATUS_RECURSANDO.equals(programaNodo.getEstatusVisual())) {
 			return textoPorPerspectiva(textoSituacionRecursamiento(),
 					"Esta unidad didáctica está en recursamiento; debe acreditarse para que cambie la situación académica del estudiante.");
 		}
 		if (programaNodo != null && ESTATUS_EN_CURSO.equals(programaNodo.getEstatus())) {
-			return "Unidad didáctica en curso.";
+			return textoPorPerspectiva("Unidad didáctica en curso.",
+					"La unidad didáctica se encuentra en curso en la trayectoria académica del estudiante.");
 		}
 		if (programaNodo != null && ESTATUS_APROBADA.equals(programaNodo.getEstatus())) {
 			return textoPorPerspectiva("Unidad didáctica concluida y acreditada en tu historial académico.",
@@ -761,7 +764,9 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 		}
 		if (programaNodo != null && ESTATUS_BAJA.equals(programaNodo.getEstatus())) {
 			String tipoBaja = resolverTipoBaja(unidad);
-			return "Registras una " + tipoBaja + " previa en esta unidad didáctica, debes cursarla en cuanto se oferte para continuar con tu trayectoria académica.";
+			return vistaGestor
+					? "El estudiante registra una " + tipoBaja + " previa en esta unidad didáctica; debe cursarla en cuanto se oferte para continuar con su trayectoria académica."
+					: "Registras una " + tipoBaja + " previa en esta unidad didáctica, debes cursarla en cuanto se oferte para continuar con tu trayectoria académica.";
 		}
 		if (programaNodo != null && programaNodo.isBloqueada()) {
 			return "Unidad didáctica por cursar y acreditar en próximos periodos.";
@@ -776,21 +781,26 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 	private String construirRecomendacionDetalle(MallaDiagramaNodoDTO programaNodo, FichaDescProgramaDTO programa,
 			UnidadDecisionInscripcionDTO unidad) {
 		if (esUnidadOptativaOpcionalDetalle(programaNodo, programa, unidad)) {
-			return "No es obligatorio registrarla. Inscríbela únicamente si deseas reforzar tu formación y cuentas con espacio en tu carga máxima permitida o si es especialmente útil si alguna unidad didáctica obligatoria no llega a ofertarse.";
+			return vistaGestor
+					? "No es obligatorio registrarla. Puede registrarse únicamente si el estudiante requiere reforzar su formación y cuenta con espacio en su carga máxima permitida o si resulta útil cuando alguna unidad didáctica obligatoria no llega a ofertarse."
+					: "No es obligatorio registrarla. Inscríbela únicamente si deseas reforzar tu formación y cuentas con espacio en tu carga máxima permitida o si es especialmente útil si alguna unidad didáctica obligatoria no llega a ofertarse.";
 		}
 		if (programaNodo != null && ESTATUS_RECURSANDO.equals(programaNodo.getEstatusVisual())) {
 			return textoPorPerspectiva(textoRecomendacionRecursamiento(),
 					"Se recomienda que el estudiante acredite esta unidad didáctica para no frenar su trayectoria académica.");
 		}
 		if (programaNodo != null && ESTATUS_EN_CURSO.equals(programaNodo.getEstatus())) {
-			return "Continúa revisando a detalle cada unidad didáctica para que tengas conocimiento del impacto que tiene en tu trayectoria académica.";
+			return textoPorPerspectiva("Continúa revisando a detalle cada unidad didáctica para que tengas conocimiento del impacto que tiene en tu trayectoria académica.",
+					"Revisar a detalle cada unidad didáctica permite conocer su impacto en la trayectoria académica del estudiante.");
 		}
 		if (programaNodo != null && ESTATUS_APROBADA.equals(programaNodo.getEstatus())) {
 			return textoPorPerspectiva("Tus créditos ya forman parte de tu avance. Puedes consultar tu calificación registrada en el Historial Académico.",
 					"Los créditos ya forman parte del avance del estudiante. Es posible consultar la calificación registrada en el historial académico.");
 		}
 		if (programaNodo != null && ESTATUS_BAJA.equals(programaNodo.getEstatus())) {
-			return "Inscribe y cursa la unidad didáctica. Revisar elegibilidad, oferta y validación de registro de la UD en asistente de inscripción.";
+			return vistaGestor
+					? "Se recomienda que el estudiante inscriba y curse la unidad didáctica. Se revisan elegibilidad, oferta y validación de registro en el Asistente de inscripción y orientación educativa."
+					: "Inscribe y cursa la unidad didáctica. Revisar elegibilidad, oferta y validación de registro de la UD en asistente de inscripción.";
 		}
 		if (programaNodo != null && programaNodo.isBloqueada()) {
 			String antecedente = resolverAntecedenteDetalle(programa, programaNodo);
@@ -804,28 +814,35 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 			return textoPorPerspectiva(textoRecomendacionNoAcreditada(),
 					"Se recomienda que el estudiante la inscriba en cuanto tenga oferta para no frenar su trayectoria académica.");
 		}
-		return "Continúa revisando a detalle cada unidad didáctica para que tengas conocimiento del impacto que tiene en tu trayectoria académica.";
+		return textoPorPerspectiva("Continúa revisando a detalle cada unidad didáctica para que tengas conocimiento del impacto que tiene en tu trayectoria académica.",
+				"Revisar a detalle cada unidad didáctica permite conocer su impacto en la trayectoria académica del estudiante.");
 	}
 
 	private String construirImpactoDetalle(MallaDiagramaNodoDTO programaNodo, FichaDescProgramaDTO programa,
 			UnidadDecisionInscripcionDTO unidad) {
 		if (esUnidadOptativaOpcionalDetalle(programaNodo, programa, unidad)) {
-			return "Aporta créditos adicionales a tu historial académico. Cursarla o no cursarla no afecta tu situación académica.";
+			return vistaGestor
+					? "Aporta créditos adicionales al historial académico del estudiante. Cursarla o no cursarla no afecta su situación académica."
+					: "Aporta créditos adicionales a tu historial académico. Cursarla o no cursarla no afecta tu situación académica.";
 		}
 		if (programaNodo != null && ESTATUS_EN_CURSO.equals(programaNodo.getEstatus())) {
-			return "Acreditar esta unidad didáctica te permitirá continuar avanzando en la secuencia prevista para tu programa educativo.";
+			return textoPorPerspectiva("Acreditar esta unidad didáctica te permitirá continuar avanzando en la secuencia prevista para tu programa educativo.",
+					"Acreditar esta unidad didáctica permitirá al estudiante continuar avanzando en la secuencia prevista para su programa educativo.");
 		}
 		if (programaNodo != null && ESTATUS_APROBADA.equals(programaNodo.getEstatus())) {
 			return textoPorPerspectiva("El cumplimiento de acreditación con esta unidad didáctica en tu Programa educativo permite avanzar a los siguientes semestres.",
 					"La acreditación de esta unidad didáctica en el programa educativo favorece el avance hacia los siguientes semestres.");
 		}
 		if (programaNodo != null && ESTATUS_BAJA.equals(programaNodo.getEstatus())) {
-			return "Mantener unidades didácticas obligatorias pendientes puede limitar la selección de unidades didácticas en semestres posteriores.";
+			return vistaGestor
+					? "Mantener unidades didácticas obligatorias pendientes puede limitar la selección de unidades didácticas del estudiante en semestres posteriores."
+					: "Mantener unidades didácticas obligatorias pendientes puede limitar la selección de unidades didácticas en semestres posteriores.";
 		}
 		if (programaNodo != null && (programaNodo.isBloqueada() || ESTATUS_NO_ACREDITADA.equals(programaNodo.getEstatus()))) {
 			return "Mantener unidades didácticas pendientes puede limitar la selección de unidades didácticas en semestres posteriores.";
 		}
-		return "Acreditar esta unidad didáctica en su momento te permitirá continuar avanzando en la secuencia prevista para tu programa educativo.";
+		return textoPorPerspectiva("Acreditar esta unidad didáctica en su momento te permitirá continuar avanzando en la secuencia prevista para tu programa educativo.",
+				"Acreditar esta unidad didáctica en su momento permitirá al estudiante continuar avanzando en la secuencia prevista para su programa educativo.");
 	}
 
 	private String etiquetaVisibleEstado(String estatus) {
@@ -1838,7 +1855,7 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 
 	public String getMensajePanelContextual() {
 		return vistaGestor
-				? "Consulta el detalle contextual de cada unidad didáctica para identificar su situación académica, la recomendación asociada y su impacto en la trayectoria del estudiante."
+				? "Se consulta el detalle contextual de cada unidad didáctica para identificar su situación académica, la recomendación asociada y su impacto en la trayectoria del estudiante."
 				: "Consulta el detalle contextual de cada unidad didáctica para identificar su situación académica, la recomendación asociada y su impacto en tu trayectoria.";
 	}
 

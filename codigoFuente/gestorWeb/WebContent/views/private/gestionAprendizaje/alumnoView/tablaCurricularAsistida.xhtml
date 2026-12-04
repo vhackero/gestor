@@ -2482,7 +2482,7 @@
                                 </ui:fragment>
                                 <ui:fragment rendered="#{tablaCurricularAsistidaBean.mostrarProyeccionConDatos}">
                                     <h2>Proyección de carga académica</h2>
-                                    <p class="proyeccion-subtitulo">#{tablaCurricularAsistidaBean.vistaGestor ? 'Esta vista funciona para comparar las propuestas de carga académica que tiene el estudiante de acuerdo con su trayectoria.' : 'Compara propuestas académicas construidas con las decisiones curriculares vigentes.'}</p>
+                                    <p class="proyeccion-subtitulo">#{tablaCurricularAsistidaBean.subtituloProyeccion}</p>
                                     <div class="proyeccion-contexto">
                                         <span><strong>Periodo objetivo:</strong> #{tablaCurricularAsistidaBean.periodoProyectadoExpectativa}</span>
                                         <span><strong>Situación proyectada:</strong> #{tablaCurricularAsistidaBean.escenarioBaseProyeccion ne null ? tablaCurricularAsistidaBean.situacionVisible(tablaCurricularAsistidaBean.escenarioBaseProyeccion) : tablaCurricularAsistidaBean.descripcionSituacionAcademica}</span>
@@ -2510,7 +2510,7 @@
                                     <ui:fragment rendered="#{not empty tablaCurricularAsistidaBean.notaAlternativasProyeccion}">
                                         <div class="proyeccion-aviso">#{tablaCurricularAsistidaBean.notaAlternativasProyeccion}</div>
                                     </ui:fragment>
-                                    <div class="proyeccion-aviso">#{tablaCurricularAsistidaBean.vistaGestor ? 'En todas las propuestas, si el estudiante tiene 4 o más UD reprobadas vigentes, su carga se limitará a regularización. Cuando se mencione recuperar, corresponde a una UD pendiente por baja autorizada y no a una reprobación.' : 'En todas las propuestas, si tienes 4 o más UD reprobadas vigentes, tu carga se limitará a regularización. Cuando se mencione recuperar, corresponde a una UD pendiente por baja autorizada y no a una reprobación.'}</div>
+                                    <div class="proyeccion-aviso">#{tablaCurricularAsistidaBean.notaComunProyeccion}</div>
                                 </ui:fragment>
                             </div>
                         </p:tab>

@@ -97,7 +97,7 @@ public class TablaCurricularAsistidaBloque11BTest {
         assertTrue(bean.getAvisoExpectativa().contains("del estudiante"));
         assertTrue(bean.getBaseSimulacion().contains("del estudiante"));
         assertTrue(bean.getAvisoSimulador().contains("del estudiante"));
-        assertEquals(bean.getTituloContinuidadRiesgo(), "Aspectos clave para la continuidad de la trayectoria del estudiante");
+		assertEquals(bean.getTituloContinuidadRiesgo(), "Aspectos clave para la continuidad de su trayectoria");
         assertFalse(bean.adaptarAccionSugeridaGestor("Inclúyela para fortalecer tu avance curricular").startsWith("Inclúyela"));
     }
 
