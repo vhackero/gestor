@@ -1024,10 +1024,10 @@ public class InscripcionRepository implements IinscripcionRepository {
 	public void insertarRegistro(InscripcionInsertDTO dto) {
 		String sql = "INSERT INTO tbl_inscripciones (Idpersona, programa, asignatura, groupbase, idplan, idprograma, "
 				+ "idevento, nivel, division, profile_field_perfil, bloque, clave_asig, nuevoingreso, "
-				+ "recursamiento, alta, semestre, fecha_registro, id_proceso_inscripcion, via_registro, ticket_glpi) "
+				+ "recursamiento, alta, semestre, fecha_registro, id_proceso_inscripcion, via_registro, ticket_glpi, interbloque_pendiente) "
 				+ "VALUES ( :Idpersona, :programa, :asignatura, :groupbase, :idplan, :idprograma, :idevento, "
 				+ ":nivel, :division, :profileFieldPerfil, :bloque, :claveAsig, :nuevoIngreso, :recursamiento, "
-				+ ":alta, :semestre, :fechaRegistro, :idProcesoInscripcion, :viaRegistro, :ticketGlpi)";
+				+ ":alta, :semestre, :fechaRegistro, :idProcesoInscripcion, :viaRegistro, :ticketGlpi, :interbloquePendiente)";
 
 		entityManager.createNativeQuery(sql).setParameter("Idpersona", dto.getIdPersona())
 				.setParameter("programa", dto.getPrograma()).setParameter("asignatura", dto.getAsignatura())
@@ -1041,12 +1041,49 @@ public class InscripcionRepository implements IinscripcionRepository {
 				.setParameter("idProcesoInscripcion", dto.getIdProcesoInscripcion())
 				.setParameter("viaRegistro", dto.getViaRegistro())
                 .setParameter("ticketGlpi", dto.getTicketGlpi())
+                .setParameter("interbloquePendiente", dto.isInterbloquePendiente() ? 1 : 0)
 				.executeUpdate();
         if(dto.isOptativa()) {
             Number id=(Number)entityManager.createNativeQuery("SELECT LAST_INSERT_ID()").getSingleResult();
             optativas().registrar(id.longValue(),dto);
         }
 	}
+
+    @Override
+    public int activarInscripcionesInterbloquePorActa(Integer idGrupo) {
+        String sql = "UPDATE tbl_inscripciones pendiente "
+            + "JOIN tbl_ficha_descriptiva_programa subsecuente ON subsecuente.id_programa = pendiente.idprograma "
+            + " AND subsecuente.id_plan = pendiente.idplan "
+            + "JOIN tbl_ficha_descriptiva_programa antecedente ON antecedente.id_programa = subsecuente.id_programa_antecedente "
+            + " AND antecedente.id_plan = pendiente.idplan "
+            + "JOIN tbl_malla_curricular bloqueDos ON bloqueDos.id = subsecuente.id_eje_capacitacion AND bloqueDos.nombre = 'Bloque 2' "
+            + "JOIN tbl_malla_curricular bloqueUno ON bloqueUno.id = antecedente.id_eje_capacitacion "
+            + " AND bloqueUno.nombre = 'Bloque 1' AND bloqueUno.id_padre = bloqueDos.id_padre "
+            + "JOIN tbl_dispersiones dispersion ON dispersion.id_proceso_inscripcion = pendiente.id_proceso_inscripcion "
+            + "JOIN tbl_inscripciones inscripcionAntecedente ON inscripcionAntecedente.Idpersona = pendiente.Idpersona "
+            + " AND inscripcionAntecedente.idplan = pendiente.idplan AND inscripcionAntecedente.idprograma = antecedente.id_programa "
+            + " AND inscripcionAntecedente.id_proceso_inscripcion = pendiente.id_proceso_inscripcion "
+            + "JOIN rel_dispersiones_grupo relacion ON relacion.id_dispersion = dispersion.id_dispersion AND relacion.id_grupo = :grupo "
+            + "JOIN tbl_grupos grupo ON grupo.id = relacion.id_grupo AND grupo.acta_cerrada = 1 "
+            + "JOIN tbl_eventos evento ON evento.id_evento = grupo.id_evento AND evento.id_evento = relacion.id_evento "
+            + "JOIN tbl_ficha_descriptiva_programa cursada ON cursada.id_programa = evento.id_programa "
+            + " AND " + mismaUnidad("antecedente", "cursada") + " "
+            + "JOIN rel_grupo_participante participante ON participante.id_grupo = grupo.id "
+            + " AND participante.id_persona_participante = pendiente.Idpersona "
+            + "SET pendiente.interbloque_pendiente = 0 "
+            + "WHERE pendiente.interbloque_pendiente = 1 "
+            + " AND participante.calificacion_final >= CASE "
+            + " WHEN COALESCE(NULLIF(TRIM(evento.calificacion_min_aprobatoria), ''), TRIM(cursada.calificacion_min_aprobatoria)) "
+            + " REGEXP '^[0-9]+([.][0-9]+)?$' THEN "
+            + " CAST(COALESCE(NULLIF(TRIM(evento.calificacion_min_aprobatoria), ''), TRIM(cursada.calificacion_min_aprobatoria)) AS DECIMAL(10,2)) END "
+            + " AND " + participacionSinBaja("participante", "grupo", "evento", "cursada") + " "
+            + " AND NOT EXISTS (SELECT 1 FROM rel_persona_bajas baja WHERE baja.id_persona = pendiente.Idpersona "
+            + "   AND baja.id_proceso_inscripcion = pendiente.id_proceso_inscripcion AND baja.contabilizar = 1 "
+            + "   AND (baja.id_inscripcion = pendiente.id OR (COALESCE(baja.id_inscripcion, 0) = 0 "
+            + "     AND baja.id_plan = pendiente.idplan AND baja.id_programa = pendiente.idprograma)))";
+        entityManager.flush();
+        return entityManager.createNativeQuery(sql).setParameter("grupo", idGrupo).executeUpdate();
+    }
 
 	private InscripcionMateriasInsDTO mapeoInscripcionMateria(Object[] obj) {
 		InscripcionMateriasInsDTO materia = new InscripcionMateriasInsDTO();
@@ -1228,7 +1265,25 @@ public class InscripcionRepository implements IinscripcionRepository {
 		sql.append("     WHERE antecedente.id_programa = tfd.id_programa_antecedente) AS nombre_antecedente, ");
 		sql.append("    tpi.semestre AS periodo, ");
 		sql.append("    tpi.perfil AS perfil, ");
-		sql.append("    tpi.proceso_inscripcion_id AS proceso_inscripcion_id ");
+		sql.append("    tpi.proceso_inscripcion_id AS proceso_inscripcion_id, ");
+        sql.append("    CASE WHEN tmc.nombre = 'Bloque 2' AND EXISTS (");
+        sql.append("        SELECT 1 FROM tbl_ficha_descriptiva_programa antecedente ");
+        sql.append("        JOIN tbl_malla_curricular bloque ON bloque.id = antecedente.id_eje_capacitacion ");
+        sql.append("        WHERE antecedente.id_programa = tfd.id_programa_antecedente ");
+        sql.append("          AND antecedente.id_plan = tfd.id_plan ");
+        sql.append("          AND bloque.id_padre = tmc.id_padre AND bloque.nombre = 'Bloque 1' ");
+        sql.append("    ) THEN 1 ELSE 0 END AS seriacion_interbloque, ");
+        sql.append("    CASE WHEN EXISTS (");
+        sql.append("        SELECT 1 FROM tbl_ficha_descriptiva_programa antecedente ");
+        sql.append("        JOIN tbl_malla_curricular bloque ON bloque.id = antecedente.id_eje_capacitacion ");
+        sql.append("        JOIN tbl_malla_curricular anterior ON anterior.id = bloque.id_padre ");
+        sql.append("        JOIN tbl_malla_curricular siguiente ON siguiente.id = tmc.id_padre ");
+        sql.append("        WHERE antecedente.id_programa = tfd.id_programa_antecedente AND antecedente.id_plan = tfd.id_plan ");
+        sql.append("          AND LOWER(TRIM(anterior.nombre)) REGEXP '^semestre [0-9]+$' ");
+        sql.append("          AND LOWER(TRIM(siguiente.nombre)) REGEXP '^semestre [0-9]+$' ");
+        sql.append("          AND CAST(SUBSTRING_INDEX(TRIM(siguiente.nombre), ' ', -1) AS UNSIGNED) ");
+        sql.append("              = CAST(SUBSTRING_INDEX(TRIM(anterior.nombre), ' ', -1) AS UNSIGNED) + 1 ");
+        sql.append("    ) THEN 1 ELSE 0 END AS seriacion_intersemestral ");
 		sql.append("FROM tbl_procesos_inscripcion tpi ");
 		sql.append("JOIN rel_proceso_inscipcion_planesyprogramas rpip ON rpip.id_plan = :idPlanInfopersona ");
 		sql.append("    AND tpi.proceso_inscripcion_id = rpip.id_proceso_inscripcion ");
@@ -1280,6 +1335,8 @@ public class InscripcionRepository implements IinscripcionRepository {
 		dto.setPeriodo(getIntegerValue(row[13])); // tpi.semestre
 		dto.setPerfil((String) row[14]); // tpi.perfil
 		dto.setIdProcesoInscripcion(getLongValue(row[15])); // tpi.proceso_inscripcion_id
+        dto.setSeriacionInterbloque(Integer.valueOf(1).equals(getIntegerValue(row[16])));
+        dto.setSeriacionIntersemestral(Integer.valueOf(1).equals(getIntegerValue(row[17])));
 
 		return dto;
 	}

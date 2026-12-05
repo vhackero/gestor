@@ -4,6 +4,16 @@ import java.time.LocalDateTime;
 import java.util.Date;
 
 public class InscripcionInsertDTO {
+    private boolean interbloquePendiente;
+
+    public boolean isInterbloquePendiente() {
+        return interbloquePendiente;
+    }
+
+    public void setInterbloquePendiente(boolean interbloquePendiente) {
+        this.interbloquePendiente = interbloquePendiente;
+    }
+
     private boolean optativa;
     private Long idAdeudoOptativa;
     private Long idProcesoInscripcion;

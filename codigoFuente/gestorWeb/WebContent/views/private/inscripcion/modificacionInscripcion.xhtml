@@ -127,6 +127,9 @@
 						<h:outputText value="#{sistema.obtenerTexto('gw.modificarInscripcion.tablaMaterias.tablaColumna.curso')}" />
 					</f:facet>
 					<h:outputText value="#{inscripcion.programa}" />
+                    <h:panelGroup layout="block" styleClass="text-muted" rendered="#{not empty inscripcion.estadoInterbloque}">
+                        <h:outputText value="#{inscripcion.estadoInterbloque}" />
+                    </h:panelGroup>
 				</p:column>
 
 				<p:column styleClass="text-center">

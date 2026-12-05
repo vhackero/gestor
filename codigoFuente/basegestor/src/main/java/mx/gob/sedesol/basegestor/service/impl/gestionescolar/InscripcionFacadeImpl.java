@@ -74,6 +74,7 @@ public class InscripcionFacadeImpl implements InscripcionFacade {
 
 
 	private static final Logger logger = Logger.getLogger(InscripcionFacadeImpl.class);
+    private static final String RESTRICCION_SERIACION_INTERSEMESTRAL = "seriacionIntersemestral";
 
 	@Autowired
 	private InscripcionService inscripcionService;
@@ -159,6 +160,13 @@ public class InscripcionFacadeImpl implements InscripcionFacade {
             if (Boolean.FALSE.equals(c.getEstadoAcademico().getEsRegular())) {
                 oferta = new ArrayList<>(oferta);
                 ordenarOfertaPorReprobaciones(oferta, c.getEstadoAcademico().getMateriasReprobadas());
+            }
+            for (InscripcionMateriasDTO ud : oferta) {
+                if (ud.isSeriacionInterbloque() && !Boolean.TRUE.equals(ud.getDisabled())
+                        && prerrequisitoAcreditado(c, ud)) {
+                    ud.setCheck(Boolean.TRUE);
+                    ud.setDisabled(Boolean.TRUE);
+                }
             }
             Set<Long> antecedentesSeleccionados = oferta.stream()
                 .filter(ud -> Boolean.TRUE.equals(ud.getCheck()))
@@ -766,6 +774,7 @@ public class InscripcionFacadeImpl implements InscripcionFacade {
 		dto.setFechaRegistro(new Date());
         dto.setOptativa(InscripcionUtils.esMateriaOptativa(materia.getTipoPrograma()));
         dto.setIdAdeudoOptativa(materia.getIdAdeudoOptativa());
+        dto.setInterbloquePendiente(materia.getIdAntecedenteCondicionado() != null);
         dto.setIdProcesoInscripcion(materia.getIdProcesoInscripcion());
         dto.setIdConvocatoria(contexto.getInscripcionPersona().getIdConvocatoria());
 
@@ -1523,6 +1532,7 @@ public class InscripcionFacadeImpl implements InscripcionFacade {
         if (!estadoAcademico.getOptativasSinCupo().isEmpty() || !estadoAcademico.getOptativasSinCupoConfigurado().isEmpty()) {
             motivos.add("cupo");
         }
+        estadoAcademico.setRestriccionSeriacionIntersemestral(motivos.remove(RESTRICCION_SERIACION_INTERSEMESTRAL));
         estadoAcademico.getMotivosOfertaCargaMaxima().addAll(motivos);
 
         return estadoAcademico;
@@ -1918,12 +1928,17 @@ public class InscripcionFacadeImpl implements InscripcionFacade {
 	}
 
 	private String obtenerMensajeSeriacion(EstadoAcademicoDTO estadoAcademico) {
-		if (estadoAcademico.getMateriasDisponibles().stream()
-				.anyMatch(materia -> materia.getEsMateriaSeriada() != null && materia.getEsMateriaSeriada())) {
-			return "Estimad(a/o) estudiante, la(s) unidades didácticas a las que deseas inscribirte están condicionadas a la aprobación previa de según la seriación establecida en tu plan de estudio";
-		}
-		return "";
-	}
+        String avisoIntersemestral = estadoAcademico.isRestriccionSeriacionIntersemestral()
+                ? textosInscripcion.obtenerTexto("gw.inscripcion.seriacion.intersemestral.restriccion")
+                : "";
+        if (estadoAcademico.getMateriasDisponibles().stream()
+                .anyMatch(materia -> Boolean.TRUE.equals(materia.getEsMateriaSeriada()))) {
+            String avisoInterbloque = "Estimad(a/o) estudiante, la(s) unidades didácticas a las que deseas inscribirte "
+                    + "están condicionadas a la aprobación previa de según la seriación establecida en tu plan de estudio";
+            return avisoIntersemestral.isEmpty() ? avisoInterbloque : avisoIntersemestral + " " + avisoInterbloque;
+        }
+        return avisoIntersemestral;
+    }
 
 	private EstadoAcademicoDTO crearEstadoAcademico(Boolean esNuevoIngreso, Boolean primerSemestrePendiente,
 			Boolean esRegular,
@@ -2047,6 +2062,10 @@ public class InscripcionFacadeImpl implements InscripcionFacade {
 		List<InscripcionMateriasDTO> materiasConSeriacionValidada = aplicarValidacionDeSeriacion(
 				materiasDeAcuerdoASituacionAcademica, materiasCursadas);
         registrarRestriccionOferta(materiasDeAcuerdoASituacionAcademica, materiasConSeriacionValidada, motivos, "seriacion");
+        if (materiasDeAcuerdoASituacionAcademica.stream().anyMatch(materia ->
+                materia.isSeriacionIntersemestral() && !materiasConSeriacionValidada.contains(materia))) {
+            motivos.add(RESTRICCION_SERIACION_INTERSEMESTRAL);
+        }
 
 		if (semestreBajaTemporal != null) {
 			// Ordena la oferta ya validada; no introduce UD excluidas por otras reglas.

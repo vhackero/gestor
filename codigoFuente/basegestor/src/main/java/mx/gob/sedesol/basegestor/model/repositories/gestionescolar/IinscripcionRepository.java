@@ -80,6 +80,8 @@ public interface IinscripcionRepository {
 
 	void insertarRegistro(InscripcionInsertDTO dto);
 
+	int activarInscripcionesInterbloquePorActa(Integer idGrupo);
+
 	List<InscripcionMateriasDTO> obtenerMateriasPorPeriodoInscripcion(Long idPlan, Date fechaActual,
 			Long idConvocatoria);
 

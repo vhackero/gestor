@@ -2,6 +2,24 @@ package mx.gob.sedesol.basegestor.commons.dto.gestionescolar;
 
 public class InscripcionMateriasDTO {
     private Long idAntecedenteCondicionado;
+    private boolean seriacionInterbloque;
+    private boolean seriacionIntersemestral;
+
+    public boolean isSeriacionIntersemestral() {
+        return seriacionIntersemestral;
+    }
+
+    public void setSeriacionIntersemestral(boolean seriacionIntersemestral) {
+        this.seriacionIntersemestral = seriacionIntersemestral;
+    }
+
+    public boolean isSeriacionInterbloque() {
+        return seriacionInterbloque;
+    }
+
+    public void setSeriacionInterbloque(boolean seriacionInterbloque) {
+        this.seriacionInterbloque = seriacionInterbloque;
+    }
 
     public Long getIdAntecedenteCondicionado() {
         return idAntecedenteCondicionado;

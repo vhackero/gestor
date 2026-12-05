@@ -3,7 +3,7 @@ package mx.gob.sedesol.basegestor.commons.dto.gestionescolar;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Dos criterios alternativos de conclusión; no modifica la regularidad ni el historial. */
+/** Resultado de la verificación de cobertura curricular y créditos del plan. */
 public class ConclusionEstudiosDTO {
     private boolean reglaActiva;
     private boolean soloRegularizacion;
@@ -46,7 +46,7 @@ public class ConclusionEstudiosDTO {
     public List<Long> getBloquesPendientes() { return bloquesPendientes; }
     public boolean isPorCreditos() { return creditosRequeridos!=null && creditosRequeridos>0 && creditosAprobados>=creditosRequeridos; }
     public boolean isPorCobertura() { return mapaComprobado && obligatoriasRequeridas>0 && obligatoriasPendientes.isEmpty() && bloquesPendientes.isEmpty(); }
-    public boolean isConcluido() { return isPorCreditos() || isPorCobertura(); }
+    public boolean isConcluido() { return isPorCreditos() && isPorCobertura(); }
     public boolean isSoloRegularizacion() { return soloRegularizacion; }
     public void setSoloRegularizacion(boolean valor) { soloRegularizacion = valor; }
     public boolean isBloqueaInscripcion() { return reglaActiva && isConcluido() && !soloRegularizacion; }
@@ -55,8 +55,7 @@ public class ConclusionEstudiosDTO {
         if (soloRegularizacion) {
             return "Cumples el criterio de conclusión de estudios. Puedes inscribir únicamente unidades elegibles para regularizar tus adeudos.";
         }
-        String criterio=isPorCreditos()?"créditos aprobados iguales o superiores al total de tu plan":"todas las obligatorias y al menos una optativa requerida por cada bloque de tu plan";
-        return "Cumples el criterio de conclusión de estudios por "+criterio+". "
+        return "Acreditaste las unidades obligatorias y las optativas requeridas y cubriste los créditos de tu plan. "
             +(reglaActiva?"No se permiten nuevas inscripciones por esta regla.":"La validación de conclusión está desactivada; se mantienen las demás reglas de inscripción.");
     }
 }

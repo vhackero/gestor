@@ -22,15 +22,15 @@ public final class ConclusionEstudiosRepository {
         if(totales.size()==1 && n(totales.get(0))>0)d.setCreditosRequeridos(n(totales.get(0)));
         String aprobada="SELECT 1 FROM rel_grupo_participante gp JOIN tbl_grupos g ON g.id=gp.id_grupo "
             + "JOIN tbl_eventos e ON e.id_evento=g.id_evento JOIN tbl_ficha_descriptiva_programa origen ON origen.id_programa=e.id_programa "
-            + "WHERE gp.id_persona_participante=:persona AND gp.calificacion_final>=origen.calificacion_min_aprobatoria "
+            + "WHERE gp.id_persona_participante=:persona AND g.acta_cerrada=1 AND gp.calificacion_final>=origen.calificacion_min_aprobatoria "
             + "AND "+repo.mismaUnidad("f","origen")+" AND "+repo.participacionSinBaja("gp","g","e","origen");
         String curricular=aprobada+" AND "+new OptativasAdicionalesRepository(repo).sinRegistroAdicional("gp.id_persona_participante","e.id_evento","origen.id_programa");
         // Una fila por UD del mapa elegible; EXISTS evita multiplicar por participaciones o por catálogo de convocatoria.
         String sql="SELECT f.id_programa AS programa_id,f.nombre_tentativo AS nombre_ud,f.tipo AS tipo_ud,f.creditos AS creditos_ud,f.id_eje_capacitacion AS bloque_id,"
-            + "EXISTS("+aprobada+") AS acreditada,EXISTS("+curricular+") AS acreditada_curricular,"
-            + "(SELECT MIN(c.id_programa) FROM tbl_ficha_descriptiva_programa c WHERE c.id_plan=:plan AND "+repo.mismaUnidad("f","c")
+            + "EXISTS("+curricular+") AS acreditada_curricular,"
+            + "(SELECT MIN(c.id_programa) FROM tbl_ficha_descriptiva_programa c WHERE c.id_plan=:plan AND c.id_estatus_programa=2 AND "+repo.mismaUnidad("f","c")
             + " AND (c.tipo='Obligatoria' OR EXISTS(SELECT 1 FROM rel_convocatoria_planesyprogramas cc WHERE cc.id_programa=c.id_programa AND cc.id_plan=:plan AND cc.id_convocatoria=:conv))) AS identidad_programa_id "
-            + "FROM tbl_ficha_descriptiva_programa f WHERE f.id_plan=:plan AND (f.tipo='Obligatoria' OR EXISTS("
+            + "FROM tbl_ficha_descriptiva_programa f WHERE f.id_plan=:plan AND f.id_estatus_programa=2 AND (f.tipo='Obligatoria' OR EXISTS("
             + "SELECT 1 FROM rel_convocatoria_planesyprogramas cp WHERE cp.id_programa=f.id_programa AND cp.id_plan=:plan AND cp.id_convocatoria=:conv)) "
             + "ORDER BY f.id_programa";
         List<Object[]> rows=repo.entityManager.createNativeQuery(sql).setParameter("plan",plan).setParameter("persona",persona)
@@ -44,33 +44,41 @@ public final class ConclusionEstudiosRepository {
             if("Optativa".equals(r[2]) && n(r[3])>0) {
                 if(r[4]==null)mapa=false;else bloques.add(n(r[4]));
             }
-            String clave="ID:"+r[7];
-            if("Optativa".equals(r[2]) && n(r[3])>0 && r[4]!=null && n(r[6])==1)
+            String clave="ID:"+r[6];
+            if("Optativa".equals(r[2]) && n(r[3])>0 && r[4]!=null && n(r[5])==1)
                 candidatas.computeIfAbsent(n(r[4]),k->new LinkedHashSet<>()).add(clave);
             Object[] previa=unicas.get(clave);
             if(previa==null)unicas.put(clave,r);
             else {
                 // Los bloques alternativos de una misma optativa son variantes válidas del catálogo.
                 if(!Objects.equals(previa[2],r[2]) || n(previa[3])!=n(r[3]))mapa=false;
-                if(n(r[5])==1)previa[5]=r[5];if(n(r[6])==1)previa[6]=r[6];
+                if(n(r[5])==1)previa[5]=r[5];
             }
         }
-        long optativasPlan=n(repo.entityManager.createNativeQuery("SELECT COUNT(*) FROM tbl_ficha_descriptiva_programa WHERE id_plan=:plan AND tipo='Optativa' AND creditos>0")
-            .setParameter("plan",plan).getSingleResult());
-        if(optativasPlan>0 && bloques.isEmpty())mapa=false;
+        int optativasRequeridas = repo.obtenerOptativasRequeridasParaCargaMinima(plan);
+        mapa = mapa && bloques.size() == optativasRequeridas;
         long creditos=0;int obligatorias=0,acreditadas=0;
         for(Object[] r:unicas.values()) {
-            if(n(r[5])==1) { creditos+=Math.max(0,n(r[3])); d.getUnidadesAprobadas().add(n(r[0])); }
-            if("Obligatoria".equals(r[2])) {
+            if ("Obligatoria".equals(r[2])) {
                 obligatorias++;
-                if(n(r[6])==1)acreditadas++;else d.getObligatoriasPendientes().add(n(r[0]));
+                if (n(r[5]) == 1) {
+                    acreditadas++;
+                    creditos += Math.max(0, n(r[3]));
+                    d.getUnidadesAprobadas().add(n(r[0]));
+                } else {
+                    d.getObligatoriasPendientes().add(n(r[0]));
+                }
             }
         }
         // Una misma UD aprobada no puede cubrir dos espacios de optativa requeridos.
         Map<String,Long> asignadas=new LinkedHashMap<>();
         for(Long bloque:bloques)asignar(bloque,candidatas,asignadas,new HashSet<String>());
         for(Map.Entry<String,Long> asignada:asignadas.entrySet()) {
-            cubiertos.add(asignada.getValue());d.getOptativaPorBloque().put(asignada.getValue(),Long.valueOf(asignada.getKey().substring(3)));
+            Object[] optativa = unicas.get(asignada.getKey());
+            creditos += Math.max(0, n(optativa[3]));
+            d.getUnidadesAprobadas().add(n(optativa[0]));
+            cubiertos.add(asignada.getValue());
+            d.getOptativaPorBloque().put(asignada.getValue(), Long.valueOf(asignada.getKey().substring(3)));
         }
         d.setCreditosAprobados(creditos);d.setObligatoriasRequeridas(obligatorias);d.setObligatoriasAcreditadas(acreditadas);
         d.setBloquesRequeridos(bloques.size());d.setBloquesCubiertos(cubiertos.size());

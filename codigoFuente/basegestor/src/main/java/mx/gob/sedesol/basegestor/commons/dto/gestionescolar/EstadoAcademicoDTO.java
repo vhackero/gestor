@@ -3,6 +3,16 @@ package mx.gob.sedesol.basegestor.commons.dto.gestionescolar;
 import java.util.List;
 
 public class EstadoAcademicoDTO {
+    private boolean restriccionSeriacionIntersemestral;
+
+    public boolean isRestriccionSeriacionIntersemestral() {
+        return restriccionSeriacionIntersemestral;
+    }
+
+    public void setRestriccionSeriacionIntersemestral(boolean restriccionSeriacionIntersemestral) {
+        this.restriccionSeriacionIntersemestral = restriccionSeriacionIntersemestral;
+    }
+
     private final List<String> motivosOfertaCargaMaxima = new java.util.ArrayList<>();
     private String avisoCargaMaxima;
     private String avisoCargaIntegral;
