@@ -37,6 +37,13 @@
                 </plugin>
             </plugins>
         </pluginManagement>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.1.2</version>
+            </plugin>
+        </plugins>
     </build>
 
     <!-- Repositorio ya utilizado por gestorWeb para la biblioteca PDF de JasperReports. -->
@@ -48,6 +55,11 @@
     </repositories>
 
     <dependencies>
+        <dependency>
+            <groupId>org.apache.commons</groupId>
+            <artifactId>commons-lang3</artifactId>
+            <version>3.12.0</version>
+        </dependency>
         <!-- Anotaciones de autorizacion de servicios; misma version que gestorWeb. -->
         <dependency>
             <groupId>org.springframework.security</groupId>
@@ -67,13 +79,6 @@
             <artifactId>testng</artifactId>
             <version>5.12.1</version>
             <scope>test</scope>
-        </dependency>
-
-        <dependency>
-            <groupId>org.apache.maven.plugins</groupId>
-            <artifactId>maven-surefire-plugin</artifactId>
-            <version>2.12.4</version>
-            <type>maven-plugin</type>
         </dependency>
 
         <!-- javax mail -->

@@ -1,12 +1,14 @@
 package mx.gob.sedesol.basegestor.model.repositories.gestionescolar;
 
 import java.util.Date;
+import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.ConfiguracionOmisionReinscripcionDTO;
 import java.util.List;
 import java.util.Optional;
 
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.AprobacionAsignaturasPorSemestreDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.CreditosTotalesPlanDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.ConfiguracionElectivaDTO;
+import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.CupoOptativaDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.ConfiguracionCargaNuevoIngresoDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.ConfiguracionCargaIrregularDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.ConfiguracionCargaRegularDTO;
@@ -27,6 +29,25 @@ import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.PeriodoTrayectori
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.IntentoAcreditacionUnidadV2DTO;
 
 public interface IinscripcionRepository {
+    mx.gob.sedesol.basegestor.commons.dto.gestionescolar.ConfiguracionOportunidadesDTO obtenerConfiguracionOportunidades();
+    void guardarConfiguracionOportunidades(mx.gob.sedesol.basegestor.commons.dto.gestionescolar.ConfiguracionOportunidadesDTO d,Long usuario);
+    List<mx.gob.sedesol.basegestor.commons.dto.gestionescolar.OportunidadesUnidadDTO> obtenerOportunidades(Long persona,Long plan,int limite);
+    mx.gob.sedesol.basegestor.commons.dto.gestionescolar.ConclusionEstudiosDTO evaluarConclusionEstudios(Long persona, Long plan, Long convocatoria);
+    List<mx.gob.sedesol.basegestor.commons.dto.gestionescolar.ReglaInscripcionDTO> obtenerConfiguracionesConclusion();
+    void guardarConfiguracionConclusion(mx.gob.sedesol.basegestor.commons.dto.gestionescolar.ReglaInscripcionDTO configuracion, Long usuario);
+    String obtenerEvidenciaEvaluacion(Long persona, Long plan, java.util.Date fecha);
+    void registrarEvaluacion(Long persona, Long plan, Long proceso, String momento, String anterior, String resultado);
+
+    boolean tieneObligatoriasPendientes(Long persona, Long plan);
+
+    List<mx.gob.sedesol.basegestor.commons.dto.gestionescolar.AdeudoOptativaDTO> obtenerAdeudosOptativasAdicionales(Long persona, Long plan);
+    List<mx.gob.sedesol.basegestor.commons.dto.gestionescolar.HistorialOptativaInscripcionDTO> obtenerHistorialOptativasInscripcion(Long persona, Long plan);
+    int obtenerOptativasRequeridasAcreditadas(Long persona, Long plan, Long convocatoria);
+    long contarInscripcionesOptativa(Long persona, Long plan, Long programa);
+
+    String[] obtenerConfiguracionBajasInscripcion();
+    void guardarConfiguracionBajasInscripcion(String[] valores, Long idUsuario);
+
 
 	List<InscripcionPersonaDTO> obtenerInscripcionPorPersona(String idPersona);
 
@@ -59,6 +80,8 @@ public interface IinscripcionRepository {
 
 	void insertarRegistro(InscripcionInsertDTO dto);
 
+	int activarInscripcionesInterbloquePorActa(Integer idGrupo);
+
 	List<InscripcionMateriasDTO> obtenerMateriasPorPeriodoInscripcion(Long idPlan, Date fechaActual,
 			Long idConvocatoria);
 
@@ -79,6 +102,11 @@ public interface IinscripcionRepository {
 	/** Serializa la finalización de inscripciones de una persona dentro de la transacción. */
 	void bloquearPersonaParaInscripcion(Long idPersona);
 
+	boolean personaActivaParaInscripcion(Long idPersona);
+    ConfiguracionOmisionReinscripcionDTO obtenerConfiguracionOmisionReinscripcion();
+    void guardarConfiguracionOmisionReinscripcion(ConfiguracionOmisionReinscripcionDTO configuracion, Long idUsuario);
+    List<String> obtenerPeriodosSinReinscripcion(Long idPersona, Long idPlan, Date fechaActual);
+
 	/** Incluye cualquier materia del proceso, incluso electivas de otro plan. */
 	Boolean existeInscripcionEnProceso(Long idPersona, Long idProcesoInscripcion);
 
@@ -97,6 +125,11 @@ public interface IinscripcionRepository {
 
 	Optional<EstadoInscripcionEstudianteDTO> obtenerEstadoInscripcionEstudiante(Long idPersona,
 			Long idProcesoInscripcion);
+
+	Optional<EstadoInscripcionEstudianteDTO> obtenerEstadoInscripcionEstudiante(Long idPersona,
+			Long idProcesoInscripcion, Long idPlan);
+
+	Boolean procesoVigenteParaInscripcion(Long proceso, Long plan, Long convocatoria, Date fecha, boolean bloquear);
 	
 	List<AprobacionAsignaturasPorSemestreDTO> obtenerAprobacionAsignaturasPorSemestre(Long idPlan, Long idPersona);
 
@@ -109,6 +142,14 @@ public interface IinscripcionRepository {
 	void guardarConfiguracionElectiva(ConfiguracionElectivaDTO configuracion);
 
 	boolean tieneCupoElectiva(Long idProcesoInscripcion, Long idPrograma);
+
+    boolean controlaCupoOptativas(Long proceso);
+
+    List<CupoOptativaDTO> obtenerCuposOptativas(Long proceso);
+
+    void guardarCuposOptativas(Long proceso, boolean activo, List<CupoOptativaDTO> cupos);
+
+    void validarCupoOptativaParaGuardar(InscripcionInsertDTO inscripcion);
 
 	List<ReglaInscripcionDTO> obtenerReglasInscripcion();
 
@@ -159,6 +200,8 @@ public interface IinscripcionRepository {
 	void eliminarConfiguracionCargaIrregular(ConfiguracionCargaIrregularDTO configuracion);
 
 	ConfiguracionCargaRegularDTO obtenerConfiguracionRestriccionesAcademicasGenerales();
+
+	int obtenerOptativasRequeridasParaCargaMinima(Long idPlan);
 
 	void guardarConfiguracionRestriccionesAcademicasGenerales(ConfiguracionCargaRegularDTO configuracion,
 			Long idUsuario);

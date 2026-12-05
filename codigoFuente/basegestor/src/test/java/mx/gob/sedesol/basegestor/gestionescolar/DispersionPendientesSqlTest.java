@@ -24,7 +24,7 @@ public class DispersionPendientesSqlTest {
 
     private void preparar(Connection c) throws Exception {
         String[] tablas = {
-            "tbl_inscripciones (id INT, Idpersona BIGINT, idprograma INT, idplan INT, asignatura VARCHAR(255), fecha_registro DATETIME)",
+            "tbl_inscripciones (id INT, Idpersona BIGINT, idprograma INT, idplan INT, asignatura VARCHAR(255), fecha_registro DATETIME, interbloque_pendiente TINYINT NOT NULL DEFAULT 0)",
             "tbl_persona (id_persona BIGINT, sso_idUsuario VARCHAR(100), sso_nombre VARCHAR(100), sso_apellidoPaterno VARCHAR(100), sso_apellidoMaterno VARCHAR(100))",
             "tbl_ficha_descriptiva_programa (id_programa INT, id_plan INT, nombre_tentativo VARCHAR(255), id_programa_antecedente INT, calificacion_min_aprobatoria VARCHAR(3), cve_programa VARCHAR(20), id_eje_capacitacion INT)",
             "tbl_procesos_inscripcion (proceso_inscripcion_id INT, convocatoria_id INT, id_tipo_proceso INT, nombre VARCHAR(100), fecha_inicio DATETIME, fecha_fin DATETIME, estatus INT, id_categoria_proceso INT)",
@@ -55,14 +55,27 @@ public class DispersionPendientesSqlTest {
             s.execute("INSERT INTO tbl_grupos VALUES (1,1),(2,2),(3,1),(4,3)");
             for (int n = 1; n <= 15; n++) {
                 s.execute("INSERT INTO tbl_persona VALUES ("+n+",'000"+n+"','Alumno','Prueba',NULL)");
-                s.execute("INSERT INTO tbl_inscripciones VALUES ("+n+","+n+",114,3,'Interaprendizaje','2026-10-12 12:00:00')");
+                s.execute("INSERT INTO tbl_inscripciones (id,Idpersona,idprograma,idplan,asignatura,fecha_registro) VALUES ("+n+","+n+",114,3,'Interaprendizaje','2026-10-12 12:00:00')");
                 s.execute("INSERT INTO rel_grupo_participante VALUES ("+n+",2,'2025-06-01',"+(n==4 ? "50" : n==8 ? "NULL" : "80")+")");
             }
-            s.execute("INSERT INTO tbl_inscripciones VALUES (99,9,114,3,'Interaprendizaje','2026-10-12 13:00:00')");
+            s.execute("INSERT INTO tbl_inscripciones (id,Idpersona,idprograma,idplan,asignatura,fecha_registro) VALUES (99,9,114,3,'Interaprendizaje','2026-10-12 13:00:00')");
             // Bajas parcial/temporal activas; desactivada; historica sin id; baja de otro proceso/programa.
             s.execute("INSERT INTO rel_persona_bajas VALUES (2,2,17,1,3,114),(3,3,17,1,3,114),(7,7,17,0,3,114),(13,NULL,17,1,3,114),(14,14,16,1,3,114),(15,NULL,17,1,3,999)");
             // Matricula antes de la reinscripcion; intento historico; grupo vinculado al proceso; nombre diferente.
             s.execute("INSERT INTO rel_grupo_participante VALUES (6,1,'2026-10-12 08:00:00',NULL),(10,1,'2025-07-01',50),(11,3,'2025-07-01',NULL),(12,4,'2026-10-12 08:00:00',NULL)");
+        }
+    }
+
+    @Test public void lasInscripcionesInterbloquePendientesQuedanFueraDeLaMatricula() throws Exception {
+        try (Connection c = conexion(); Statement s = c.createStatement()) {
+            preparar(c);
+            DispersionesRepository repo = repositorio(c);
+            assertTrue(repo.obtenerPersonasMatriculacion(324,3,2,17).contains(1L));
+            s.executeUpdate("UPDATE tbl_inscripciones SET interbloque_pendiente=1 WHERE Idpersona=1");
+            assertFalse(repo.obtenerPersonasMatriculacion(324,3,2,17).contains(1L));
+            assertFalse(repo.obtenerPersonasMatriculaExistente(17,114).contains(1L));
+            s.executeUpdate("UPDATE tbl_inscripciones SET interbloque_pendiente=0 WHERE Idpersona=1");
+            assertTrue(repo.obtenerPersonasMatriculacion(324,3,2,17).contains(1L));
         }
     }
 

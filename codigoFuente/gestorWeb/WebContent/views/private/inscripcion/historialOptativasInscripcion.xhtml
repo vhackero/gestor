@@ -1,0 +1,40 @@
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+    xmlns:h="http://xmlns.jcp.org/jsf/html"
+    xmlns:ui="http://xmlns.jcp.org/jsf/facelets"
+    xmlns:p="http://primefaces.org/ui">
+    <p:panel header="#{sistema.obtenerTexto('gw.inscripcion.optativas.historial')}"
+        rendered="#{not empty contextoOptativas.historialOptativas}" toggleable="true" collapsed="true">
+        <p:dataTable value="#{contextoOptativas.historialOptativas}" var="optativa" paginator="true" rows="8">
+            <p:column headerText="#{sistema.obtenerTexto('gw.inscripcion.optativas.ud')}">
+                <h:outputText value="#{optativa.unidad}" />
+            </p:column>
+            <p:column headerText="#{sistema.obtenerTexto('gw.inscripcion.optativas.periodo')}">
+                <h:outputText value="#{optativa.periodo}" />
+            </p:column>
+            <p:column headerText="#{sistema.obtenerTexto('gw.inscripcion.optativas.caracter')}">
+                <h:outputText value="#{sistema.obtenerTexto('gw.inscripcion.optativas.caracter.'.concat(optativa.caracter))}" />
+            </p:column>
+            <p:column headerText="#{sistema.obtenerTexto('gw.inscripcion.optativas.resultado')}">
+                <h:outputText value="#{sistema.obtenerTexto('gw.inscripcion.optativas.resultado.'.concat(optativa.resultado))}" />
+                <h:outputText value=" (#{optativa.calificacion})" rendered="#{not empty optativa.calificacion}" />
+            </p:column>
+            <p:column rendered="#{detalleOptativas}" headerText="#{sistema.obtenerTexto('gw.inscripcion.optativas.adeudo')}">
+                <h:outputText value="#{optativa.idAdeudo}" />
+                <h:outputText value=" · #{sistema.obtenerTexto('gw.inscripcion.optativas.inscripcionAnterior')} #{optativa.inscripcionAnterior}"
+                    rendered="#{not empty optativa.inscripcionAnterior}" />
+            </p:column>
+            <p:column rendered="#{detalleOptativas}" headerText="#{sistema.obtenerTexto('gw.inscripcion.optativas.oportunidades')}">
+                <h:outputText value="#{optativa.oportunidadesAcumuladas}" />
+                <h:outputText value=" / #{optativa.limiteAcumulado}" rendered="#{not empty optativa.limiteAcumulado}" />
+            </p:column>
+            <p:column rendered="#{detalleOptativas}" headerText="#{sistema.obtenerTexto('gw.inscripcion.optativas.disponibles')}">
+                <h:outputText value="#{optativa.oportunidadesDisponibles}" />
+                <h:outputText rendered="#{optativa.adeudoVigente eq false}"
+                    value="#{sistema.obtenerTexto('gw.inscripcion.optativas.sinAdeudoVigente')}" />
+            </p:column>
+            <p:column rendered="#{detalleOptativas}" headerText="#{sistema.obtenerTexto('gw.inscripcion.optativas.sustituciones')}">
+                <h:outputText value="#{optativa.sustituciones}" />
+            </p:column>
+        </p:dataTable>
+    </p:panel>
+</ui:composition>

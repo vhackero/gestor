@@ -52,7 +52,7 @@ public class DispersionesRepository implements IDispersionesRepository {
                 : " AND ti.idprograma=:programa ")
             + " AND NOT EXISTS (SELECT 1 FROM rel_persona_bajas baja WHERE baja.id_persona=ti.Idpersona "
             + "AND baja.id_inscripcion=ti.id AND baja.id_proceso_inscripcion=tpi.proceso_inscripcion_id AND baja.contabilizar=1) "
-            + condicionSeriacionCumplida("ti.Idpersona", "fd")
+            + DispersionPendientesSql.inscripcionActivada("ti") + condicionSeriacionCumplida("ti.Idpersona", "fd")
             + "ORDER BY p.sso_idUsuario, CASE WHEN ti.idprograma=:programa THEN 0 ELSE 1 END, ti.idprograma, ti.fecha_registro DESC, ti.id DESC";
         for (int desde=0; desde<unicos.size(); desde+=500) {
             Query consulta = entityManager.createNativeQuery(sql).setParameter("proceso",solicitud.getIdProcesoInscripcion())
@@ -97,6 +97,7 @@ public class DispersionesRepository implements IDispersionesRepository {
 				+ "         INNER JOIN tbl_convocatoria tc ON tc.convocatoria_id = tpi.convocatoria_id\r\n"
 				+ "         LEFT JOIN tbl_inscripciones ti ON ti.idplan = rpi.id_plan AND ti.idprograma = rpi.id_programa\r\n"
 				+ "                AND ti.fecha_registro >= tpi.fecha_inicio AND ti.fecha_registro <= tpi.fecha_fin\r\n"
+                + DispersionPendientesSql.inscripcionActivada("ti")
 				+ "                AND NOT EXISTS (SELECT 1 FROM rel_persona_bajas rpb WHERE rpb.id_persona = ti.idpersona AND rpb.id_inscripcion = ti.id AND rpb.id_proceso_inscripcion = tpi.proceso_inscripcion_id AND rpb.contabilizar = 1)\r\n"
 				+ "WHERE tpi.convocatoria_id = :idConvocatoria AND tpi.id_tipo_proceso = :idTipoProceso\r\n"
 				+ "  AND tpi.proceso_inscripcion_id = :idProcesoInscripcion AND tpi.id_categoria_proceso = 1");
@@ -232,6 +233,7 @@ public class DispersionesRepository implements IDispersionesRepository {
 				+ "                 AND ti.idprograma = rpi.id_programa\r\n"
 				+ "                 AND ti.fecha_registro >= tpi.fecha_inicio\r\n"
 				+ "                 AND ti.fecha_registro <= tpi.fecha_fin\r\n"
+                + DispersionPendientesSql.inscripcionActivada("ti")
 				+ "                 AND NOT EXISTS (SELECT 1 FROM rel_persona_bajas rpb WHERE rpb.id_persona = ti.idpersona AND rpb.id_inscripcion = ti.id AND rpb.id_proceso_inscripcion = tpi.proceso_inscripcion_id AND rpb.contabilizar = 1)), tbd.no_total_estudiantes) no_total_estudiantes,\r\n"
 				+ "    tbd.no_grupos,\r\n"
 				+ "    tbd.estudiantes_x_grupo, tbd.grupo_resto, tbd.estudiantes_resto,\r\n"
@@ -363,7 +365,8 @@ public class DispersionesRepository implements IDispersionesRepository {
 				+ "    ON tpi.proceso_inscripcion_id = dis.id_proceso_inscripcion "
 				+ " WHERE ti.idprograma = dis.id_programa "
 				+ "   AND ti.fecha_registro >= tpi.fecha_inicio "
-				+ "   AND ti.fecha_registro <= tpi.fecha_fin), 0) THEN 1 ELSE 0 END "
+				+ "   AND ti.fecha_registro <= tpi.fecha_fin "
+                + DispersionPendientesSql.inscripcionActivada("ti") + "), 0) THEN 1 ELSE 0 END "
 				+ "FROM tbl_dispersiones dis "
 				+ "WHERE dis.id_dispersion = :idDispersion";
 		Query query = entityManager.createNativeQuery(consulta);
@@ -392,7 +395,8 @@ public class DispersionesRepository implements IDispersionesRepository {
 				+ "             ON tpi.proceso_inscripcion_id = dis.id_proceso_inscripcion "
 				+ "          WHERE ti.idprograma = dis.id_programa "
 				+ "            AND ti.fecha_registro >= tpi.fecha_inicio "
-				+ "            AND ti.fecha_registro <= tpi.fecha_fin), dis.no_total_estudiantes) no_total_estudiantes "
+				+ "            AND ti.fecha_registro <= tpi.fecha_fin "
+                + DispersionPendientesSql.inscripcionActivada("ti") + "), dis.no_total_estudiantes) no_total_estudiantes "
 				+ "FROM tbl_dispersiones dis "
 				+ "WHERE dis.id_dispersion = :idDispersion ";
 		
@@ -847,6 +851,7 @@ public class DispersionesRepository implements IDispersionesRepository {
 		   .append("                     AND rpb.id_inscripcion = ti.id ")
 		   .append("                     AND rpb.id_proceso_inscripcion = tpi.proceso_inscripcion_id ")
 		   .append("                     AND rpb.contabilizar = 1) ")
+		   .append(DispersionPendientesSql.inscripcionActivada("ti"))
 		   .append(condicionSeriacionCumplida("ti.idpersona", "fd"))
 		   .append("ORDER BY ti.idpersona");
 		Query query = entityManager.createNativeQuery(sql.toString());
@@ -903,6 +908,7 @@ public class DispersionesRepository implements IDispersionesRepository {
 		   .append("                    AND rpb.id_inscripcion = tis.id ")
 		   .append("                    AND rpb.id_proceso_inscripcion = tpi.proceso_inscripcion_id ")
 		   .append("                    AND rpb.contabilizar = 1) ")
+		   .append(DispersionPendientesSql.inscripcionActivada("tis"))
 		   .append(condicionSeriacionCumplida("tis.Idpersona", "fdDestino"))
 		   .append("ORDER BY CASE WHEN tis.idprograma = :idPrograma THEN 0 ELSE 1 END, ")
 		   .append("         tis.idprograma");
@@ -1111,6 +1117,7 @@ public class DispersionesRepository implements IDispersionesRepository {
 				+ "                AND tpi.proceso_inscripcion_id = :idProcesosInscripcion "
 				+ "               WHERE tis.asignatura LIKE CONCAT(tfdp.nombre_tentativo, '%') "
 				+ "                 AND tmc.nombre LIKE CONCAT('%', tis.bloque, '%') "
+                + DispersionPendientesSql.inscripcionActivada("tis")
 				+ "                 AND NOT EXISTS ( "
 				+ "                     SELECT 1 "
 				+ "                     FROM rel_grupo_participante rgp "

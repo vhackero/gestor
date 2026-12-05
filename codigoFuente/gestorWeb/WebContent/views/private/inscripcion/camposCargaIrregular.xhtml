@@ -52,15 +52,15 @@
             <p:selectBooleanCheckbox id="restringirOptativasPorRezago" value="#{configuracionIrregular.restringirOptativasPorRezago}" />
             <small class="help-block">Al alcanzar cualquiera de sus umbrales, limita incluso optativas reprobadas al semestre de referencia y su complementario permitido.</small>
         </h:panelGroup>
-        <h:outputLabel for="marcarReprobadasObligatorias" value="Exigir selección de obligatorias reprobadas:" />
+        <h:outputLabel for="marcarReprobadasObligatorias" value="Preseleccionar obligatorias reprobadas:" />
         <h:panelGroup>
             <p:selectBooleanCheckbox id="marcarReprobadasObligatorias" value="#{configuracionIrregular.marcarReprobadasObligatorias}" />
-            <small class="help-block">Marca y bloquea su desmarcado, hasta el máximo de carga irregular existente.</small>
+            <small class="help-block">Marca las obligatorias reprobadas elegibles hasta el máximo de carga irregular.</small>
         </h:panelGroup>
-        <h:outputLabel for="marcarReprobadasOptativas" value="Exigir selección de optativas reprobadas:" />
+        <h:outputLabel for="marcarReprobadasOptativas" value="Preseleccionar optativas reprobadas:" />
         <h:panelGroup>
             <p:selectBooleanCheckbox id="marcarReprobadasOptativas" value="#{configuracionIrregular.marcarReprobadasOptativas}" />
-            <small class="help-block">Marca y bloquea su desmarcado, compartiendo el máximo de carga irregular.</small>
+            <small class="help-block">Marca las optativas reprobadas elegibles dentro del mismo máximo de carga irregular.</small>
         </h:panelGroup>
         <h:outputLabel for="marcarObligatoriasSemestreRestringido" value="Exigir todas las obligatorias del semestre restringido:" />
         <h:panelGroup>
