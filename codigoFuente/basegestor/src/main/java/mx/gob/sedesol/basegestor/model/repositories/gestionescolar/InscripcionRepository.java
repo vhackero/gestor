@@ -1299,8 +1299,9 @@ public class InscripcionRepository implements IinscripcionRepository {
         sql.append("        SELECT 1 FROM tbl_ficha_descriptiva_programa antecedente ");
         sql.append("        JOIN tbl_malla_curricular bloque ON bloque.id = antecedente.id_eje_capacitacion ");
         sql.append("        JOIN tbl_malla_curricular anterior ON anterior.id = bloque.id_padre ");
-        sql.append("        JOIN tbl_malla_curricular siguiente ON siguiente.id = tmc.id_padre ");
+        sql.append("        JOIN tbl_malla_curricular siguiente ON 1 = 1 ");
         sql.append("        WHERE antecedente.id_programa = tfd.id_programa_antecedente AND antecedente.id_plan = tfd.id_plan ");
+        sql.append("          AND siguiente.id = tmc.id_padre ");
         sql.append("          AND LOWER(TRIM(anterior.nombre)) REGEXP '^semestre [0-9]+$' ");
         sql.append("          AND LOWER(TRIM(siguiente.nombre)) REGEXP '^semestre [0-9]+$' ");
         sql.append("          AND CAST(SUBSTRING_INDEX(TRIM(siguiente.nombre), ' ', -1) AS UNSIGNED) ");
@@ -1368,8 +1369,9 @@ public class InscripcionRepository implements IinscripcionRepository {
         sql.append("        SELECT 1 FROM tbl_ficha_descriptiva_programa antecedente ");
         sql.append("        JOIN tbl_malla_curricular bloque ON bloque.id = antecedente.id_eje_capacitacion ");
         sql.append("        JOIN tbl_malla_curricular anterior ON anterior.id = bloque.id_padre ");
-        sql.append("        JOIN tbl_malla_curricular siguiente ON siguiente.id = tmc.id_padre ");
+        sql.append("        JOIN tbl_malla_curricular siguiente ON 1 = 1 ");
         sql.append("        WHERE antecedente.id_programa = tfd.id_programa_antecedente AND antecedente.id_plan = tfd.id_plan ");
+        sql.append("          AND siguiente.id = tmc.id_padre ");
         sql.append("          AND LOWER(TRIM(anterior.nombre)) REGEXP '^semestre [0-9]+$' ");
         sql.append("          AND LOWER(TRIM(siguiente.nombre)) REGEXP '^semestre [0-9]+$' ");
         sql.append("          AND CAST(SUBSTRING_INDEX(TRIM(siguiente.nombre), ' ', -1) AS UNSIGNED) ");
