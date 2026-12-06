@@ -20,6 +20,7 @@ import org.testng.annotations.Test;
 
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.AsistenteInscripcionContextoDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.SustitucionOptativaAdicionalDTO;
+import mx.gob.sedesol.basegestor.commons.dto.planesyprogramas.FichaDescProgramaDTO;
 import mx.gob.sedesol.gestorweb.beans.gestionaprendizaje.ExpedienteAcademicoBean;
 import mx.gob.sedesol.gestorweb.commons.dto.MallaDiagramaNodoDTO;
 import mx.gob.sedesol.gestorweb.commons.dto.UsuarioSessionDTO;
@@ -89,7 +90,51 @@ public class VistaGestorBloque11DBisTest {
         }
         assertEquals(bean.getMensajePanelContextual(),
                 "Se consulta el detalle contextual de cada unidad didáctica para identificar su situación académica, la recomendación asociada y su impacto en la trayectoria del estudiante.");
-        assertTrue(invocarDetalle(bean, "construirRecomendacionDetalle", conAntecedente).contains("OB-01 – Fundamentos"));
+        assertTrue(invocarDetalle(bean, "construirRecomendacionDetalle", conAntecedente)
+                .startsWith("Revisar a detalle"));
+    }
+
+    @Test
+    public void panelMapaUsaSoloAntecedenteDirectoYNoDuplicaTextoGenerico() throws Exception {
+        MallaCurricularAlumnoBean bean = Mockito.mock(MallaCurricularAlumnoBean.class, Mockito.CALLS_REAL_METHODS);
+        MallaDiagramaNodoDTO porCursar = nodo("No inscrita");
+        FichaDescProgramaDTO sinAntecedente = ficha(551, "GISTIT01", "Seminario de titulación 01");
+        FichaDescProgramaDTO antecedente = ficha(551, "GISTIT01", "Seminario de titulación 01");
+        FichaDescProgramaDTO actual = ficha(572, "GISTIT02", "Seminario de titulación 02");
+        actual.setProgramaAntecedente(antecedente);
+
+        HashMap<Integer, MallaDiagramaNodoDTO> nodos = new HashMap<Integer, MallaDiagramaNodoDTO>();
+        nodos.put(551, nodo("No inscrita"));
+        establecerCampo(bean, "nodosProgramaDetalle", nodos);
+
+        String recomendacion = invocarDetalle(bean, "construirRecomendacionDetalle", porCursar, actual);
+        assertTrue(recomendacion.contains("GISTIT01 – Seminario de titulación 01"));
+        assertFalse(recomendacion.contains("antecedente la unidad didáctica antecedente"));
+        assertEquals(invocarDetalle(bean, "construirImpactoDetalle", porCursar, actual),
+                "Acreditar esta unidad didáctica en su momento te permitirá continuar avanzando en la secuencia prevista para tu programa educativo.");
+
+        nodos.put(551, nodo("Aprobada"));
+        assertTrue(invocarDetalle(bean, "construirRecomendacionDetalle", porCursar, actual)
+                .startsWith("Continúa revisando a detalle"));
+        assertTrue(invocarDetalle(bean, "construirRecomendacionDetalle", porCursar, sinAntecedente)
+                .startsWith("Continúa revisando a detalle"));
+    }
+
+    @Test
+    public void plantillasCorrigenEtiquetasNavegacionYFiltroHistorial() throws Exception {
+        String hub = leer("WebContent/views/private/gestionAprendizaje/HubTrayectoriaEstudiante.xhtml");
+        String historial = leer("WebContent/views/private/gestionAprendizaje/alumnoView/constancias.xhtml");
+        String historialGestor = leer("WebContent/views/private/gestionAprendizaje/alumnoView/constanciasAdmin.xhtml");
+        String asistente = leer("WebContent/views/private/gestionAprendizaje/alumnoView/tablaCurricularAsistida.xhtml");
+        String mapa = leer("WebContent/views/private/gestionAprendizaje/alumnoView/mallaCurricularAlumno.xhtml");
+
+        assertTrue(hub.contains("text-transform: none;"));
+        assertTrue(historial.contains(".ui-datatable .ui-inputfield.historial-filter-input"));
+        assertTrue(historialGestor.contains(".ui-datatable .ui-inputfield.historial-filter-input"));
+        assertTrue(historial.contains("Volver a situación del estudiante"));
+        assertTrue(historialGestor.contains("Volver a situación del estudiante"));
+        assertTrue(asistente.contains("Volver a situación del estudiante"));
+        assertTrue(mapa.contains("Volver a situación del estudiante"));
     }
 
     @Test
@@ -143,12 +188,25 @@ public class VistaGestorBloque11DBisTest {
 
     private String invocarDetalle(MallaCurricularAlumnoBean bean, String nombre, MallaDiagramaNodoDTO nodo)
             throws Exception {
+		return invocarDetalle(bean, nombre, nodo, null);
+	}
+
+	private String invocarDetalle(MallaCurricularAlumnoBean bean, String nombre, MallaDiagramaNodoDTO nodo,
+			FichaDescProgramaDTO programa) throws Exception {
         Method metodo = MallaCurricularAlumnoBean.class.getDeclaredMethod(nombre, MallaDiagramaNodoDTO.class,
-                mx.gob.sedesol.basegestor.commons.dto.planesyprogramas.FichaDescProgramaDTO.class,
+                FichaDescProgramaDTO.class,
                 mx.gob.sedesol.basegestor.commons.dto.gestionescolar.UnidadDecisionInscripcionDTO.class);
         metodo.setAccessible(true);
-        return (String) metodo.invoke(bean, nodo, null, null);
+		return (String) metodo.invoke(bean, nodo, programa, null);
     }
+
+	private FichaDescProgramaDTO ficha(int id, String clave, String nombre) {
+		FichaDescProgramaDTO ficha = new FichaDescProgramaDTO();
+		ficha.setIdPrograma(Integer.valueOf(id));
+		ficha.setCvePrograma(clave);
+		ficha.setNombreTentativo(nombre);
+		return ficha;
+	}
 
     private MallaDiagramaNodoDTO nodo(String estatus) {
         MallaDiagramaNodoDTO nodo = new MallaDiagramaNodoDTO();

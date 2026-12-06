@@ -87,14 +87,16 @@
 					white-space: normal;
 					word-break: normal;
 				}
-				.historial-filter-input { min-width: 22rem; }
+				.ui-datatable .ui-inputfield.historial-filter-input,
+				input.historial-filter-input { min-width: 22rem !important; width: 22rem; box-sizing: border-box; }
 				@media (max-width: 767px) {
 					.historial-actions .historial-action-button {
 						display: block;
 						margin: 0 0 10px !important;
 						width: 100%;
 					}
-					.historial-filter-input { min-width: 0; width: 100%; }
+					.ui-datatable .ui-inputfield.historial-filter-input,
+					input.historial-filter-input { min-width: 0 !important; width: 100%; }
 				}
 			</style>
 			<script type="text/javascript">
@@ -144,6 +146,11 @@
 				</div>
 			</div>
 			<div class="historial-actions">
+				<ui:fragment rendered="#{constanciasBean.vistaGestor}">
+					<p:commandButton value="Volver a situación del estudiante"
+						action="#{expedienteAlumnoBean.navegaHubTrayectoriaEstudiante}"
+						ajax="false" styleClass="btn btn-default historial-action-button" style="margin-right:10px;" />
+				</ui:fragment>
 				<p:commandButton value="Mapa curricular dinámico"
 					action="#{constanciasBean.navegaMallaCurricularAlumno}"
 					ajax="false" styleClass="btn btn-primary historial-action-button" style="margin-right:10px;" />

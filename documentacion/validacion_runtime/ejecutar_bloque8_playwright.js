@@ -114,10 +114,16 @@ async function registrar(page, caso, pantalla, dispositivo) {
   const contenido = await page.locator('body').innerText();
 
   // Los controles de texto largo no deben cortar su etiqueta en escritorio ni móvil.
-  const desbordados = await page.locator('.historial-action-button, .malla-side-action, .hub-subcard .btn').evaluateAll(nodos =>
+  const desbordados = await page.locator('.historial-action-button, .malla-side-action, .hub-subcard .btn, .ui-datatable .ui-inputfield.historial-filter-input').evaluateAll(nodos =>
     nodos.filter(nodo => nodo.scrollHeight > nodo.clientHeight || nodo.scrollWidth > nodo.clientWidth)
       .map(nodo => (nodo.textContent || '').trim()));
   desbordados.forEach(texto => diferencias.push(`control.recortado:${texto}`));
+  const filtrosHistorial = await page.locator('.ui-datatable .ui-inputfield.historial-filter-input').evaluateAll(nodos =>
+    nodos.filter(nodo => {
+      const ancho = parseFloat(window.getComputedStyle(nodo).width);
+      return (window.innerWidth > 767 && ancho < 352) || nodo.scrollWidth > nodo.clientWidth;
+    }).map(nodo => nodo.getAttribute('placeholder') || 'filtro-historial'));
+  filtrosHistorial.forEach(texto => diferencias.push(`filtro.historial.recortado:${texto}`));
   const textoInterno = /\bUDs\b|\(es\)|\bRN-\d|\b[A-Z]{3,}_[A-Z_]+\b|Estudiante\s+(regular|irregular)\b/;
   if (textoInterno.test(contenido)) diferencias.push('texto.interno_o_generico_visible');
   const captura = `CASO-${caso.id}_${pantalla}_${dispositivo}.png`;

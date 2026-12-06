@@ -67,7 +67,7 @@ public class TablaCurricularAsistidaBloque11ATest {
         assertEquals(situacion, "Unidad didáctica por cursar y acreditar en próximos periodos.");
         assertTrue(recomendacion.contains("SEM-I – Seminario de titulación I"));
         assertFalse(recomendacion.matches(".*(RN|Regla aplicable|Programa [0-9]+).*"));
-        assertEquals(impacto, "Mantener unidades didácticas pendientes puede limitar la selección de unidades didácticas en semestres posteriores.");
+        assertEquals(impacto, "Acreditar esta unidad didáctica en su momento te permitirá continuar avanzando en la secuencia prevista para tu programa educativo.");
     }
 
     @SuppressWarnings("unchecked")

@@ -86,14 +86,16 @@
 					white-space: normal;
 					word-break: normal;
 				}
-				.historial-filter-input { min-width: 22rem; }
+				.ui-datatable .ui-inputfield.historial-filter-input,
+				input.historial-filter-input { min-width: 22rem !important; width: 22rem; box-sizing: border-box; }
 				@media (max-width: 767px) {
 					.historial-actions .historial-action-button {
 						display: block;
 						margin: 0 0 10px !important;
 						width: 100%;
 					}
-					.historial-filter-input { min-width: 0; width: 100%; }
+					.ui-datatable .ui-inputfield.historial-filter-input,
+					input.historial-filter-input { min-width: 0 !important; width: 100%; }
 				}
 			</style>
 			<script type="text/javascript">
@@ -122,6 +124,11 @@
 				}
 			</script>
 			<h1 class="historial-page-title">Historial académico estudiante | Vista gestor</h1>
+			<div class="historial-actions">
+				<p:commandButton value="Volver a situación del estudiante"
+					action="#{expedienteAlumnoBean.navegaHubTrayectoriaEstudiante}"
+					ajax="false" styleClass="btn btn-default historial-action-button" />
+			</div>
 			<div class="historial-context-strip">
 				<span class="historial-context-chip main">#{constanciasBean.etiquetaPeriodoContextual}</span>
 				<span class="historial-context-chip mode">Modo: #{constanciasBean.etiquetaModoContextual}</span>

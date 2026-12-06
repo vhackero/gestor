@@ -993,6 +993,11 @@
 			<h:inputHidden id="ctxTipo" value="#{mallaCurricularAlumnoBean.asistenteTipoSeleccionado}" />
 			<h:inputHidden id="ctxMotivo" value="#{mallaCurricularAlumnoBean.asistenteMotivoSeleccionado}" />
 			<h1 class="malla-page-title">#{mallaCurricularAlumnoBean.tituloVistaMalla}</h1>
+			<ui:fragment rendered="#{mallaCurricularAlumnoBean.vistaGestor}">
+				<p:commandButton value="Volver a situación del estudiante"
+					action="#{expedienteAlumnoBean.navegaHubTrayectoriaEstudiante}"
+					ajax="false" styleClass="btn btn-default malla-side-action" />
+			</ui:fragment>
 			<div class="malla-context-copy">#{mallaCurricularAlumnoBean.subtituloContextual}</div>
 			<div class="malla-context-strip">
 				<ui:fragment rendered="#{mallaCurricularAlumnoBean.vistaGestor}">

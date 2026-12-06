@@ -2056,6 +2056,11 @@
 
         <h:form id="mainForm">
 			<h1 class="asistente-title">#{tablaCurricularAsistidaBean.vistaGestor ? 'Asistente de inscripción y orientación educativa | Vista gestor' : 'Asistente de inscripción y orientación educativa'}</h1>
+			<ui:fragment rendered="#{tablaCurricularAsistidaBean.vistaGestor}">
+				<p:commandButton value="Volver a situación del estudiante"
+					action="#{expedienteAlumnoBean.navegaHubTrayectoriaEstudiante}"
+					ajax="false" styleClass="btn btn-default" style="margin-bottom:12px;" />
+			</ui:fragment>
             <div class="asistente-context-strip">
                 <span class="asistente-context-chip" data-pii="nombre">Estudiante: #{tablaCurricularAsistidaBean.nombrePersonaObjetivo}</span>
                 <span class="asistente-context-chip" data-pii="matricula">Matrícula: #{tablaCurricularAsistidaBean.matriculaPersonaObjetivo}</span>
