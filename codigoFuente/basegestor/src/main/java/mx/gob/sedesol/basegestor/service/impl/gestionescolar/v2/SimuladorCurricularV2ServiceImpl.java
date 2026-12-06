@@ -151,15 +151,27 @@ public class SimuladorCurricularV2ServiceImpl implements SimuladorCurricularV2Se
         for (Map.Entry<String, Integer> entrada : porBloque.entrySet()) if (entrada.getValue().intValue() > 1) {
             resultado.getMotivos().add(new MotivoDecisionDTO("OPTATIVA_DUPLICADA_EN_BLOQUE", "ALTA",
                     "UD optativa duplicada en bloque", "Validación complementaria: sólo se permite una UD optativa por bloque/semestre; "
-                    + entrada.getKey() + " contiene " + entrada.getValue() + ".",
+                    + entrada.getKey() + " contiene " + entrada.getValue() + ". Clave: "
+                    + clavesOptativasEnBloque(seleccion, entrada.getKey()) + ".",
                     "Deja una sola UD optativa en ese bloque.", Boolean.TRUE));
         }
         for (Map.Entry<String, Integer> entrada : porClave.entrySet()) if (entrada.getValue().intValue() > 1) {
             resultado.getMotivos().add(new MotivoDecisionDTO("OPTATIVA_MISMA_CLAVE", "ALTA",
                     "UD optativa repetida", "Validación complementaria: la UD optativa " + entrada.getKey()
-                    + " fue seleccionada " + entrada.getValue() + " veces.",
+                    + " fue seleccionada " + entrada.getValue() + " veces. Clave: " + entrada.getKey() + ".",
                     "Sustituye las repeticiones por otra UD válida.", Boolean.TRUE));
         }
+    }
+
+    private String clavesOptativasEnBloque(List<UnidadDecisionInscripcionDTO> seleccion, String bloqueObjetivo) {
+        Set<String> claves = new LinkedHashSet<String>();
+        for (UnidadDecisionInscripcionDTO unidad : seleccion) {
+            if (unidad == null || unidad.getTipoUd() == null
+                    || !InscripcionUtils.esMateriaOptativa(unidad.getTipoUd())) continue;
+            String bloque = String.valueOf(unidad.getSemestre()) + "-" + String.valueOf(unidad.getBloque());
+            if (bloqueObjetivo.equals(bloque)) claves.add(claveVisible(unidad));
+        }
+        return unirClaves(claves);
     }
 
     private void advertirPrioritariasOmitidas(AsistenteInscripcionContextoDTO fuente,

@@ -1794,6 +1794,8 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         String detalle = StringUtils.defaultString(motivo.getMensajeDetallado()).toUpperCase(Locale.ROOT);
         if ("REPROBACION_ACUMULADA".equals(codigo)) return "REGULARIZACION";
         if ("SIN_OFERTA".equals(codigo)) return "SIN_OFERTA";
+        if ("OPTATIVA_MISMA_CLAVE".equals(codigo)) return "OPTATIVA_REPETIDA";
+        if ("OPTATIVA_DUPLICADA_EN_BLOQUE".equals(codigo)) return "OPTATIVA_BLOQUE_REPETIDO";
         if (codigo.contains("DATOS_INSUFICIENTES") || codigo.contains("NO_DETERMINADO")
                 || codigo.contains("REVISION") || detalle.contains("NO FUE POSIBLE CONFIRMAR")
                 || detalle.contains("NO FUE POSIBLE DETERMINAR")) return "REVISION";
@@ -1858,6 +1860,16 @@ public class TablaCurricularAsistidaBean extends BaseBean {
                     plural ? "no fue posible confirmar los datos necesarios para evaluar estas UD"
                             : "no fue posible confirmar los datos necesarios para evaluar esta UD",
                     true, clavesVisibles);
+        }
+        if ("OPTATIVA_REPETIDA".equals(categoria)) {
+            return new ResumenResultadoSimulacionDTO("Optativa repetida",
+                    "no puedes inscribir la misma UD optativa más de una vez en este periodo",
+                    false, clavesVisibles);
+        }
+        if ("OPTATIVA_BLOQUE_REPETIDO".equals(categoria)) {
+            return new ResumenResultadoSimulacionDTO("Más de una optativa en el mismo bloque",
+                    "solo puedes inscribir una UD optativa por bloque y semestre",
+                    false, clavesVisibles);
         }
         return new ResumenResultadoSimulacionDTO("Restricción curricular",
                 "revisa su detalle en el mapa curricular", false, clavesVisibles);

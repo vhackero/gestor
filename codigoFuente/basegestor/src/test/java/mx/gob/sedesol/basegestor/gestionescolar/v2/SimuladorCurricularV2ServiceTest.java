@@ -85,6 +85,7 @@ public class SimuladorCurricularV2ServiceTest {
   UnidadDecisionInscripcionDTO c=f.getUnidades().get(2);c.setTipoUd("OPTATIVA");c.setClave("OPT-C");c.setSemestre(1);c.setBloque(1);
   mx.gob.sedesol.basegestor.commons.dto.gestionescolar.ResultadoSimulacionDTO r=servicio(f,resultadoConCarga(true,8,"REGULAR")).simularSombra(9L,seleccion(3));
   assertFalse(r.getValida());assertTrue(contieneMotivo(r,"OPTATIVA_MISMA_CLAVE"));assertTrue(contieneMotivo(r,"OPTATIVA_DUPLICADA_EN_BLOQUE"));
+  assertTrue(motivo(r,"OPTATIVA_MISMA_CLAVE").getMensajeDetallado().contains("Clave: OPT-A"));
  }
  @Test public void f12A1B09RetiroElectivasConservaAdvertenciaPrioritaria() throws Exception {
   AsistenteInscripcionContextoDTO f=fuenteConUnidades(2);f.getUnidades().get(0).setTipoUd("ELECTIVA");f.getUnidades().get(1).setTipoUd("ELECTIVA");f.getUnidades().get(1).setPrioritaria(Boolean.TRUE);
@@ -116,5 +117,6 @@ public class SimuladorCurricularV2ServiceTest {
  private ResultadoEvaluacionCurricularV2DTO resultadoConCarga(boolean habilitada,int maximo,String situacion){ResultadoEvaluacionCurricularV2DTO r=resultado(habilitada);r.getDecisiones().clear();for(long id=1;id<=9;id++){DecisionUnidadCurricularV2DTO d=new DecisionUnidadCurricularV2DTO();d.setIdPrograma(Long.valueOf(id));d.setHabilitada(habilitada);r.getDecisiones().add(d);}r.setSituacionAcademicaCalculada(situacion);EvaluacionCargaMaximaCurricularV2DTO carga=new EvaluacionCargaMaximaCurricularV2DTO();carga.setCargaMaximaNormativa(Integer.valueOf(maximo));r.setEvaluacionCargaMaxima(carga);return r;}
  private List<Long> seleccion(int cantidad){List<Long> ids=new java.util.ArrayList<Long>();for(long id=1;id<=cantidad;id++)ids.add(Long.valueOf(id));return ids;}
  private boolean contieneMotivo(mx.gob.sedesol.basegestor.commons.dto.gestionescolar.ResultadoSimulacionDTO r,String codigo){for(mx.gob.sedesol.basegestor.commons.dto.gestionescolar.MotivoDecisionDTO m:r.getMotivos())if(codigo.equals(m.getCodigo()))return true;return false;}
+ private mx.gob.sedesol.basegestor.commons.dto.gestionescolar.MotivoDecisionDTO motivo(mx.gob.sedesol.basegestor.commons.dto.gestionescolar.ResultadoSimulacionDTO r,String codigo){for(mx.gob.sedesol.basegestor.commons.dto.gestionescolar.MotivoDecisionDTO m:r.getMotivos())if(codigo.equals(m.getCodigo()))return m;return null;}
  private void inyectar(Object o,String n,Object v)throws Exception{Field f=o.getClass().getDeclaredField(n);f.setAccessible(true);f.set(o,v);}
 }

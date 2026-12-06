@@ -87,6 +87,22 @@ public class TablaCurricularAsistidaBloque10ETest {
     }
 
     @Test
+    public void simuladorExplicaOptativaRepetidaSinReducirlaARestriccionGenerica() {
+        TablaCurricularAsistidaBean bean = Mockito.mock(TablaCurricularAsistidaBean.class, Mockito.CALLS_REAL_METHODS);
+        ResultadoSimulacionDTO resultado = new ResultadoSimulacionDTO();
+        resultado.setValida(Boolean.FALSE);
+        resultado.setMotivos(Arrays.asList(motivo("OPTATIVA_MISMA_CLAVE",
+                "La UD optativa ABIC fue seleccionada 2 veces. Clave: ABIC.")));
+        bean.setResultadoSimulacion(resultado);
+
+        List<TablaCurricularAsistidaBean.ResumenResultadoSimulacionDTO> restricciones = bean.getRestriccionesResultadoSimulacion();
+        assertEquals(restricciones.size(), 1);
+        assertEquals(restricciones.get(0).getTitulo(), "Optativa repetida");
+        assertEquals(restricciones.get(0).getTextoVisible(),
+                "no puedes inscribir la misma UD optativa más de una vez en este periodo (ABIC).");
+    }
+
+    @Test
     public void textosDeVistaNoExponenMensajesInternosNiNotaTecnicaDelPlan() throws Exception {
         String vista = leer("WebContent/views/private/gestionAprendizaje/alumnoView/tablaCurricularAsistida.xhtml");
         String bean = leer("src/main/java/mx/gob/sedesol/gestorweb/beans/gestionaprendizaje/alumnoview/TablaCurricularAsistidaBean.java");

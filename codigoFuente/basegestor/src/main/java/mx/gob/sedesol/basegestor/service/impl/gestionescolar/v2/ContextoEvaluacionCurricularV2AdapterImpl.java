@@ -267,7 +267,8 @@ public class ContextoEvaluacionCurricularV2AdapterImpl implements ContextoEvalua
         if (contiene(historico, "EN CURSO") || contiene(historico, "CURSANDO")
                 || contiene(periodo, "EN CURSO") || contiene(periodo, "CURSANDO")) return EstadoUnidadCurricularV2.EN_CURSO;
         if (contiene(historico, "NO CURSADA")) return EstadoUnidadCurricularV2.NO_CURSADA;
-        if (contiene(historico, "NO INSCRITA")) return EstadoUnidadCurricularV2.NO_INSCRITA;
+        if (contiene(historico, "NO INSCRITA") || contiene(historico, "POR CURSAR"))
+            return EstadoUnidadCurricularV2.NO_INSCRITA;
         return EstadoUnidadCurricularV2.NO_DETERMINADO;
     }
 

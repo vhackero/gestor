@@ -4194,6 +4194,9 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
                 continue;
             }
             if (!esOptativa(unidad)) continue;
+            // Las optativas que la fuente confirma como opcionales no integran
+            // el requisito curricular ni requieren validación del catálogo RN-7.1.
+            if (Boolean.FALSE.equals(unidad.getNecesariaParaRequerimientoCurricular())) continue;
             hayOptativas = true;
             agregarIdUnico(carga.getUdsOptativasIdentificadasRn71(), unidad.getIdPrograma());
             if (unidad.getEstado() == EstadoUnidadCurricularV2.ACREDITADA) {
