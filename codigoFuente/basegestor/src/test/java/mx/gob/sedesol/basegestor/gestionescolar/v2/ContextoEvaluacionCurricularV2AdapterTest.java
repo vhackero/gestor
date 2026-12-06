@@ -113,6 +113,18 @@ public class ContextoEvaluacionCurricularV2AdapterTest {
     }
 
     @Test
+    public void optativaMarcadaComoOpcionalNoIntegraRequerimientoCurricular() {
+        UnidadDecisionInscripcionDTO unidad = unidad("API", "No inscrita", "OPCIONAL");
+        unidad.setTipoUd("Optativa");
+
+        ContextoEvaluacionCurricularV2DTO contexto = adapter.construirDesdeAsistente(asistente(unidad));
+
+        assertEquals(contexto.getUnidades().get(0).getNecesariaParaRequerimientoCurricular(), Boolean.FALSE);
+        assertTrue(contexto.getUnidades().get(0).getReferenciasHistoricas()
+                .contains("TRATAMIENTO_OPTATIVA:OPCIONAL_FUERA_DE_REQUERIMIENTO"));
+    }
+
+    @Test
     public void f12A1B07ReconoceEstadosLegacyConGuionBajoSinDegradarlos() {
         List<UnidadDecisionInscripcionDTO> unidades = new ArrayList<UnidadDecisionInscripcionDTO>();
         unidades.add(unidad("REP", "NO_ACREDITADA", null));

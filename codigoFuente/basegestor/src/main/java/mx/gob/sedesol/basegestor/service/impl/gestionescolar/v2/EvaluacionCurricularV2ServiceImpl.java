@@ -4885,6 +4885,9 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
             if (u.getSemestre() != null && u.getSemestre().equals(contexto.getSemestreReferencia())) seleccionaReferencia = true;
         for (UnidadEvaluacionCurricularV2DTO u : seleccionadas) {
             DecisionUnidadCurricularV2DTO d = buscarDecision(resultado, u.getIdPrograma());
+            // Las optativas expresamente opcionales pueden complementar la carga,
+            // pero no participan en el catálogo ni en el tope de requeridas RN-7.1.
+            if (Boolean.FALSE.equals(u.getNecesariaParaRequerimientoCurricular())) continue;
             int semestreCatalogo = semestreCatalogoOptativa(contexto, u.getClave()); boolean recursa = esReprobacionVigentePrevia(u);
             if (semestreCatalogo < 0) { bloquearPorOptativa(resultado, d, CodigoMotivoCurricularV2.DATOS_INSUFICIENTES); continue; }
             if ("BLOQUE_ORIGINAL".equals(parametro(contexto, "Q11_BLOQUE_OPTATIVA_BAJA", "AMBOS_BLOQUES"))

@@ -137,6 +137,11 @@ public class ContextoEvaluacionCurricularV2AdapterImpl implements ContextoEvalua
             mapearRelacionesSeriacion(unidad, unidadOrigen.getRequiere());
             unidad.setEstado(obtenerEstado(unidadOrigen.getEstatusHistorico(), unidadOrigen.getEstatusPeriodo()));
             unidad.setCausa(obtenerCausa(unidad.getEstado()));
+            // La oferta marca estas optativas como ampliación voluntaria; no integran el requisito RN-7.1.
+            if ("OPCIONAL".equalsIgnoreCase(unidadOrigen.getEstatusPeriodo())) {
+                unidad.setNecesariaParaRequerimientoCurricular(Boolean.FALSE);
+                conservarEvidencia(unidad, "TRATAMIENTO_OPTATIVA", "OPCIONAL_FUERA_DE_REQUERIMIENTO");
+            }
             conservarEvidencia(unidad, "ESTATUS_HISTORICO", unidadOrigen.getEstatusHistorico());
             conservarEvidencia(unidad, "ESTATUS_PERIODO", unidadOrigen.getEstatusPeriodo());
             conservarEvidencia(unidad, "PRIORIDAD_VIGENTE", unidadOrigen.getPrioridad());
