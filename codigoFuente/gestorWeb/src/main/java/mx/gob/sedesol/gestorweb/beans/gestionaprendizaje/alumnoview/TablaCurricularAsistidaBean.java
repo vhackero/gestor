@@ -1885,6 +1885,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     }
 
     public void simularSeleccion() {
+        indicePestanaActiva = getIndicePestanaSimulador();
         try {
             Long idPersona = idPersonaObjetivo != null ? idPersonaObjetivo : idPersonaEnSesion();
             resultadoSimulacion = simuladorCurricularV2Service.simularSombra(idPersona, obtenerUnidadesSeleccionadas());
@@ -1898,6 +1899,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     }
 
     public void validarSeleccionFinal() {
+        indicePestanaActiva = getIndicePestanaSimulador();
         try {
             Long idPersona = idPersonaObjetivo != null ? idPersonaObjetivo : idPersonaEnSesion();
             resultadoSimulacion = asistenteInscripcionService.validarSeleccionFinal(idPersona, obtenerUnidadesSeleccionadas());
@@ -1915,6 +1917,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
 
     public void regresarASimulador() {
         mostrarRevisionSeleccion = false;
+        indicePestanaActiva = getIndicePestanaSimulador();
     }
 
     /**
@@ -1953,6 +1956,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     }
 
     public void toggleDetalle(FilaAsistidaDTO fila) {
+        indicePestanaActiva = getIndicePestanaSimulador();
         if (fila != null) {
             boolean mostrar = !Boolean.TRUE.equals(fila.getDetalleVisible());
             cerrarDetallesMismoSemestre(fila);
@@ -2640,6 +2644,12 @@ public class TablaCurricularAsistidaBean extends BaseBean {
             return;
         }
         respuestaAccionPanel = construirRespuestaAccionPanel(accion);
+    }
+
+    /** Conserva el foco en Simulador al consultar una tarjeta de orientación. */
+    public void seleccionarAccionPanelDesdeSimulador(String accion) {
+        seleccionarAccionPanel(accion);
+        indicePestanaActiva = getIndicePestanaSimulador();
     }
 
     public String getAccionPanelSeleccionada() {

@@ -2750,7 +2750,7 @@
                                         <p>#{tablaCurricularAsistidaBean.mensajePanelLateral}</p>
                                         <div class="rail-actions tabs">
                                             <ui:repeat value="#{tablaCurricularAsistidaBean.accionesPanelContextual}" var="accionContextualSimulador">
-                                                <p:commandButton value="#{accionContextualSimulador}" action="#{tablaCurricularAsistidaBean.seleccionarAccionPanel(accionContextualSimulador)}" process="@this" update="@form" oncomplete="if (PF('asistenteTabsWidget')) { PF('asistenteTabsWidget').select(#{tablaCurricularAsistidaBean.indicePestanaSimulador}); } if (window.instalarControlesAsistente) { window.instalarControlesAsistente(); }" styleClass="rail-tab #{tablaCurricularAsistidaBean.accionPanelSeleccionada eq accionContextualSimulador ? 'active' : ''}" />
+                                                <p:commandButton value="#{accionContextualSimulador}" action="#{tablaCurricularAsistidaBean.seleccionarAccionPanelDesdeSimulador(accionContextualSimulador)}" process="@this" update="@form" oncomplete="if (PF('asistenteTabsWidget')) { PF('asistenteTabsWidget').select(#{tablaCurricularAsistidaBean.indicePestanaSimulador}); } if (window.instalarControlesAsistente) { window.instalarControlesAsistente(); }" styleClass="rail-tab #{tablaCurricularAsistidaBean.accionPanelSeleccionada eq accionContextualSimulador ? 'active' : ''}" />
                                             </ui:repeat>
                                         </div>
                                         <div class="rail-response">
@@ -2803,7 +2803,7 @@
                                                     <p>#{tablaCurricularAsistidaBean.mensajePanelLateral}</p>
                                                     <div class="rail-actions tabs">
                                                         <ui:repeat value="#{tablaCurricularAsistidaBean.accionesPanelContextual}" var="accionContextualValidacion">
-                                                            <p:commandButton value="#{accionContextualValidacion}" action="#{tablaCurricularAsistidaBean.seleccionarAccionPanel(accionContextualValidacion)}" process="@this" update="@form" oncomplete="if (window.instalarControlesAsistente) { window.instalarControlesAsistente(); }" styleClass="rail-tab #{tablaCurricularAsistidaBean.accionPanelSeleccionada eq accionContextualValidacion ? 'active' : ''}" />
+                                                            <p:commandButton value="#{accionContextualValidacion}" action="#{tablaCurricularAsistidaBean.seleccionarAccionPanelDesdeSimulador(accionContextualValidacion)}" process="@this" update="@form" oncomplete="if (window.instalarControlesAsistente) { window.instalarControlesAsistente(); }" styleClass="rail-tab #{tablaCurricularAsistidaBean.accionPanelSeleccionada eq accionContextualValidacion ? 'active' : ''}" />
                                                         </ui:repeat>
                                                     </div>
                                                     <div class="rail-response">
@@ -2882,7 +2882,7 @@
                                                     <p>#{tablaCurricularAsistidaBean.mensajePanelLateral}</p>
                                                     <div class="rail-actions tabs">
                                                         <ui:repeat value="#{tablaCurricularAsistidaBean.accionesPanelContextual}" var="accionContextualValidacionGestor">
-                                                            <p:commandButton value="#{accionContextualValidacionGestor}" action="#{tablaCurricularAsistidaBean.seleccionarAccionPanel(accionContextualValidacionGestor)}" process="@this" update="@form" oncomplete="if (window.instalarControlesAsistente) { window.instalarControlesAsistente(); }" styleClass="rail-tab #{tablaCurricularAsistidaBean.accionPanelSeleccionada eq accionContextualValidacionGestor ? 'active' : ''}" />
+                                                            <p:commandButton value="#{accionContextualValidacionGestor}" action="#{tablaCurricularAsistidaBean.seleccionarAccionPanelDesdeSimulador(accionContextualValidacionGestor)}" process="@this" update="@form" oncomplete="if (window.instalarControlesAsistente) { window.instalarControlesAsistente(); }" styleClass="rail-tab #{tablaCurricularAsistidaBean.accionPanelSeleccionada eq accionContextualValidacionGestor ? 'active' : ''}" />
                                                         </ui:repeat>
                                                     </div>
                                                     <div class="rail-response">
@@ -3016,7 +3016,7 @@
                                                 <p>#{tablaCurricularAsistidaBean.mensajePanelLateral}</p>
                                                 <div class="rail-actions tabs">
                                                     <ui:repeat value="#{tablaCurricularAsistidaBean.accionesPanelContextual}" var="accionContextualValidacionAlumno">
-                                                        <p:commandButton value="#{accionContextualValidacionAlumno}" action="#{tablaCurricularAsistidaBean.seleccionarAccionPanel(accionContextualValidacionAlumno)}" process="@this" update="@form" oncomplete="if (window.instalarControlesAsistente) { window.instalarControlesAsistente(); }" styleClass="rail-tab #{tablaCurricularAsistidaBean.accionPanelSeleccionada eq accionContextualValidacionAlumno ? 'active' : ''}" />
+                                                        <p:commandButton value="#{accionContextualValidacionAlumno}" action="#{tablaCurricularAsistidaBean.seleccionarAccionPanelDesdeSimulador(accionContextualValidacionAlumno)}" process="@this" update="@form" oncomplete="if (window.instalarControlesAsistente) { window.instalarControlesAsistente(); }" styleClass="rail-tab #{tablaCurricularAsistidaBean.accionPanelSeleccionada eq accionContextualValidacionAlumno ? 'active' : ''}" />
                                                     </ui:repeat>
                                                 </div>
                                                 <div class="rail-response">

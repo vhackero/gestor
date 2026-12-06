@@ -220,9 +220,23 @@ public class AsistenteCurricularV2ResultadoAdapterTest {
 
 	@Test
 	public void asistenteVirtualDelSimuladorConservaLaPestanaDelSimulador() throws Exception {
+		TablaCurricularAsistidaBean bean = Mockito.mock(TablaCurricularAsistidaBean.class, Mockito.CALLS_REAL_METHODS);
+		bean.setIndicePestanaActiva(3);
+		Mockito.doNothing().when(bean).seleccionarAccionPanel("Validar seriación");
+
+		bean.seleccionarAccionPanelDesdeSimulador("Validar seriación");
+
+		Mockito.verify(bean).seleccionarAccionPanel("Validar seriación");
+		assertEquals(bean.getIndicePestanaActiva(), bean.getIndicePestanaSimulador());
+		bean.regresarASimulador();
+		assertEquals(bean.getIndicePestanaActiva(), bean.getIndicePestanaSimulador());
+
 		String vista = new String(Files.readAllBytes(Paths.get("WebContent/views/private/gestionAprendizaje/alumnoView/tablaCurricularAsistida.xhtml")),
 				StandardCharsets.UTF_8);
-		assertTrue(vista.contains("accionContextualSimulador"));
+		assertTrue(vista.contains("seleccionarAccionPanelDesdeSimulador(accionContextualSimulador)"));
+		assertTrue(vista.contains("seleccionarAccionPanelDesdeSimulador(accionContextualValidacion)"));
+		assertTrue(vista.contains("seleccionarAccionPanelDesdeSimulador(accionContextualValidacionGestor)"));
+		assertTrue(vista.contains("seleccionarAccionPanelDesdeSimulador(accionContextualValidacionAlumno)"));
 		assertTrue(vista.contains("PF('asistenteTabsWidget').select(#{tablaCurricularAsistidaBean.indicePestanaSimulador})"));
 		assertFalse(vista.contains("accionContextualSimulador)}\" process=\"@this\" update=\"@form\" oncomplete=\"if (PF('asistenteTabsWidget')) { PF('asistenteTabsWidget').select(3); }"));
 	}
