@@ -249,6 +249,13 @@
 				gap: 10px;
 				margin-top: 16px;
 			}
+			.hub-orientation-actions .btn {
+				min-width: 230px;
+				min-height: 42px;
+				padding: 9px 14px;
+				white-space: normal;
+				overflow: visible;
+			}
 			@media (max-width: 1199px) {
 				.hub-grid {
 					grid-template-columns: 1fr 1fr;
@@ -267,6 +274,9 @@
 				}
 				.hub-orientation-grid {
 					grid-template-columns: 1fr;
+				}
+				.hub-orientation-actions .btn {
+					width: 100%;
 				}
 			}
 		</style>
@@ -347,7 +357,7 @@
 
 			<div class="hub-section" id="orientacionCurricularRapida">
 				<h2>Orientación curricular rápida</h2>
-				<div class="hub-section-copy">Resumen de consulta para orientar al estudiante. Se construye con la evaluación curricular vigente en modo sombra; no crea tickets, evidencias, movimientos ni cambios de inscripción.</div>
+				<div class="hub-section-copy">Consulta rápida de los puntos que conviene revisar con el estudiante antes de definir su siguiente periodo. Usa los accesos al final para profundizar cuando sea necesario.</div>
 				<h:panelGroup rendered="#{expedienteAlumnoBean.resumenOrientacionCurricularV2Disponible}">
 					<div class="hub-orientation-grid">
 						<div class="hub-orientation-card">
@@ -382,7 +392,7 @@
 						</div>
 					</div>
 					<h:panelGroup rendered="#{not empty expedienteAlumnoBean.temasOrientacionCurricularV2}">
-						<h3>Aspectos a orientar</h3>
+					<h3>Puntos para orientar al estudiante</h3>
 						<ul class="hub-orientation-topics">
 							<ui:repeat value="#{expedienteAlumnoBean.temasOrientacionCurricularV2}" var="temaOrientacion">
 								<li>#{temaOrientacion}</li>

@@ -67,7 +67,8 @@ public class HubTrayectoriaOrientacionV2Test {
             assertEquals(bean.getCargaMaximaOrientacionCurricularV2(), "6 UD");
             assertEquals(bean.getUnidadesPrioritariasOrientacionCurricularV2(), 1);
             assertEquals(bean.getUnidadesBloqueadasOrientacionCurricularV2(), 1);
-            assertTrue(bean.getTemasOrientacionCurricularV2().contains("Seriación pendiente"));
+            assertTrue(bean.getTemasOrientacionCurricularV2().contains(
+                    "Verifica la UD antecedente: las unidades subsecuentes podrán cursarse cuando se cubra el requisito de seriación aplicable."));
             Mockito.verify(servicio).obtenerEvaluacionCurricularSombra(Long.valueOf(42L));
         } finally {
             ContextoFaces.activar(null);
@@ -83,6 +84,9 @@ public class HubTrayectoriaOrientacionV2Test {
                 StandardCharsets.UTF_8);
 
         assertTrue(vista.contains("Orientación curricular rápida"));
+		assertTrue(vista.contains("Consulta rápida de los puntos que conviene revisar con el estudiante"));
+		assertTrue(vista.contains("min-width: 230px"));
+		assertFalse(vista.contains("Se construye con la evaluación curricular vigente en modo sombra"));
         assertTrue(vista.contains("resumenOrientacionCurricularV2"));
         assertTrue(vista.contains("<ui:fragment rendered=\"false\">"));
         assertFalse(bean.substring(bean.indexOf("public void prepararHubEstudianteGestor"),

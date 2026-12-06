@@ -349,29 +349,41 @@ public class ExpedienteAlumnoBean extends BaseBean {
 	private String etiquetaMotivoOrientacionCurricularV2(CodigoMotivoCurricularV2 motivo) {
 		if (motivo == null) return null;
 		switch (motivo) {
-		case REPROBACION_ACUMULADA: return "Reprobaciones con adeudo vigente";
+		case REPROBACION_ACUMULADA:
+			return "Explica que las UD con adeudo deben regularizarse antes de priorizar nuevas opciones de avance.";
 		case PENDIENTE_NO_CURSADA:
-		case RUTA_REGULARIZACION_NUNCA_INSCRITA: return "UD pendiente de cursar";
-		case BAJA_PARCIAL: return "UD pendiente por baja autorizada";
-		case BAJA_TEMPORAL: return "Antecedente de baja temporal";
+		case RUTA_REGULARIZACION_NUNCA_INSCRITA:
+			return "Revisa las UD pendientes de cursar y confirma con el estudiante cuándo podrá incorporarlas a su carga.";
+		case BAJA_PARCIAL:
+			return "Distingue las UD pendientes por baja autorizada de las reprobadas y revisa su recuperación con la oferta disponible.";
+		case BAJA_TEMPORAL:
+			return "Revisa el antecedente de baja temporal y confirma que la trayectoria posterior esté actualizada antes de orientar la reinscripción.";
 		case SERIACION_DIRECTA:
-		case SERIACION_INDIRECTA: return "Seriación pendiente";
+		case SERIACION_INDIRECTA:
+			return "Verifica la UD antecedente: las unidades subsecuentes podrán cursarse cuando se cubra el requisito de seriación aplicable.";
 		case LIMITE_INTENTOS:
-		case LIMITE_SUPERADO_HISTORIAL_PREVIO: return "Límite de oportunidades";
-		case SIN_OFERTA: return "Oferta pendiente de confirmar";
+		case LIMITE_SUPERADO_HISTORIAL_PREVIO:
+			return "Confirma las oportunidades registradas de la UD antes de sugerir una nueva inscripción o canalizar orientación institucional.";
+		case SIN_OFERTA:
+			return "La UD requerida no tiene oferta confirmada para este periodo; orienta sobre las alternativas disponibles sin prometer cupo.";
 		case REZAGO_SEVERO:
-		case REZAGO_SEVERO_SOLO_REGULARIZACION: return "Carga limitada a regularización";
-		case INACTIVIDAD: return "Periodos sin reinscripción";
-		case MEDIDA_ADMINISTRATIVA_VIGENTE: return "Medida administrativa vigente";
-		case MEDIDA_ADMINISTRATIVA_SIN_VIGENCIA: return "Medida administrativa por confirmar";
+		case REZAGO_SEVERO_SOLO_REGULARIZACION:
+			return "Prioriza las UD pendientes de regularización; la carga de avance debe revisarse después de atender esos adeudos.";
+		case INACTIVIDAD:
+			return "Revisa los periodos sin reinscripción y orienta al estudiante sobre la actualización requerida para retomar su trayectoria.";
+		case MEDIDA_ADMINISTRATIVA_VIGENTE:
+			return "Existe una condición administrativa vigente. Confirma su alcance con la instancia responsable antes de orientar una inscripción.";
+		case MEDIDA_ADMINISTRATIVA_SIN_VIGENCIA:
+			return "Hay información administrativa que requiere confirmación institucional antes de definir la orientación de inscripción.";
 		case DATOS_INSUFICIENTES:
 		case NO_DETERMINADO:
 		case PENDIENTE_CONCILIACION:
 		case OPORTUNIDADES_EN_REVISION:
 		case NP_SIN_BAJA_REQUIERE_REVISION:
 		case EXTRAORDINARIO_HISTORICO_REQUIERE_REVISION:
-		case UMBRAL_64_EN_REVISION: return "Información curricular pendiente de confirmar";
-		default: return "Restricción curricular a revisar";
+		case UMBRAL_64_EN_REVISION:
+			return "Hay información curricular pendiente de confirmar; evita presentar una recomendación definitiva hasta contar con el dato faltante.";
+		default: return "Revisa esta condición curricular en el Asistente antes de dar una orientación definitiva.";
 		}
 	}
 
