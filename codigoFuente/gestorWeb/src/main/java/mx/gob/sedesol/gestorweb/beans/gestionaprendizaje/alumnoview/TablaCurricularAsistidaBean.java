@@ -145,6 +145,8 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     private boolean expectativaHipotesisSeleccionada;
     /** Vista interna de la pestaña Simulador: selección o revisión final. */
     private boolean mostrarRevisionSeleccion;
+    /** Pestaña que debe conservarse tras una actualización AJAX del formulario. */
+    private int indicePestanaActiva;
 
     @PostConstruct
     public void init() {
@@ -1148,9 +1150,20 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         return isMostrarSimuladorParaEstudiante() && !isSimuladorSoloConsulta();
     }
 
-    /** La pestaña de expectativa sólo existe durante cursamiento; no usar índices fijos en AJAX. */
+    /**
+     * Expectativa se muestra en ambos contextos; Simulador ocupa siempre la
+     * quinta posición del TabView (índice base cero 4).
+     */
     public int getIndicePestanaSimulador() {
-        return isPeriodoCursamiento() ? 4 : 3;
+        return 4;
+    }
+
+    public int getIndicePestanaActiva() {
+        return indicePestanaActiva;
+    }
+
+    public void setIndicePestanaActiva(int indicePestanaActiva) {
+        this.indicePestanaActiva = indicePestanaActiva;
     }
 
     /** Traslada una propuesta de consulta al simulador sombra, sin inscribir ni reservar cupo. */
@@ -1161,6 +1174,9 @@ public class TablaCurricularAsistidaBean extends BaseBean {
             if (fila != null && fila.getUdId() != null) fila.setSeleccionada(Boolean.valueOf(seleccion.contains(fila.getUdId())));
         }
         simularSeleccion();
+        // update="@form" recrea el TabView; la navegación no debe depender
+        // solamente del widget JavaScript que se sustituye durante ese update.
+        indicePestanaActiva = getIndicePestanaSimulador();
     }
 
     public List<SemestreAsistidoDTO> getSemestres() {

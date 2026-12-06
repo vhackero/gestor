@@ -2072,7 +2072,7 @@
                     data-v2-semestre-referencia="#{tablaCurricularAsistidaBean.v2SemestreReferencia}"
                     data-v2-avisos="#{tablaCurricularAsistidaBean.v2Avisos}"
                     data-v2-supuestos-g1-g2="#{tablaCurricularAsistidaBean.v2SupuestosG1G2}">
-                    <p:tabView id="asistenteTabs" styleClass="asistente-tabs" widgetVar="asistenteTabsWidget">
+                    <p:tabView id="asistenteTabs" styleClass="asistente-tabs" widgetVar="asistenteTabsWidget" activeIndex="#{tablaCurricularAsistidaBean.indicePestanaActiva}">
                         <p:tab title="Situación académica">
                             <div class="asistente-section">
                                 <div class="situacion-layout">
@@ -2515,7 +2515,7 @@
                             </div>
                         </p:tab>
 
-                        <p:tab title="Simulador" rendered="#{tablaCurricularAsistidaBean.mostrarSimuladorParaEstudiante}">
+                        <p:tab id="simuladorTab" title="Simulador" rendered="#{tablaCurricularAsistidaBean.mostrarSimuladorParaEstudiante}">
                             <div class="asistente-section">
                                 <ui:fragment rendered="#{tablaCurricularAsistidaBean.estadoOperativoBajaTemporal}">
                                     <div class="soft-panel">

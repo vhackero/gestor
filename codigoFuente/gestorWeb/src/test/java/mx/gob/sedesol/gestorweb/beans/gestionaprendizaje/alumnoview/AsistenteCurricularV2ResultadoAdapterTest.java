@@ -132,6 +132,40 @@ public class AsistenteCurricularV2ResultadoAdapterTest {
 	}
 
 	@Test
+	public void probarProyeccionConservaSeleccionYAbreSimuladorDespuesDeActualizarFormulario() throws Exception {
+		TablaCurricularAsistidaBean bean = Mockito.mock(TablaCurricularAsistidaBean.class, Mockito.CALLS_REAL_METHODS);
+		AsistenteInscripcionContextoDTO contexto = new AsistenteInscripcionContextoDTO();
+		contexto.setInscripcionVigente(Boolean.TRUE);
+		inyectar(bean, "contexto", contexto);
+		TablaCurricularAsistidaBean.FilaAsistidaDTO incluida = new TablaCurricularAsistidaBean.FilaAsistidaDTO();
+		incluida.setUdId(Long.valueOf(10L));
+		TablaCurricularAsistidaBean.FilaAsistidaDTO excluida = new TablaCurricularAsistidaBean.FilaAsistidaDTO();
+		excluida.setUdId(Long.valueOf(20L));
+		TablaCurricularAsistidaBean.SemestreAsistidoDTO semestre = new TablaCurricularAsistidaBean.SemestreAsistidoDTO();
+		semestre.setFilas(Arrays.asList(incluida, excluida));
+		inyectar(bean, "semestres", Arrays.asList(semestre));
+		mx.gob.sedesol.basegestor.commons.dto.gestionescolar.EscenarioCargaDTO escenario =
+				new mx.gob.sedesol.basegestor.commons.dto.gestionescolar.EscenarioCargaDTO();
+		escenario.setUnidadesIds(Arrays.asList(Long.valueOf(10L)));
+		Mockito.doReturn(Boolean.TRUE).when(bean).isPuedeProbarProyeccion();
+		Mockito.doNothing().when(bean).simularSeleccion();
+
+		bean.probarProyeccion(escenario);
+
+		assertTrue(incluida.getSeleccionada());
+		assertFalse(excluida.getSeleccionada());
+		assertEquals(bean.getIndicePestanaActiva(), bean.getIndicePestanaSimulador());
+		assertEquals(bean.getIndicePestanaSimulador(), 4);
+		contexto.setInscripcionVigente(Boolean.FALSE);
+		assertEquals(bean.getIndicePestanaSimulador(), 4);
+		String vista = new String(Files.readAllBytes(Paths.get(
+				"WebContent/views/private/gestionAprendizaje/alumnoView/tablaCurricularAsistida.xhtml")),
+				StandardCharsets.UTF_8);
+		assertTrue(vista.contains("activeIndex=\"#{tablaCurricularAsistidaBean.indicePestanaActiva}\""));
+		assertTrue(vista.contains("<p:tab id=\"simuladorTab\" title=\"Simulador\""));
+	}
+
+	@Test
 	public void d05ExplicaAlternativaUnicaYMantieneAporteDistintoDeConsideracion() throws Exception {
 		TablaCurricularAsistidaBean bean = Mockito.mock(TablaCurricularAsistidaBean.class, Mockito.CALLS_REAL_METHODS);
 		AsistenteInscripcionContextoDTO contexto = new AsistenteInscripcionContextoDTO();
