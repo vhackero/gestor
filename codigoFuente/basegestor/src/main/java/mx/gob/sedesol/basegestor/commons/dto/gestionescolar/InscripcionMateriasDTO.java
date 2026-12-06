@@ -1,6 +1,47 @@
 package mx.gob.sedesol.basegestor.commons.dto.gestionescolar;
 
 public class InscripcionMateriasDTO {
+    private Long idAntecedenteCondicionado;
+    private boolean seriacionInterbloque;
+    private boolean seriacionIntersemestral;
+
+    public boolean isSeriacionIntersemestral() {
+        return seriacionIntersemestral;
+    }
+
+    public void setSeriacionIntersemestral(boolean seriacionIntersemestral) {
+        this.seriacionIntersemestral = seriacionIntersemestral;
+    }
+
+    public boolean isSeriacionInterbloque() {
+        return seriacionInterbloque;
+    }
+
+    public void setSeriacionInterbloque(boolean seriacionInterbloque) {
+        this.seriacionInterbloque = seriacionInterbloque;
+    }
+
+    public Long getIdAntecedenteCondicionado() {
+        return idAntecedenteCondicionado;
+    }
+
+    public void setIdAntecedenteCondicionado(Long idAntecedenteCondicionado) {
+        this.idAntecedenteCondicionado = idAntecedenteCondicionado;
+    }
+
+    private OportunidadesUnidadDTO oportunidades;
+    public OportunidadesUnidadDTO getOportunidades() { return oportunidades; }
+    public void setOportunidades(OportunidadesUnidadDTO v) { oportunidades=v; }
+    private Long idAdeudoOptativa;
+    private boolean optativaAdicional;
+    private boolean admiteSustitucionOptativa;
+    public boolean isAdmiteSustitucionOptativa() { return admiteSustitucionOptativa; }
+    public void setAdmiteSustitucionOptativa(boolean v) { admiteSustitucionOptativa=v; }
+    public Long getIdAdeudoOptativa() { return idAdeudoOptativa; }
+    public void setIdAdeudoOptativa(Long v) { idAdeudoOptativa=v; }
+    public boolean isOptativaAdicional() { return optativaAdicional; }
+    public void setOptativaAdicional(boolean v) { optativaAdicional=v; }
+
 
     private String clavePlan;
 	private String clavePrograma;
@@ -21,12 +62,21 @@ public class InscripcionMateriasDTO {
     private String perfil;
     private Boolean check; 
     private Boolean disabled;
+    private boolean premarcadaPorReprobacion;
     private Boolean esMateriaSeriada;
     private Long idProcesoInscripcion;
     
 	public Boolean getDisabled() {
 		return disabled;
 	}
+
+    public boolean isPremarcadaPorReprobacion() {
+        return premarcadaPorReprobacion;
+    }
+
+    public void setPremarcadaPorReprobacion(boolean premarcadaPorReprobacion) {
+        this.premarcadaPorReprobacion = premarcadaPorReprobacion;
+    }
 	
 	public void setDisabled(Boolean disabled) {
 		this.disabled = disabled;

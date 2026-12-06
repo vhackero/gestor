@@ -4,8 +4,12 @@ package mx.gob.sedesol.basegestor.model.repositories.gestionescolar;
 public final class DispersionPendientesSql {
     private DispersionPendientesSql() { }
 
+    public static String inscripcionActivada(String inscripcion) {
+        return " AND " + inscripcion + ".interbloque_pendiente = 0 ";
+    }
+
     public static String condicion(String inscripcion, String ficha, String proceso) {
-        return " AND NOT EXISTS (SELECT 1 FROM rel_grupo_participante rgp "
+        return inscripcionActivada(inscripcion) + " AND NOT EXISTS (SELECT 1 FROM rel_grupo_participante rgp "
             + " JOIN tbl_grupos tg ON tg.id = rgp.id_grupo "
             + " JOIN tbl_eventos te ON te.id_evento = tg.id_evento "
             + " JOIN tbl_ficha_descriptiva_programa tfpp ON tfpp.id_programa = te.id_programa "

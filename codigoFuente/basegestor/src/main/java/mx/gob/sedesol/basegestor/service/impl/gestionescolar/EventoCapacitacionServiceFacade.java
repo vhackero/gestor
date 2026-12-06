@@ -43,6 +43,7 @@ import mx.gob.sedesol.basegestor.model.entities.gestionescolar.CatDestinatariosE
 import mx.gob.sedesol.basegestor.model.entities.gestionescolar.CatDictamen;
 import mx.gob.sedesol.basegestor.model.entities.gestionescolar.CatTipoCalificacionEc;
 import mx.gob.sedesol.basegestor.model.repositories.gestionescolar.GrupoParticipanteRepo;
+import mx.gob.sedesol.basegestor.model.repositories.gestionescolar.IinscripcionRepository;
 import mx.gob.sedesol.basegestor.service.ParametroSistemaService;
 import mx.gob.sedesol.basegestor.service.ParametroWSMoodleService;
 import mx.gob.sedesol.basegestor.service.admin.CatalogoComunService;
@@ -75,6 +76,9 @@ public class EventoCapacitacionServiceFacade {
 
 	@Autowired
 	private EventoCapacitacionService eventoCapacitacionService;
+
+	@Autowired
+	private IinscripcionRepository inscripcionRepository;
 
 	@Autowired
 	private LoteCargaUsuarioService loteCargaUsuarioService;
@@ -333,6 +337,7 @@ public class EventoCapacitacionServiceFacade {
 	}
 
 	
+	@Transactional(rollbackFor = Exception.class)
 	public ResultadoDTO<GrupoDTO> actualizarEstatusActa(GrupoDTO gpoSeleccionado, Long usuarioReg, boolean cerrarActa)
 			throws Exception {
 		logger.info("actualizarEstatusActa>>");
@@ -345,6 +350,11 @@ public class EventoCapacitacionServiceFacade {
 				resActGpo.setMensajeError(MensajesSistemaEnum.ADMIN_MSG_ACTUALIZACION_FALLIDA);
 				throw new Exception("Error al Actualizar el Grupo");
 			}
+            if (cerrarActa && esResultadoCorrecto(resActGpo)
+                    && "1".equals(parametroSistemaService.obtenerParametro("ACTIVAR_SERIACION_INTERBLOQUE_AL_CERRAR_ACTA"))) {
+                int activadas = inscripcionRepository.activarInscripcionesInterbloquePorActa(gpoSeleccionado.getIdGrupo());
+                logger.info("Inscripciones interbloque activadas para el grupo " + gpoSeleccionado.getIdGrupo() + ": " + activadas);
+            }
 		} catch (Exception e) {
 			logger.error(e.getMessage(), e);
 			resActGpo.setMensajeError(MensajesSistemaEnum.ADMIN_MSG_GUARDADO_FALLIDO);
@@ -508,7 +518,7 @@ public class EventoCapacitacionServiceFacade {
 					}
 
 					gpoSeleccionado.setActaCerrada(Boolean.TRUE);
-					ResultadoDTO<GrupoDTO> resActGpo = grupoService.actualizarGrupo(gpoSeleccionado, usuarioModifico);
+					ResultadoDTO<GrupoDTO> resActGpo = actualizarEstatusActa(gpoSeleccionado, usuarioModifico, true);
 					if (!esResultadoCorrecto(resActGpo)) {
 						res.setMensajeError(MensajesSistemaEnum.ADMIN_MSG_ACTUALIZACION_FALLIDA);
 						throw new Exception("Error al Actualizar el Grupo");

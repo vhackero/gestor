@@ -67,6 +67,11 @@ public class ConfiguracionCargaIrregularDTO implements Serializable {
 	public Boolean getMarcarReprobadasOptativas() { return marcarReprobadasOptativas; }
 	public void setMarcarReprobadasOptativas(Boolean valor) { this.marcarReprobadasOptativas = valor; }
 
+	private Boolean bloquearReprobadasPremarcadas;
+
+	public Boolean getBloquearReprobadasPremarcadas() { return bloquearReprobadasPremarcadas; }
+	public void setBloquearReprobadasPremarcadas(Boolean valor) { this.bloquearReprobadasPremarcadas = valor; }
+
 	public Boolean getMarcarObligatoriasSemestreRestringido() { return marcarObligatoriasSemestreRestringido; }
 	public void setMarcarObligatoriasSemestreRestringido(Boolean valor) { this.marcarObligatoriasSemestreRestringido = valor; }
 

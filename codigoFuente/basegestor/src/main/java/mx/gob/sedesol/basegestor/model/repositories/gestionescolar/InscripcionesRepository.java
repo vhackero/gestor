@@ -1,5 +1,6 @@
 package mx.gob.sedesol.basegestor.model.repositories.gestionescolar;
 
+import mx.gob.sedesol.basegestor.service.admin.TextoSistemaService;
 import java.sql.Date;
 import java.sql.Timestamp;
 import java.text.SimpleDateFormat;
@@ -10,6 +11,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -34,6 +36,16 @@ import mx.gob.sedesol.basegestor.model.entities.planesyprogramas.TblPlan;
 
 @Repository
 public class InscripcionesRepository implements IinscripcionesRepository {
+
+	@org.springframework.beans.factory.annotation.Autowired
+	private TextoSistemaService textosInscripcion;
+
+	private void validarFechasProceso(java.util.Date inicio, java.util.Date fin) {
+		if (inicio == null || fin == null || fin.before(inicio)) {
+			throw new IllegalArgumentException(textosInscripcion.obtenerTexto("gw.inscripcion.mensaje.captura.inicio.y.fin.del.proceso.el.fin"));
+		}
+	}
+
 
 	private static final int TIPO_PROCESO_ORDINARIO = 1;
 	private static final int TIPO_PROCESO_EXTRAORDINARIO = 2;
@@ -478,6 +490,9 @@ public class InscripcionesRepository implements IinscripcionesRepository {
 	public void updateProcesoInscripcion(Long procesoInscripcionId, String nombre, LocalDateTime fechaInicio,
 			LocalDateTime fechaFin, int estatus, Long idTipoProceso, Long convocatoriaId, String claveProceso,
 			String semestre, String perfil) {
+		if (fechaInicio == null || fechaFin == null || fechaFin.isBefore(fechaInicio)) {
+			throw new IllegalArgumentException(textosInscripcion.obtenerTexto("gw.inscripcion.mensaje.captura.inicio.y.fin.del.proceso.el.fin"));
+		}
 
 		String query = "UPDATE tbl_procesos_inscripcion " + "SET nombre = ?, " + "fecha_inicio = ?, "
 				+ "fecha_fin = ?, " + "estatus = ?, " + "id_tipo_proceso = ?, " + "convocatoria_id = ?, "
@@ -613,6 +628,7 @@ public class InscripcionesRepository implements IinscripcionesRepository {
 		if (inscripcionParamNueva == null) {
 			return;
 		}
+		validarFechasProceso(inscripcionParamNueva.getFechaInicio(), inscripcionParamNueva.getFechaFin());
 
 		DateTimeFormatter inputFormatter = DateTimeFormatter.ofPattern("EEE MMM dd HH:mm:ss z yyyy", Locale.ENGLISH);
 		DateTimeFormatter outputFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
@@ -807,6 +823,7 @@ public class InscripcionesRepository implements IinscripcionesRepository {
 		if (inscripcionParamNueva == null) {
 			return;
 		}
+		validarFechasProceso(inscripcionParamNueva.getFechaInicio(), inscripcionParamNueva.getFechaFin());
 
 		DateTimeFormatter inputFormatter = DateTimeFormatter.ofPattern("EEE MMM dd HH:mm:ss z yyyy", Locale.ENGLISH);
 		DateTimeFormatter outputFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
@@ -949,7 +966,7 @@ public class InscripcionesRepository implements IinscripcionesRepository {
 			String deletePrincipalQuery = "DELETE FROM tbl_procesos_inscripcion WHERE proceso_inscripcion_id = ?";
 			entityManager.createNativeQuery(deletePrincipalQuery).setParameter(1, procesoInscripcionId).executeUpdate();
 		} catch (Exception e) {
-			throw new RuntimeException("Error al eliminar el proceso de inscripción y sus relaciones", e);
+			throw new RuntimeException(textosInscripcion.obtenerTexto("gw.inscripcion.mensaje.error.al.eliminar.el.proceso.de.inscripcion.y"), e);
 		}
 	}
 	
@@ -1116,7 +1133,8 @@ public class InscripcionesRepository implements IinscripcionesRepository {
 		sql.append("    (SELECT tmc2.nombre ");
 		sql.append("       FROM tbl_malla_curricular tmc2 ");
 		sql.append("      WHERE tmc2.id = tmc.id_padre) AS semestre, ");
-		sql.append("    tmc.nombre                    AS bloque ");
+		sql.append("    tmc.nombre                    AS bloque, ");
+        sql.append(estadoInterbloqueEnConsulta());
 		sql.append("FROM tbl_inscripciones ti ");
 		sql.append("    INNER JOIN tbl_procesos_inscripcion tpi ");
 		sql.append("        ON ti.fecha_registro >= tpi.fecha_inicio ");
@@ -1138,6 +1156,29 @@ public class InscripcionesRepository implements IinscripcionesRepository {
 		return resultados.stream().map(this::mapearModificacionInscripcion).collect(Collectors.toList());
 	}
 
+    private String estadoInterbloqueEnConsulta() {
+        String minimo = "COALESCE(NULLIF(TRIM(evento.calificacion_min_aprobatoria), ''), TRIM(cursada.calificacion_min_aprobatoria))";
+        return "CASE WHEN ti.interbloque_pendiente = 1 THEN CASE WHEN ("
+            + " SELECT MAX(CASE WHEN alumno.calificacion_final >= CAST(" + minimo + " AS DECIMAL(10,2)) THEN 2 ELSE 1 END) "
+            + " FROM tbl_ficha_descriptiva_programa antecedente "
+            + " JOIN tbl_inscripciones registro ON registro.idprograma = antecedente.id_programa "
+            + "   AND registro.Idpersona = ti.Idpersona AND registro.idplan = ti.idplan "
+            + "   AND registro.id_proceso_inscripcion = ti.id_proceso_inscripcion "
+            + " JOIN tbl_dispersiones dispersion ON dispersion.id_proceso_inscripcion = registro.id_proceso_inscripcion "
+            + " JOIN rel_dispersiones_grupo relacion ON relacion.id_dispersion = dispersion.id_dispersion "
+            + " JOIN tbl_grupos grupo ON grupo.id = relacion.id_grupo AND grupo.acta_cerrada = 1 "
+            + " JOIN tbl_eventos evento ON evento.id_evento = grupo.id_evento AND evento.id_evento = relacion.id_evento "
+            + " JOIN tbl_ficha_descriptiva_programa cursada ON cursada.id_programa = evento.id_programa "
+            + " JOIN rel_grupo_participante alumno ON alumno.id_grupo = grupo.id AND alumno.id_persona_participante = ti.Idpersona "
+            + " WHERE antecedente.id_programa = tfdp.id_programa_antecedente AND antecedente.id_plan = ti.idplan "
+            + " AND (cursada.id_programa = antecedente.id_programa "
+            + "   OR (NULLIF(TRIM(antecedente.nombre_tentativo), '') IS NOT NULL "
+            + "       AND LOWER(TRIM(cursada.nombre_tentativo)) = LOWER(TRIM(antecedente.nombre_tentativo)))) "
+            + " AND alumno.calificacion_final IS NOT NULL AND " + minimo + " REGEXP '^[0-9]+([.][0-9]+)?$' "
+            + ") = 1 THEN 'Cierre por reprobaci\u00f3n del antecedente' ELSE 'Pendiente de confirmaci\u00f3n' END "
+            + "ELSE NULL END AS estado_interbloque ";
+    }
+
 	private ModificacionInscripcionDTO mapearModificacionInscripcion(Object[] row) {
 		ModificacionInscripcionDTO dto = new ModificacionInscripcionDTO();
 
@@ -1146,22 +1187,53 @@ public class InscripcionesRepository implements IinscripcionesRepository {
 		dto.setTipoPrograma((String) row[2]);
 		dto.setSemestre((String) row[3]);
 		dto.setBloque((String) row[4]);
+		dto.setEstadoInterbloque((String) row[5]);
 		dto.setChecked(true);
 
 		return dto;
 	}
 
+	@SuppressWarnings("unchecked")
 	@Override
 	public void eliminarInscripcionesPorIds(List<Long> ids) {
 		if (ids == null || ids.isEmpty()) {
 			return;
 		}
 
-		StringBuilder sql = new StringBuilder();
-		sql.append("DELETE FROM tbl_inscripciones ");
-		sql.append("WHERE id IN (:ids)");
-
-		entityManager.createNativeQuery(sql.toString()).setParameter("ids", ids).executeUpdate();
+		List<Long> seleccion = ids.stream().filter(Objects::nonNull).distinct().sorted().collect(Collectors.toList());
+		if (seleccion.isEmpty()) {
+			return;
+		}
+		// La transacción del servicio abarca los vínculos de optativas y la inscripción.
+		entityManager.createNativeQuery("SELECT id FROM tbl_inscripciones WHERE id IN (:ids) ORDER BY id FOR UPDATE")
+				.setParameter("ids", seleccion).getResultList();
+		List<Object[]> pendientes = new ArrayList<>(entityManager.createNativeQuery(
+				"SELECT id_inscripcion, id_adeudo_origen, id_inscripcion_anterior FROM rel_inscripcion_optativa "
+				+ "WHERE id_inscripcion IN (:ids) ORDER BY id_inscripcion FOR UPDATE")
+				.setParameter("ids", seleccion).getResultList());
+		Number posteriores = (Number) entityManager.createNativeQuery(
+				"SELECT COUNT(*) FROM rel_inscripcion_optativa WHERE id_inscripcion NOT IN (:ids) "
+				+ "AND (id_adeudo_origen IN (:ids) OR id_inscripcion_anterior IN (:ids))")
+				.setParameter("ids", seleccion).getSingleResult();
+		if (posteriores.longValue() > 0) {
+			throw new IllegalArgumentException(textosInscripcion.obtenerTexto("gw.inscripcion.mensaje.no.puedes.eliminar.una.inscripcion.que.es.antecedente"));
+		}
+		// Las sustitutas se retiran antes que sus antecedentes; nunca se rompe una cadena externa.
+		while (!pendientes.isEmpty()) {
+			List<Long> hojas = pendientes.stream().filter(fila -> pendientes.stream().noneMatch(otra ->
+					!Objects.equals(getLongValue(fila[0]), getLongValue(otra[0]))
+					&& (Objects.equals(getLongValue(fila[0]), getLongValue(otra[1]))
+							|| Objects.equals(getLongValue(fila[0]), getLongValue(otra[2])))))
+					.map(fila -> getLongValue(fila[0])).collect(Collectors.toList());
+			if (hojas.isEmpty()) {
+				throw new IllegalArgumentException(textosInscripcion.obtenerTexto("gw.inscripcion.mensaje.la.cadena.de.optativas.requiere.conciliacion.antes.de"));
+			}
+			entityManager.createNativeQuery("DELETE FROM rel_inscripcion_optativa WHERE id_inscripcion IN (:ids)")
+					.setParameter("ids", hojas).executeUpdate();
+			pendientes.removeIf(fila -> hojas.contains(getLongValue(fila[0])));
+		}
+		entityManager.createNativeQuery("DELETE FROM tbl_inscripciones WHERE id IN (:ids)")
+				.setParameter("ids", seleccion).executeUpdate();
 
 	}
 

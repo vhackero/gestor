@@ -17,6 +17,8 @@ import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.ActaDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.ConsultaActaEventoDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.GrupoDTO;
 import mx.gob.sedesol.basegestor.commons.utils.ResultadoTransaccionEnum;
+import mx.gob.sedesol.basegestor.model.repositories.gestionescolar.IinscripcionRepository;
+import mx.gob.sedesol.basegestor.service.ParametroSistemaService;
 import mx.gob.sedesol.basegestor.service.gestionescolar.ActaService;
 import mx.gob.sedesol.basegestor.service.gestionescolar.GrupoService;
 import mx.gob.sedesol.basegestor.service.gestionescolar.GrupoParticipanteService;
@@ -31,6 +33,8 @@ public class CierreActaTest {
 	private EventoCapacitacionServiceFacade facade;
 	private ConsultaActaEventoDTO estado;
 	private Transacciones transacciones;
+	private IinscripcionRepository inscripciones;
+	private ParametroSistemaService parametros;
 
 	@Before public void preparar() throws Exception {
 		actas = mock(ActaService.class);
@@ -39,6 +43,10 @@ public class CierreActaTest {
 		evaluaciones = mock(RelGpoEvaluacionService.class);
 		EventoCapacitacionServiceFacade destino = new EventoCapacitacionServiceFacade();
 		ReflectionTestUtils.setField(destino, "actaService", actas);
+        inscripciones = mock(IinscripcionRepository.class);
+        parametros = mock(ParametroSistemaService.class);
+        ReflectionTestUtils.setField(destino, "inscripcionRepository", inscripciones);
+        ReflectionTestUtils.setField(destino, "parametroSistemaService", parametros);
 		ReflectionTestUtils.setField(destino, "grupoService", grupos);
 		ReflectionTestUtils.setField(destino, "grupoParticipanteService", participantes);
 		ReflectionTestUtils.setField(destino, "relGpoEvaluacionService", evaluaciones);
@@ -103,6 +111,33 @@ public class CierreActaTest {
 		verify(actas, never()).retirarDocumento(anyInt(), anyInt());
 		assertEquals(1, transacciones.confirmadas);
 	}
+
+    @Test public void cierreActivaPendientesConParametroEncendido() throws Exception {
+        estado.setActaCerrada(false);
+        when(parametros.obtenerParametro("ACTIVAR_SERIACION_INTERBLOQUE_AL_CERRAR_ACTA")).thenReturn("1");
+        facade.completarCierreActa(10, 100L);
+        org.mockito.InOrder orden = inOrder(grupos, inscripciones);
+        orden.verify(grupos).actualizarGrupo(any(GrupoDTO.class), eq(100L));
+        orden.verify(inscripciones).activarInscripcionesInterbloquePorActa(10);
+        assertEquals(1, transacciones.confirmadas);
+    }
+
+    @Test public void cierreRespetaParametroApagado() throws Exception {
+        estado.setActaCerrada(false);
+        when(parametros.obtenerParametro("ACTIVAR_SERIACION_INTERBLOQUE_AL_CERRAR_ACTA")).thenReturn("0");
+        facade.completarCierreActa(10, 100L);
+        verifyZeroInteractions(inscripciones);
+        assertEquals(1, transacciones.confirmadas);
+    }
+
+    @Test public void fallaDeActivacionRevierteCierre() throws Exception {
+        estado.setActaCerrada(false);
+        when(parametros.obtenerParametro("ACTIVAR_SERIACION_INTERBLOQUE_AL_CERRAR_ACTA")).thenReturn("1");
+        when(inscripciones.activarInscripcionesInterbloquePorActa(10)).thenThrow(new IllegalStateException("Falla de escritura"));
+        try { facade.completarCierreActa(10, 100L); fail("Debe informar la falla"); }
+        catch (IllegalStateException esperado) { assertEquals(1, transacciones.revertidas); }
+        assertEquals(0, transacciones.confirmadas);
+    }
 
 	@Test public void completarCierreRevalidaCalificacionesYDocumento() throws Exception {
 		estado.setActaCerrada(false);

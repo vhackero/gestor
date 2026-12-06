@@ -7,6 +7,15 @@ public class ModificacionInscripcionDTO {
 	private String semestre;
 	private String bloque;
 	private boolean checked;
+    private String estadoInterbloque;
+
+    public String getEstadoInterbloque() {
+        return estadoInterbloque;
+    }
+
+    public void setEstadoInterbloque(String estadoInterbloque) {
+        this.estadoInterbloque = estadoInterbloque;
+    }
 
 	public Long getIdInscripciones() {
 		return idInscripciones;
