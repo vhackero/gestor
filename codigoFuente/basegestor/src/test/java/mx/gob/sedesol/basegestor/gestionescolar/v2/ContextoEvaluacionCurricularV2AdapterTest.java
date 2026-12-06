@@ -140,6 +140,21 @@ public class ContextoEvaluacionCurricularV2AdapterTest {
     }
 
     @Test
+    public void optativaLegacyRecomendadaFueraDeCatalogoNoSeMarcaEnRevision() {
+        UnidadDecisionInscripcionDTO unidad = unidad("API", "Por cursar", "Recomendada");
+        unidad.setTipoUd("Optativa");
+
+        ContextoEvaluacionCurricularV2DTO contexto = adapter.construirDesdeAsistente(asistente(unidad));
+        ResultadoEvaluacionCurricularV2DTO resultado = evaluator.evaluarSombra(contexto);
+
+        assertEquals(contexto.getUnidades().get(0).getNecesariaParaRequerimientoCurricular(), Boolean.FALSE);
+        assertTrue(contexto.getUnidades().get(0).getReferenciasHistoricas()
+                .contains("TRATAMIENTO_OPTATIVA:FUERA_DE_CATALOGO_REQUERIDO"));
+        assertFalse(resultado.getDecisiones().get(0).getMotivos()
+                .contains(CodigoMotivoCurricularV2.DATOS_INSUFICIENTES));
+    }
+
+    @Test
     public void f12A1B07ReconoceEstadosLegacyConGuionBajoSinDegradarlos() {
         List<UnidadDecisionInscripcionDTO> unidades = new ArrayList<UnidadDecisionInscripcionDTO>();
         unidades.add(unidad("REP", "NO_ACREDITADA", null));

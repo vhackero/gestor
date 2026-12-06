@@ -99,6 +99,7 @@ public class ContextoEvaluacionCurricularV2AdapterImpl implements ContextoEvalua
         resultado.setDetalleSemestreReferencia(referencia);
         if (referencia.getValor() == null) resultado.setSemestreReferencia(null);
         aplicarParametros(resultado);
+        clasificarOptativasFueraDeCatalogo(resultado);
         resultado.setOrigenConsulta("ASISTENTE_INSCRIPCION_SOLO_LECTURA");
         resultado.setPerfilConsulta("ESTUDIANTE_O_GESTOR_NO_DETERMINADO");
         resultado.setSituacionAcademicaOrigen(contextoAsistente.getSituacionAcademicaPeriodo());
@@ -109,6 +110,35 @@ public class ContextoEvaluacionCurricularV2AdapterImpl implements ContextoEvalua
         registrarEvidenciaActividad(resultado, contextoAsistente.getContextoBase());
         if (escenariosPruebaCurricularV2Service != null) escenariosPruebaCurricularV2Service.aplicar(resultado);
         return resultado;
+    }
+
+    /**
+     * El catálogo RN-7.1 identifica las optativas que integran el requisito
+     * curricular. Las optativas ofertadas fuera de él son adicionales: siguen
+     * siendo seleccionables, pero no se degradan a datos insuficientes.
+     */
+    private void clasificarOptativasFueraDeCatalogo(ContextoEvaluacionCurricularV2DTO contexto) {
+        String catalogo = contexto.getParametrosCurriculares() == null ? null
+                : contexto.getParametrosCurriculares().getCatalogoOptativas();
+        if (catalogo == null || catalogo.trim().isEmpty() || contexto.getUnidades() == null) return;
+        for (UnidadEvaluacionCurricularV2DTO unidad : contexto.getUnidades()) {
+            if (unidad == null || unidad.getTipoUd() == null
+                    || !unidad.getTipoUd().toUpperCase().contains("OPTATIVA")
+                    || Boolean.FALSE.equals(unidad.getNecesariaParaRequerimientoCurricular())) continue;
+            if (!catalogoContieneClave(catalogo, unidad.getClave())) {
+                unidad.setNecesariaParaRequerimientoCurricular(Boolean.FALSE);
+                conservarEvidencia(unidad, "TRATAMIENTO_OPTATIVA", "FUERA_DE_CATALOGO_REQUERIDO");
+            }
+        }
+    }
+
+    private boolean catalogoContieneClave(String catalogo, String clave) {
+        if (clave == null || clave.trim().isEmpty()) return false;
+        for (String entrada : catalogo.split(",")) {
+            String[] par = entrada.split(":");
+            if (par.length == 2 && clave.trim().equalsIgnoreCase(par[0].trim())) return true;
+        }
+        return false;
     }
 
     private List<UnidadEvaluacionCurricularV2DTO> mapearUnidades(List<UnidadDecisionInscripcionDTO> unidades) {
