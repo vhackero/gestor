@@ -128,6 +128,19 @@
                 font-weight: 700;
                 color: #3b3b3b;
             }
+            .hub-return-actions {
+                margin-bottom: 18px;
+                text-align: right;
+            }
+            .hub-return-actions .hub-return-button {
+                max-width: 100%;
+                height: auto;
+                min-height: 38px;
+                padding: 8px 12px;
+                overflow: visible;
+                white-space: normal;
+                word-break: normal;
+            }
             .asistente-context-strip {
                 display: flex;
                 flex-wrap: wrap;
@@ -139,6 +152,13 @@
                 font-size: 15px;
                 line-height: 1.45;
                 margin-bottom: 18px;
+            }
+            @media (max-width: 767px) {
+                .hub-return-actions .hub-return-button {
+                    display: block;
+                    margin: 0 0 10px !important;
+                    width: 100%;
+                }
             }
             .asistente-case-followup {
                 background: #f8fbfd;
@@ -2057,9 +2077,11 @@
         <h:form id="mainForm">
 			<h1 class="asistente-title">#{tablaCurricularAsistidaBean.vistaGestor ? 'Asistente de inscripción y orientación educativa | Vista gestor' : 'Asistente de inscripción y orientación educativa'}</h1>
 			<ui:fragment rendered="#{tablaCurricularAsistidaBean.vistaGestor}">
-				<p:commandButton value="Volver a situación del estudiante"
-					action="#{expedienteAlumnoBean.navegaHubTrayectoriaEstudiante}"
-					ajax="false" styleClass="btn btn-default" style="margin-bottom:12px;" />
+				<div class="hub-return-actions">
+					<p:commandButton value="Volver a situación del estudiante"
+						action="#{expedienteAlumnoBean.navegaHubTrayectoriaEstudiante}"
+						ajax="false" styleClass="btn btn-default hub-return-button" />
+				</div>
 			</ui:fragment>
             <div class="asistente-context-strip">
                 <span class="asistente-context-chip" data-pii="nombre">Estudiante: #{tablaCurricularAsistidaBean.nombrePersonaObjetivo}</span>

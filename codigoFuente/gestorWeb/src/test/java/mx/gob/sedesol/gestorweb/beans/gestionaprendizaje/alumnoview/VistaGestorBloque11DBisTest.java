@@ -135,6 +135,10 @@ public class VistaGestorBloque11DBisTest {
         assertTrue(historialGestor.contains("Volver a situación del estudiante"));
         assertTrue(asistente.contains("Volver a situación del estudiante"));
         assertTrue(mapa.contains("Volver a situación del estudiante"));
+        assertTrue(asistente.contains("<div class=\"hub-return-actions\">"));
+        assertTrue(mapa.contains("<div class=\"hub-return-actions\">"));
+        assertTrue(asistente.contains("btn btn-default hub-return-button"));
+        assertTrue(mapa.contains("btn btn-default hub-return-button"));
     }
 
     @Test
