@@ -219,9 +219,42 @@
 				gap: 14px;
 				margin-top: 16px;
 			}
+			.hub-orientation-grid {
+				display: grid;
+				grid-template-columns: repeat(4, minmax(150px, 1fr));
+				gap: 10px;
+				margin: 14px 0 18px;
+			}
+			.hub-orientation-card {
+				background: #f4f8fa;
+				border: 1px solid #d6e4e9;
+				border-radius: 6px;
+				padding: 12px 14px;
+			}
+			.hub-orientation-card strong {
+				display: block;
+				font-size: 21px;
+				color: #273f4a;
+				margin-top: 5px;
+			}
+			.hub-orientation-topics {
+				margin: 0;
+				padding-left: 20px;
+				color: #4d5b63;
+				line-height: 1.55;
+			}
+			.hub-orientation-actions {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 10px;
+				margin-top: 16px;
+			}
 			@media (max-width: 1199px) {
 				.hub-grid {
 					grid-template-columns: 1fr 1fr;
+				}
+				.hub-orientation-grid {
+					grid-template-columns: repeat(2, minmax(150px, 1fr));
 				}
 				.hub-case-grid,
 				.hub-dual-grid {
@@ -230,6 +263,9 @@
 			}
 			@media (max-width: 767px) {
 				.hub-grid {
+					grid-template-columns: 1fr;
+				}
+				.hub-orientation-grid {
 					grid-template-columns: 1fr;
 				}
 			}
@@ -309,6 +345,72 @@
 					ajax="false" styleClass="btn btn-default" />
 			</div>
 
+			<div class="hub-section" id="orientacionCurricularRapida">
+				<h2>Orientación curricular rápida</h2>
+				<div class="hub-section-copy">Resumen de consulta para orientar al estudiante. Se construye con la evaluación curricular vigente en modo sombra; no crea tickets, evidencias, movimientos ni cambios de inscripción.</div>
+				<h:panelGroup rendered="#{expedienteAlumnoBean.resumenOrientacionCurricularV2Disponible}">
+					<div class="hub-orientation-grid">
+						<div class="hub-orientation-card">
+							<span class="hub-kpi-label">Situación evaluada</span>
+							<strong>#{expedienteAlumnoBean.situacionOrientacionCurricularV2}</strong>
+						</div>
+						<div class="hub-orientation-card">
+							<span class="hub-kpi-label">Adeudos vigentes</span>
+							<strong>#{expedienteAlumnoBean.resumenOrientacionCurricularV2.adeudosVigentes}</strong>
+							<span class="hub-microcopy">En revisión: #{expedienteAlumnoBean.resumenOrientacionCurricularV2.adeudosEnRevision}</span>
+						</div>
+						<div class="hub-orientation-card">
+							<span class="hub-kpi-label">Semestre de referencia</span>
+							<strong>#{empty expedienteAlumnoBean.resumenOrientacionCurricularV2.semestreReferencia ? 'Por determinar' : expedienteAlumnoBean.resumenOrientacionCurricularV2.semestreReferencia}</strong>
+						</div>
+						<div class="hub-orientation-card">
+							<span class="hub-kpi-label">Carga máxima evaluada</span>
+							<strong>#{expedienteAlumnoBean.cargaMaximaOrientacionCurricularV2}</strong>
+						</div>
+						<div class="hub-orientation-card">
+							<span class="hub-kpi-label">UD prioritarias</span>
+							<strong>#{expedienteAlumnoBean.unidadesPrioritariasOrientacionCurricularV2}</strong>
+						</div>
+						<div class="hub-orientation-card">
+							<span class="hub-kpi-label">UD con restricción</span>
+							<strong>#{expedienteAlumnoBean.unidadesBloqueadasOrientacionCurricularV2}</strong>
+						</div>
+						<div class="hub-orientation-card">
+							<span class="hub-kpi-label">Resultados reprobatorios</span>
+							<strong>#{expedienteAlumnoBean.resumenOrientacionCurricularV2.resultadosReprobatoriosInformativos}</strong>
+							<span class="hub-microcopy">Dato histórico informativo.</span>
+						</div>
+					</div>
+					<h:panelGroup rendered="#{not empty expedienteAlumnoBean.temasOrientacionCurricularV2}">
+						<h3>Aspectos a orientar</h3>
+						<ul class="hub-orientation-topics">
+							<ui:repeat value="#{expedienteAlumnoBean.temasOrientacionCurricularV2}" var="temaOrientacion">
+								<li>#{temaOrientacion}</li>
+							</ui:repeat>
+						</ul>
+					</h:panelGroup>
+					<h:panelGroup rendered="#{empty expedienteAlumnoBean.temasOrientacionCurricularV2}">
+						<div class="hub-empty">No se identifican restricciones curriculares activas en la evaluación disponible.</div>
+					</h:panelGroup>
+					<div class="hub-orientation-actions">
+						<p:commandButton value="Abrir asistente curricular"
+							action="#{expedienteAlumnoBean.navegaAsistenteCurricular}"
+							ajax="false" styleClass="btn btn-primary" />
+						<p:commandButton value="Consultar mapa curricular"
+							action="#{expedienteAlumnoBean.navegaMallaCurricularAlumno}"
+							ajax="false" styleClass="btn btn-default" />
+						<p:commandButton value="Consultar historial académico"
+							action="#{expedienteAlumnoBean.navegaExpedienteAlumno}"
+							ajax="false" styleClass="btn btn-default" />
+					</div>
+				</h:panelGroup>
+				<h:panelGroup rendered="#{not expedienteAlumnoBean.resumenOrientacionCurricularV2Disponible}">
+					<div class="hub-empty">#{expedienteAlumnoBean.errorResumenOrientacionCurricularV2}</div>
+				</h:panelGroup>
+			</div>
+
+			<!-- Flujo histórico de casos, bitácora y evidencias: desconectado del Hub de orientación. -->
+			<ui:fragment rendered="false">
 			<div class="hub-section">
 				<h2>Bandeja de orientación</h2>
 				<div class="hub-section-copy">Acompañamiento académico del estudiante consultado. Aquí se concentra la orientación curricular, el dictamen sugerido y la trazabilidad del acompañamiento del gestor.</div>
@@ -486,6 +588,7 @@
 					</div>
 				</div>
 			</div>
+			</ui:fragment>
 		</h:form>
 	</ui:define>
 </ui:composition>

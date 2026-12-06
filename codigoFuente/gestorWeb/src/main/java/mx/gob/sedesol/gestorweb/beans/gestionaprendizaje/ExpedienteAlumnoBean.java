@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.UUID;
 
@@ -36,6 +37,9 @@ import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.BitacoraCasoDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.CasoAcademicoOperativoDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.ContextoAsistenteCurricularV2DTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.EvidenciaCasoDTO;
+import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.CodigoMotivoCurricularV2;
+import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.DecisionUnidadCurricularV2DTO;
+import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.ResultadoEvaluacionCurricularV2DTO;
 import mx.gob.sedesol.basegestor.commons.utils.DateUtils;
 import mx.gob.sedesol.basegestor.commons.utils.ColumnasHistorial;
 import mx.gob.sedesol.basegestor.commons.utils.InscripcionException;
@@ -146,6 +150,9 @@ public class ExpedienteAlumnoBean extends BaseBean {
 	private String nombreArchivoEvidenciaV2;
 	private Long idBitacoraEdicionV2;
 	private Long idEvidenciaEdicionV2;
+	/** Resumen de consulta para orientación; no crea casos ni movimientos. */
+	private ResultadoEvaluacionCurricularV2DTO resumenOrientacionCurricularV2;
+	private String errorResumenOrientacionCurricularV2;
 
 	public ExpedienteAlumnoBean() {
 		personaDTO = new PersonaDTO();
@@ -248,7 +255,124 @@ public class ExpedienteAlumnoBean extends BaseBean {
 		Long id = persona.getIdPersona();
 		listaEventos = constanciasBean.getEventosAdmin(id);
 		historial = constanciasBean.getHistorialAdmin(id);
-		cargarBandejaCasosV2();
+		cargarResumenOrientacionCurricularV2();
+	}
+
+	/**
+	 * Consulta el mismo resultado en sombra que consume el asistente curricular.
+	 * El Hub sólo lo presenta como apoyo rápido para el gestor: no crea tickets,
+	 * evidencias, inscripciones ni cambios al expediente.
+	 */
+	public void cargarResumenOrientacionCurricularV2() {
+		resumenOrientacionCurricularV2 = null;
+		errorResumenOrientacionCurricularV2 = null;
+		if (personaDTO == null || personaDTO.getIdPersona() == null || asistenteInscripcionService == null) {
+			errorResumenOrientacionCurricularV2 = "No fue posible obtener el contexto curricular del estudiante.";
+			return;
+		}
+		try {
+			resumenOrientacionCurricularV2 = asistenteInscripcionService
+					.obtenerEvaluacionCurricularSombra(personaDTO.getIdPersona());
+			if (resumenOrientacionCurricularV2 == null) {
+				errorResumenOrientacionCurricularV2 = "No fue posible obtener la evaluación curricular disponible.";
+			}
+		} catch (InscripcionException e) {
+			log.warn("No fue posible cargar el resumen curricular V2 para orientación del gestor.", e);
+			errorResumenOrientacionCurricularV2 = "No fue posible obtener la evaluación curricular disponible.";
+		}
+	}
+
+	public boolean isResumenOrientacionCurricularV2Disponible() {
+		return resumenOrientacionCurricularV2 != null;
+	}
+
+	public ResultadoEvaluacionCurricularV2DTO getResumenOrientacionCurricularV2() {
+		return resumenOrientacionCurricularV2;
+	}
+
+	public String getErrorResumenOrientacionCurricularV2() {
+		return errorResumenOrientacionCurricularV2;
+	}
+
+	public String getSituacionOrientacionCurricularV2() {
+		String situacion = resumenOrientacionCurricularV2 == null
+				? null : resumenOrientacionCurricularV2.getSituacionAcademicaCalculada();
+		if (ObjectUtils.isNullOrEmpty(situacion) && resumenOrientacionCurricularV2 != null) {
+			situacion = resumenOrientacionCurricularV2.getSituacionAcademica();
+		}
+		if ("REGULAR".equalsIgnoreCase(situacion)) return "Regular";
+		if ("IRREGULAR".equalsIgnoreCase(situacion)) return "Irregular";
+		return ObjectUtils.isNullOrEmpty(situacion) ? "Por confirmar" : situacion;
+	}
+
+	public String getCargaMaximaOrientacionCurricularV2() {
+		Integer carga = resumenOrientacionCurricularV2 == null
+				? null : resumenOrientacionCurricularV2.getCargaMaximaFuturaSombra();
+		return carga == null ? "Por determinar" : carga + " UD";
+	}
+
+	public int getUnidadesPrioritariasOrientacionCurricularV2() {
+		int total = 0;
+		if (resumenOrientacionCurricularV2 == null) return total;
+		for (DecisionUnidadCurricularV2DTO decision : resumenOrientacionCurricularV2.getDecisiones()) {
+			if (decision != null && Boolean.TRUE.equals(decision.getPrioritaria())) total++;
+		}
+		return total;
+	}
+
+	public int getUnidadesBloqueadasOrientacionCurricularV2() {
+		int total = 0;
+		if (resumenOrientacionCurricularV2 == null) return total;
+		for (DecisionUnidadCurricularV2DTO decision : resumenOrientacionCurricularV2.getDecisiones()) {
+			if (decision != null && Boolean.FALSE.equals(decision.getHabilitada())) total++;
+		}
+		return total;
+	}
+
+	public List<String> getTemasOrientacionCurricularV2() {
+		LinkedHashSet<String> temas = new LinkedHashSet<String>();
+		if (resumenOrientacionCurricularV2 == null) return new ArrayList<String>(temas);
+		for (CodigoMotivoCurricularV2 motivo : resumenOrientacionCurricularV2.getRestricciones()) {
+			String etiqueta = etiquetaMotivoOrientacionCurricularV2(motivo);
+			if (!ObjectUtils.isNullOrEmpty(etiqueta)) temas.add(etiqueta);
+		}
+		if (getUnidadesPrioritariasOrientacionCurricularV2() > 0) {
+			temas.add("UD prioritarias para regularización o recuperación");
+		}
+		if (resumenOrientacionCurricularV2.getAdeudosEnRevision() != null
+				&& resumenOrientacionCurricularV2.getAdeudosEnRevision().intValue() > 0) {
+			temas.add("Información curricular pendiente de confirmar");
+		}
+		return new ArrayList<String>(temas);
+	}
+
+	private String etiquetaMotivoOrientacionCurricularV2(CodigoMotivoCurricularV2 motivo) {
+		if (motivo == null) return null;
+		switch (motivo) {
+		case REPROBACION_ACUMULADA: return "Reprobaciones con adeudo vigente";
+		case PENDIENTE_NO_CURSADA:
+		case RUTA_REGULARIZACION_NUNCA_INSCRITA: return "UD pendiente de cursar";
+		case BAJA_PARCIAL: return "UD pendiente por baja autorizada";
+		case BAJA_TEMPORAL: return "Antecedente de baja temporal";
+		case SERIACION_DIRECTA:
+		case SERIACION_INDIRECTA: return "Seriación pendiente";
+		case LIMITE_INTENTOS:
+		case LIMITE_SUPERADO_HISTORIAL_PREVIO: return "Límite de oportunidades";
+		case SIN_OFERTA: return "Oferta pendiente de confirmar";
+		case REZAGO_SEVERO:
+		case REZAGO_SEVERO_SOLO_REGULARIZACION: return "Carga limitada a regularización";
+		case INACTIVIDAD: return "Periodos sin reinscripción";
+		case MEDIDA_ADMINISTRATIVA_VIGENTE: return "Medida administrativa vigente";
+		case MEDIDA_ADMINISTRATIVA_SIN_VIGENCIA: return "Medida administrativa por confirmar";
+		case DATOS_INSUFICIENTES:
+		case NO_DETERMINADO:
+		case PENDIENTE_CONCILIACION:
+		case OPORTUNIDADES_EN_REVISION:
+		case NP_SIN_BAJA_REQUIERE_REVISION:
+		case EXTRAORDINARIO_HISTORICO_REQUIERE_REVISION:
+		case UMBRAL_64_EN_REVISION: return "Información curricular pendiente de confirmar";
+		default: return "Restricción curricular a revisar";
+		}
 	}
 
 	private void asegurarCasoV2ConsultaGestor(PersonaDTO persona) {
