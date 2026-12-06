@@ -80,6 +80,22 @@ public class TablaCurricularAsistidaBloque11BTest {
     }
 
     @Test
+    public void exponeMarcaOfertaPrioritariaParaLaFuncionELDeLaVista() {
+        TablaCurricularAsistidaBean bean = Mockito.mock(TablaCurricularAsistidaBean.class, Mockito.CALLS_REAL_METHODS);
+        AsistenteInscripcionContextoDTO contexto = new AsistenteInscripcionContextoDTO();
+        contexto.setPeriodoActivo("2026-2");
+        bean.setContexto(contexto);
+
+        TablaCurricularAsistidaBean.FilaAsistidaDTO sinOferta = fila("Obligatoria", "OB-01", false);
+        sinOferta.setOfertada(Boolean.FALSE);
+        TablaCurricularAsistidaBean.FilaAsistidaDTO ofertada = fila("Obligatoria", "OB-02", true);
+        ofertada.setOfertada(Boolean.TRUE);
+
+        assertEquals(bean.marcaOfertaPrioritaria(sinOferta), "Sin oferta en 2026-2");
+        assertEquals(bean.marcaOfertaPrioritaria(ofertada), "");
+    }
+
+    @Test
     public void perfilGestorUsaNarrativaEnTerceraPersonaSinCambiarLaDelEstudiante() throws Exception {
         TablaCurricularAsistidaBean bean = Mockito.mock(TablaCurricularAsistidaBean.class, Mockito.CALLS_REAL_METHODS);
         AsistenteInscripcionContextoDTO contexto = new AsistenteInscripcionContextoDTO();

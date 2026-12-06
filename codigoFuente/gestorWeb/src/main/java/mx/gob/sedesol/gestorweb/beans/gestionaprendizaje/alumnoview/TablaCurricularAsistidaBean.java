@@ -2599,6 +2599,14 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         return "Sin oferta en " + getPeriodoReinscripcionObjetivo();
     }
 
+    /**
+     * Adaptador para la invocacion EL de la ficha de UD prioritarias.
+     * La vista utiliza una funcion con argumento, no una propiedad JavaBean.
+     */
+    public String marcaOfertaPrioritaria(FilaAsistidaDTO fila) {
+        return getMarcaOfertaPrioritaria(fila);
+    }
+
     public int getConteoFilasConBloqueo() {
         return (int) getFilasUdPrioritarias().stream().filter(fila -> Boolean.TRUE.equals(fila.getBloqueada())).count();
     }
