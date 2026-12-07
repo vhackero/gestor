@@ -109,15 +109,23 @@
 							<p:message for="clave" />
 						</div>
 						<div class="#{parametroSistemaBean.parametroColumnasHistorial ? 'col-md-12' : 'col-md-6'}">
-							<p:outputLabel rendered="#{not parametroSistemaBean.parametroColumnasHistorial}" for="valor"
+							<p:outputLabel rendered="#{not parametroSistemaBean.parametroColumnasHistorial and not parametroSistemaBean.parametroVistaInicial}" for="valor"
 								value="#{sistema.obtenerTexto('gw.parametros.sistema.modal.etiqueta.valor')}:" />
 							<!-- Longitud de campo -->
-							<p:inputText rendered="#{not parametroSistemaBean.parametroColumnasHistorial}" id="valor" styleClass="form-control" required="true"
+							<p:inputText rendered="#{not parametroSistemaBean.parametroColumnasHistorial and not parametroSistemaBean.parametroVistaInicial}" id="valor" styleClass="form-control" required="true"
 								maxlength="255"
 								requiredMessage="#{sistema.obtenerTexto('gw.global.msg.dato.req')}"
 								placeholder="#{sistema.obtenerTexto('gw.parametros.sistema.modal.etiqueta.valor')}"
 								value="#{parametroSistemaBean.parametro.valor}" />
 							<p:message for="valor" />
+                            <h:panelGroup layout="block" rendered="#{parametroSistemaBean.parametroVistaInicial}">
+                                <p:outputLabel for="vistaInicial" value="Vista al iniciar sesión" />
+                                <p:inputText id="vistaInicial" styleClass="form-control" required="true"
+                                    maxlength="255" value="#{parametroSistemaBean.parametro.valor}" />
+                                <p:message for="vistaInicial" />
+                                <h:outputText value="Usa /tablero o una ruta interna .xhtml bajo /views/private/. Si el usuario carece de acceso, se abrirá el tablero."
+                                    styleClass="help-block" />
+                            </h:panelGroup>
                             <h:panelGroup layout="block" rendered="#{parametroSistemaBean.parametroColumnasHistorial}">
                                 <p:outputLabel for="columnasHistorial" value="Visibilidad y orden de columnas" />
                                 <p:pickList id="columnasHistorial"

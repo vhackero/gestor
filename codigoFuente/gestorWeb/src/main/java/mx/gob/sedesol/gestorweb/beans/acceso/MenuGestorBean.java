@@ -117,10 +117,9 @@ public class MenuGestorBean extends BaseBean {
 			showLogros=false;
 		} else {
 			idRol = roles.get(0).getIdRol();
-			mapa = personaRolesService.obtenerFuncionalidadesRol(idRol);
-			showLogros = mapa.containsKey("MIS_LOGROS");
 		}
-		actualizarMenu();
+		cargarPermisosDelRol();
+		showLogros = mapa.containsKey("MIS_LOGROS");
 
 		PersonaDTO persona = personaService.buscarPorId(getUsuarioEnSession().getIdPersona());
 
@@ -148,12 +147,12 @@ public class MenuGestorBean extends BaseBean {
 		}
 	}
 
+	private void cargarPermisosDelRol() {
+		mapa = ObjectUtils.isNull(idRol) ? new HashMap<>() : personaRolesService.obtenerFuncionalidadesRol(idRol);
+	}
+
 	public void actualizarMenu() {
-		if (ObjectUtils.isNull(idRol)) {
-			mapa = new HashMap<>();
-		} else {
-			mapa = personaRolesService.obtenerFuncionalidadesRol(idRol);
-		}
+		cargarPermisosDelRol();
 		try {
 			getFacesContext().getExternalContext().redirect(
 					getFacesContext().getExternalContext().getRequestContextPath() + ConstantesGestorWeb.RUTA_TABLERO);
