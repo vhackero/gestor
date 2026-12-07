@@ -209,3 +209,65 @@ ofertadas o porque su antecedente ya está acreditado.
 No se detectó una contradicción de 12-A: no hay antecedente acreditado clasificado como
 `CONDICIONADA`, ni antecedente pendiente clasificado como `SERIACION_CUMPLIDA`. Por ello no se
 modificó código ni se agregaron pruebas para este diagnóstico de solo lectura.
+
+## Anexo 12-H - seriación interbloque en Simulador y Validación
+
+Fecha: 2026-12-07. Alcance: evaluación en modo sombra; no se escriben inscripciones, grupos,
+calificaciones ni movimientos académicos.
+
+### Cambio aplicado
+
+`EstadoSeriacionUnidadDTO` incorpora `PENDIENTE_POR_SERIACION`. El Motor Curricular V2 lo emite
+solamente cuando existe una relación directa del mismo semestre `B1 -> B2`, ambas UD están
+ofertadas y la antecedente B1 forma parte de la selección hipotética. En ese caso la consecuente
+B2 queda habilitada para la simulación, conserva la condición de acreditar la antecedente y cuenta
+una sola vez para carga mínima y máxima.
+
+En cualquier otra combinación con antecedente no acreditada, la consecuente permanece
+`CONDICIONADA` y no seleccionable. Esto incluye antecedente no seleccionada, no ofertada, ubicada
+en B2 o una relación situada en el mismo bloque. La antecedente acreditada conserva
+`SERIACION_CUMPLIDA`/`INSCRITA`.
+
+La pantalla recalcula el estado al marcar o desmarcar la antecedente. Al desmarcarla, retira la
+subsecuente de la selección y muestra un aviso. La Validación presenta `Pendiente por seriación`
+en ámbar, sin clasificarla como OK ni como bloqueo. El contador de restricciones no la incluye;
+se expone por separado como `Pendientes por seriación`.
+
+El detalle para estudiante es: `Se registra pendiente de que acredites ENEB - Normatividad en
+educación básica en B1. Si no la acreditas, este registro se cierra sin calificación ni consumo de
+oportunidad.` En vista gestor se mantiene la misma regla en tercera persona. El panel del Mapa
+informa la posibilidad solo cuando la antecedente B1 y la subsecuente B2 están ofertadas en el
+mismo periodo.
+
+### Casos probados
+
+| Caso | Prueba | Resultado obtenido |
+|---|---|---|
+| (a) ENEB y ENEMS seleccionadas | `EvaluacionCurricularV2Fase8ATest#gc18InterbloqueSeleccionadoDejaB2PendientePorSeriacion`; `SeriacionInterbloqueBloque12HTest#estudianteHabilitaB2ComoPendienteAlSeleccionarAntecedenteB1` | ENEMS queda `PENDIENTE_POR_SERIACION`, seleccionable y sin bloqueo; la carga conserva dos UD. |
+| (b) Solo ENEMS | `EvaluacionCurricularV2Fase8ATest#gc18SoloSubsecuentePermaneceCondicionada` | Relación no cumplida y UD bloqueada/condicionada. |
+| (c) Desmarcar ENEB | `SeriacionInterbloqueBloque12HTest#desmarcarAntecedenteRetiraSubsecuenteYRestituyeCondicionada` | ENEMS se desmarca, vuelve a condicionada y se informa el motivo. |
+| (d) Antecedente en B2 o mismo bloque | `EvaluacionCurricularV2Fase8ATest#gc18AntecedenteEnB2OMismoBloquePermaneceCondicionada` | No se activa la excepción interbloque; relación no cumplida. |
+| (e) Antecedente acreditada | `EvaluacionCurricularV2Fase8ATest#f8AU02AntecedenteAcreditadoEnPeriodoPrevioCumple` | Relación cumplida y estado operativo `INSCRITA`. |
+| (f) Carga máxima | `SimuladorCurricularV2ServiceTest#gc18PendienteInterbloqueCuentaUnaVezParaLaCargaMaxima` | Seis UD, incluida una pendiente por seriación, son válidas; una séptima se restringe por RN-4.2. |
+| Presentación gestor | `SeriacionInterbloqueBloque12HTest#gestorConservaEstadoYNombraLaCondicionEnTerceraPersona` | Estado ámbar, contador separado y explicación en tercera persona. |
+
+### Regresión
+
+| Módulo | Comando | Resultado de Surefire |
+|---|---|---|
+| Motor V2 (`basegestor`) | `mvn -q -Dtest='mx.gob.sedesol.basegestor.gestionescolar.v2.*Test' test` | 840 pruebas, 0 fallas, 0 errores, 0 omitidas. |
+| Presentación (`gestorWeb`) | `mvn -q test` | 113 pruebas, 0 fallas, 0 errores, 0 omitidas. |
+
+La ejecución indiscriminada `mvn -q test` en `basegestor` no concluye por dos clases históricas
+sin métodos JUnit ejecutables: `DomicilioPersonaServiceMockTest` y
+`PlantillaServiceTest`. Surefire/TestNG reporta `cannot retrieve JUnit method`; la falla es de
+descubrimiento heredado, no de las pruebas V2 ni del cambio 12-H. No se modificaron esas clases
+fuera de alcance.
+
+### Archivos modificados
+
+- `EstadoSeriacionUnidadDTO` y `EvaluacionCurricularV2ServiceImpl`: estado y evaluación RN-8.1.
+- `TablaCurricularAsistidaBean` y `tablaCurricularAsistida.xhtml`: selección dinámica, aviso,
+  Validación y contador separado.
+- `MallaCurricularAlumnoBean`: orientación contextual del panel del Mapa.
+- Pruebas V2 y de presentación para los escenarios anteriores.

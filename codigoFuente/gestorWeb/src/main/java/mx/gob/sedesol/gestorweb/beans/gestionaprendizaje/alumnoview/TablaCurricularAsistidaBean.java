@@ -148,6 +148,8 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     private boolean mostrarRevisionSeleccion;
     /** Pestaña que debe conservarse tras una actualización AJAX del formulario. */
     private int indicePestanaActiva;
+    /** Aviso transitorio cuando RN-8.1 retira una subsecuente al desmarcar B1. */
+    private String avisoSeleccionInterbloque;
 
     @PostConstruct
     public void init() {
@@ -200,6 +202,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
             semestres.add(semestre);
         }
         inicializarSeleccionSugerida();
+        actualizarSeleccionInterbloque();
     }
 
     private void inicializarRespuestasContextuales() {
@@ -261,6 +264,13 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         fila.setRecomendada(Boolean.TRUE.equals(unidad.getRecomendada()));
         fila.setMotivoPrincipal(obtenerMotivoPrincipal(unidad));
         fila.setMotivos(obtenerMotivos(unidad));
+        fila.setEstadoSeriacion(unidad.getEstadoSeriacion());
+        if (unidad.getRequiere() != null && !unidad.getRequiere().isEmpty()) {
+            RelacionSeriacionDTO antecedente = unidad.getRequiere().get(0);
+            fila.setAntecedenteUdId(antecedente.getUdId());
+            fila.setAntecedenteClave(antecedente.getClave());
+            fila.setAntecedenteNombre(antecedente.getNombre());
+        }
         aplicarDecisionV2(fila);
         aplicarPresentacionSeriacion(fila, unidad);
         return fila;
@@ -296,7 +306,30 @@ public class TablaCurricularAsistidaBean extends BaseBean {
             fila.setRecomendada(Boolean.TRUE);
             fila.setMotivoPrincipal("Seriación cumplida: "
                     + valorTexto(antecedente.getClave(), "UD antecedente") + " acreditada.");
+        } else if (estado == EstadoSeriacionUnidadDTO.PENDIENTE_POR_SERIACION) {
+            aplicarPendientePorSeriacion(fila);
         }
+    }
+
+    private void aplicarPendientePorSeriacion(FilaAsistidaDTO fila) {
+        fila.setEstadoSeriacion(EstadoSeriacionUnidadDTO.PENDIENTE_POR_SERIACION);
+        fila.setEstatusPeriodo("PENDIENTE_POR_SERIACION");
+        fila.setBloqueada(Boolean.FALSE);
+        fila.setSeleccionable(Boolean.TRUE);
+        fila.setRecomendada(Boolean.FALSE);
+        fila.setMotivoPrincipal(detallePendientePorSeriacion(fila));
+    }
+
+    private String detallePendientePorSeriacion(FilaAsistidaDTO fila) {
+        String clave = valorTexto(fila == null ? null : fila.getAntecedenteClave(), "la UD antecedente");
+        String nombre = fila == null || StringUtils.isBlank(fila.getAntecedenteNombre()) ? ""
+                : " - " + fila.getAntecedenteNombre();
+        String bloque = "B1";
+        return vistaGestor
+                ? "Se registra pendiente de que el estudiante acredite " + clave + nombre + " en " + bloque
+                        + ". Si no la acredita, este registro se cierra sin calificación ni consumo de oportunidad."
+                : "Se registra pendiente de que acredites " + clave + nombre + " en " + bloque
+                        + ". Si no la acreditas, este registro se cierra sin calificación ni consumo de oportunidad.";
     }
 
 	private void cargarResultadoEvaluacionV2() {
@@ -842,6 +875,53 @@ public class TablaCurricularAsistidaBean extends BaseBean {
                 && !("EN_CURSO".equalsIgnoreCase(estado) || "EN CURSO".equalsIgnoreCase(estado));
     }
 
+    /** Recalcula la única excepción de selección interbloque de RN-8.1 en modo sombra. */
+    public void actualizarSeleccionInterbloque() {
+        indicePestanaActiva = getIndicePestanaSimulador();
+        for (FilaAsistidaDTO fila : obtenerFilasPlanas()) {
+            if (fila == null || fila.getEstadoSeriacion() != EstadoSeriacionUnidadDTO.CONDICIONADA
+                    || !esRelacionInterbloqueSeleccionable(fila)) continue;
+            FilaAsistidaDTO antecedente = buscarFila(fila.getAntecedenteUdId());
+            if (antecedente != null && Boolean.TRUE.equals(antecedente.getSeleccionada())) {
+                aplicarPendientePorSeriacion(fila);
+            } else {
+                if (Boolean.TRUE.equals(fila.getSeleccionada())) {
+                    fila.setSeleccionada(Boolean.FALSE);
+                    avisoSeleccionInterbloque = "Se quitó " + valorTexto(fila.getClave(), "la UD subsecuente")
+                            + " porque debe registrarse junto con "
+                            + valorTexto(fila.getAntecedenteClave(), "la UD antecedente") + " en el bloque 1.";
+                }
+                restaurarCondicionadaPorSeriacion(fila);
+            }
+        }
+    }
+
+    private boolean esRelacionInterbloqueSeleccionable(FilaAsistidaDTO fila) {
+        FilaAsistidaDTO antecedente = buscarFila(fila == null ? null : fila.getAntecedenteUdId());
+        return fila != null && antecedente != null && Boolean.TRUE.equals(fila.getOfertada())
+                && Boolean.TRUE.equals(antecedente.getOfertada())
+                && fila.getSemestre() != null && fila.getSemestre().equals(antecedente.getSemestre())
+                && Integer.valueOf(2).equals(fila.getBloque()) && Integer.valueOf(1).equals(antecedente.getBloque());
+    }
+
+    private FilaAsistidaDTO buscarFila(Long udId) {
+        if (udId == null) return null;
+        for (FilaAsistidaDTO candidata : obtenerFilasPlanas())
+            if (udId.equals(candidata.getUdId())) return candidata;
+        return null;
+    }
+
+    private void restaurarCondicionadaPorSeriacion(FilaAsistidaDTO fila) {
+        fila.setEstadoSeriacion(EstadoSeriacionUnidadDTO.CONDICIONADA);
+        fila.setEstatusPeriodo("CONDICIONADA");
+        fila.setBloqueada(Boolean.TRUE);
+        fila.setSeleccionable(Boolean.FALSE);
+        fila.setRecomendada(Boolean.FALSE);
+        String etiqueta = valorTexto(fila.getAntecedenteClave(), "la UD antecedente")
+                + (StringUtils.isBlank(fila.getAntecedenteNombre()) ? "" : " - " + fila.getAntecedenteNombre());
+        fila.setMotivoPrincipal("Requiere acreditar " + etiqueta + ".");
+    }
+
     public String getEstatusHistoricoVisible(FilaAsistidaDTO fila) {
         return etiquetaEstadoVisible(fila == null ? null : fila.getEstatusHistorico());
     }
@@ -853,6 +933,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         }
         if ("RECOMENDADA".equalsIgnoreCase(estado)) return "Recomendada";
         if ("CONDICIONADA".equalsIgnoreCase(estado)) return "Condicionada";
+        if ("PENDIENTE_POR_SERIACION".equalsIgnoreCase(estado)) return "Pendiente por seriación";
         if ("EN_REVISION".equalsIgnoreCase(estado)) return "En revisión";
         if ("OPCIONAL".equalsIgnoreCase(estado)) return "Opcional";
         if ("BLOQUEADA".equalsIgnoreCase(estado)) return "Bloqueada";
@@ -1950,6 +2031,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         try {
             Long idPersona = idPersonaObjetivo != null ? idPersonaObjetivo : idPersonaEnSesion();
             resultadoSimulacion = simuladorCurricularV2Service.simularSombra(idPersona, obtenerUnidadesSeleccionadas());
+            aplicarResultadoInterbloqueSimulacion();
         } catch (InscripcionException e) {
             logger.error("Error al simular selección asistida.", e);
             mensajeError = e.getMessage();
@@ -1958,6 +2040,20 @@ public class TablaCurricularAsistidaBean extends BaseBean {
             mensajeError = "Ocurrió un error al simular la selección.";
         }
     }
+
+    private void aplicarResultadoInterbloqueSimulacion() {
+        if (resultadoSimulacion == null || resultadoSimulacion.getEvaluacionCurricularV2() == null) return;
+        for (DecisionUnidadCurricularV2DTO decision : resultadoSimulacion.getEvaluacionCurricularV2().getDecisiones()) {
+            if (decision == null || decision.getIdPrograma() == null) continue;
+            FilaAsistidaDTO fila = buscarFila(decision.getIdPrograma());
+            if (fila == null) continue;
+            if ("PENDIENTE_POR_SERIACION".equals(decision.getEstadoOperativoInterbloque())) {
+                aplicarPendientePorSeriacion(fila);
+            }
+        }
+    }
+
+    public String getAvisoSeleccionInterbloque() { return avisoSeleccionInterbloque; }
 
     public void validarSeleccionFinal() {
         indicePestanaActiva = getIndicePestanaSimulador();
@@ -3121,7 +3217,14 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         }
         texto
                 .append(getCargaMaximaPanel()).append(" UD. ");
-        if (getConteoSeriacionPanel() > 0) {
+        int pendientesInterbloque = getConteoPendientesPorSeriacion();
+        if (pendientesInterbloque > 0) {
+            texto.append(vistaGestor ? "Hay " + pendientesInterbloque + " UD pendiente por seriación interbloque: "
+                    : "Tienes " + pendientesInterbloque + " UD pendiente por seriación interbloque: ")
+                    .append(clavesPendientesPorSeriacion()).append(". ")
+                    .append(vistaGestor ? "La subsecuente puede registrarse si el estudiante incluye la antecedente del bloque 1."
+                            : "Puedes registrarla si incluyes su antecedente del bloque 1.");
+        } else if (getConteoSeriacionPanel() > 0) {
             texto.append("Se detectan bloqueos de seriación en ")
                     .append(clavesBloqueadasSeriacion()).append(vistaGestor
                             ? "; se consulta su detalle en el mapa curricular."
@@ -3142,6 +3245,22 @@ public class TablaCurricularAsistidaBean extends BaseBean {
             }
         }
         return claves.isEmpty() ? "las UD involucradas" : StringUtils.join(claves, ", ");
+    }
+
+    /** RN-8.2: la condición interbloque es informativa y no integra bloqueos. */
+    public int getConteoPendientesPorSeriacion() {
+        int total = 0;
+        for (FilaAsistidaDTO fila : obtenerFilasPlanas())
+            if (fila != null && "PENDIENTE_POR_SERIACION".equalsIgnoreCase(fila.getEstatusPeriodo())) total++;
+        return total;
+    }
+
+    private String clavesPendientesPorSeriacion() {
+        List<String> claves = new ArrayList<String>();
+        for (FilaAsistidaDTO fila : obtenerFilasPlanas()) if (fila != null
+                && "PENDIENTE_POR_SERIACION".equalsIgnoreCase(fila.getEstatusPeriodo())
+                && !StringUtils.isBlank(fila.getClave())) claves.add(fila.getClave());
+        return claves.isEmpty() ? "la UD subsecuente" : StringUtils.join(claves, ", ");
     }
 
     private String construirRespuestaPaqueteEvidencia() {
@@ -3248,6 +3367,11 @@ public class TablaCurricularAsistidaBean extends BaseBean {
 
     private String detalleSeriacionCondicionada() {
         for (FilaAsistidaDTO fila : obtenerFilasPlanas()) {
+            if (fila != null && "PENDIENTE_POR_SERIACION".equalsIgnoreCase(fila.getEstatusPeriodo())) {
+                return valorTexto(fila.getClave(), "La UD subsecuente")
+                        + " puede registrarse pendiente por seriación si incluyes "
+                        + valorTexto(fila.getAntecedenteClave(), "su antecedente") + " en el bloque 1";
+            }
             if (fila != null && "CONDICIONADA".equalsIgnoreCase(fila.getEstatusPeriodo())
                     && !StringUtils.isBlank(fila.getMotivoPrincipal())) {
                 String detalle = fila.getMotivoPrincipal().replaceFirst("^Requiere acreditar\\s+", "");
@@ -6341,6 +6465,9 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         if (fila == null) {
             return null;
         }
+        if ("PENDIENTE_POR_SERIACION".equalsIgnoreCase(fila.getEstatusPeriodo())) {
+            return detallePendientePorSeriacion(fila);
+        }
         if (esTipoObligatorio(fila)) {
             if (fila.getEstatusHistorico() != null && fila.getEstatusHistorico().toUpperCase().contains("REPROB")) {
                 return "Obligatoria por reprobar en periodo anterior.";
@@ -6532,6 +6659,10 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         private List<MotivoVisualDTO> motivos;
         private Boolean seleccionada;
         private Boolean detalleVisible;
+        private EstadoSeriacionUnidadDTO estadoSeriacion = EstadoSeriacionUnidadDTO.SIN_SERIACION;
+        private Long antecedenteUdId;
+        private String antecedenteClave;
+        private String antecedenteNombre;
 
         public FilaAsistidaDTO() {
             this.motivos = new ArrayList<MotivoVisualDTO>();
@@ -6763,6 +6894,17 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         public void setDetalleVisible(Boolean detalleVisible) {
             this.detalleVisible = detalleVisible;
         }
+
+        public EstadoSeriacionUnidadDTO getEstadoSeriacion() { return estadoSeriacion; }
+        public void setEstadoSeriacion(EstadoSeriacionUnidadDTO estadoSeriacion) {
+            this.estadoSeriacion = estadoSeriacion == null ? EstadoSeriacionUnidadDTO.SIN_SERIACION : estadoSeriacion;
+        }
+        public Long getAntecedenteUdId() { return antecedenteUdId; }
+        public void setAntecedenteUdId(Long antecedenteUdId) { this.antecedenteUdId = antecedenteUdId; }
+        public String getAntecedenteClave() { return antecedenteClave; }
+        public void setAntecedenteClave(String antecedenteClave) { this.antecedenteClave = antecedenteClave; }
+        public String getAntecedenteNombre() { return antecedenteNombre; }
+        public void setAntecedenteNombre(String antecedenteNombre) { this.antecedenteNombre = antecedenteNombre; }
     }
 
     public static class MotivoVisualDTO implements Serializable {

@@ -59,6 +59,12 @@ public class SimuladorCurricularV2ServiceTest {
   assertFalse(servicio(fuenteConUnidades(8),resultadoConCarga(true,6,"IRREGULAR")).simularSombra(9L,seleccion(7)).getValida());
   assertFalse(servicio(fuenteConUnidades(8),resultadoConCarga(true,6,"IRREGULAR")).simularSombra(9L,seleccion(8)).getValida());
  }
+ @Test public void gc18PendienteInterbloqueCuentaUnaVezParaLaCargaMaxima() throws Exception {
+  ResultadoEvaluacionCurricularV2DTO v2=resultadoConCarga(true,6,"IRREGULAR");
+  v2.getDecisiones().get(1).setEstadoOperativoInterbloque("PENDIENTE_POR_SERIACION");
+  assertTrue(servicio(fuenteConUnidades(7),v2).simularSombra(9L,seleccion(6)).getValida());
+  assertFalse(servicio(fuenteConUnidades(7),v2).simularSombra(9L,seleccion(7)).getValida());
+ }
  @Test public void f12A1B04RestriccionV2PorSeriacionConservaCodigoDelMotor() throws Exception {
   ResultadoEvaluacionCurricularV2DTO v2=resultadoConCarga(false,8,"REGULAR"); v2.getDecisiones().get(6).getMotivos().add(mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.CodigoMotivoCurricularV2.SERIACION_DIRECTA);
   mx.gob.sedesol.basegestor.commons.dto.gestionescolar.ResultadoSimulacionDTO r=servicio(fuente(),v2).simularSombra(9L,Arrays.asList(7L));

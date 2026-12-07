@@ -386,24 +386,37 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
                     "ANTECEDENTE_NO_LOCALIZADO_EN_CONTEXTO_V2");
             return;
         }
+        if (!esUbicacionInterbloqueVigente(antecedente, consecuente)) {
+            registrarResultadoInterbloque(resultado, contexto, carga, decision, consecuente, relacion,
+                    EstadoCumplimientoSeriacionV2.NO_CUMPLIDA, CodigoMotivoCurricularV2.SERIACION_DIRECTA,
+                    "ANTECEDENTE_Y_SUBSECUENTE_NO_ESTAN_EN_B1_Y_B2_DEL_MISMO_PERIODO");
+            return;
+        }
         relacion.setEstadoAntecedente(antecedente.getEstado());
         EstadoUnidadCurricularV2 estado = antecedente.getEstado();
+        boolean antecedenteSeleccionada = contexto.getIdsUnidadesPretendidas() != null
+                && contexto.getIdsUnidadesPretendidas().contains(antecedente.getIdPrograma());
+        boolean ambasOfertadas = Boolean.TRUE.equals(antecedente.getOfertada())
+                && Boolean.TRUE.equals(consecuente.getOfertada());
         if (estado == EstadoUnidadCurricularV2.ACREDITADA) {
             relacion.setEstadoOperativoInterbloque("INSCRITA");
             registrarResultadoInterbloque(resultado, contexto, carga, decision, consecuente, relacion,
                     EstadoCumplimientoSeriacionV2.CUMPLIDA, null, "INSCRITA:ANTECEDENTE_ACREDITADO");
-        } else if (estado == EstadoUnidadCurricularV2.EN_CURSO) {
+        } else if (antecedenteSeleccionada && ambasOfertadas) {
+            // RN-8.1: la selección sombra de B1 habilita B2 sólo como pendiente.
             relacion.setEstadoOperativoInterbloque("PENDIENTE_POR_SERIACION");
             registrarResultadoInterbloque(resultado, contexto, carga, decision, consecuente, relacion,
                     EstadoCumplimientoSeriacionV2.CONDICIONADA, CodigoMotivoCurricularV2.SERIACION_DIRECTA,
-                    "PENDIENTE_POR_SERIACION:ANTECEDENTE_B1_EN_CURSO");
+                    "PENDIENTE_POR_SERIACION:ANTECEDENTE_B1_SELECCIONADA");
+        } else if (estado == EstadoUnidadCurricularV2.EN_CURSO) {
+            registrarResultadoInterbloque(resultado, contexto, carga, decision, consecuente, relacion,
+                    EstadoCumplimientoSeriacionV2.CONDICIONADA, CodigoMotivoCurricularV2.SERIACION_DIRECTA,
+                    "ANTECEDENTE_B1_EN_CURSO_NO_SELECCIONADA");
         } else if (estado == EstadoUnidadCurricularV2.NO_DETERMINADO || estado == null) {
-            relacion.setEstadoOperativoInterbloque("PENDIENTE_POR_SERIACION");
             registrarResultadoInterbloque(resultado, contexto, carga, decision, consecuente, relacion,
                     EstadoCumplimientoSeriacionV2.REQUIERE_REVISION, CodigoMotivoCurricularV2.DATOS_INSUFICIENTES,
-                    "PENDIENTE_POR_SERIACION:RESULTADO_ANTECEDENTE_EN_REVISION;FUERA_CARGA_CONFIRMADA");
+                    "RESULTADO_ANTECEDENTE_EN_REVISION;FUERA_CARGA_CONFIRMADA");
         } else {
-            relacion.setEstadoOperativoInterbloque("PENDIENTE_POR_SERIACION");
             registrarResultadoInterbloque(resultado, contexto, carga, decision, consecuente, relacion,
                     EstadoCumplimientoSeriacionV2.NO_CUMPLIDA, CodigoMotivoCurricularV2.SERIACION_DIRECTA,
                     "ANTECEDENTE_NO_ACREDITADO:" + estado);
@@ -418,6 +431,19 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
                 && relacion.getSemestreAntecedente() != null && relacion.getSemestreConsecuente() != null
                 && relacion.getSemestreAntecedente().equals(relacion.getSemestreConsecuente())
                 && "1".equals(relacion.getBloqueAntecedente()) && "2".equals(relacion.getBloqueConsecuente());
+    }
+
+    /** La relación del plan debe coincidir con la ubicación ofertada para el periodo evaluado. */
+    private boolean esUbicacionInterbloqueVigente(UnidadEvaluacionCurricularV2DTO antecedente,
+            UnidadEvaluacionCurricularV2DTO consecuente) {
+        return antecedente.getSemestre() != null && consecuente.getSemestre() != null
+                && antecedente.getSemestre().equals(consecuente.getSemestre())
+                && "1".equals(normalizarBloqueInterbloque(antecedente.getBloque()))
+                && "2".equals(normalizarBloqueInterbloque(consecuente.getBloque()));
+    }
+
+    private String normalizarBloqueInterbloque(String bloque) {
+        return bloque == null ? "" : bloque.trim().replaceAll("(?i)^B", "");
     }
 
     private void registrarResultadoInterbloque(ResultadoEvaluacionCurricularV2DTO resultado,
@@ -440,6 +466,13 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
         if (decision != null) {
             decision.setEstadoOperativoInterbloque(relacion.getEstadoOperativoInterbloque());
             if (motivo != null) agregarUnico(decision.getMotivos(), motivo);
+            if ("PENDIENTE_POR_SERIACION".equals(relacion.getEstadoOperativoInterbloque())) {
+                // RN-8.1: B2 se habilita en sombra si B1 forma parte de la misma selección.
+                decision.getEstadosSombra().remove(EstadoDecisionUnidadCurricularV2.BLOQUEADA);
+                agregarUnico(decision.getEstadosSombra(), EstadoDecisionUnidadCurricularV2.HABILITADA);
+                decision.setHabilitada(Boolean.TRUE);
+                decision.setOfertaEvaluadaV2(Boolean.TRUE);
+            }
             if (estado == EstadoCumplimientoSeriacionV2.NO_CUMPLIDA) agregarUnico(decision.getEstadosSombra(), EstadoDecisionUnidadCurricularV2.BLOQUEADA);
             if (estado == EstadoCumplimientoSeriacionV2.REQUIERE_REVISION) agregarUnico(decision.getEstadosSombra(), EstadoDecisionUnidadCurricularV2.REQUIERE_REVISION);
             agregarExplicacion(decision, "RN-8.1: " + detalle + "; antecedente=" + relacion.getIdAntecedente() + ".");
@@ -4789,7 +4822,8 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
         for (UnidadEvaluacionCurricularV2DTO unidad : unidades) {
             DecisionUnidadCurricularV2DTO decision = buscarDecision(resultado, unidad.getIdPrograma());
             if (decision == null) continue;
-            if (tieneAntecedenteNoAcreditado(unidad, unidades)) {
+            boolean pendientePorSeriacion = "PENDIENTE_POR_SERIACION".equals(decision.getEstadoOperativoInterbloque());
+            if (tieneAntecedenteNoAcreditado(unidad, unidades) && !pendientePorSeriacion) {
                 decision.setHabilitada(Boolean.FALSE);
                 agregarUnico(decision.getEstadosSombra(), EstadoDecisionUnidadCurricularV2.BLOQUEADA);
                 agregarUnico(decision.getMotivos(), CodigoMotivoCurricularV2.SERIACION_DIRECTA);

@@ -36,6 +36,7 @@ import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionPersonaDT
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionBajasDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionMateriasCursadasDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.UnidadDecisionInscripcionDTO;
+import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.RelacionSeriacionDTO;
 import mx.gob.sedesol.basegestor.commons.dto.inscripcion.InscripcionPreviaMateriasDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.MallaAlumnoProgramaDTO;
 import mx.gob.sedesol.basegestor.commons.dto.planesyprogramas.FichaDescProgramaDTO;
@@ -808,6 +809,13 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 		}
 		AntecedenteDetalle antecedente = resolverAntecedenteDetalle(programa);
 		if (esPorCursar(programaNodo) && antecedente != null && !antecedente.acreditado) {
+			if (puedeRegistrarsePendienteInterbloque(programaNodo, unidad)) {
+				return vistaGestor
+						? "Puede registrarse en el mismo periodo como pendiente por seriación si el estudiante inscribe "
+								+ valorClaveAntecedente(unidad) + " en el bloque 1."
+						: "Puede registrarse en el mismo periodo como pendiente por seriación si inscribes "
+								+ valorClaveAntecedente(unidad) + " en el bloque 1.";
+			}
 			String sufijoEnCurso = antecedente.enCurso ? " (actualmente en curso)" : "";
 			return vistaGestor
 					? "El estudiante debe acreditar la unidad didáctica antecedente " + antecedente.descripcion + sufijoEnCurso
@@ -821,6 +829,25 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 		}
 		return textoPorPerspectiva("Continúa revisando a detalle cada unidad didáctica para que tengas conocimiento del impacto que tiene en tu trayectoria académica.",
 				"Revisar a detalle cada unidad didáctica permite conocer su impacto en la trayectoria académica del estudiante.");
+	}
+
+	private boolean puedeRegistrarsePendienteInterbloque(MallaDiagramaNodoDTO nodo,
+			UnidadDecisionInscripcionDTO unidad) {
+		if (nodo == null || unidad == null || !Boolean.TRUE.equals(unidad.getOfertada())
+				|| unidad.getBloque() == null || unidad.getBloque().intValue() != 2
+				|| unidad.getRequiere() == null || unidad.getRequiere().isEmpty()) return false;
+		RelacionSeriacionDTO relacion = unidad.getRequiere().get(0);
+		UnidadDecisionInscripcionDTO antecedente = relacion == null || relacion.getUdId() == null ? null
+				: unidadesAsistentePorPrograma.get(relacion.getUdId().longValue());
+		return antecedente != null && Boolean.TRUE.equals(antecedente.getOfertada())
+				&& antecedente.getBloque() != null && antecedente.getBloque().intValue() == 1
+				&& antecedente.getSemestre() != null && antecedente.getSemestre().equals(unidad.getSemestre());
+	}
+
+	private String valorClaveAntecedente(UnidadDecisionInscripcionDTO unidad) {
+		if (unidad == null || unidad.getRequiere() == null || unidad.getRequiere().isEmpty()) return "la antecedente";
+		String clave = unidad.getRequiere().get(0).getClave();
+		return StringUtils.isBlank(clave) ? "la antecedente" : clave;
 	}
 
 	private String construirImpactoDetalle(MallaDiagramaNodoDTO programaNodo, FichaDescProgramaDTO programa,

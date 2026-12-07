@@ -2283,6 +2283,7 @@
                                         <span class="context-top-chip soft-blue">UD pendientes: #{tablaCurricularAsistidaBean.conteoUdPendientesPanel}</span>
                                         <span class="context-top-chip soft-blue">Carga máxima: #{tablaCurricularAsistidaBean.cargaMaximaPanel} UD</span>
                                         <span class="context-top-chip">Seriación: #{tablaCurricularAsistidaBean.conteoSeriacionPanel}</span>
+                                        <ui:fragment rendered="#{tablaCurricularAsistidaBean.conteoPendientesPorSeriacion gt 0}"><span class="context-top-chip soft-blue">Pendientes por seriación: #{tablaCurricularAsistidaBean.conteoPendientesPorSeriacion}</span></ui:fragment>
                                     </div>
                                     <h2 class="prioridades-title">UD prioritarias <span style="font-weight:400; color:#71809d;">/ Regularización</span></h2>
                                     <div class="prioridades-grid">
@@ -2600,6 +2601,9 @@
                                 <ui:fragment rendered="#{tablaCurricularAsistidaBean.mostrarAvisoPendientesSinOfertaSimulador}">
                                     <div class="alert-box alert-box-info">#{tablaCurricularAsistidaBean.avisoPendientesSinOfertaSimulador}</div>
                                 </ui:fragment>
+                                <ui:fragment rendered="#{not empty tablaCurricularAsistidaBean.avisoSeleccionInterbloque}">
+                                    <div class="alert-box alert-box-warning">#{tablaCurricularAsistidaBean.avisoSeleccionInterbloque}</div>
+                                </ui:fragment>
 
                                 <p:outputPanel rendered="#{not empty tablaCurricularAsistidaBean.resultadoSimulacion}">
                                     <div class="simulacion-panel">
@@ -2680,7 +2684,10 @@
                                                             data-v2-estado-8-1="#{tablaCurricularAsistidaBean.v2Estado81Fila(fila)}">
                                                             <td class="sim-check">
                                                                 <p:selectBooleanCheckbox value="#{fila.seleccionada}"
-                                                                    disabled="#{not fila.seleccionable or tablaCurricularAsistidaBean.simuladorSoloConsulta}" />
+                                                                    disabled="#{not tablaCurricularAsistidaBean.seleccionableEnSimulador(fila)}">
+                                                                    <p:ajax process="@this" listener="#{tablaCurricularAsistidaBean.actualizarSeleccionInterbloque}"
+                                                                        update="@form" oncomplete="if (PF('asistenteTabsWidget')) { PF('asistenteTabsWidget').select(#{tablaCurricularAsistidaBean.indicePestanaSimulador}); }" />
+                                                                </p:selectBooleanCheckbox>
                                                                 <div>
                                                                     <p:commandLink action="#{tablaCurricularAsistidaBean.toggleDetalle(fila)}"
                                                                         process="@this" update="@form" styleClass="sim-toggle"
@@ -2986,7 +2993,7 @@
                                                                 <tr>
                                                                     <td>#{filaValidacion.asignatura}</td>
                                                                     <td style="text-align:center;">#{filaValidacion.tipo}</td>
-                                                                    <td style="text-align:center;">#{filaValidacion.bloqueada ? 'Con bloqueo' : 'Ninguna'}</td>
+                                                                    <td style="text-align:center;" class="#{filaValidacion.estatusPeriodo eq 'PENDIENTE_POR_SERIACION' ? 'estado-condicionada' : ''}">#{filaValidacion.estatusPeriodo eq 'PENDIENTE_POR_SERIACION' ? 'Pendiente por seriación' : (filaValidacion.bloqueada ? 'Revisar' : 'OK')}</td>
                                                                     <td style="text-align:center;">#{tablaCurricularAsistidaBean.getEstatusHistoricoVisible(filaValidacion)}</td>
                                                                     <td style="text-align:center;">#{filaValidacion.ofertada ? 'Abierta' : 'No ofertada'}</td>
                                                                     <td>#{tablaCurricularAsistidaBean.observacionValidacion(filaValidacion)}</td>

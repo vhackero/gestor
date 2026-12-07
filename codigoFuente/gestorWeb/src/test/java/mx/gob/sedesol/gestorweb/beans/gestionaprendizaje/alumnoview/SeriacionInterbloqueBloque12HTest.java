@@ -1,0 +1,108 @@
+package mx.gob.sedesol.gestorweb.beans.gestionaprendizaje.alumnoview;
+
+import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertFalse;
+import static org.testng.Assert.assertTrue;
+
+import java.util.Arrays;
+
+import org.testng.annotations.Test;
+import org.mockito.Mockito;
+
+import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.EstadoSeriacionUnidadDTO;
+
+/** Presentación de RN-8.1 en la selección sombra; no invoca Inscripción. */
+public class SeriacionInterbloqueBloque12HTest {
+
+    @Test
+    public void estudianteHabilitaB2ComoPendienteAlSeleccionarAntecedenteB1() {
+        TablaCurricularAsistidaBean bean = bean(false, 1, 2);
+        TablaCurricularAsistidaBean.FilaAsistidaDTO eneb = fila(1L, "ENEB", 5, 1,
+                EstadoSeriacionUnidadDTO.SIN_SERIACION);
+        TablaCurricularAsistidaBean.FilaAsistidaDTO enems = consecuente(2L, "ENEMS", eneb);
+        eneb.setSeleccionada(Boolean.TRUE);
+        establecer(bean, eneb, enems);
+
+        bean.actualizarSeleccionInterbloque();
+
+        assertEquals(enems.getEstatusPeriodo(), "PENDIENTE_POR_SERIACION");
+        assertTrue(bean.isSeleccionableEnSimulador(enems));
+        assertFalse(Boolean.TRUE.equals(enems.getBloqueada()));
+        assertTrue(enems.getMotivoPrincipal().contains("ENEB"));
+    }
+
+    @Test
+    public void desmarcarAntecedenteRetiraSubsecuenteYRestituyeCondicionada() {
+        TablaCurricularAsistidaBean bean = bean(false, 1, 2);
+        TablaCurricularAsistidaBean.FilaAsistidaDTO eneb = fila(1L, "ENEB", 5, 1,
+                EstadoSeriacionUnidadDTO.SIN_SERIACION);
+        TablaCurricularAsistidaBean.FilaAsistidaDTO enems = consecuente(2L, "ENEMS", eneb);
+        eneb.setSeleccionada(Boolean.FALSE);
+        enems.setSeleccionada(Boolean.TRUE);
+        establecer(bean, eneb, enems);
+
+        bean.actualizarSeleccionInterbloque();
+
+        assertEquals(enems.getEstatusPeriodo(), "CONDICIONADA");
+        assertFalse(Boolean.TRUE.equals(enems.getSeleccionada()));
+        assertFalse(bean.isSeleccionableEnSimulador(enems));
+        assertTrue(bean.getAvisoSeleccionInterbloque().contains("ENEMS"));
+    }
+
+    @Test
+    public void gestorConservaEstadoYNombraLaCondicionEnTerceraPersona() {
+        TablaCurricularAsistidaBean bean = bean(true, 1, 2);
+        TablaCurricularAsistidaBean.FilaAsistidaDTO eneb = fila(1L, "ENEB", 5, 1,
+                EstadoSeriacionUnidadDTO.SIN_SERIACION);
+        TablaCurricularAsistidaBean.FilaAsistidaDTO enems = consecuente(2L, "ENEMS", eneb);
+        eneb.setSeleccionada(Boolean.TRUE);
+        establecer(bean, eneb, enems);
+
+        bean.actualizarSeleccionInterbloque();
+
+        assertEquals(enems.getEstatusPeriodo(), "PENDIENTE_POR_SERIACION");
+        assertTrue(enems.getMotivoPrincipal().contains("el estudiante acredite ENEB"));
+        assertEquals(bean.getConteoPendientesPorSeriacion(), 1);
+        assertEquals(bean.getObservacionValidacion(enems), enems.getMotivoPrincipal());
+    }
+
+    private TablaCurricularAsistidaBean bean(boolean gestor, int semestre, int bloque) {
+        TablaCurricularAsistidaBean bean = Mockito.mock(TablaCurricularAsistidaBean.class, Mockito.CALLS_REAL_METHODS);
+        try {
+            java.lang.reflect.Field vistaGestor = TablaCurricularAsistidaBean.class.getDeclaredField("vistaGestor");
+            vistaGestor.setAccessible(true);
+            vistaGestor.set(bean, Boolean.valueOf(gestor));
+        } catch (Exception e) {
+            throw new AssertionError(e);
+        }
+        return bean;
+    }
+
+    private void establecer(TablaCurricularAsistidaBean bean,
+            TablaCurricularAsistidaBean.FilaAsistidaDTO... filas) {
+        TablaCurricularAsistidaBean.SemestreAsistidoDTO semestre = new TablaCurricularAsistidaBean.SemestreAsistidoDTO();
+        semestre.setFilas(Arrays.asList(filas));
+        bean.setSemestres(Arrays.asList(semestre));
+    }
+
+    private TablaCurricularAsistidaBean.FilaAsistidaDTO fila(Long id, String clave, int semestre, int bloque,
+            EstadoSeriacionUnidadDTO estado) {
+        TablaCurricularAsistidaBean.FilaAsistidaDTO fila = new TablaCurricularAsistidaBean.FilaAsistidaDTO();
+        fila.setUdId(id); fila.setClave(clave); fila.setAsignatura(clave + " nombre");
+        fila.setSemestre(Integer.valueOf(semestre)); fila.setBloque(Integer.valueOf(bloque));
+        fila.setOfertada(Boolean.TRUE); fila.setSeleccionable(Boolean.TRUE); fila.setBloqueada(Boolean.FALSE);
+        fila.setEstadoSeriacion(estado); fila.setEstatusPeriodo("RECOMENDADA");
+        return fila;
+    }
+
+    private TablaCurricularAsistidaBean.FilaAsistidaDTO consecuente(Long id, String clave,
+            TablaCurricularAsistidaBean.FilaAsistidaDTO antecedente) {
+        TablaCurricularAsistidaBean.FilaAsistidaDTO fila = fila(id, clave, 5, 2,
+                EstadoSeriacionUnidadDTO.CONDICIONADA);
+        fila.setAntecedenteUdId(antecedente.getUdId());
+        fila.setAntecedenteClave(antecedente.getClave());
+        fila.setAntecedenteNombre("Normatividad en educación básica");
+        fila.setEstatusPeriodo("CONDICIONADA"); fila.setSeleccionable(Boolean.FALSE); fila.setBloqueada(Boolean.TRUE);
+        return fila;
+    }
+}

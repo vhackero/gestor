@@ -117,6 +117,7 @@ public class PreparacionDecisionesPendientesV2Test {
         b1.getReferenciasHistoricas().add("HISTORIAL_CANONICO:PENDIENTE_CALIFICACION");
         UnidadEvaluacionCurricularV2DTO b2 = obligatoria(62L, 1, "B2", EstadoUnidadCurricularV2.NO_CURSADA);
         b2.getRelacionesSeriacion().add(relacion(61L, 62L, 1, 1, "1", "2")); contexto.getUnidades().add(b1); contexto.getUnidades().add(b2);
+        contexto.getIdsUnidadesPretendidas().add(61L); contexto.getIdsUnidadesPretendidas().add(62L);
         assertEquals(decision(service.evaluarSombra(contexto), 62L).getEstadoOperativoInterbloque(), "PENDIENTE_POR_SERIACION");
     }
 

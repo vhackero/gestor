@@ -214,8 +214,8 @@ public class AsistenteCurricularV2ResultadoAdapterTest {
 		assertTrue(vista.contains(".getEstatusPeriodoVisible(fila)"));
 		assertTrue(vista.contains(".getPrioridadVisible(fila)"));
 		assertFalse(vista.contains("#{tablaCurricularAsistidaBean.escenarioBaseProyeccion.resultadoHipotetico}"));
-		assertFalse(vista.contains("seleccionableEnSimulador(fila)"));
-		assertTrue(vista.contains("disabled=\"#{not fila.seleccionable or tablaCurricularAsistidaBean.simuladorSoloConsulta}\""));
+		assertTrue(vista.contains("seleccionableEnSimulador(fila)"));
+		assertTrue(vista.contains("actualizarSeleccionInterbloque"));
 	}
 
 	@Test
