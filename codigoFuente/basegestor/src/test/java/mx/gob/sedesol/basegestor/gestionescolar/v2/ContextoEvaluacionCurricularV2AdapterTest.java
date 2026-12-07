@@ -57,6 +57,8 @@ public class ContextoEvaluacionCurricularV2AdapterTest {
 
         assertTrue(unidad.getSeleccionable());
         assertTrue(unidad.getOfertada());
+        assertTrue(contexto.getUnidades().get(0).getGrupoActivoConocido());
+        assertTrue(contexto.getUnidades().get(0).getCupoDisponibleConocido());
         assertEquals(1, resultado.getDecisiones().size());
         assertFalse(resultado.getMensajes().isEmpty());
     }

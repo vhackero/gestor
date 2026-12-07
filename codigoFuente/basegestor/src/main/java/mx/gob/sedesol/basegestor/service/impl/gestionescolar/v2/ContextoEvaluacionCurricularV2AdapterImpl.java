@@ -155,6 +155,11 @@ public class ContextoEvaluacionCurricularV2AdapterImpl implements ContextoEvalua
             unidad.setSemestre(unidadOrigen.getSemestre());
             unidad.setBloque(unidadOrigen.getBloque() == null ? null : unidadOrigen.getBloque().toString());
             unidad.setOfertada(unidadOrigen.getOfertada());
+            // El contrato de la oferta vigente no expone grupo y cupo por separado.
+            // Una UD ofertada por Inscripción es evidencia suficiente de ambos para
+            // esta consulta; un no ofertada conserva su indisponibilidad explícita.
+            unidad.setGrupoActivoConocido(unidadOrigen.getOfertada());
+            unidad.setCupoDisponibleConocido(unidadOrigen.getOfertada());
             if (!Boolean.TRUE.equals(unidadOrigen.getOfertada())) {
                 unidad.setCausaIndisponibilidadOferta(CausaIndisponibilidadOfertaV2.UD_NO_OFERTADA_PERIODO);
             }
