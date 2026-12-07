@@ -11,6 +11,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import javax.annotation.PostConstruct;
@@ -33,6 +34,8 @@ import mx.gob.sedesol.basegestor.commons.dto.gestion.aprendizaje.EventoConstanci
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.AsistenteInscripcionContextoDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.HistorialAcademicoDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionContextoDTO;
+import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.EstadoSeriacionUnidadDTO;
+import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.UnidadDecisionInscripcionDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.BitacoraCasoDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.CasoAcademicoOperativoDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.ContextoAsistenteCurricularV2DTO;
@@ -152,6 +155,8 @@ public class ExpedienteAlumnoBean extends BaseBean {
 	private Long idEvidenciaEdicionV2;
 	/** Resumen de consulta para orientación; no crea casos ni movimientos. */
 	private ResultadoEvaluacionCurricularV2DTO resumenOrientacionCurricularV2;
+	/** Contexto de la misma consulta V2; aporta la identidad y oferta de cada UD del plan. */
+	private AsistenteInscripcionContextoDTO contextoOrientacionCurricularV2;
 	private String errorResumenOrientacionCurricularV2;
 
 	public ExpedienteAlumnoBean() {
@@ -265,12 +270,20 @@ public class ExpedienteAlumnoBean extends BaseBean {
 	 */
 	public void cargarResumenOrientacionCurricularV2() {
 		resumenOrientacionCurricularV2 = null;
+		contextoOrientacionCurricularV2 = null;
 		errorResumenOrientacionCurricularV2 = null;
 		if (personaDTO == null || personaDTO.getIdPersona() == null || asistenteInscripcionService == null) {
 			errorResumenOrientacionCurricularV2 = "No fue posible obtener el contexto curricular del estudiante.";
 			return;
 		}
 		try {
+			try {
+				contextoOrientacionCurricularV2 = asistenteInscripcionService
+						.obtenerContextoAsistido(personaDTO.getIdPersona());
+			} catch (InscripcionException e) {
+				// El agregado V2 conserva utilidad aunque el detalle del mapa no esté disponible.
+				log.warn("No fue posible cargar el mapa para desglosar UD no disponibles.", e);
+			}
 			resumenOrientacionCurricularV2 = asistenteInscripcionService
 					.obtenerEvaluacionCurricularSombra(personaDTO.getIdPersona());
 			if (resumenOrientacionCurricularV2 == null) {
@@ -327,6 +340,85 @@ public class ExpedienteAlumnoBean extends BaseBean {
 			if (decision != null && Boolean.FALSE.equals(decision.getHabilitada())) total++;
 		}
 		return total;
+	}
+
+	/**
+	 * Desglosa el mismo universo del indicador: toda UD del plan cuya decisión V2
+	 * no está habilitada. Las causas son excluyentes para que sumen el total.
+	 */
+	public String getDesgloseUnidadesNoDisponiblesOrientacionCurricularV2() {
+		if (resumenOrientacionCurricularV2 == null) return "";
+		Map<Long, UnidadDecisionInscripcionDTO> unidadesPorId = unidadesMapaOrientacionPorId();
+		int sinOferta = 0;
+		int posteriores = 0;
+		int seriacion = 0;
+		int revision = 0;
+		int otras = 0;
+		LinkedHashSet<String> clavesSeriacion = new LinkedHashSet<String>();
+		Integer referencia = resumenOrientacionCurricularV2.getSemestreReferencia();
+
+		for (DecisionUnidadCurricularV2DTO decision : resumenOrientacionCurricularV2.getDecisiones()) {
+			if (decision == null || !Boolean.FALSE.equals(decision.getHabilitada())) continue;
+			UnidadDecisionInscripcionDTO unidad = unidadesPorId.get(decision.getIdPrograma());
+			if (esSeriacionNoDisponibleOfertada(decision, unidad)) {
+				seriacion++;
+				if (unidad != null && !ObjectUtils.isNullOrEmpty(unidad.getClave())) clavesSeriacion.add(unidad.getClave());
+			} else if (esRevisionNoDisponibleOfertada(decision, unidad)) {
+				revision++;
+			} else if (unidad != null && referencia != null && unidad.getSemestre() != null
+					&& unidad.getSemestre().intValue() > referencia.intValue()) {
+				posteriores++;
+			} else if (!Boolean.TRUE.equals(decision.getOfertaEvaluadaV2())) {
+				sinOferta++;
+			} else {
+				otras++;
+			}
+		}
+		List<String> partes = new ArrayList<String>();
+		String periodo = contextoOrientacionCurricularV2 != null
+				? contextoOrientacionCurricularV2.getPeriodoActivo() : null;
+		if (sinOferta > 0) partes.add("Sin oferta" + (ObjectUtils.isNullOrEmpty(periodo) ? "" : " en " + periodo) + ": " + sinOferta);
+		if (posteriores > 0) partes.add("Semestres posteriores: " + posteriores);
+		if (seriacion > 0) partes.add("Seriación: " + seriacion
+				+ (clavesSeriacion.isEmpty() ? "" : " (" + String.join(", ", clavesSeriacion) + ")"));
+		if (revision > 0) partes.add("En revisión: " + revision);
+		if (otras > 0) partes.add("Otras condiciones: " + otras);
+		return String.join(" · ", partes);
+	}
+
+	private Map<Long, UnidadDecisionInscripcionDTO> unidadesMapaOrientacionPorId() {
+		Map<Long, UnidadDecisionInscripcionDTO> resultado = new HashMap<Long, UnidadDecisionInscripcionDTO>();
+		if (contextoOrientacionCurricularV2 == null) return resultado;
+		List<UnidadDecisionInscripcionDTO> unidades = contextoOrientacionCurricularV2.getUnidadesMapaPlan();
+		if (unidades == null || unidades.isEmpty()) unidades = contextoOrientacionCurricularV2.getUnidades();
+		if (unidades == null) return resultado;
+		for (UnidadDecisionInscripcionDTO unidad : unidades) {
+			if (unidad != null && unidad.getUdId() != null) resultado.put(unidad.getUdId(), unidad);
+		}
+		return resultado;
+	}
+
+	private boolean esSeriacionNoDisponibleOfertada(DecisionUnidadCurricularV2DTO decision,
+			UnidadDecisionInscripcionDTO unidad) {
+		if (unidad == null || !Boolean.TRUE.equals(unidad.getOfertada())) return false;
+		EstadoSeriacionUnidadDTO estado = unidad.getEstadoSeriacion();
+		return estado == EstadoSeriacionUnidadDTO.CONDICIONADA
+				|| contieneMotivo(decision, CodigoMotivoCurricularV2.SERIACION_DIRECTA)
+				|| contieneMotivo(decision, CodigoMotivoCurricularV2.SERIACION_INDIRECTA);
+	}
+
+	private boolean esRevisionNoDisponibleOfertada(DecisionUnidadCurricularV2DTO decision,
+			UnidadDecisionInscripcionDTO unidad) {
+		if (unidad == null || !Boolean.TRUE.equals(unidad.getOfertada())) return false;
+		return unidad.getEstadoSeriacion() == EstadoSeriacionUnidadDTO.EN_REVISION
+				|| contieneMotivo(decision, CodigoMotivoCurricularV2.DATOS_INSUFICIENTES)
+				|| contieneMotivo(decision, CodigoMotivoCurricularV2.NO_DETERMINADO)
+				|| contieneMotivo(decision, CodigoMotivoCurricularV2.PENDIENTE_CONCILIACION)
+				|| contieneMotivo(decision, CodigoMotivoCurricularV2.OPORTUNIDADES_EN_REVISION);
+	}
+
+	private boolean contieneMotivo(DecisionUnidadCurricularV2DTO decision, CodigoMotivoCurricularV2 motivo) {
+		return decision != null && decision.getMotivos() != null && decision.getMotivos().contains(motivo);
 	}
 
 	public List<String> getTemasOrientacionCurricularV2() {

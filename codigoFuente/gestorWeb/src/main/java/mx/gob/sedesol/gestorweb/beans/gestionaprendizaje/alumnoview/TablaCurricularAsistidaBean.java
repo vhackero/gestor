@@ -3321,6 +3321,11 @@ public class TablaCurricularAsistidaBean extends BaseBean {
                 : "Adjunta, al menos, la relación de unidades didácticas asociadas al caso y la acción sugerida por el asistente de inscripción y orientación educativa.";
     }
 
+    /** Texto común para todas las ramas XHTML del paquete de evidencia. */
+    public String getResumenUdPrioritariasEvidenciaGestor() {
+        return describirUdPrioritariasEvidencia();
+    }
+
     private String construirTextoPaqueteEvidenciaGestor() {
         StringBuilder texto = new StringBuilder();
         texto.append("Para documentar este caso, integra los siguientes datos del expediente: ")
@@ -3584,8 +3589,9 @@ public class TablaCurricularAsistidaBean extends BaseBean {
 	}
 
     public String getContenidoResumenDiagnosticoAsistenteVirtual() {
-        if (vistaGestor && "REGULAR".equals(resolverEscenarioRiesgoPanel())) {
-            return "El estudiante conserva una situación académica regular sin unidades didácticas pendientes. El objetivo es orientar la selección de la carga del siguiente periodo para dar continuidad a su trayectoria académica.";
+        // La vista del gestor renderiza este getter, no getResumenDiagnosticoSituacion().
+        if (vistaGestor) {
+            return getResumenDiagnosticoSituacion();
         }
         if (isMostrarResultadoMotorV2()) {
             return getResumenMotorV2();

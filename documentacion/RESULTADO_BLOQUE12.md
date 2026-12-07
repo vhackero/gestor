@@ -336,3 +336,82 @@ sugerido**, en tercera persona. Lo cubre
 |---|---|---:|
 | `basegestor` | `mvn -q clean test` | 884 pruebas, 0 fallas, 0 errores, 0 omitidas |
 | `gestorWeb` | `mvn -q clean test` | 114 pruebas, 0 fallas, 0 errores, 0 omitidas |
+
+## Anexo 12-J - corrección de rutas visibles en vista gestor
+
+Fecha: 2026-12-07. Alcance: presentación de consulta en modo sombra; no se modifican
+inscripciones, oferta, calificaciones, bajas, tickets ni evidencias.
+
+### 1. Paquete de evidencia y resumen contraído
+
+| Elemento visible | Ruta XHTML anterior | Fuente que se veía | Causa de la diferencia | Corrección |
+|---|---|---|---|---|
+| Paquete de evidencia | `tablaCurricularAsistida.xhtml:2793,2846,2925,3059` | `#{tablaCurricularAsistidaBean.conteoUdPendientesPanel}` seguido de `y` literal | El XHTML no invocaba `construirTextoPaqueteEvidenciaGestor()` ni `getRespuestaAccionPanel()`, que eran los métodos cubiertos. | Las cuatro ramas usan `#{tablaCurricularAsistidaBean.resumenUdPrioritariasEvidenciaGestor}`. El texto queda `UD prioritarias: 1 (EBID – Bases de la investigación documental).` antes de `Regla aplicada`. |
+| Asistente virtual contraído | `tablaCurricularAsistida.xhtml:2269,2429` | `#{tablaCurricularAsistidaBean.contenidoResumenDiagnosticoAsistenteVirtual}` | La prueba anterior validaba `getResumenDiagnosticoSituacion()`, pero el getter visible terminaba en el resumen genérico de segunda persona. | En vista gestor, `getContenidoResumenDiagnosticoAsistenteVirtual()` delega en `getResumenDiagnosticoSituacion()`: `Situación académica irregular. El estudiante tiene 1 unidad didáctica pendiente por regularizar (EBID). La prioridad es registrarla en cuanto se oferte.` |
+
+La duplicidad se eliminó en la presentación: la lista de UD prioritarias se forma en
+`TablaCurricularAsistidaBean#describirUdPrioritariasEvidencia` y se expone por el único getter
+`getResumenUdPrioritariasEvidenciaGestor`, usado por todas las ramas del XHTML.
+
+Cobertura directa de la ruta visible:
+
+- `AsistenteVirtualGestorBloque11ETest#paqueteDeEvidenciaEnLasRamasXhtmlUsaElResumenComunSinConectorColgante` verifica las cuatro expresiones XHTML, el formato con clave/nombre y la ausencia del conector `y`.
+- `AsistenteVirtualGestorBloque11ETest#resumenContraidoGestorUsaTerceraPersonaParaPendiente` invoca `getContenidoResumenDiagnosticoAsistenteVirtual`, que es el getter renderizado por el XHTML, y comprueba el literal de tercera persona.
+
+### 2. Tablero "Situación del estudiante"
+
+El indicador anterior estaba en `HubTrayectoriaEstudiante.xhtml:385` y consumía
+`#{expedienteAlumnoBean.unidadesBloqueadasOrientacionCurricularV2}`. Ese getter recorre
+`ResultadoEvaluacionCurricularV2DTO#getDecisiones()` y cuenta cada decisión de la **malla
+completa** con `habilitada=false`; por eso el número observado `45` no era el mismo conjunto
+restringido del Simulador/Validación. La disminución `46 -> 45` es consistente con que ENEB dejó
+de integrar las no disponibles después de 12-A; ENEMS conserva la condición de seriación.
+
+El indicador conserva exactamente ese universo, pero ahora se denomina **UD del plan aún no
+disponibles**. Debajo muestra sólo causas con valor mayor que cero mediante
+`#{expedienteAlumnoBean.desgloseUnidadesNoDisponiblesOrientacionCurricularV2}`:
+
+1. Sin oferta en el periodo.
+2. Semestres posteriores a la referencia.
+3. Seriación condicionada, con las claves correspondientes.
+4. Información en revisión.
+5. Otras condiciones V2.
+
+La clasificación es excluyente y suma el contador del plan. Para Seriación y En revisión se
+limita a UD ofertadas y toma `UnidadDecisionInscripcionDTO#estadoSeriacion` y los mismos motivos
+V2 de 12-A; por tanto, ese subconjunto coincide con la definición visible en
+Simulador/Validación. `PENDIENTE_POR_SERIACION` no se cuenta como bloqueo.
+
+No se pudo obtener el desglose numérico del expediente de QA desde esta sesión: la variable de
+entorno usada para esa consulta no está definida. No se escribió ningún identificador personal.
+La vista mostrará el desglose al desplegar el mismo resultado V2 que produjo el total observado de
+45.
+
+Cobertura:
+
+- `HubTrayectoriaOrientacionV2Test#tableroUsaNombreYDesgloseDeNoDisponiblesSobreTodaLaMalla` verifica la etiqueta y la expresión reales, y falla si reaparece `UD con restricción`.
+- `HubTrayectoriaOrientacionV2Test#tableroDesglosaElUniversoCompletoYSoloExponeSeriacionRevisionOfertadas` prueba el total de malla y las cinco causas, incluida `Seriación: 1 (ENEMS)`.
+
+### 3. Pruebas y regresión
+
+La ejecución dirigida previa a la regresión completa fue:
+
+```text
+cd codigoFuente/gestorWeb
+mvn -q -Dtest=AsistenteVirtualGestorBloque11ETest,HubTrayectoriaOrientacionV2Test test
+SUREFIRE_TOTAL tests=11 failures=0 errors=0 skipped=0
+```
+
+La regresión completa se registra al cierre de este anexo con los comandos exigidos:
+
+```text
+cd codigoFuente/basegestor && mvn -q clean test
+cd codigoFuente/gestorWeb && mvn -q clean test
+```
+
+Resultado de la ejecución completa posterior al cambio:
+
+| Módulo | Comando | Resultado de Surefire |
+|---|---|---:|
+| `basegestor` | `cd codigoFuente/basegestor && mvn -q clean test` | 885 pruebas, 0 fallas, 0 errores, 0 omitidas |
+| `gestorWeb` | `cd codigoFuente/gestorWeb && mvn -q clean test` | 120 pruebas, 0 fallas, 0 errores, 0 omitidas |

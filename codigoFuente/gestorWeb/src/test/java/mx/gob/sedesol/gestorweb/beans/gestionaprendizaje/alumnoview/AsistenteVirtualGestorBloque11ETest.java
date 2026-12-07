@@ -66,8 +66,21 @@ public class AsistenteVirtualGestorBloque11ETest {
         TablaCurricularAsistidaBean bean = crearBean(false, 1, 6);
         bean.getContexto().setSituacionAcademicaPeriodo("IRREGULAR");
 
-        assertEquals(bean.getResumenDiagnosticoSituacion(),
+        assertEquals(bean.getContenidoResumenDiagnosticoAsistenteVirtual(),
                 "Situación académica irregular. El estudiante tiene 1 unidad didáctica pendiente por regularizar (OB-1). La prioridad es registrarla en cuanto se oferte.");
+
+        String vista = leer("WebContent/views/private/gestionAprendizaje/alumnoView/tablaCurricularAsistida.xhtml");
+        assertTrue(vista.contains("contenidoResumenDiagnosticoAsistenteVirtual"));
+    }
+
+    @Test
+    public void paqueteDeEvidenciaEnLasRamasXhtmlUsaElResumenComunSinConectorColgante() throws Exception {
+        TablaCurricularAsistidaBean bean = crearBean(false, 1, 6);
+        assertEquals(bean.getResumenUdPrioritariasEvidenciaGestor(), "UD prioritarias: 1 (OB-1 – Unidad de prueba)");
+
+        String vista = leer("WebContent/views/private/gestionAprendizaje/alumnoView/tablaCurricularAsistida.xhtml");
+        assertEquals(contar(vista, "resumenUdPrioritariasEvidenciaGestor"), 4);
+        assertFalse(vista.contains("conteoUdPendientesPanel} y <strong>Regla aplicada"));
     }
 
     @Test
@@ -172,5 +185,15 @@ public class AsistenteVirtualGestorBloque11ETest {
 
     private String leer(String ruta) throws Exception {
         return new String(Files.readAllBytes(Paths.get(ruta)), StandardCharsets.UTF_8);
+    }
+
+    private int contar(String texto, String fragmento) {
+        int total = 0;
+        int inicio = 0;
+        while ((inicio = texto.indexOf(fragmento, inicio)) >= 0) {
+            total++;
+            inicio += fragmento.length();
+        }
+        return total;
     }
 }

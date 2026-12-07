@@ -382,8 +382,11 @@
 							<strong>#{expedienteAlumnoBean.unidadesPrioritariasOrientacionCurricularV2}</strong>
 						</div>
 						<div class="hub-orientation-card">
-							<span class="hub-kpi-label">UD con restricción</span>
+							<span class="hub-kpi-label">UD del plan aún no disponibles</span>
 							<strong>#{expedienteAlumnoBean.unidadesBloqueadasOrientacionCurricularV2}</strong>
+							<h:panelGroup rendered="#{not empty expedienteAlumnoBean.desgloseUnidadesNoDisponiblesOrientacionCurricularV2}">
+								<span class="hub-microcopy">#{expedienteAlumnoBean.desgloseUnidadesNoDisponiblesOrientacionCurricularV2}</span>
+							</h:panelGroup>
 						</div>
 						<div class="hub-orientation-card">
 							<span class="hub-kpi-label">Resultados reprobatorios</span>
