@@ -32,6 +32,21 @@ public class SeriacionInterbloqueBloque12HTest {
     }
 
     @Test
+    public void recalculoInterbloqueNoCambiaLaPestanaInicialDelAsistente() {
+        TablaCurricularAsistidaBean bean = bean(false, 1, 2);
+        TablaCurricularAsistidaBean.FilaAsistidaDTO eneb = fila(1L, "ENEB", 5, 1,
+                EstadoSeriacionUnidadDTO.SIN_SERIACION);
+        TablaCurricularAsistidaBean.FilaAsistidaDTO enems = consecuente(2L, "ENEMS", eneb);
+        eneb.setSeleccionada(Boolean.TRUE);
+        establecer(bean, eneb, enems);
+        bean.setIndicePestanaActiva(0);
+
+        bean.actualizarSeleccionInterbloque();
+
+        assertEquals(bean.getIndicePestanaActiva(), 0);
+    }
+
+    @Test
     public void desmarcarAntecedenteRetiraSubsecuenteYRestituyeCondicionada() {
         TablaCurricularAsistidaBean bean = bean(false, 1, 2);
         TablaCurricularAsistidaBean.FilaAsistidaDTO eneb = fila(1L, "ENEB", 5, 1,

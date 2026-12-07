@@ -885,7 +885,6 @@ public class TablaCurricularAsistidaBean extends BaseBean {
 
     /** Recalcula la única excepción de selección interbloque de RN-8.1 en modo sombra. */
     public void actualizarSeleccionInterbloque() {
-        indicePestanaActiva = getIndicePestanaSimulador();
         for (FilaAsistidaDTO fila : obtenerFilasPlanas()) {
             if (fila == null || fila.getEstadoSeriacion() != EstadoSeriacionUnidadDTO.CONDICIONADA
                     || !esRelacionInterbloqueSeleccionable(fila)) continue;
