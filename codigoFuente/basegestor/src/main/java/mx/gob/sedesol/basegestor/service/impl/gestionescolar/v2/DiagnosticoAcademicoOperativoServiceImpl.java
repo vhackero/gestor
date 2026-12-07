@@ -9,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.AsistenteInscripcionContextoDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.DiagnosticoAcademicoDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.EstadoAcademicoDTO;
+import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.EstadoSeriacionUnidadDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionBajasDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionMateriasReprobadasDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.MotivoDecisionDTO;
@@ -106,7 +107,7 @@ public class DiagnosticoAcademicoOperativoServiceImpl implements DiagnosticoAcad
                 }
                 boolean noAcreditada = esNoAcreditada(unidad.getEstatusHistorico());
                 boolean omision = esOmissionRegistroContabilizable(unidad);
-                boolean bloqueada = esBloqueadaPorSeriacion(unidad, noAcreditadasPorId);
+                boolean bloqueada = esRestriccionVigenteDelSimulador(unidad);
                 boolean critica = Boolean.TRUE.equals(unidad.getPrioritaria()) || esMotivoBloqueante(unidad);
 
                 if (omision) {
@@ -256,6 +257,27 @@ public class DiagnosticoAcademicoOperativoServiceImpl implements DiagnosticoAcad
             }
         }
         return false;
+    }
+
+    /** Mismo universo que el simulador: oferta, no acreditada y fuera de curso. */
+    private boolean esRestriccionVigenteDelSimulador(UnidadDecisionInscripcionDTO unidad) {
+        if (unidad == null || !Boolean.TRUE.equals(unidad.getOfertada())
+                || esUnidadAcreditada(unidad) || esUnidadEnCurso(unidad)) {
+            return false;
+        }
+        return Boolean.TRUE.equals(unidad.getBloqueada())
+                || unidad.getEstadoSeriacion() == EstadoSeriacionUnidadDTO.CONDICIONADA
+                || unidad.getEstadoSeriacion() == EstadoSeriacionUnidadDTO.EN_REVISION;
+    }
+
+    private boolean esUnidadAcreditada(UnidadDecisionInscripcionDTO unidad) {
+        return contiene(unidad.getEstatusHistorico(), "ACREDITADA") || contiene(unidad.getEstatusHistorico(), "APROBADA")
+                || contiene(unidad.getEstatusHistorico(), "REGULARIZADA");
+    }
+
+    private boolean esUnidadEnCurso(UnidadDecisionInscripcionDTO unidad) {
+        return contiene(unidad.getEstatusPeriodo(), "EN_CURSO") || contiene(unidad.getEstatusPeriodo(), "EN CURSO")
+                || contiene(unidad.getEstatusHistorico(), "EN_CURSO") || contiene(unidad.getEstatusHistorico(), "EN CURSO");
     }
 
     private int valor(Integer numero) {

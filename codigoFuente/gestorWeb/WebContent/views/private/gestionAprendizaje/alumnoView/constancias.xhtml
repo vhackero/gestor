@@ -74,9 +74,29 @@
 					display: block;
 					font-size: 13px;
 					font-weight: 700;
-					letter-spacing: .04em;
+					letter-spacing: normal;
 					margin-bottom: 4px;
-					text-transform: uppercase;
+					text-transform: none;
+				}
+				.historial-actions .historial-action-button {
+					max-width: 100%;
+					height: auto;
+					min-height: 38px;
+					padding: 8px 12px;
+					overflow: visible;
+					white-space: normal;
+					word-break: normal;
+				}
+				.ui-datatable .ui-inputfield.historial-filter-input,
+				input.historial-filter-input { min-width: 22rem !important; width: 22rem; box-sizing: border-box; }
+				@media (max-width: 767px) {
+					.historial-actions .historial-action-button {
+						display: block;
+						margin: 0 0 10px !important;
+						width: 100%;
+					}
+					.ui-datatable .ui-inputfield.historial-filter-input,
+					input.historial-filter-input { min-width: 0 !important; width: 100%; }
 				}
 			</style>
 			<script type="text/javascript">
@@ -121,17 +141,22 @@
 					<h:outputText value="#{constanciasBean.mensajeTransicionAsistentePrevio}" />
 					<p:commandLink value="Asistente de inscripción y orientación educativa"
 						action="#{constanciasBean.navegaAsistenteCurricular}"
-						ajax="false" />
+						ajax="false" style="font-weight:bold;text-decoration:underline;" />
 					<h:outputText value="." />
 				</div>
 			</div>
 			<div class="historial-actions">
+				<ui:fragment rendered="#{constanciasBean.vistaGestor}">
+					<p:commandButton value="Volver a situación del estudiante"
+						action="#{expedienteAlumnoBean.navegaHubTrayectoriaEstudiante}"
+						ajax="false" styleClass="btn btn-default historial-action-button" style="margin-right:10px;" />
+				</ui:fragment>
 				<p:commandButton value="Mapa curricular dinámico"
 					action="#{constanciasBean.navegaMallaCurricularAlumno}"
-					ajax="false" styleClass="btn btn-primary" style="margin-right:10px;" />
+					ajax="false" styleClass="btn btn-primary historial-action-button" style="margin-right:10px;" />
 				<p:commandButton value="Asistente de inscripción y orientación educativa"
 					action="#{constanciasBean.navegaAsistenteCurricular}"
-					ajax="false" styleClass="btn btn-primary" />
+					ajax="false" styleClass="btn btn-primary historial-action-button" />
 			</div>
 			<hr />
 
@@ -142,7 +167,7 @@
 						<div class="form-group">
 							<div class="row">
 								<div class="col-md-3 col-xs-12">
-									<h:outputLabel value="#{sistema.obtenerTexto('gw.alumno.constancias.matricula')}" styleClass="bloque" />
+									<h:outputLabel value="Matrícula" styleClass="bloque" />
 									<h:outputText
 										value="#{constanciasBean.historialAcademico.matricula}">
 
@@ -159,7 +184,7 @@
 									<h:outputLabel value="#{sistema.obtenerTexto('gw.alumno.constancias.promedio')}" styleClass="bloque" />
 									<h:outputText
 										value="#{constanciasBean.promedioHistorial}">
-										<f:convertNumber pattern="#0.00" />
+										<f:convertNumber pattern="#0.00" locale="en_US" />
 									</h:outputText>
 								</div>
 
@@ -211,9 +236,9 @@
 						<div class="form-group">
 							<div class="row">
 								<div class="col-md-3 col-xs-12">
-									<h:outputLabel value="#{sistema.obtenerTexto('gw.alumno.constancias.estatus')}" styleClass="bloque" />
+									<h:outputLabel value="Estatus académico" styleClass="bloque" style="font-weight:bold;" />
 									<h:outputText
-										value="#{constanciasBean.historialAcademico.estatus} ">
+										value="#{constanciasBean.estatusAcademicoHistorial}" style="font-weight:bold;">
 
 									</h:outputText>
 								</div>
@@ -226,7 +251,7 @@
 									</h:outputText>
 								</div>
 								<div class="col-md-3 col-xs-12">
-									<h:outputLabel value="#{sistema.obtenerTexto('gw.alumno.constancias.fechaConsulta')}" styleClass="bloque" />
+									<h:outputLabel value="Fecha de consulta" styleClass="bloque" />
 									<h:outputText
 										value="#{constanciasBean.historialAcademico.fechaConsulta}">
 										<f:convertDateTime pattern="dd/MM/yyyy" />
@@ -254,7 +279,7 @@
 										value="#{sistema.obtenerTexto('gw.global.tablas.etiqueta.busqueda')}" />
 									<p:inputText id="globalFilter"
 										onkeyup="PF('tblConstancias').filter()"
-										placeholder="#{sistema.obtenerTexto('gw.global.tablas.etiqueta.ayuda')}" />
+										placeholder="Buscar por clave o nombre de unidad didáctica" styleClass="historial-filter-input" />
 								</p:outputPanel>
 							</f:facet>
 							<ui:include src="columnasHistorial.xhtml" />

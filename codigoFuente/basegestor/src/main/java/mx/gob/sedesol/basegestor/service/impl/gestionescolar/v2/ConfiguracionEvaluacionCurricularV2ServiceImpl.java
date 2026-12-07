@@ -22,6 +22,8 @@ public class ConfiguracionEvaluacionCurricularV2ServiceImpl implements Configura
     public static final String REFERENCIA_COMUNICADO_INSTITUCIONAL = "Decisiones_institucionales_motor_v2_RN_PE2024_2027.md v6, secciones A y C";
     public static final String DOCUMENTO_DECISIONES_PENDIENTES = "Decisiones_institucionales_motor_v2_RN_PE2024_2027.md v6";
     public static final String VIGENCIA_DECISIONES_PENDIENTES = "2026-11-19";
+    public static final String DOCUMENTO_SUPUESTOS_G1_G2 = "Supuesto provisional – pendiente de confirmación Control escolar, acuerdo 29-11-2026";
+    public static final String VIGENCIA_SUPUESTOS_G1_G2 = "2026-11-29";
 
     @Override
     public ConfiguracionEvaluacionCurricularV2DTO obtenerConfiguracion() {
@@ -40,6 +42,7 @@ public class ConfiguracionEvaluacionCurricularV2ServiceImpl implements Configura
         parametros.setUmbralRezagoSevero(obtenerEntero("V2_UMBRAL_REZAGO_SEVERO", Integer.valueOf(4)));
         parametros.setMaxSemestresBajaTemporal(obtenerEntero("V2_MAX_SEMESTRES_BAJA_TEMPORAL", Integer.valueOf(3)));
         parametros.setOptativasRequeridas(obtenerEntero("V2_OPTATIVAS_REQUERIDAS", Integer.valueOf(8)));
+        parametros.setTotalCreditosAvance(obtenerPropiedad("V2_TOTAL_CREDITOS_AVANCE", "REQUISITO_SIN_ADICIONALES"));
         parametros.setCtr01PeriodoInicio(configuracion.getCtr01PeriodoInicio());
         parametros.setCtr01Semestre(configuracion.getCtr01SemestreObjetivo());
         parametros.setDocumentoRespaldo("P2024-2027- Reglas de negocio_Octubre 2026_20261119_0055.docx");
@@ -59,6 +62,13 @@ public class ConfiguracionEvaluacionCurricularV2ServiceImpl implements Configura
         parametros.setTextoComunicadoInstitucional(obtenerPropiedad("V2_COMUNICADO_INSTITUCIONAL_TEXTO", TEXTO_COMUNICADO_INSTITUCIONAL));
         parametros.setReferenciaComunicadoInstitucional(obtenerPropiedad("V2_COMUNICADO_INSTITUCIONAL_REFERENCIA", REFERENCIA_COMUNICADO_INSTITUCIONAL));
         parametros.setVigenciaComunicadoInstitucional(obtenerPropiedad("V2_COMUNICADO_INSTITUCIONAL_VIGENCIA", "2027-1"));
+        parametros.setTratamientoG1ActaAbierta(obtenerPropiedad("V2_G1_ACTA_ABIERTA", "EN_CURSO_HASTA_CIERRE_ACTA"));
+        parametros.setTratamientoG2ActaCerrada(obtenerPropiedad("V2_G2_ACTA_CERRADA", "ACTA_CERRADA_RESULTADO_DEFINITIVO"));
+        parametros.setDocumentoRespaldoG1G2(obtenerPropiedad("V2_G1_G2_DOCUMENTO", DOCUMENTO_SUPUESTOS_G1_G2));
+        parametros.setVigenciaG1G2(obtenerPropiedad("V2_G1_G2_VIGENCIA", VIGENCIA_SUPUESTOS_G1_G2));
+        parametros.setCalendarioConfirmacionAjusteB2(obtenerPropiedad("V2_G3_CONFIRMACION_AJUSTE_B2", ""));
+        parametros.setDocumentoRespaldoG3(obtenerPropiedad("V2_G3_DOCUMENTO", "Calendario institucional B2 pendiente de fuente confirmada"));
+        parametros.setVigenciaG3(obtenerPropiedad("V2_G3_VIGENCIA", ""));
         configuracion.setParametrosCurriculares(parametros);
         return configuracion;
     }

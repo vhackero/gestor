@@ -116,7 +116,10 @@ public class MallaDiagramaNodoDTO implements Serializable {
 	 */
 	public String getEstatusTooltip() {
 		String estatusMostrado = getEstatusVisual();
-		return "Bloqueada".equalsIgnoreCase(estatusMostrado) ? "Por cursar" : estatusMostrado;
+		if ("Bloqueada".equalsIgnoreCase(estatusMostrado)) {
+			return "Por cursar";
+		}
+		return "Aprobada".equalsIgnoreCase(estatusMostrado) ? "Acreditada" : estatusMostrado;
 	}
 
 	public void setEstatus(String estatus) {

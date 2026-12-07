@@ -16,6 +16,8 @@ import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionContextoD
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionPersonaDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.UnidadDecisionInscripcionDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.ContextoEvaluacionCurricularV2DTO;
+import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.CodigoMotivoCurricularV2;
+import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.DecisionUnidadCurricularV2DTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.EvaluacionCargaMaximaCurricularV2DTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.EstadoUnidadCurricularV2;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.EstadoIntentoAcreditacionV2;
@@ -55,6 +57,8 @@ public class ContextoEvaluacionCurricularV2AdapterTest {
 
         assertTrue(unidad.getSeleccionable());
         assertTrue(unidad.getOfertada());
+        assertTrue(contexto.getUnidades().get(0).getGrupoActivoConocido());
+        assertTrue(contexto.getUnidades().get(0).getCupoDisponibleConocido());
         assertEquals(1, resultado.getDecisiones().size());
         assertFalse(resultado.getMensajes().isEmpty());
     }
@@ -110,6 +114,46 @@ public class ContextoEvaluacionCurricularV2AdapterTest {
         assertEquals(EstadoUnidadCurricularV2.REPROBADA, contexto.getUnidades().get(0).getEstado());
         assertEquals(EstadoUnidadCurricularV2.BAJA_PARCIAL, contexto.getUnidades().get(1).getEstado());
         assertEquals(EstadoUnidadCurricularV2.NO_CURSADA, contexto.getUnidades().get(2).getEstado());
+    }
+
+    @Test
+    public void optativaMarcadaComoOpcionalNoIntegraRequerimientoCurricular() {
+        UnidadDecisionInscripcionDTO unidad = unidad("API", "Por cursar", "OPCIONAL");
+        unidad.setTipoUd("Optativa");
+
+        ContextoEvaluacionCurricularV2DTO contexto = adapter.construirDesdeAsistente(asistente(unidad));
+        ResultadoEvaluacionCurricularV2DTO resultado = evaluator.evaluarSombra(contexto);
+
+        assertEquals(contexto.getUnidades().get(0).getNecesariaParaRequerimientoCurricular(), Boolean.FALSE);
+        assertEquals(contexto.getUnidades().get(0).getEstado(), EstadoUnidadCurricularV2.NO_INSCRITA);
+        assertTrue(contexto.getUnidades().get(0).getReferenciasHistoricas()
+                .contains("TRATAMIENTO_OPTATIVA:OPCIONAL_FUERA_DE_REQUERIMIENTO"));
+        DecisionUnidadCurricularV2DTO decision = resultado.getDecisiones().get(0);
+        assertFalse(decision.getMotivos().contains(CodigoMotivoCurricularV2.DATOS_INSUFICIENTES));
+    }
+
+    @Test
+    public void porCursarEsNoInscritaYNoInformacionIndeterminada() {
+        UnidadDecisionInscripcionDTO unidad = unidad("API", "Por cursar", "Recomendada");
+
+        ContextoEvaluacionCurricularV2DTO contexto = adapter.construirDesdeAsistente(asistente(unidad));
+
+        assertEquals(contexto.getUnidades().get(0).getEstado(), EstadoUnidadCurricularV2.NO_INSCRITA);
+    }
+
+    @Test
+    public void optativaLegacyRecomendadaFueraDeCatalogoNoSeMarcaEnRevision() {
+        UnidadDecisionInscripcionDTO unidad = unidad("API", "Por cursar", "Recomendada");
+        unidad.setTipoUd("Optativa");
+
+        ContextoEvaluacionCurricularV2DTO contexto = adapter.construirDesdeAsistente(asistente(unidad));
+        ResultadoEvaluacionCurricularV2DTO resultado = evaluator.evaluarSombra(contexto);
+
+        assertEquals(contexto.getUnidades().get(0).getNecesariaParaRequerimientoCurricular(), Boolean.FALSE);
+        assertTrue(contexto.getUnidades().get(0).getReferenciasHistoricas()
+                .contains("TRATAMIENTO_OPTATIVA:FUERA_DE_CATALOGO_REQUERIDO"));
+        assertFalse(resultado.getDecisiones().get(0).getMotivos()
+                .contains(CodigoMotivoCurricularV2.DATOS_INSUFICIENTES));
     }
 
     @Test

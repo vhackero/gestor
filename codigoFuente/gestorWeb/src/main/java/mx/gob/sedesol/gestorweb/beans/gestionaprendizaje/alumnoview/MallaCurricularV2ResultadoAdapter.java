@@ -20,6 +20,7 @@ public class MallaCurricularV2ResultadoAdapter {
 	private static final String ESTATUS_NO_INSCRITA = "No inscrita";
 	private static final String ESTATUS_BAJA = "Baja";
 	private static final String ESTATUS_EN_CURSO = "En curso";
+	private static final String ESTATUS_REGULARIZADA = "Regularizada";
 	private static final String ESTATUS_BLOQUEADA = "Bloqueada";
 	private static final String COLOR_BLOQUEADA = "#000000";
 
@@ -27,6 +28,7 @@ public class MallaCurricularV2ResultadoAdapter {
 		String valor = StringUtils.trimToEmpty(estado);
 		// El estado histórico prevalece sobre etiquetas operativas de la Malla.
 		if (programaNodo != null && ESTATUS_NO_ACREDITADA.equals(programaNodo.getEstatus())) return ESTATUS_NO_ACREDITADA;
+		if (programaNodo != null && ESTATUS_REGULARIZADA.equals(programaNodo.getEstatus())) return ESTATUS_REGULARIZADA;
 		if (programaNodo != null && ESTATUS_APROBADA.equals(programaNodo.getEstatus())) return ESTATUS_APROBADA;
 		if (programaNodo != null && ESTATUS_BAJA.equals(programaNodo.getEstatus())) return ESTATUS_BAJA;
 		if (programaNodo != null && ESTATUS_EN_CURSO.equals(programaNodo.getEstatus())) return ESTATUS_EN_CURSO;
@@ -70,6 +72,9 @@ public class MallaCurricularV2ResultadoAdapter {
 			if (nodo == null || decision == null) {
 				continue;
 			}
+			if (StringUtils.isBlank(nodo.getDetalleMotivoPrincipal())) {
+				nodo.setDetalleMotivoPrincipal(describirEstadoEstudiante(nodo));
+			}
 			contarEstatus(aplicacion, nodo);
 			if (Boolean.TRUE.equals(decision.getHabilitada())) {
 				aplicacion.habilitadas++;
@@ -83,7 +88,9 @@ public class MallaCurricularV2ResultadoAdapter {
 			if (decision.getEstadosSombra().contains(EstadoDecisionUnidadCurricularV2.REQUIERE_REVISION)) {
 				aplicacion.requiereRevision++;
 			}
-			if (!decision.getMotivos().isEmpty()) {
+			// El panel de una UD ya acreditada, regularizada o en curso explica su
+			// situación académica; no se sustituye por restricciones de una oferta futura.
+			if (!conservaEstatusHistorico(nodo.getEstatus()) && !decision.getMotivos().isEmpty()) {
 				nodo.setDetalleMotivoPrincipal(construirMotivoVisible(decision, nodo));
 			}
 			if (Boolean.TRUE.equals(decision.getPrioritaria())) {
@@ -94,6 +101,19 @@ public class MallaCurricularV2ResultadoAdapter {
 		return aplicacion;
 	}
 
+	/** Texto del panel de detalle; no expone códigos internos ni infiere oferta para una UD acreditada. */
+	public String describirEstadoEstudiante(MallaDiagramaNodoDTO nodo) {
+		String estado = normalizarEstatusDetalle(nodo == null ? null : nodo.getEstatus(), nodo);
+		if (ESTATUS_APROBADA.equals(estado)) return "Acreditada; sus créditos forman parte de tu avance curricular.";
+		if (ESTATUS_REGULARIZADA.equals(estado)) return "Acreditada después de recursarla; conserva su antecedente.";
+		if (ESTATUS_NO_ACREDITADA.equals(estado)) return "Adeudo vigente; se regulariza recursando la UD.";
+		if (ESTATUS_EN_CURSO.equals(estado)) return "Inscrita en el periodo actual; resultado pendiente.";
+		if (ESTATUS_BAJA.equals(estado)) return "Baja autorizada; no equivale a una reprobación.";
+		return nodo != null && nodo.isBloqueada()
+				? "Pendiente por seriación; requiere acreditar la unidad didáctica antecedente."
+				: "Por cursar; revisa la oferta y las condiciones aplicables.";
+	}
+
 	private String construirMotivoVisible(DecisionUnidadCurricularV2DTO decision, MallaDiagramaNodoDTO nodo) {
 		List<String> mensajes = new ArrayList<String>();
 		for (CodigoMotivoCurricularV2 motivo : decision.getMotivos()) {
@@ -102,12 +122,12 @@ public class MallaCurricularV2ResultadoAdapter {
 				mensajes.add(mensaje);
 			}
 		}
-		String reglas = obtenerReglasAplicadas(decision);
 		String detalle = StringUtils.join(mensajes, " ");
 		if (StringUtils.isBlank(detalle)) {
 			detalle = "La unidad didáctica tiene una restricción curricular que debe revisarse antes de seleccionarla.";
 		}
-		return StringUtils.isBlank(reglas) ? detalle : detalle + " Regla aplicable: " + reglas + ".";
+		// Los códigos de regla permanecen en data-v2 y trazas; la malla usa lenguaje académico.
+		return detalle;
 	}
 
 	private String describirMotivo(CodigoMotivoCurricularV2 motivo, MallaDiagramaNodoDTO nodo) {
@@ -173,7 +193,8 @@ public class MallaCurricularV2ResultadoAdapter {
 
 	private boolean conservaEstatusHistorico(String estatus) {
 		return ESTATUS_APROBADA.equals(estatus) || ESTATUS_NO_ACREDITADA.equals(estatus)
-				|| ESTATUS_NO_INSCRITA.equals(estatus) || ESTATUS_BAJA.equals(estatus) || ESTATUS_EN_CURSO.equals(estatus);
+				|| ESTATUS_REGULARIZADA.equals(estatus) || ESTATUS_NO_INSCRITA.equals(estatus)
+				|| ESTATUS_BAJA.equals(estatus) || ESTATUS_EN_CURSO.equals(estatus);
 	}
 
 	private void aplicarEstatusBloqueado(MallaDiagramaNodoDTO nodo) {

@@ -55,6 +55,8 @@ public class AsistenteInscripcionContextoDTO implements Serializable {
     /** Malla completa del plan, distinta de la oferta/candidatas del periodo. */
     private List<UnidadDecisionInscripcionDTO> unidadesMapaPlan;
     private List<UnidadDecisionInscripcionDTO> unidadesCandidatasPeriodo;
+    /** Sólo movimientos formales; la ausencia no permite inferir sustituciones. */
+    private List<SustitucionOptativaAdicionalDTO> sustitucionesOptativasAdicionales;
     private List<PeriodoTrayectoriaV2DTO> periodosTrayectoriaV2;
     private List<IntentoAcreditacionUnidadV2DTO> historialIntentosV2;
     private List<EscenarioCargaDTO> escenarios;
@@ -67,6 +69,7 @@ public class AsistenteInscripcionContextoDTO implements Serializable {
         this.unidades = new ArrayList<UnidadDecisionInscripcionDTO>();
         this.unidadesMapaPlan = new ArrayList<UnidadDecisionInscripcionDTO>();
         this.unidadesCandidatasPeriodo = new ArrayList<UnidadDecisionInscripcionDTO>();
+        this.sustitucionesOptativasAdicionales = new ArrayList<SustitucionOptativaAdicionalDTO>();
         this.periodosTrayectoriaV2 = new ArrayList<PeriodoTrayectoriaV2DTO>();
         this.historialIntentosV2 = new ArrayList<IntentoAcreditacionUnidadV2DTO>();
         this.escenarios = new ArrayList<EscenarioCargaDTO>();
@@ -351,6 +354,10 @@ public class AsistenteInscripcionContextoDTO implements Serializable {
     public void setUnidadesMapaPlan(List<UnidadDecisionInscripcionDTO> valores) { unidadesMapaPlan = valores == null ? new ArrayList<UnidadDecisionInscripcionDTO>() : valores; }
     public List<UnidadDecisionInscripcionDTO> getUnidadesCandidatasPeriodo() { return unidadesCandidatasPeriodo; }
     public void setUnidadesCandidatasPeriodo(List<UnidadDecisionInscripcionDTO> valores) { unidadesCandidatasPeriodo = valores == null ? new ArrayList<UnidadDecisionInscripcionDTO>() : valores; }
+    public List<SustitucionOptativaAdicionalDTO> getSustitucionesOptativasAdicionales() { return sustitucionesOptativasAdicionales; }
+    public void setSustitucionesOptativasAdicionales(List<SustitucionOptativaAdicionalDTO> valores) {
+        sustitucionesOptativasAdicionales = valores == null ? new ArrayList<SustitucionOptativaAdicionalDTO>() : valores;
+    }
     public List<PeriodoTrayectoriaV2DTO> getPeriodosTrayectoriaV2() { return periodosTrayectoriaV2; }
     public void setPeriodosTrayectoriaV2(List<PeriodoTrayectoriaV2DTO> valores) { periodosTrayectoriaV2 = valores == null ? new ArrayList<PeriodoTrayectoriaV2DTO>() : valores; }
     public List<IntentoAcreditacionUnidadV2DTO> getHistorialIntentosV2() { return historialIntentosV2; }

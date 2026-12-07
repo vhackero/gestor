@@ -11,6 +11,18 @@ import mx.gob.sedesol.gestorweb.beans.gestionaprendizaje.alumnoview.TablaCurricu
 public class AsistenteCurricularV2ResultadoAdapter {
 	public void aplicar(FilaAsistidaDTO fila, DecisionUnidadCurricularV2DTO decision) {
 		if (fila == null || decision == null) return;
+		// Una UD ya inscrita no es una candidata de selección. Su resultado
+		// pendiente prevalece sobre restricciones de una carga futura.
+		if ("EN_CURSO".equalsIgnoreCase(fila.getEstatusPeriodo())
+				|| "EN CURSO".equalsIgnoreCase(fila.getEstatusPeriodo())) {
+			fila.setBloqueada(Boolean.FALSE);
+			fila.setSeleccionable(Boolean.FALSE);
+			fila.setRecomendada(Boolean.FALSE);
+			fila.setMotivoPrincipal("Inscrita en el periodo actual; el resultado está pendiente.");
+			fila.setAccionSugerida("No requiere acción: espera el resultado de la UD.");
+			fila.getMotivos().clear();
+			return;
+		}
 		boolean habilitada = Boolean.TRUE.equals(decision.getHabilitada());
 		boolean ofertaDisponible = decision.getOfertaEvaluadaV2() == null ? habilitada : Boolean.TRUE.equals(decision.getOfertaEvaluadaV2());
 		boolean restriccionAcademica = !habilitada && tieneRestriccionAcademica(decision.getMotivos());
@@ -22,8 +34,13 @@ public class AsistenteCurricularV2ResultadoAdapter {
 			fila.setPrioridad("PRIORITARIA");
 		}
 		if (!decision.getMotivos().isEmpty()) {
-			String motivo = describirMotivos(decision.getMotivos());
+			String motivo = Boolean.TRUE.equals(decision.getPrioritaria()) && esAdeudoVigente(fila)
+					? "Adeudo vigente: se regulariza recursando la misma UD."
+					: describirMotivos(decision.getMotivos());
 			fila.setMotivoPrincipal(motivo);
+			if (Boolean.TRUE.equals(decision.getPrioritaria()) && esAdeudoVigente(fila)) {
+				fila.setAccionSugerida("Inclúyela en tu carga cuando tenga oferta.");
+			}
 			MotivoVisualDTO visual = new MotivoVisualDTO();
 			visual.setCodigo("V2");
 			visual.setSeveridad(restriccionAcademica ? "RESTRICCION" : "INFORMACION");
@@ -32,6 +49,11 @@ public class AsistenteCurricularV2ResultadoAdapter {
 			visual.setBloqueante(Boolean.valueOf(restriccionAcademica));
 			fila.getMotivos().add(0, visual);
 		}
+	}
+
+	private boolean esAdeudoVigente(FilaAsistidaDTO fila) {
+		return fila != null && ("REPROBADA".equalsIgnoreCase(fila.getEstatusHistorico())
+				|| "NO_ACREDITADA".equalsIgnoreCase(fila.getEstatusHistorico()));
 	}
 
 	private boolean tieneRestriccionAcademica(List<CodigoMotivoCurricularV2> motivos) {

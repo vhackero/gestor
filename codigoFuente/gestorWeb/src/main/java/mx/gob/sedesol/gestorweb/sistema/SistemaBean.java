@@ -26,6 +26,8 @@ import mx.gob.sedesol.basegestor.service.admin.TextoSistemaService;
 public class SistemaBean implements Serializable {
 
 	private static final long serialVersionUID = 1L;
+	private static final String TEXTO_HISTORIAL_PROGRAMA_EDUCATIVO = "gw.alumno.constancias.programaEducativo";
+	private static final String TEXTO_HISTORIAL_NO_PRESENTADAS = "gw.alumno.constancias.noPresentadas";
 	
 	private static final Logger logger = Logger.getLogger(SistemaBean.class);
 
@@ -58,7 +60,12 @@ public class SistemaBean implements Serializable {
 	}
 	
 	public String obtenerTexto(String clave) {
-        return textos.getOrDefault(clave, clave);
+		String texto = textos.getOrDefault(clave, clave);
+		// La ficha de historial usa textos configurables ya existentes en la BD.
+		// Se normalizan al presentarlos para ambas perspectivas sin modificar el catálogo.
+		if (TEXTO_HISTORIAL_PROGRAMA_EDUCATIVO.equals(clave)) return "Programa educativo";
+		if (TEXTO_HISTORIAL_NO_PRESENTADAS.equals(clave)) return "No presentadas";
+        return texto;
 	}
 	
 	public String obtenerCabeceraHistorial(String claveColumna) {

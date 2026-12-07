@@ -8,6 +8,7 @@ import java.text.Normalizer;
 import java.util.HashSet;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -26,11 +27,16 @@ import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.AsistenteInscripcion
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.ContextoAsistenteCurricularV2DTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.DecisionUnidadCurricularV2DTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.ResultadoEvaluacionCurricularV2DTO;
+import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.EvaluacionIntentosUnidadV2DTO;
+import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.EstadoDecisionUnidadCurricularV2;
+import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.AvisoEvaluacionCurricularV2DTO;
+import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.TrazaReglaAplicadaV2DTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestion.aprendizaje.EventoConstanciaDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionPersonaDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionBajasDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionMateriasCursadasDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.UnidadDecisionInscripcionDTO;
+import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.RelacionSeriacionDTO;
 import mx.gob.sedesol.basegestor.commons.dto.inscripcion.InscripcionPreviaMateriasDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.MallaAlumnoProgramaDTO;
 import mx.gob.sedesol.basegestor.commons.dto.planesyprogramas.FichaDescProgramaDTO;
@@ -171,6 +177,8 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 	private boolean intentoCargaFichaIntegralV2;
 	private Map<Long, UnidadDecisionInscripcionDTO> unidadesAsistentePorPrograma;
 	private Map<Long, DecisionUnidadCurricularV2DTO> decisionesV2PorPrograma;
+	/** Contexto completo de la malla para resolver el antecedente directo del nodo seleccionado. */
+	private Map<Integer, MallaDiagramaNodoDTO> nodosProgramaDetalle;
 
 	@PostConstruct
 	public void init() {
@@ -199,6 +207,7 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 		semestresTabla = new ArrayList<>();
 		unidadesAsistentePorPrograma = new HashMap<>();
 		decisionesV2PorPrograma = new HashMap<>();
+		nodosProgramaDetalle = new HashMap<>();
 
 		Long idPersona = trayectoriaAcademicaContextoBean.resolverIdPersonaObjetivo(idPersonaEnSesion());
 		idPersonaObjetivo = idPersona;
@@ -528,6 +537,7 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 		aplicarEstatusEnCurso(programasPorId, estatusPorPrograma);
 		aplicarBloqueos(programasPorId, programaAntecedentePorId, estatusPorPrograma);
 		aplicarIndicadoresVisuales(programasPorId, estatusPorPrograma);
+		nodosProgramaDetalle = new HashMap<>(programasPorId);
 		reconstruirDetallesContextuales(programasPorId, fichasProgramaPorId);
 		aplicarResultadoV2(programasPorId);
 		actualizarFilasTabla(filasTablaPorPrograma, programasPorId);
@@ -557,6 +567,51 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 			estatusEstudiante = "Irregular";
 		}
 	}
+
+	/** Contrato pasivo para validación runtime; la Malla no interpreta de nuevo el resultado V2. */
+	public String getV2AdeudosVigentes() { return atributoV2(resultadoEvaluacionV2 == null ? null : resultadoEvaluacionV2.getAdeudosVigentes()); }
+	public String getV2AdeudosEnRevision() { return atributoV2(resultadoEvaluacionV2 == null ? null : resultadoEvaluacionV2.getAdeudosEnRevision()); }
+	public String getV2ResultadosReprobatorios() { return atributoV2(resultadoEvaluacionV2 == null ? null : resultadoEvaluacionV2.getResultadosReprobatoriosInformativos()); }
+	public String getV2SemestreReferencia() { return atributoV2(resultadoEvaluacionV2 == null ? null : resultadoEvaluacionV2.getSemestreReferencia()); }
+	public String getV2Avisos() {
+		if (resultadoEvaluacionV2 == null || resultadoEvaluacionV2.getAvisos().isEmpty()) return "";
+		List<String> codigos = new ArrayList<String>();
+		for (AvisoEvaluacionCurricularV2DTO aviso : resultadoEvaluacionV2.getAvisos())
+			if (aviso != null && aviso.getCodigo() != null) codigos.add(aviso.getCodigo().name());
+		return StringUtils.join(codigos, "|");
+	}
+	public String getV2SupuestosG1G2() {
+		if (resultadoEvaluacionV2 == null) return "";
+		Set<String> supuestos = new LinkedHashSet<String>();
+		for (TrazaReglaAplicadaV2DTO traza : resultadoEvaluacionV2.getTrazas()) {
+			if (traza == null || traza.getResultado() == null) continue;
+			if (traza.getResultado().contains("SUPUESTO_PROVISIONAL_G1")) supuestos.add("G1");
+			if (traza.getResultado().contains("SUPUESTO_PROVISIONAL_G2")) supuestos.add("G2");
+		}
+		return StringUtils.join(supuestos, "|");
+	}
+	public String v2DecisionNodo(MallaDiagramaNodoDTO nodo) {
+		DecisionUnidadCurricularV2DTO decision = decisionV2(nodo);
+		if (decision == null || decision.getEstadosSombra().isEmpty()) return "";
+		if (decision.getEstadosSombra().contains(EstadoDecisionUnidadCurricularV2.BLOQUEADA)) return "BLOQUEADA";
+		if (decision.getEstadosSombra().contains(EstadoDecisionUnidadCurricularV2.PRIORITARIA)) return "PRIORITARIA";
+		if (decision.getEstadosSombra().contains(EstadoDecisionUnidadCurricularV2.REQUIERE_REVISION)) return "REQUIERE_REVISION";
+		return "HABILITADA";
+	}
+	public String v2MotivosNodo(MallaDiagramaNodoDTO nodo) { DecisionUnidadCurricularV2DTO d = decisionV2(nodo); return d == null ? "" : StringUtils.join(d.getMotivos(), "|"); }
+	public String v2Estado81Nodo(MallaDiagramaNodoDTO nodo) { DecisionUnidadCurricularV2DTO d = decisionV2(nodo); return d == null ? "" : StringUtils.defaultString(d.getEstadoOperativoInterbloque()); }
+	public String v2OportunidadesConsumidasNodo(MallaDiagramaNodoDTO nodo) { EvaluacionIntentosUnidadV2DTO e = intentosV2(nodo); return atributoV2(e == null ? null : e.getOportunidadesConsumidas()); }
+	public String v2OportunidadesEnCursoNodo(MallaDiagramaNodoDTO nodo) { EvaluacionIntentosUnidadV2DTO e = intentosV2(nodo); return atributoV2(e == null ? null : e.getIntentoEnCurso()); }
+	public String v2OportunidadesDisponiblesNodo(MallaDiagramaNodoDTO nodo) { EvaluacionIntentosUnidadV2DTO e = intentosV2(nodo); return atributoV2(e == null ? null : e.getOportunidadesDisponibles()); }
+	public String v2RecursamientosNodo(MallaDiagramaNodoDTO nodo) { EvaluacionIntentosUnidadV2DTO e = intentosV2(nodo); return atributoV2(e == null ? null : e.getRecursamientos()); }
+	private DecisionUnidadCurricularV2DTO decisionV2(MallaDiagramaNodoDTO nodo) { return nodo == null || nodo.getProgramaId() == null ? null : decisionesV2PorPrograma.get(Long.valueOf(nodo.getProgramaId().longValue())); }
+	private EvaluacionIntentosUnidadV2DTO intentosV2(MallaDiagramaNodoDTO nodo) {
+		DecisionUnidadCurricularV2DTO decision = decisionV2(nodo);
+		if (decision == null || resultadoEvaluacionV2 == null) return null;
+		for (EvaluacionIntentosUnidadV2DTO e : resultadoEvaluacionV2.getEvaluacionesIntentos()) if (decision.getIdPrograma().equals(e.getIdPrograma())) return e;
+		return null;
+	}
+	private String atributoV2(Object valor) { return valor == null ? "" : String.valueOf(valor); }
 
 	private void actualizarFilasTabla(Map<Integer, ProgramaTablaDTO> filasTablaPorPrograma,
 			Map<Integer, MallaDiagramaNodoDTO> programasPorId) {
@@ -599,7 +654,7 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 			return estatus;
 		}
 		if (ESTATUS_APROBADA.equals(estatus)) {
-			return "Aprobada";
+			return "Acreditada";
 		}
 		if (ESTATUS_NO_ACREDITADA.equals(estatus)) {
 			return "No acreditada";
@@ -638,10 +693,10 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 			estatusPeriodo = resolveEstatusPeriodoContextual(programaNodo);
 		}
 		String estatusVisual = programaNodo.getEstatusVisual();
-		programaNodo.setDetalleEstatusPeriodo(ESTATUS_RECURSANDO.equals(estatusVisual)
+		programaNodo.setDetalleEstatusPeriodo(etiquetaVisibleEstado(ESTATUS_RECURSANDO.equals(estatusVisual)
 				|| ESTATUS_CURSAMIENTO_ANTECEDENTE_BAJA.equals(estatusVisual)
 				|| ESTATUS_REGULARIZADA.equals(estatusVisual) ? estatusVisual
-				: ADAPTADOR_RESULTADO_V2.construirEstatusContextual(estatusHistorico, estatusPeriodo, programaNodo));
+				: ADAPTADOR_RESULTADO_V2.construirEstatusContextual(estatusHistorico, estatusPeriodo, programaNodo)));
 		programaNodo.setDetalleMotivoPrincipal(construirSituacionDetalle(programaNodo, programa, unidad));
 		programaNodo.setDetalleAccionSugerida(construirRecomendacionDetalle(programaNodo, programa, unidad));
 		programaNodo.setDetalleRiesgo(construirImpactoDetalle(programaNodo, programa, unidad));
@@ -653,19 +708,18 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 				? unidad.getTipoUd() : (programa != null ? programa.getTipo() : null);
 		String normalizado = normalizaTexto(tipo);
 		if (esUnidadOptativaOpcionalDetalle(programaNodo, programa, unidad) || normalizado.contains("optativa opcional")) {
-			return "Optativa opcional";
+			return "Optativa";
 		}
 		if (normalizado.contains("electiv")) {
-			return "Electiva";
+			return "Optativa";
 		}
 		if (normalizado.contains("optativ")) {
 			return "Optativa";
 		}
 		if (normalizado.contains("oblig")) {
-			return esObligatoriaSeriada(programaNodo)
-					? "Obligatoria seriada" : "Obligatoria";
+			return "Obligatoria";
 		}
-		return StringUtils.defaultIfBlank(tipo, "Sin información");
+		return "Obligatoria";
 	}
 
 	static boolean esObligatoriaSeriada(MallaDiagramaNodoDTO programaNodo) {
@@ -680,7 +734,7 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 			return "En curso";
 		}
 		if (programaNodo != null && ESTATUS_APROBADA.equals(programaNodo.getEstatus())) {
-			return "Aprobada";
+			return "Acreditada";
 		}
 		if (programaNodo != null && ESTATUS_NO_ACREDITADA.equals(programaNodo.getEstatus())) {
 			return "No acreditada";
@@ -697,26 +751,34 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 	private String construirSituacionDetalle(MallaDiagramaNodoDTO programaNodo, FichaDescProgramaDTO programa,
 			UnidadDecisionInscripcionDTO unidad) {
         if (esUnidadOptativaOpcionalDetalle(programaNodo, programa, unidad)) {
-			return "Corresponde a una unidad didáctica optativa adicional del semestre. Ya cubriste la carga mínima de 6 unidades didácticas acreditadas, por lo que esta unidad queda como una opción libre para ampliar tus créditos.";
+			return vistaGestor
+					? "Corresponde a una unidad didáctica optativa adicional del semestre. El estudiante ya cubrió la carga mínima de 6 unidades didácticas acreditadas, por lo que esta unidad queda como una opción libre para ampliar sus créditos."
+					: "Corresponde a una unidad didáctica optativa adicional del semestre. Ya cubriste la carga mínima de 6 unidades didácticas acreditadas, por lo que esta unidad queda como una opción libre para ampliar tus créditos.";
+		}
+		if (programaNodo != null && ESTATUS_RECURSANDO.equals(programaNodo.getEstatusVisual())) {
+			return textoPorPerspectiva(textoSituacionRecursamiento(),
+					"Esta unidad didáctica está en recursamiento; debe acreditarse para que cambie la situación académica del estudiante.");
 		}
 		if (programaNodo != null && ESTATUS_EN_CURSO.equals(programaNodo.getEstatus())) {
-			return "Unidad didáctica en curso.";
+			return textoPorPerspectiva("Unidad didáctica en curso.",
+					"La unidad didáctica se encuentra en curso en la trayectoria académica del estudiante.");
 		}
 		if (programaNodo != null && ESTATUS_APROBADA.equals(programaNodo.getEstatus())) {
-			return "Unidad didáctica concluida y acreditada en tu historial académico.";
+			return textoPorPerspectiva("Unidad didáctica concluida y acreditada en tu historial académico.",
+					"Unidad didáctica concluida y acreditada en el historial académico del estudiante.");
 		}
 		if (programaNodo != null && ESTATUS_BAJA.equals(programaNodo.getEstatus())) {
 			String tipoBaja = resolverTipoBaja(unidad);
-			return "Registras una " + tipoBaja + " previa en esta unidad didáctica, debes cursarla en cuanto se oferte para continuar con tu trayectoria académica.";
+			return vistaGestor
+					? "El estudiante registra una " + tipoBaja + " previa en esta unidad didáctica; debe cursarla en cuanto se oferte para continuar con su trayectoria académica."
+					: "Registras una " + tipoBaja + " previa en esta unidad didáctica, debes cursarla en cuanto se oferte para continuar con tu trayectoria académica.";
 		}
-		if (programaNodo != null && programaNodo.isBloqueada()) {
-			return "Esta Unidad didáctica no está disponible para selección porque requiere haber acreditado previamente " + resolverNombreAntecedente(programa, programaNodo) + ".";
+		if (esPorCursar(programaNodo)) {
+			return "Unidad didáctica por cursar y acreditar en próximos periodos.";
 		}
 		if (programaNodo != null && ESTATUS_NO_ACREDITADA.equals(programaNodo.getEstatus())) {
-			if ("Obligatoria seriada".equalsIgnoreCase(formatearTipoDetalle(programaNodo, programa, unidad))) {
-				return "Esta Unidad didáctica seriada no está acreditada y debes inscribirla y cursarla en cuanto se oferte para continuar con tu trayectoria académica regular y poder registrar la siguiente Unidad didáctica.";
-			}
-			return "Esta Unidad didáctica no está acreditada y debe inscribirla y cursarla en cuanto se oferte para continuar con tu trayectoria académica regular.";
+			return textoPorPerspectiva(textoSituacionNoAcreditada(),
+					"Esta unidad didáctica no está acreditada; debe acreditarse para que cambie la situación académica del estudiante.");
 		}
 		return "Unidad didáctica por cursar y acreditar en próximos periodos.";
 	}
@@ -724,63 +786,163 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 	private String construirRecomendacionDetalle(MallaDiagramaNodoDTO programaNodo, FichaDescProgramaDTO programa,
 			UnidadDecisionInscripcionDTO unidad) {
 		if (esUnidadOptativaOpcionalDetalle(programaNodo, programa, unidad)) {
-			return "No es obligatorio registrarla. Inscríbela únicamente si deseas reforzar tu formación y cuentas con espacio en tu carga máxima permitida o si es especialmente útil si alguna unidad didáctica obligatoria no llega a ofertarse.";
+			return vistaGestor
+					? "No es obligatorio registrarla. Puede registrarse únicamente si el estudiante requiere reforzar su formación y cuenta con espacio en su carga máxima permitida o si resulta útil cuando alguna unidad didáctica obligatoria no llega a ofertarse."
+					: "No es obligatorio registrarla. Inscríbela únicamente si deseas reforzar tu formación y cuentas con espacio en tu carga máxima permitida o si es especialmente útil si alguna unidad didáctica obligatoria no llega a ofertarse.";
+		}
+		if (programaNodo != null && ESTATUS_RECURSANDO.equals(programaNodo.getEstatusVisual())) {
+			return textoPorPerspectiva(textoRecomendacionRecursamiento(),
+					"Se recomienda que el estudiante acredite esta unidad didáctica para no frenar su trayectoria académica.");
 		}
 		if (programaNodo != null && ESTATUS_EN_CURSO.equals(programaNodo.getEstatus())) {
-			return "Continúa revisando a detalle cada unidad didáctica para que tengas conocimiento del impacto que tiene en tu trayectoria académica.";
+			return textoPorPerspectiva("Continúa revisando a detalle cada unidad didáctica para que tengas conocimiento del impacto que tiene en tu trayectoria académica.",
+					"Revisar a detalle cada unidad didáctica permite conocer su impacto en la trayectoria académica del estudiante.");
 		}
 		if (programaNodo != null && ESTATUS_APROBADA.equals(programaNodo.getEstatus())) {
-			return "Tus créditos ya forman parte de tu avance. Puedes consultar tu calificación registrada en el Historial Académico.";
+			return textoPorPerspectiva("Tus créditos ya forman parte de tu avance. Puedes consultar tu calificación registrada en el Historial Académico.",
+					"Los créditos ya forman parte del avance del estudiante. Es posible consultar la calificación registrada en el historial académico.");
 		}
 		if (programaNodo != null && ESTATUS_BAJA.equals(programaNodo.getEstatus())) {
-			return "Inscribe y cursa la unidad didáctica. Revisar elegibilidad, oferta y validación de registro de la UD en asistente de inscripción.";
+			return vistaGestor
+					? "Se recomienda que el estudiante inscriba y curse la unidad didáctica. Se revisan elegibilidad, oferta y validación de registro en el Asistente de inscripción y orientación educativa."
+					: "Inscribe y cursa la unidad didáctica. Revisar elegibilidad, oferta y validación de registro de la UD en asistente de inscripción.";
 		}
-		if (programaNodo != null && programaNodo.isBloqueada()) {
-			String antecedente = resolverNombreAntecedente(programa, programaNodo);
-			return "Acredita la unidad didáctica pendiente, para poder registrar esta unidad didáctica, " + antecedente + ". Revisar elegibilidad, oferta y validación de registro de la UD en asistente de inscripción.";
+		AntecedenteDetalle antecedente = resolverAntecedenteDetalle(programa);
+		if (esPorCursar(programaNodo) && antecedente != null && !antecedente.acreditado) {
+			if (puedeRegistrarsePendienteInterbloque(programaNodo, unidad)) {
+				return vistaGestor
+						? "Puede registrarse en el mismo periodo como pendiente por seriación si el estudiante inscribe "
+								+ valorClaveAntecedente(unidad) + " en el bloque 1."
+						: "Puede registrarse en el mismo periodo como pendiente por seriación si inscribes "
+								+ valorClaveAntecedente(unidad) + " en el bloque 1.";
+			}
+			String sufijoEnCurso = antecedente.enCurso ? " (actualmente en curso)" : "";
+			return vistaGestor
+					? "El estudiante debe acreditar la unidad didáctica antecedente " + antecedente.descripcion + sufijoEnCurso
+							+ " para poder registrar esta unidad didáctica. Revisar su elegibilidad, oferta y validación de registro en el Asistente de inscripción y orientación educativa."
+					: "Acredita la unidad didáctica antecedente " + antecedente.descripcion + sufijoEnCurso
+							+ " para poder registrar esta unidad didáctica. Revisa su elegibilidad, oferta y validación de registro en el Asistente de inscripción y orientación educativa.";
 		}
 		if (programaNodo != null && ESTATUS_NO_ACREDITADA.equals(programaNodo.getEstatus())) {
-			return "Revisar elegibilidad, oferta y validación de registro de la UD en asistente de inscripción.";
+			return textoPorPerspectiva(textoRecomendacionNoAcreditada(),
+					"Se recomienda que el estudiante la inscriba en cuanto tenga oferta para no frenar su trayectoria académica.");
 		}
-		return "Continúa revisando a detalle cada unidad didáctica para que tengas conocimiento del impacto que tiene en tu trayectoria académica.";
+		return textoPorPerspectiva("Continúa revisando a detalle cada unidad didáctica para que tengas conocimiento del impacto que tiene en tu trayectoria académica.",
+				"Revisar a detalle cada unidad didáctica permite conocer su impacto en la trayectoria académica del estudiante.");
+	}
+
+	private boolean puedeRegistrarsePendienteInterbloque(MallaDiagramaNodoDTO nodo,
+			UnidadDecisionInscripcionDTO unidad) {
+		if (nodo == null || unidad == null || !Boolean.TRUE.equals(unidad.getOfertada())
+				|| unidad.getBloque() == null || unidad.getBloque().intValue() != 2
+				|| unidad.getRequiere() == null || unidad.getRequiere().isEmpty()) return false;
+		RelacionSeriacionDTO relacion = unidad.getRequiere().get(0);
+		UnidadDecisionInscripcionDTO antecedente = relacion == null || relacion.getUdId() == null ? null
+				: unidadesAsistentePorPrograma.get(relacion.getUdId().longValue());
+		return antecedente != null && Boolean.TRUE.equals(antecedente.getOfertada())
+				&& antecedente.getBloque() != null && antecedente.getBloque().intValue() == 1
+				&& antecedente.getSemestre() != null && antecedente.getSemestre().equals(unidad.getSemestre());
+	}
+
+	private String valorClaveAntecedente(UnidadDecisionInscripcionDTO unidad) {
+		if (unidad == null || unidad.getRequiere() == null || unidad.getRequiere().isEmpty()) return "la antecedente";
+		String clave = unidad.getRequiere().get(0).getClave();
+		return StringUtils.isBlank(clave) ? "la antecedente" : clave;
 	}
 
 	private String construirImpactoDetalle(MallaDiagramaNodoDTO programaNodo, FichaDescProgramaDTO programa,
 			UnidadDecisionInscripcionDTO unidad) {
 		if (esUnidadOptativaOpcionalDetalle(programaNodo, programa, unidad)) {
-			return "Aporta créditos adicionales a tu historial académico. Cursarla o no cursarla no afecta tu situación académica.";
+			return vistaGestor
+					? "Aporta créditos adicionales al historial académico del estudiante. Cursarla o no cursarla no afecta su situación académica."
+					: "Aporta créditos adicionales a tu historial académico. Cursarla o no cursarla no afecta tu situación académica.";
 		}
 		if (programaNodo != null && ESTATUS_EN_CURSO.equals(programaNodo.getEstatus())) {
-			return "Acreditar esta unidad didáctica te permitirá continuar avanzando en la secuencia prevista para tu programa educativo.";
+			return textoPorPerspectiva("Acreditar esta unidad didáctica te permitirá continuar avanzando en la secuencia prevista para tu programa educativo.",
+					"Acreditar esta unidad didáctica permitirá al estudiante continuar avanzando en la secuencia prevista para su programa educativo.");
 		}
 		if (programaNodo != null && ESTATUS_APROBADA.equals(programaNodo.getEstatus())) {
-			return "El cumplimiento de acreditación con esta unidad didáctica en tu Programa educativo permite avanzar a los siguientes semestres.";
+			return textoPorPerspectiva("El cumplimiento de acreditación con esta unidad didáctica en tu Programa educativo permite avanzar a los siguientes semestres.",
+					"La acreditación de esta unidad didáctica en el programa educativo favorece el avance hacia los siguientes semestres.");
 		}
 		if (programaNodo != null && ESTATUS_BAJA.equals(programaNodo.getEstatus())) {
-			return "Mantener unidades didácticas obligatorias pendientes puede limitar la selección de unidades didácticas en semestres posteriores.";
+			return vistaGestor
+					? "Mantener unidades didácticas obligatorias pendientes puede limitar la selección de unidades didácticas del estudiante en semestres posteriores."
+					: "Mantener unidades didácticas obligatorias pendientes puede limitar la selección de unidades didácticas en semestres posteriores.";
 		}
-		if (programaNodo != null && (programaNodo.isBloqueada() || ESTATUS_NO_ACREDITADA.equals(programaNodo.getEstatus()))) {
+		if (programaNodo != null && ESTATUS_NO_ACREDITADA.equals(programaNodo.getEstatus())) {
 			return "Mantener unidades didácticas pendientes puede limitar la selección de unidades didácticas en semestres posteriores.";
 		}
-		return "Acreditar esta unidad didáctica en su momento te permitirá continuar avanzando en la secuencia prevista para tu programa educativo.";
+		return textoPorPerspectiva("Acreditar esta unidad didáctica en su momento te permitirá continuar avanzando en la secuencia prevista para tu programa educativo.",
+				"Acreditar esta unidad didáctica en su momento permitirá al estudiante continuar avanzando en la secuencia prevista para su programa educativo.");
 	}
 
-	private String resolverNombreAntecedente(FichaDescProgramaDTO programa, MallaDiagramaNodoDTO programaNodo) {
-		if (programa != null && programa.getProgramaAntecedente() != null) {
-			String nombre = resolveNombrePrograma(programa.getProgramaAntecedente());
-			if (StringUtils.isNotBlank(nombre) && !"Programa sin nombre".equalsIgnoreCase(nombre)) {
-				return nombre;
-			}
+	private String etiquetaVisibleEstado(String estatus) {
+		return ESTATUS_APROBADA.equalsIgnoreCase(estatus) ? "Acreditada" : estatus;
+	}
+
+	static String textoSituacionRecursamiento() {
+		return "Esta unidad didáctica está en recursamiento; debe acreditarse para cambiar tu situación académica.";
+	}
+
+	static String textoRecomendacionRecursamiento() {
+		return "Acredita esta unidad didáctica para no frenar tu trayectoria académica.";
+	}
+
+	static String textoSituacionNoAcreditada() {
+		return "Esta unidad didáctica no está acreditada; debe acreditarse para cambiar tu situación académica.";
+	}
+
+	static String textoRecomendacionNoAcreditada() {
+		return "Inscríbela en cuanto tenga oferta para no frenar tu trayectoria académica.";
+	}
+
+	private String textoPorPerspectiva(String estudiante, String gestor) {
+		return vistaGestor ? gestor : estudiante;
+	}
+
+	private boolean esPorCursar(MallaDiagramaNodoDTO programaNodo) {
+		return programaNodo != null && !ESTATUS_APROBADA.equals(programaNodo.getEstatus())
+				&& !ESTATUS_EN_CURSO.equals(programaNodo.getEstatus())
+				&& !ESTATUS_NO_ACREDITADA.equals(programaNodo.getEstatus())
+				&& !ESTATUS_BAJA.equals(programaNodo.getEstatus())
+				&& !ESTATUS_RECURSANDO.equals(programaNodo.getEstatusVisual());
+	}
+
+	/**
+	 * Solo usa la relación directa de la UD seleccionada. No se infieren antecedentes
+	 * desde los consecuentes ni desde el tooltip de dependencias.
+	 */
+	private AntecedenteDetalle resolverAntecedenteDetalle(FichaDescProgramaDTO programa) {
+		if (programa == null || programa.getProgramaAntecedente() == null) {
+			return null;
 		}
-		if (programaNodo != null && StringUtils.isNotBlank(programaNodo.getDependenciaTooltip())) {
-			String tooltip = programaNodo.getDependenciaTooltip().trim();
-			int idx = tooltip.lastIndexOf(":");
-			if (idx >= 0 && idx + 1 < tooltip.length()) {
-				return tooltip.substring(idx + 1).trim();
-			}
-			return tooltip;
+		FichaDescProgramaDTO antecedente = programa.getProgramaAntecedente();
+		String clave = StringUtils.trimToNull(antecedente.getCvePrograma());
+		String nombre = resolveNombrePrograma(antecedente);
+		if (StringUtils.isBlank(clave) || StringUtils.isBlank(nombre)
+				|| "Programa sin nombre".equalsIgnoreCase(nombre)) {
+			return null;
 		}
-		return "la unidad didáctica antecedente";
+		MallaDiagramaNodoDTO nodoAntecedente = antecedente.getIdPrograma() == null || nodosProgramaDetalle == null
+				? null : nodosProgramaDetalle.get(antecedente.getIdPrograma());
+		boolean acreditado = nodoAntecedente != null && (ESTATUS_APROBADA.equals(nodoAntecedente.getEstatus())
+				|| ESTATUS_REGULARIZADA.equals(nodoAntecedente.getEstatusVisual()));
+		boolean enCurso = nodoAntecedente != null && (ESTATUS_EN_CURSO.equals(nodoAntecedente.getEstatus())
+				|| ESTATUS_RECURSANDO.equals(nodoAntecedente.getEstatusVisual()));
+		return new AntecedenteDetalle(clave + " – " + nombre, acreditado, enCurso);
+	}
+
+	private static final class AntecedenteDetalle {
+		private final String descripcion;
+		private final boolean acreditado;
+		private final boolean enCurso;
+
+		private AntecedenteDetalle(String descripcion, boolean acreditado, boolean enCurso) {
+			this.descripcion = descripcion;
+			this.acreditado = acreditado;
+			this.enCurso = enCurso;
+		}
 	}
 
 	private String resolverTipoBaja(UnidadDecisionInscripcionDTO unidad) {
@@ -811,7 +973,7 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 			return "Baja";
 		}
 		if (ESTATUS_APROBADA.equals(programaNodo.getEstatus())) {
-			return "Aprobada";
+			return "Acreditada";
 		}
 		if (ESTATUS_NO_ACREDITADA.equals(programaNodo.getEstatus())) {
 			return "No acreditada";
@@ -1127,7 +1289,7 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 			}
 			// Una optativa sólo es adicional cuando ya se completó la carga
 			// mínima del semestre: 4 obligatorias y 2 optativas acreditadas.
-			// Por ello se cuentan todas las UDs aprobadas, sin separarlas por
+			// Por ello se cuentan todas las unidades didácticas aprobadas, sin separarlas por
 			// bloque ni limitar el conteo a las optativas.
             if (programaNodo.getSemestre() != nodo.getSemestre()) {
                 continue;
@@ -1258,7 +1420,7 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 
 	private void inicializaLeyendaEstatus() {
 		estatusPrograma.clear();
-		estatusPrograma.add(new MallaDiagramaTipoDTO(ESTATUS_APROBADA, "#1b7a3f", "#1b7a3f", "#1b7a3f", "fa fa-check"));
+		estatusPrograma.add(new MallaDiagramaTipoDTO("Acreditada", "#1b7a3f", "#1b7a3f", "#1b7a3f", "fa fa-check"));
 		estatusPrograma.add(new MallaDiagramaTipoDTO(ESTATUS_NO_ACREDITADA, "#b91c1c", "#b91c1c", "#b91c1c", "fa fa-times"));
 		estatusPrograma.add(new MallaDiagramaTipoDTO(ESTATUS_NO_INSCRITA, "#506172", "#506172", "#506172", "fa fa-exclamation-triangle"));
 		estatusPrograma.add(new MallaDiagramaTipoDTO(ESTATUS_BAJA, "#fb923c", "#fb923c", "#fb923c", "fa fa-arrow-down"));
@@ -1653,8 +1815,8 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 
 	public String getDescripcionSituacionAcademica() {
 		return "Irregular".equalsIgnoreCase(StringUtils.trimToEmpty(estatusEstudiante))
-				? "Situación académica con irregularidad"
-				: "Situación académica con regularidad";
+				? "Situación académica irregular"
+				: "Situación académica regular";
 	}
 
 	public List<SemestreTablaDTO> getSemestresTabla() {
@@ -1724,17 +1886,24 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 			return "Optativas";
 		}
 		if (clave.contains("electiv")) {
-			return "Electivas";
+			return "Optativas";
 		}
 		return normalizado;
 	}
 
 	public String getLlamadoAsistente() {
+		if (vistaGestor) return "Abrir Asistente de inscripción y orientación educativa";
 		return esPeriodoCursamiento() ? "Consultar orientación" : "Abrir Asistente de inscripción y orientación educativa";
 	}
 
 	public String getMensajePanelContextual() {
-		return "Consulta el detalle contextual de cada unidad didáctica para identificar su situación académica, la recomendación asociada y su impacto en tu trayectoria.";
+		return vistaGestor
+				? "Se consulta el detalle contextual de cada unidad didáctica para identificar su situación académica, la recomendación asociada y su impacto en la trayectoria del estudiante."
+				: "Consulta el detalle contextual de cada unidad didáctica para identificar su situación académica, la recomendación asociada y su impacto en tu trayectoria.";
+	}
+
+	public String getEtiquetaImpactoDetalle() {
+		return vistaGestor ? "Impacto en el avance" : "Impacto en tu avance";
 	}
 
 	public String getEtiquetaCreditosResumen() {
@@ -1744,15 +1913,12 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 	private String formatearEtiquetaCreditosTipo(String tipo) {
 		String normalizado = formatearEtiquetaTipoPlural(tipo);
 		if ("Obligatorias".equalsIgnoreCase(normalizado)) {
-			return "Créditos UDs Obligatorias";
+			return "Créditos de UD obligatorias";
 		}
 		if ("Optativas".equalsIgnoreCase(normalizado)) {
-			return "Créditos UDs Optativas";
+			return "Créditos de UD optativas";
 		}
-		if ("Electivas".equalsIgnoreCase(normalizado)) {
-			return "Créditos UDs Electivas";
-		}
-		return "Créditos UDs " + normalizado;
+		return "Créditos de UD " + normalizado.toLowerCase(Locale.ROOT);
 	}
 
 	public String irAsistenteCurricular() {

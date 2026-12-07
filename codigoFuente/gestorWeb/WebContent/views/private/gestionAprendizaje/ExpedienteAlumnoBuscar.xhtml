@@ -16,6 +16,7 @@
 	</ui:define>
 
 	<ui:define name="content">
+		<sec:authorize access="hasPermission(null, 'ADMIN')">
 		<style type="text/css">
 			.expediente-gestor-copy {
 				color: #6a6f75;
@@ -141,7 +142,7 @@
 										value="#{sistema.obtenerTexto('gw.global.tablas.etiqueta.busqueda')}" />
 									<p:inputText id="globalFilter"
 										onkeyup="PF('tblPersonas').filter()"
-										placeholder="#{sistema.obtenerTexto('gw.global.tablas.etiqueta.ayuda')}" />
+										placeholder="Buscar por matrícula, nombre o CURP" />
 								</p:outputPanel>
 							</f:facet>
 							
@@ -226,5 +227,11 @@
 
 
 		</h:form>
+		</sec:authorize>
+		<sec:authorize access="!hasPermission(null, 'ADMIN')">
+			<p:panel header="Acceso denegado">
+				<h:outputText value="La consulta de estudiantes está disponible únicamente para el perfil administrador." />
+			</p:panel>
+		</sec:authorize>
 	</ui:define>
 </ui:composition>

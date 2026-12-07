@@ -319,21 +319,6 @@
 				background-image: url("#{resource['images/seriada.svg']}");
 				filter: brightness(0) invert(1);
 			}
-			.malla-ver-mas {
-				position: absolute;
-				top: 3px;
-				right: 8px;
-				width: 14px;
-				height: 14px;
-				background-repeat: no-repeat;
-				background-position: center;
-				background-size: 14px 14px;
-				background-image: url("#{resource['images/ver-mas.svg']}");
-				filter: none;
-			}
-			.malla-elemento.colapsado.programa .malla-ver-mas {
-				display: none;
-			}
 			.malla-programa-row {
 				display: flex;
 				align-items: center;
@@ -718,8 +703,7 @@
 			.malla-tool-btn svg,
 			.malla-toggle svg,
 			.malla-toggle-v svg,
-			.malla-dependencia svg,
-			.malla-ver-mas svg {
+			.malla-dependencia svg {
 				fill: #ffffff;
 				stroke: #ffffff;
 			}
@@ -774,6 +758,19 @@
 				font-size: 30px;
 				font-weight: 700;
 				color: #3b3b3b;
+			}
+			.hub-return-actions {
+				margin-bottom: 18px;
+				text-align: right;
+			}
+			.hub-return-actions .hub-return-button {
+				max-width: 100%;
+				height: auto;
+				min-height: 38px;
+				padding: 8px 12px;
+				overflow: visible;
+				white-space: normal;
+				word-break: normal;
 			}
 			.malla-context-copy {
 				color: #6a6f75;
@@ -924,8 +921,8 @@
 				display: block;
 				font-size: 12px;
 				font-weight: 700;
-				letter-spacing: 0.04em;
-				text-transform: uppercase;
+				letter-spacing: normal;
+				text-transform: none;
 				color: #6b7e86;
 				margin-bottom: 4px;
 			}
@@ -965,6 +962,13 @@
 			.malla-side-action {
 				margin-top: 16px;
 				width: 100%;
+				height: auto;
+				min-height: 42px;
+				padding: 9px 12px;
+				overflow: visible;
+				white-space: normal;
+				word-break: normal;
+				line-height: 1.35;
 			}
 			@media (max-width: 1200px) {
 				.malla-context-grid {
@@ -986,6 +990,13 @@
 					position: static;
 				}
 			}
+			@media (max-width: 767px) {
+				.hub-return-actions .hub-return-button {
+					display: block;
+					margin: 0 0 10px !important;
+					width: 100%;
+				}
+			}
 		</style>
 	</ui:define>
 
@@ -1002,6 +1013,13 @@
 			<h:inputHidden id="ctxTipo" value="#{mallaCurricularAlumnoBean.asistenteTipoSeleccionado}" />
 			<h:inputHidden id="ctxMotivo" value="#{mallaCurricularAlumnoBean.asistenteMotivoSeleccionado}" />
 			<h1 class="malla-page-title">#{mallaCurricularAlumnoBean.tituloVistaMalla}</h1>
+			<ui:fragment rendered="#{mallaCurricularAlumnoBean.vistaGestor}">
+				<div class="hub-return-actions">
+					<p:commandButton value="Volver a situación del estudiante"
+						action="#{expedienteAlumnoBean.navegaHubTrayectoriaEstudiante}"
+						ajax="false" styleClass="btn btn-default hub-return-button" />
+				</div>
+			</ui:fragment>
 			<div class="malla-context-copy">#{mallaCurricularAlumnoBean.subtituloContextual}</div>
 			<div class="malla-context-strip">
 				<ui:fragment rendered="#{mallaCurricularAlumnoBean.vistaGestor}">
@@ -1009,8 +1027,8 @@
 					<span class="malla-context-chip mode">Modo: #{mallaCurricularAlumnoBean.etiquetaModoContextual}</span>
 					<span class="malla-context-chip state">Periodo: #{mallaCurricularAlumnoBean.etiquetaEstadoPeriodo}</span>
 				</ui:fragment>
-				<span class="malla-context-chip-soft">Estudiante: #{mallaCurricularAlumnoBean.nombrePersonaObjetivo}</span>
-				<span class="malla-context-chip-soft">Matrícula: #{mallaCurricularAlumnoBean.matriculaPersonaObjetivo}</span>
+				<span class="malla-context-chip-soft" data-pii="nombre">Estudiante: #{mallaCurricularAlumnoBean.nombrePersonaObjetivo}</span>
+				<span class="malla-context-chip-soft" data-pii="matricula">Matrícula: #{mallaCurricularAlumnoBean.matriculaPersonaObjetivo}</span>
 			</div>
 			<p:panel header="Mapa curricular dinámico: #{mallaCurricularAlumnoBean.planNombre}">
 				<div class="malla-context-scroll">
@@ -1115,11 +1133,20 @@
 						</div>
 					</div>
 				</div>
-				<div id="mallaRoot" class="malla-diagrama ui-widget-content"
-					data-semestre-actual="#{mallaCurricularAlumnoBean.semestreEnCurso}">
+				<div id="mallaRoot" class="malla-diagrama ui-widget-content" data-v2-evaluacion="true"
+					data-semestre-actual="#{mallaCurricularAlumnoBean.semestreEnCurso}"
+					data-v2-adeudos-vigentes="#{mallaCurricularAlumnoBean.v2AdeudosVigentes}"
+					data-v2-adeudos-en-revision="#{mallaCurricularAlumnoBean.v2AdeudosEnRevision}"
+					data-v2-resultados-reprobatorios="#{mallaCurricularAlumnoBean.v2ResultadosReprobatorios}"
+					data-v2-semestre-referencia="#{mallaCurricularAlumnoBean.v2SemestreReferencia}"
+					data-v2-avisos="#{mallaCurricularAlumnoBean.v2Avisos}"
+					data-v2-supuestos-g1-g2="#{mallaCurricularAlumnoBean.v2SupuestosG1G2}">
 					<ui:repeat value="#{mallaCurricularAlumnoBean.nodos}" var="nodo">
 						<div id="#{nodo.id}"
 							class="malla-elemento #{nodo.tipoCss} #{nodo.tipoProgramaCss} #{nodo.enCursoCss} #{nodo.bloqueadaCss}"
+							role="#{nodo.tipo eq 'PROGRAMA' ? 'button' : ''}"
+							tabindex="#{nodo.tipo eq 'PROGRAMA' ? '0' : ''}"
+							aria-label="#{nodo.tipo eq 'PROGRAMA' ? 'Ver detalle de '.concat(nodo.clavePrograma).concat(' – ').concat(nodo.texto) : ''}"
 							data-semestre="#{nodo.semestre}"
 							data-left="#{nodo.x}"
 							data-top="#{nodo.y}"
@@ -1127,6 +1154,15 @@
 							data-bloque="#{nodo.bloqueId}"
 							data-programa-id="#{nodo.programaId}"
 							data-clave="#{nodo.clavePrograma}"
+							data-v2-ud="#{nodo.tipo eq 'PROGRAMA'}"
+							data-v2-clave="#{nodo.tipo eq 'PROGRAMA' ? nodo.clavePrograma : ''}"
+							data-v2-decision="#{mallaCurricularAlumnoBean.v2DecisionNodo(nodo)}"
+							data-v2-motivo="#{mallaCurricularAlumnoBean.v2MotivosNodo(nodo)}"
+							data-v2-oportunidades-consumidas="#{mallaCurricularAlumnoBean.v2OportunidadesConsumidasNodo(nodo)}"
+							data-v2-oportunidades-en-curso="#{mallaCurricularAlumnoBean.v2OportunidadesEnCursoNodo(nodo)}"
+							data-v2-oportunidades-disponibles="#{mallaCurricularAlumnoBean.v2OportunidadesDisponiblesNodo(nodo)}"
+							data-v2-recursamientos="#{mallaCurricularAlumnoBean.v2RecursamientosNodo(nodo)}"
+							data-v2-estado-8-1="#{mallaCurricularAlumnoBean.v2Estado81Nodo(nodo)}"
 							data-detalle-tipo="#{nodo.detalleTipoUd}"
 							data-detalle-historico="#{nodo.detalleEstatusHistorico}"
 							data-detalle-periodo="#{nodo.detalleEstatusPeriodo}"
@@ -1136,18 +1172,17 @@
 							data-detalle-estatus="#{nodo.detalleEstatusPeriodo}"
 							style="left: #{nodo.x}px; top: #{nodo.y}px; height: #{nodo.height}px; width: #{nodo.width}px; #{nodo.tipoStyle}">
 							<ui:fragment rendered="#{nodo.tipo eq 'SEMESTRE'}">
-								<span class="malla-toggle" data-semestre="#{nodo.semestre}"></span>
-								<span class="malla-toggle-v" data-semestre="#{nodo.semestre}"></span>
+								<span class="malla-toggle" data-semestre="#{nodo.semestre}" role="button" tabindex="0" title="Contraer o ampliar semestre" aria-label="Contraer o ampliar semestre"></span>
+								<span class="malla-toggle-v" data-semestre="#{nodo.semestre}" role="button" tabindex="0" title="Contraer o ampliar semestre" aria-label="Contraer o ampliar semestre"></span>
 							</ui:fragment>
 							<ui:fragment rendered="#{nodo.tipo eq 'BLOQUE'}">
-								<span class="malla-toggle-v" data-bloque="#{nodo.bloqueId}"></span>
+								<span class="malla-toggle-v" data-bloque="#{nodo.bloqueId}" role="button" tabindex="0" title="Contraer o ampliar bloque" aria-label="Contraer o ampliar bloque"></span>
 							</ui:fragment>
 							<span class="malla-texto full"
 								data-tooltip="#{nodo.tipo eq 'PROGRAMA' ? nodo.clavePrograma : ''}">#{nodo.texto}</span>
 							<span class="malla-texto compacto"
 								data-tooltip="#{nodo.tipo eq 'PROGRAMA' ? nodo.texto : ''}">#{nodo.textoCompacto}</span>
 							<ui:fragment rendered="#{nodo.tipo eq 'PROGRAMA'}">
-								<span class="malla-ver-mas" title="Ver panel de detalle contextual" aria-label="Ver panel de detalle contextual"></span>
 								<div class="malla-programa-row">
 									<ui:fragment rendered="#{nodo.creditos ne null}">
 										<span class="malla-creditos" data-tooltip="Créditos: #{nodo.creditos}">
@@ -1198,7 +1233,7 @@
 									</thead>
 									<tbody>
 										<ui:repeat value="#{semestreTabla.filas}" var="fila">
-											<tr>
+											<tr role="button" tabindex="0" aria-label="Ver detalle de #{fila.clave} – #{fila.asignatura}">
 												<td class="malla-bloque-cell">#{fila.bloque}</td>
 												<td class="malla-asig-cell" style="border-left-color: #{fila.tipoBorderColor};">#{fila.asignatura}</td>
 												<td>#{fila.clave}</td>
@@ -1254,11 +1289,11 @@
 								<span id="mallaDetailEstado" class="malla-detail-value">Sin selección</span>
 							</div>
 							<div class="malla-detail-section">
-								<span class="malla-detail-label">Tipo de Unidad didáctica</span>
+								<span class="malla-detail-label">Tipo de unidad didáctica</span>
 								<span id="mallaDetailTipo" class="malla-detail-value">Sin selección</span>
 							</div>
 							<div class="malla-detail-section">
-								<span class="malla-detail-label">Situación académica de la Unidad didáctica</span>
+								<span class="malla-detail-label">Situación académica</span>
 								<span id="mallaDetailMotivo" class="malla-detail-value">Selecciona una UD para consultar su situación académica.</span>
 							</div>
 							<div class="malla-detail-section">
@@ -1266,7 +1301,7 @@
 								<span id="mallaDetailAccion" class="malla-detail-value">#{mallaCurricularAlumnoBean.llamadoAsistente}</span>
 							</div>
 							<div class="malla-detail-section">
-								<span class="malla-detail-label">Impacto en tu avance</span>
+								<span class="malla-detail-label">#{mallaCurricularAlumnoBean.etiquetaImpactoDetalle}</span>
 								<span id="mallaDetailRiesgo" class="malla-detail-value">Sin selección</span>
 							</div>
 							<div class="malla-detail-note">#{mallaCurricularAlumnoBean.mensajePanelContextual}</div>
@@ -1397,25 +1432,22 @@
 							node.addEventListener('click', function(event) {
 								event.preventDefault();
 								seleccionarNodoPrograma(node);
+								enfocarPanelDetalle(true);
 							});
-							var verMas = node.querySelector('.malla-ver-mas');
-							if (verMas) {
-								verMas.addEventListener('click', function(event) {
+							node.addEventListener('keydown', function(event) {
+								if (event.key === 'Enter' || event.key === ' ') {
 									event.preventDefault();
-									event.stopPropagation();
 									seleccionarNodoPrograma(node);
 									enfocarPanelDetalle(true);
-								});
-							}
+								}
+							});
 						}
 					});
 					var primerPrograma = root.querySelector('.malla-elemento.programa');
 					if (primerPrograma) {
 						seleccionarNodoPrograma(primerPrograma);
 					}
-					var listRows = document.querySelectorAll('#mallaListView .malla-table tbody tr');
-					listRows.forEach(function(row) {
-						row.addEventListener('click', function() {
+					function seleccionarFilaLista(row) {
 							var cells = row.querySelectorAll('td');
 							if (!cells || cells.length < 5) {
 								return;
@@ -1435,6 +1467,18 @@
 								tipo: 'Consulta desde vista en lista',
 								motivo: 'La unidad fue seleccionada desde la tabla de trayectoria para revisar su impacto en el asistente.'
 							});
+							enfocarPanelDetalle(true);
+					}
+					var listRows = document.querySelectorAll('#mallaListView .malla-table tbody tr');
+					listRows.forEach(function(row) {
+						row.addEventListener('click', function() {
+							seleccionarFilaLista(row);
+						});
+						row.addEventListener('keydown', function(event) {
+							if (event.key === 'Enter' || event.key === ' ') {
+								event.preventDefault();
+								seleccionarFilaLista(row);
+							}
 						});
 					});
 					var toggles = root.querySelectorAll('.malla-toggle');

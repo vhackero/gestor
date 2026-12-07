@@ -128,6 +128,19 @@
                 font-weight: 700;
                 color: #3b3b3b;
             }
+            .hub-return-actions {
+                margin-bottom: 18px;
+                text-align: right;
+            }
+            .hub-return-actions .hub-return-button {
+                max-width: 100%;
+                height: auto;
+                min-height: 38px;
+                padding: 8px 12px;
+                overflow: visible;
+                white-space: normal;
+                word-break: normal;
+            }
             .asistente-context-strip {
                 display: flex;
                 flex-wrap: wrap;
@@ -139,6 +152,13 @@
                 font-size: 15px;
                 line-height: 1.45;
                 margin-bottom: 18px;
+            }
+            @media (max-width: 767px) {
+                .hub-return-actions .hub-return-button {
+                    display: block;
+                    margin: 0 0 10px !important;
+                    width: 100%;
+                }
             }
             .asistente-case-followup {
                 background: #f8fbfd;
@@ -524,6 +544,10 @@
                 --color-hito: #aeb5bc;
                 color: #26323d;
             }
+            .trayectoria-hito.pendiente-acta {
+                --color-hito: #6a87a3;
+                color: #ffffff;
+            }
             .trayectoria-hito.pendiente {
                 --color-hito: #c8c8c8;
             }
@@ -559,7 +583,8 @@
                 margin-top: 3px;
             }
             .trayectoria-periodo .baja-temporal,
-            .trayectoria-periodo .no-cursado {
+            .trayectoria-periodo .no-cursado,
+            .trayectoria-periodo .pendiente-acta {
                 display: block;
                 font-size: 12px;
                 font-weight: 700;
@@ -567,6 +592,7 @@
             }
             .trayectoria-periodo .baja-temporal { color: #8b6500; }
             .trayectoria-periodo .no-cursado { color: #58626d; }
+            .trayectoria-periodo .pendiente-acta { color: #46657e; }
             .trayectoria-periodo.adicional {
                 flex: 1.7 1 165px;
             }
@@ -1323,6 +1349,10 @@
                 color: #dc3f36;
                 font-weight: 700;
             }
+            .simulacion-warning {
+                color: #b06b00;
+                font-weight: 700;
+            }
             .simulacion-list {
                 margin-top: 12px;
             }
@@ -2046,17 +2076,30 @@
 
         <h:form id="mainForm">
 			<h1 class="asistente-title">#{tablaCurricularAsistidaBean.vistaGestor ? 'Asistente de inscripción y orientación educativa | Vista gestor' : 'Asistente de inscripción y orientación educativa'}</h1>
+			<ui:fragment rendered="#{tablaCurricularAsistidaBean.vistaGestor}">
+				<div class="hub-return-actions">
+					<p:commandButton value="Volver a situación del estudiante"
+						action="#{expedienteAlumnoBean.navegaHubTrayectoriaEstudiante}"
+						ajax="false" styleClass="btn btn-default hub-return-button" />
+				</div>
+			</ui:fragment>
             <div class="asistente-context-strip">
-                <span class="asistente-context-chip">Estudiante: #{tablaCurricularAsistidaBean.nombrePersonaObjetivo}</span>
-                <span class="asistente-context-chip">Matrícula: #{tablaCurricularAsistidaBean.matriculaPersonaObjetivo}</span>
+                <span class="asistente-context-chip" data-pii="nombre">Estudiante: #{tablaCurricularAsistidaBean.nombrePersonaObjetivo}</span>
+                <span class="asistente-context-chip" data-pii="matricula">Matrícula: #{tablaCurricularAsistidaBean.matriculaPersonaObjetivo}</span>
             </div>
             <p:outputPanel rendered="#{not empty tablaCurricularAsistidaBean.mensajeError}">
                 <div class="alert alert-danger">#{tablaCurricularAsistidaBean.mensajeError}</div>
             </p:outputPanel>
 
             <p:outputPanel rendered="#{empty tablaCurricularAsistidaBean.mensajeError and not empty tablaCurricularAsistidaBean.contexto}">
-                <div class="asistente-wrap">
-                    <p:tabView id="asistenteTabs" styleClass="asistente-tabs" widgetVar="asistenteTabsWidget">
+                <div class="asistente-wrap" data-v2-evaluacion="true"
+                    data-v2-adeudos-vigentes="#{tablaCurricularAsistidaBean.v2AdeudosVigentes}"
+                    data-v2-adeudos-en-revision="#{tablaCurricularAsistidaBean.v2AdeudosEnRevision}"
+                    data-v2-resultados-reprobatorios="#{tablaCurricularAsistidaBean.v2ResultadosReprobatorios}"
+                    data-v2-semestre-referencia="#{tablaCurricularAsistidaBean.v2SemestreReferencia}"
+                    data-v2-avisos="#{tablaCurricularAsistidaBean.v2Avisos}"
+                    data-v2-supuestos-g1-g2="#{tablaCurricularAsistidaBean.v2SupuestosG1G2}">
+                    <p:tabView id="asistenteTabs" styleClass="asistente-tabs" widgetVar="asistenteTabsWidget" activeIndex="#{tablaCurricularAsistidaBean.indicePestanaActiva}">
                         <p:tab title="Situación académica">
                             <div class="asistente-section">
                                 <div class="situacion-layout">
@@ -2064,27 +2107,27 @@
                                         <ui:fragment rendered="#{tablaCurricularAsistidaBean.estudianteRegularContexto}">
                                             <div class="alert-box situacion-alerta regular">
                                                 <i class="fa fa-check-circle" />
-                                                <div class="situacion-alerta-texto"><strong>Estudiante regular.</strong> #{tablaCurricularAsistidaBean.textoAlertaSituacionAcademica}</div>
+                                                <div class="situacion-alerta-texto"><strong>#{tablaCurricularAsistidaBean.encabezadoSituacionAcademica}</strong> #{tablaCurricularAsistidaBean.textoAlertaSituacionAcademica}</div>
                                             </div>
                                         </ui:fragment>
                                         <ui:fragment rendered="#{not tablaCurricularAsistidaBean.estudianteRegularContexto}">
                                             <div class="alert-box alert-box-warning situacion-alerta warning">
                                                 <i class="fa fa-exclamation-triangle" />
-                                                <div class="situacion-alerta-texto"><strong>ATENCIÓN -</strong> #{tablaCurricularAsistidaBean.textoAlertaSituacionAcademica}</div>
-                                                <p:commandButton value="#{tablaCurricularAsistidaBean.conteoUdPendientesAlerta eq 1 ? 'Consultar UD pendiente' : 'Consultar UDs pendientes'}" type="button" styleClass="btn btn-primary" onclick="PF('udIrregularesDialog').show(); return false;" />
+                                                <div class="situacion-alerta-texto"><strong>#{tablaCurricularAsistidaBean.encabezadoSituacionAcademica}</strong> #{tablaCurricularAsistidaBean.textoAlertaSituacionAcademica}</div>
+                                                <p:commandButton value="#{tablaCurricularAsistidaBean.botonConsultarPendientes}" type="button" styleClass="btn btn-primary" onclick="PF('udIrregularesDialog').show(); return false;" />
                                             </div>
                                         </ui:fragment>
                                         <ui:fragment rendered="#{tablaCurricularAsistidaBean.mostrarAvisoComunicadoInstitucional}">
                                             <div class="alert-box alert-box-info">#{tablaCurricularAsistidaBean.avisoComunicadoInstitucional}</div>
                                         </ui:fragment>
-                                        <div class="consulta-fuentes">#{tablaCurricularAsistidaBean.resumenFuentesSituacion}</div>
-                                        <h:panelGroup rendered="#{not empty tablaCurricularAsistidaBean.resumenAdeudosV2}" layout="block" styleClass="consulta-fuentes">#{tablaCurricularAsistidaBean.resumenAdeudosV2}</h:panelGroup>
-
+                                        <ui:fragment rendered="#{tablaCurricularAsistidaBean.mostrarAvisoEscenarioPrueba}">
+                                            <div class="alert-box alert-box-warning">#{tablaCurricularAsistidaBean.avisoEscenarioPrueba}</div>
+                                        </ui:fragment>
                                         <div class="avance-grid">
                                             <div class="avance-panel avance-panel-creditos">
                                                 <h3>Avance curricular acreditado</h3>
                                                 <div class="avance-anillo" style="--progreso: #{tablaCurricularAsistidaBean.contexto.porcentajeCreditosCompletados};">
-                                                    <div class="avance-anillo-contenido"><h:outputText value="#{tablaCurricularAsistidaBean.contexto.porcentajeCreditosCompletados / 100}"><f:convertNumber type="percent" maxFractionDigits="0" /></h:outputText><small>de créditos</small></div>
+                                                    <div class="avance-anillo-contenido"><h:outputText value="#{tablaCurricularAsistidaBean.contexto.porcentajeCreditosCompletados / 100}"><f:convertNumber type="percent" maxFractionDigits="0" locale="es_MX" /></h:outputText><small>de créditos</small></div>
                                                 </div>
                                                 <div class="avance-datos">
                                                     <div class="avance-dato-principal">#{tablaCurricularAsistidaBean.unidadesAcreditadasResumen} UD acreditadas<br /><span style="font-size:17px; font-weight:400;">de un total de #{tablaCurricularAsistidaBean.totalUnidadesPlanResumen} UD</span></div>
@@ -2108,18 +2151,19 @@
 
                                         <div class="trayectoria-encabezado">
                                             <h3>Trayectoria y permanencia</h3>
-                                            <span>Semestres transcurridos: #{tablaCurricularAsistidaBean.contexto.trayectoriaPermanencia.periodosAcademicosTranscurridos} (#{tablaCurricularAsistidaBean.contexto.trayectoriaPermanencia.semestresConcluidos} concluidos y #{tablaCurricularAsistidaBean.contexto.trayectoriaPermanencia.semestreEnCurso ? 'uno en curso' : 'ninguno en curso'})</span>
+                                            <span>#{tablaCurricularAsistidaBean.resumenTrayectoriaPermanencia}</span>
                                         </div>
                                         <div class="trayectoria-linea">
                                             <ui:repeat value="#{tablaCurricularAsistidaBean.hitosTrayectoria}" var="semestreTrayectoria">
-                                                <div class="trayectoria-hito #{tablaCurricularAsistidaBean.getEstadoHitoTrayectoria(semestreTrayectoria)}">#{semestreTrayectoria}</div>
+                                                <div class="trayectoria-hito #{tablaCurricularAsistidaBean.getEstadoHitoTrayectoria(semestreTrayectoria)}">#{tablaCurricularAsistidaBean.getEtiquetaHitoTrayectoria(semestreTrayectoria)}</div>
                                             </ui:repeat>
                                             <ui:fragment rendered="#{tablaCurricularAsistidaBean.semestresAdicionalesMaximo gt 0}"><div class="trayectoria-hito adicional">#{tablaCurricularAsistidaBean.semestresAdicionalesMaximo} semestres más</div></ui:fragment>
                                         </div>
                                         <div class="trayectoria-periodos">
-                                            <ui:repeat value="#{tablaCurricularAsistidaBean.hitosTrayectoria}" var="semestreTrayectoria"><div class="trayectoria-periodo">#{tablaCurricularAsistidaBean.getEtiquetaPeriodoTrayectoria(semestreTrayectoria)}<ui:fragment rendered="#{tablaCurricularAsistidaBean.getEstadoHitoTrayectoria(semestreTrayectoria) eq 'actual'}"><span class="en-curso">En curso</span></ui:fragment><ui:fragment rendered="#{tablaCurricularAsistidaBean.getEstadoHitoTrayectoria(semestreTrayectoria) eq 'baja-temporal'}"><span class="baja-temporal">Baja temporal</span></ui:fragment><ui:fragment rendered="#{tablaCurricularAsistidaBean.getEstadoHitoTrayectoria(semestreTrayectoria) eq 'no-cursado'}"><span class="no-cursado">No cursado</span></ui:fragment><ui:fragment rendered="#{semestreTrayectoria eq tablaCurricularAsistidaBean.contexto.trayectoriaPermanencia.duracionNominalSemestres}"><span class="duracion-plan">Duración del plan</span></ui:fragment></div></ui:repeat>
+                                            <ui:repeat value="#{tablaCurricularAsistidaBean.hitosTrayectoria}" var="semestreTrayectoria"><div class="trayectoria-periodo">#{tablaCurricularAsistidaBean.getEtiquetaPeriodoTrayectoria(semestreTrayectoria)}<ui:fragment rendered="#{tablaCurricularAsistidaBean.getEstadoHitoTrayectoria(semestreTrayectoria) eq 'actual'}"><span class="en-curso">En curso</span></ui:fragment><ui:fragment rendered="#{tablaCurricularAsistidaBean.getEstadoHitoTrayectoria(semestreTrayectoria) eq 'baja-temporal'}"><span class="baja-temporal">Baja temporal</span></ui:fragment><ui:fragment rendered="#{tablaCurricularAsistidaBean.getEstadoHitoTrayectoria(semestreTrayectoria) eq 'no-cursado'}"><span class="no-cursado">No cursado</span></ui:fragment><ui:fragment rendered="#{tablaCurricularAsistidaBean.getEstadoHitoTrayectoria(semestreTrayectoria) eq 'pendiente-acta'}"><span class="pendiente-acta">Acta pendiente</span></ui:fragment><ui:fragment rendered="#{semestreTrayectoria eq tablaCurricularAsistidaBean.contexto.trayectoriaPermanencia.duracionNominalSemestres}"><span class="duracion-plan">Duración del plan</span></ui:fragment></div></ui:repeat>
                                             <ui:fragment rendered="#{tablaCurricularAsistidaBean.semestresAdicionalesMaximo gt 0}"><div class="trayectoria-periodo adicional">Plazo adicional máximo</div></ui:fragment>
                                         </div>
+                                        <div class="kpi-inline-note">Los periodos calendario transcurridos no equivalen al semestre curricular más alto cursado ni a UD acreditadas.</div>
                                         <div class="kpi-inline-note"><strong>Plazo máximo total para concluir:</strong> #{tablaCurricularAsistidaBean.contexto.trayectoriaPermanencia.plazoMaximoAnios} años, incluidos los #{tablaCurricularAsistidaBean.contexto.trayectoriaPermanencia.duracionNominalAnios} años de duración nominal del plan.</div>
                                         <ui:fragment rendered="#{not empty tablaCurricularAsistidaBean.contexto.trayectoriaPermanencia.mensajeRevision}">
                                             <div class="kpi-inline-note">
@@ -2160,7 +2204,7 @@
                                             <div class="kpi-card kpi-card-blue"><div class="kpi-title">UD acreditadas</div><div class="kpi-value" data-asistente-tooltip="#{tablaCurricularAsistidaBean.detalleUnidadesAcreditadasResumen}">#{tablaCurricularAsistidaBean.unidadesAcreditadasResumen} <span class="kpi-total">de <span class="kpi-total-numero">#{tablaCurricularAsistidaBean.totalUnidadesPlanResumen}</span></span></div></div>
                                             <div class="kpi-card kpi-card-blue"><div class="kpi-title">UD obligatorias acreditadas</div><div class="kpi-value" data-asistente-tooltip="#{tablaCurricularAsistidaBean.detalleUnidadesObligatoriasAcreditadasResumen}">#{tablaCurricularAsistidaBean.unidadesObligatoriasAcreditadasResumen} <span class="kpi-total">de <span class="kpi-total-numero">#{tablaCurricularAsistidaBean.totalUnidadesObligatoriasPlanResumen}</span></span></div></div>
                                             <div class="kpi-card kpi-card-blue"><div class="kpi-title">UD optativas requeridas acreditadas</div><div class="kpi-value" data-asistente-tooltip="#{tablaCurricularAsistidaBean.detalleUnidadesOptativasRequeridasAcreditadasResumen}">#{tablaCurricularAsistidaBean.unidadesOptativasRequeridasAcreditadasResumen} <span class="kpi-total">de <span class="kpi-total-numero">#{tablaCurricularAsistidaBean.totalUnidadesOptativasRequeridasPlanResumen}</span></span></div></div>
-                                            <div class="kpi-card kpi-card-blue"><div class="kpi-title">UD optativas adicionales acreditadas</div><div class="kpi-value" data-asistente-tooltip="#{tablaCurricularAsistidaBean.detalleUnidadesOptativasAdicionalesAcreditadasResumen}">#{tablaCurricularAsistidaBean.unidadesOptativasAdicionalesAcreditadasResumen} <span class="kpi-total">de <span class="kpi-total-numero">#{tablaCurricularAsistidaBean.totalUnidadesOptativasAdicionalesPlanResumen}</span></span></div></div>
+                                            <div class="kpi-card kpi-card-blue"><div class="kpi-title">UD optativas adicionales acreditadas</div><div class="kpi-value" data-asistente-tooltip="#{tablaCurricularAsistidaBean.detalleUnidadesOptativasAdicionalesAcreditadasResumen}">#{tablaCurricularAsistidaBean.unidadesOptativasAdicionalesAcreditadasResumen}</div></div>
                                             <div class="kpi-card kpi-card-blue"><div class="kpi-title">UD pendientes de regularizar</div><div class="kpi-value" data-asistente-tooltip="#{tablaCurricularAsistidaBean.detalleUnidadesPendientesRegularizarResumen}">#{tablaCurricularAsistidaBean.conteoUdPendientesPanel}</div></div>
                                         </div>
                                         <div class="kpi-resumen-note">Las claves muestran el nombre completo al pasar el cursor o seleccionarlas.</div>
@@ -2169,24 +2213,24 @@
                                             <div class="riesgo-nivel">
                                                 <i class="fa fa-warning" /> #{tablaCurricularAsistidaBean.etiquetaNivelRiesgoPanel}
                                             </div>
-                                            <h3>#{tablaCurricularAsistidaBean.tituloPrincipalRiesgo}</h3>
-                                            <div>#{tablaCurricularAsistidaBean.resumenRiesgoPanel}</div>
+                                            <ui:fragment rendered="#{tablaCurricularAsistidaBean.mostrarFactoresAtencionDiagnostico}">
+                                                <h3>Factores de atención</h3>
+                                                <div>#{tablaCurricularAsistidaBean.resumenFactoresAtencionVisible}</div>
+                                            </ui:fragment>
 
                                             <ui:fragment rendered="#{not empty tablaCurricularAsistidaBean.factoresAtencionRiesgo}">
-                                                <ui:fragment rendered="#{tablaCurricularAsistidaBean.mostrarTituloFactoresAtencionRiesgo}">
-                                                    <div style="margin-top:18px;"><strong>#{tablaCurricularAsistidaBean.tituloFactoresAtencionRiesgo}</strong></div>
-                                                </ui:fragment>
+                                                <div style="margin-top:18px;"><strong>#{tablaCurricularAsistidaBean.tituloFactoresAtencionRiesgo}</strong></div>
                                                 <ul>
-                                                    <ui:repeat value="#{tablaCurricularAsistidaBean.factoresAtencionRiesgo}" var="factorAtencion">
+                                                    <ui:repeat value="#{tablaCurricularAsistidaBean.factoresAtencionRiesgoVisibles}" var="factorAtencion">
                                                         <li>#{factorAtencion}</li>
                                                     </ui:repeat>
                                                 </ul>
                                             </ui:fragment>
 
-                                            <ui:fragment rendered="#{not empty tablaCurricularAsistidaBean.aspectosContinuidadRiesgo}">
+                                            <ui:fragment rendered="#{tablaCurricularAsistidaBean.mostrarAspectosContinuidadDiagnostico and not empty tablaCurricularAsistidaBean.aspectosContinuidadRiesgo}">
                                                 <div style="margin-top:18px;"><strong>#{tablaCurricularAsistidaBean.tituloContinuidadRiesgo}</strong></div>
                                                 <ul>
-                                                    <ui:repeat value="#{tablaCurricularAsistidaBean.aspectosContinuidadRiesgo}" var="aspectoContinuidad">
+                                                    <ui:repeat value="#{tablaCurricularAsistidaBean.aspectosContinuidadRiesgoVisibles}" var="aspectoContinuidad">
                                                         <li>#{aspectoContinuidad}</li>
                                                     </ui:repeat>
                                                 </ul>
@@ -2194,7 +2238,18 @@
                                         </div>
                                     </div>
 
-                                    <div class="assistant-right-rail asistente-plegable #{tablaCurricularAsistidaBean.vistaGestor ? 'gestor' : ''}">
+                                    <div class="assistant-right-rail asistente-plegable #{tablaCurricularAsistidaBean.vistaGestor ? 'gestor' : ''}" data-v2-consumidor="asistente-virtual"
+                                        data-v2-adeudos-vigentes="#{tablaCurricularAsistidaBean.v2AdeudosVigentes}"
+                                        data-v2-adeudos-en-revision="#{tablaCurricularAsistidaBean.v2AdeudosEnRevision}"
+                                        data-v2-resultados-reprobatorios="#{tablaCurricularAsistidaBean.v2ResultadosReprobatorios}"
+                                        data-v2-semestre-referencia="#{tablaCurricularAsistidaBean.v2SemestreReferencia}"
+                                        data-v2-avisos="#{tablaCurricularAsistidaBean.v2Avisos}">
+										<!-- Contrato pasivo por UD para comparar el panel virtual sin repetir la lógica del motor. -->
+										<div style="display:none" aria-hidden="true">
+											<ui:repeat value="#{tablaCurricularAsistidaBean.semestres}" var="semestreVirtual"><ui:repeat value="#{semestreVirtual.filas}" var="filaVirtual">
+												<span data-v2-ud="true" data-v2-clave="#{filaVirtual.clave}" data-v2-decision="#{tablaCurricularAsistidaBean.v2DecisionFila(filaVirtual)}" data-v2-motivo="#{tablaCurricularAsistidaBean.v2MotivosFila(filaVirtual)}" data-v2-oportunidades-consumidas="#{tablaCurricularAsistidaBean.v2OportunidadesConsumidasFila(filaVirtual)}" data-v2-oportunidades-en-curso="#{tablaCurricularAsistidaBean.v2OportunidadesEnCursoFila(filaVirtual)}" data-v2-oportunidades-disponibles="#{tablaCurricularAsistidaBean.v2OportunidadesDisponiblesFila(filaVirtual)}" data-v2-recursamientos="#{tablaCurricularAsistidaBean.v2RecursamientosFila(filaVirtual)}" data-v2-estado-8-1="#{tablaCurricularAsistidaBean.v2Estado81Fila(filaVirtual)}"></span>
+											</ui:repeat></ui:repeat>
+										</div>
                                         <div class="rail-head">#{tablaCurricularAsistidaBean.tituloPanelContextual}</div>
                                         <div class="rail-body">
                                             <p>#{tablaCurricularAsistidaBean.mensajePanelLateral}</p>
@@ -2228,6 +2283,7 @@
                                         <span class="context-top-chip soft-blue">UD pendientes: #{tablaCurricularAsistidaBean.conteoUdPendientesPanel}</span>
                                         <span class="context-top-chip soft-blue">Carga máxima: #{tablaCurricularAsistidaBean.cargaMaximaPanel} UD</span>
                                         <span class="context-top-chip">Seriación: #{tablaCurricularAsistidaBean.conteoSeriacionPanel}</span>
+                                        <ui:fragment rendered="#{tablaCurricularAsistidaBean.conteoPendientesPorSeriacion gt 0}"><span class="context-top-chip soft-blue">Pendientes por seriación: #{tablaCurricularAsistidaBean.conteoPendientesPorSeriacion}</span></ui:fragment>
                                     </div>
                                     <h2 class="prioridades-title">UD prioritarias <span style="font-weight:400; color:#71809d;">/ Regularización</span></h2>
                                     <div class="prioridades-grid">
@@ -2235,10 +2291,10 @@
                                             <h3>UD reprobadas pendientes</h3>
                                             <div class="prioridad-resumen"><div class="contador">#{tablaCurricularAsistidaBean.filasReprobadasPrioritarias.size()}</div><div class="prioridad-unidad">UD</div><div class="prioridad-referencia">#{tablaCurricularAsistidaBean.referenciaReprobadasPendientesPrioritarias}</div></div>
                                             <div class="prioridad-table-wrap">
-                                                <ui:fragment rendered="#{not empty tablaCurricularAsistidaBean.filasReprobadasPrioritarias}"><table><thead><tr><th>Unidad didáctica</th><th>Periodo de reprobación</th><th>Calificación</th></tr></thead><tbody><ui:repeat value="#{tablaCurricularAsistidaBean.filasReprobadasPrioritarias}" var="fila"><tr><td><span class="prioridad-clave">#{fila.clave}</span><span class="prioridad-nombre">#{fila.asignatura}</span></td><td>#{tablaCurricularAsistidaBean.periodoReprobacionPrioritaria(fila)}</td><td>#{tablaCurricularAsistidaBean.calificacionReprobacionPrioritaria(fila)}</td></tr></ui:repeat></tbody></table></ui:fragment>
+                                                <ui:fragment rendered="#{not empty tablaCurricularAsistidaBean.filasReprobadasPrioritarias}"><table><thead><tr><th>Unidad didáctica</th><th>Periodo de reprobación</th><th>Calificación</th></tr></thead><tbody><ui:repeat value="#{tablaCurricularAsistidaBean.filasReprobadasPrioritarias}" var="fila"><tr><td><span class="prioridad-clave">#{fila.clave}</span><span class="prioridad-nombre">#{fila.asignatura}</span><ui:fragment rendered="#{not empty tablaCurricularAsistidaBean.marcaOfertaPrioritaria(fila)}"><span class="prioridad-estado neutro">#{tablaCurricularAsistidaBean.marcaOfertaPrioritaria(fila)}</span></ui:fragment></td><td>#{tablaCurricularAsistidaBean.periodoReprobacionPrioritaria(fila)}</td><td>#{tablaCurricularAsistidaBean.calificacionReprobacionPrioritaria(fila)}</td></tr></ui:repeat></tbody></table></ui:fragment>
                                                 <ui:fragment rendered="#{empty tablaCurricularAsistidaBean.filasReprobadasPrioritarias}"><div class="prioridad-vacia">No se identifican adeudos vigentes por reprobación en la consulta disponible.</div></ui:fragment>
                                             </div>
-                                            <div class="prioridad-nota">Con 4 o más reprobadas pendientes, la carga se limita a regularización.</div>
+                                            <div class="prioridad-nota">#{tablaCurricularAsistidaBean.notaReprobadasPrioritarias}</div>
                                         </div>
                                         <div class="prioridad-card">
                                             <h3>Oportunidades de acreditación</h3>
@@ -2247,7 +2303,7 @@
                                                 <ui:fragment rendered="#{not empty tablaCurricularAsistidaBean.filasOportunidadesAcreditacionPrioritarias}"><table><thead><tr><th>Unidad didáctica</th><th>Oportunidades utilizadas</th><th>Situación</th></tr></thead><tbody><ui:repeat value="#{tablaCurricularAsistidaBean.filasOportunidadesAcreditacionPrioritarias}" var="fila"><tr><td><span class="prioridad-clave">#{fila.clave}</span><span class="prioridad-nombre">#{fila.asignatura}</span></td><td>#{tablaCurricularAsistidaBean.oportunidadesUtilizadasFilaPrioritaria(fila)}</td><td><span class="prioridad-estado neutro">#{tablaCurricularAsistidaBean.situacionOportunidadesFilaPrioritaria(fila)}</span></td></tr></ui:repeat></tbody></table></ui:fragment>
                                                 <ui:fragment rendered="#{empty tablaCurricularAsistidaBean.filasOportunidadesAcreditacionPrioritarias}"><div class="prioridad-vacia">No se identifican oportunidades computables para las UD pendientes en la consulta disponible.</div></ui:fragment>
                                             </div>
-                                            <div class="prioridad-nota">El conteo incluye inscripciones cerradas y, cuando exista, la inscripción actual; los eventos marcados por baja autorizada se excluyen.</div>
+                                            <div class="prioridad-nota">Considera inscripciones concluidas y la actual (sin contar bajas autorizadas).</div>
                                         </div>
                                         <div class="prioridad-card">
                                             <h3>UD con antecedente de recursamiento</h3>
@@ -2260,13 +2316,13 @@
                                         </div>
                                         <div class="prioridad-card">
                                             <h3>Sustituciones de optativas adicionales</h3>
-                                            <div class="prioridad-resumen"><div class="contador">—</div><div class="prioridad-unidad">casos</div><div class="prioridad-referencia">#{tablaCurricularAsistidaBean.referenciaSustitucionesPrioritarias}</div></div>
-                                            <div class="prioridad-table-wrap"><table><thead><tr><th>UD original → actual</th><th>Oportunidades</th><th>Sustituciones</th><th>Situación</th></tr></thead><tbody><tr><td class="prioridad-vacia" colspan="4">No disponible: la fuente actual no relaciona el adeudo original con sus UD sustitutas.</td></tr></tbody></table></div>
-                                            <div class="prioridad-nota">Una sustitución no reinicia oportunidades ni regulariza el adeudo hasta acreditar la UD vinculada.</div>
+                                            <div class="prioridad-resumen"><div class="contador">#{tablaCurricularAsistidaBean.conteoSustitucionesOptativasAdicionalesPrioritarias}</div><div class="prioridad-unidad">#{tablaCurricularAsistidaBean.unidadConteoSustitucionesOptativasAdicionalesPrioritarias}</div><div class="prioridad-referencia">#{tablaCurricularAsistidaBean.referenciaSustitucionesPrioritarias}</div></div>
+                                            <div class="prioridad-table-wrap"><table><thead><tr><th>UD original → actual</th><th>Oportunidades</th><th>Sustituciones</th><th>Situación</th></tr></thead><tbody><ui:fragment rendered="#{not empty tablaCurricularAsistidaBean.filasSustitucionesOptativasAdicionalesPrioritarias}"><ui:repeat value="#{tablaCurricularAsistidaBean.filasSustitucionesOptativasAdicionalesPrioritarias}" var="sustitucion"><tr><td>#{tablaCurricularAsistidaBean.rutaSustitucionOptativaAdicionalPrioritaria(sustitucion)}</td><td>#{tablaCurricularAsistidaBean.oportunidadesSustitucionOptativaAdicionalPrioritaria(sustitucion)}</td><td>#{tablaCurricularAsistidaBean.conteoSustitucionesOptativaAdicionalPrioritaria(sustitucion)}</td><td><span class="prioridad-estado neutro">#{tablaCurricularAsistidaBean.situacionSustitucionOptativaAdicionalPrioritaria(sustitucion)}</span></td></tr></ui:repeat></ui:fragment><ui:fragment rendered="#{empty tablaCurricularAsistidaBean.filasSustitucionesOptativasAdicionalesPrioritarias}"><tr><td class="prioridad-vacia" colspan="4">#{tablaCurricularAsistidaBean.mensajeSustitucionesOptativasAdicionalesPrioritarias}</td></tr></ui:fragment></tbody></table></div>
+                                            <div class="prioridad-nota">#{tablaCurricularAsistidaBean.notaSustitucionesOptativasAdicionalesPrioritarias}</div>
                                         </div>
                                         <div class="prioridad-card">
                                             <h3>Bajas parciales aplicadas</h3>
-                                            <div class="prioridad-resumen"><div class="contador">#{tablaCurricularAsistidaBean.conteoMovimientosBajaParcialPrioritarias}</div><div class="prioridad-unidad">movimientos</div><div class="prioridad-referencia">#{tablaCurricularAsistidaBean.referenciaBajasParcialesPrioritarias}</div></div>
+                                            <div class="prioridad-resumen"><div class="contador">#{tablaCurricularAsistidaBean.conteoMovimientosBajaParcialPrioritarias}</div><div class="prioridad-unidad">#{tablaCurricularAsistidaBean.unidadConteoMovimientosBajaParcialPrioritarias}</div><div class="prioridad-referencia">#{tablaCurricularAsistidaBean.referenciaBajasParcialesPrioritarias}</div></div>
                                             <div class="prioridad-table-wrap">
                                                 <ui:fragment rendered="#{not empty tablaCurricularAsistidaBean.filasConBajaParcialPrioritarias}"><table><thead><tr><th>Unidad didáctica</th><th>Periodo de aplicación</th><th>Acreditación actual</th></tr></thead><tbody><ui:repeat value="#{tablaCurricularAsistidaBean.filasConBajaParcialPrioritarias}" var="fila"><tr><td><span class="prioridad-clave">#{fila.clave}</span><span class="prioridad-nombre">#{fila.asignatura}</span></td><td>#{fila.periodoReferencia}</td><td><span class="prioridad-estado neutro">#{fila.acreditacionActualBajaParcial}</span></td></tr></ui:repeat></tbody></table></ui:fragment>
                                                 <ui:fragment rendered="#{empty tablaCurricularAsistidaBean.filasConBajaParcialPrioritarias}"><div class="prioridad-vacia">No se identifican movimientos parciales en la consulta disponible.</div></ui:fragment>
@@ -2275,12 +2331,12 @@
                                         </div>
                                         <div class="prioridad-card">
                                             <h3>Bajas temporales autorizadas</h3>
-                                            <div class="prioridad-resumen"><div class="contador">#{tablaCurricularAsistidaBean.conteoBajasTemporalesPrioritarias}</div><div class="prioridad-unidad">periodos</div><div class="prioridad-referencia">#{tablaCurricularAsistidaBean.referenciaBajasTemporalesPrioritarias}</div></div>
+                                            <div class="prioridad-resumen"><div class="contador">#{tablaCurricularAsistidaBean.conteoBajasTemporalesPrioritarias}</div><div class="prioridad-unidad">#{tablaCurricularAsistidaBean.unidadConteoBajasTemporalesPrioritarias}</div><div class="prioridad-referencia">#{tablaCurricularAsistidaBean.referenciaBajasTemporalesPrioritarias}</div></div>
                                             <div class="prioridad-table-wrap">
                                                 <ui:fragment rendered="#{not empty tablaCurricularAsistidaBean.filasBajaTemporalPrioritarias}"><table><thead><tr><th>UD involucradas</th><th>Semestre autorizado</th><th>Inicio de baja</th><th>Fin de baja</th><th>Situación de la baja</th></tr></thead><tbody><ui:repeat value="#{tablaCurricularAsistidaBean.filasBajaTemporalPrioritarias}" var="fila"><tr><td>#{fila.clavesBajaTemporal}</td><td>#{fila.periodoReferencia}</td><td>#{fila.inicioBaja}</td><td>#{fila.finBaja}</td><td><span class="prioridad-estado neutro">Autorizada y aplicada</span></td></tr></ui:repeat></tbody></table></ui:fragment>
                                                 <ui:fragment rendered="#{empty tablaCurricularAsistidaBean.filasBajaTemporalPrioritarias}"><div class="prioridad-vacia">No se identifican registros de baja temporal en la consulta disponible.</div></ui:fragment>
                                             </div>
-                                            <div class="prioridad-nota">El semestre autorizado, la vigencia y la reincorporación requieren una fuente institucional adicional.</div>
+                                            <div class="prioridad-nota">#{tablaCurricularAsistidaBean.notaBajasTemporalesPrioritarias}</div>
                                         </div>
                                     </div>
                                     <div class="prioritarias-layout ud-prioritarias-legacy">
@@ -2330,7 +2386,7 @@
                                                 <div class="prioridad-card">
                                                     <h3>Oportunidades de acreditación</h3>
                                                     <div class="contador">#{tablaCurricularAsistidaBean.filasReprobadasPrioritarias.size()}</div>
-                                                    <p>Consulta las UD con reprobaciones registradas. El detalle requerido para calcular oportunidades conforme a RN-1.4 aún no está disponible en esta fuente.</p>
+                                                    <p>Consulta las UD con reprobaciones registradas. El detalle requerido para calcular oportunidades conforme a la regla de oportunidades aplicable aún no está disponible en esta fuente.</p>
                                                     <div class="prioridad-detalle">
                                                         <p>#{tablaCurricularAsistidaBean.resumenOportunidadesAcreditacionPrioritarias}</p>
                                                         <ui:fragment rendered="#{not empty tablaCurricularAsistidaBean.filasReprobadasPrioritarias}">
@@ -2380,70 +2436,72 @@
                             </div>
                         </p:tab>
 
-                        <p:tab id="expectativaLogroTab" title="Expectativa de logro" rendered="#{tablaCurricularAsistidaBean.periodoCursamiento}">
-                            <p:outputPanel id="expectativaLogro" styleClass="asistente-section expectativa-logro">
+                        <p:tab id="expectativaLogroTab" title="Expectativa de logro">
+                            <p:outputPanel id="expectativaLogro" styleClass="asistente-section expectativa-logro"
+                                data-v2-periodo-evaluado="#{tablaCurricularAsistidaBean.periodoEvaluadoExpectativa}"
+                                data-v2-periodo-proyectado="#{tablaCurricularAsistidaBean.periodoProyectadoExpectativa}">
                                 <h2>Expectativa de logro</h2>
-                                <p class="expectativa-subtitulo">Consulta qué cambiaría según los resultados supuestos de tus UD en curso.</p>
+                                <p class="expectativa-subtitulo">#{tablaCurricularAsistidaBean.subtituloExpectativa}</p>
                                 <div class="expectativa-contexto">
-                                    <span><strong>Periodo evaluado:</strong> #{tablaCurricularAsistidaBean.contexto.periodoActivo}</span>
+                                    <span><strong>Periodo evaluado:</strong> #{tablaCurricularAsistidaBean.periodoEvaluadoExpectativa}</span>
                                     <span><strong>Proyección:</strong> #{tablaCurricularAsistidaBean.periodoProyectadoExpectativa}</span>
                                     <span><strong>Carga actual:</strong> #{tablaCurricularAsistidaBean.unidadesExpectativaLogro.size()} UD</span>
                                     <span><strong>Reprobadas previas:</strong> #{tablaCurricularAsistidaBean.escenarioReferenciaExpectativa ne null ? tablaCurricularAsistidaBean.escenarioReferenciaExpectativa.reprobadasVigentes : 'No determinado'}</span>
                                 </div>
-                                <div class="expectativa-aviso"><i class="fa fa-info-circle" />Resultados hipotéticos. Esta consulta no modifica tu historial ni formaliza tu inscripción.</div>
+                                <div class="expectativa-aviso"><i class="fa fa-info-circle" />#{tablaCurricularAsistidaBean.avisoExpectativa}</div>
 
                                 <ui:fragment rendered="#{empty tablaCurricularAsistidaBean.unidadesExpectativaLogro}">
-                                    <div class="soft-panel"><strong>No hay UD en curso para construir hipótesis.</strong> Se conserva la situación registrada como referencia.</div>
+                                    <div class="soft-panel"><strong>No hay UD en curso para construir hipótesis.</strong> #{tablaCurricularAsistidaBean.vistaGestor ? 'Se conserva la situación registrada del estudiante como referencia.' : 'Se conserva la situación registrada como referencia.'} <a href="#udPrioritariasTab">Consultar UD prioritarias</a> | <a href="#proyeccionCargaTab">Consultar proyección de carga</a>.</div>
                                 </ui:fragment>
                                 <ui:fragment rendered="#{not empty tablaCurricularAsistidaBean.unidadesExpectativaLogro}">
                                     <div class="expectativa-comparacion">
                                         <div class="expectativa-panel">
-                                            <h3>Si acreditas toda tu carga</h3>
+                                            <h3>#{tablaCurricularAsistidaBean.vistaGestor ? 'Si el estudiante acredita toda su carga' : 'Si acreditas toda tu carga'}</h3>
                                             <ui:param name="acreditaToda" value="#{tablaCurricularAsistidaBean.escenarioAcreditaTodaCarga}" />
-                                            <div class="expectativa-deuda"><strong>#{acreditaToda.reprobadasVigentes}</strong><span>UD reprobadas<br />pendientes</span></div>
+                                            <div class="expectativa-deuda"><strong>#{acreditaToda.reprobadasVigentes}</strong><span>#{tablaCurricularAsistidaBean.getEtiquetaReprobadasExpectativa(acreditaToda)}</span></div>
                                             <div class="expectativa-kpis-modernas">
-                                                <div class="expectativa-kpi-moderna"><strong>#{tablaCurricularAsistidaBean.totalUnidadesEvaluadasExpectativa}</strong><span>UD evaluadas</span></div>
+                                                <div class="expectativa-kpi-moderna"><strong>#{acreditaToda.materiasEvaluadas ne null ? acreditaToda.materiasEvaluadas : tablaCurricularAsistidaBean.totalUnidadesEvaluadasExpectativa}</strong><span>UD evaluadas</span></div>
                                                 <div class="expectativa-kpi-moderna"><strong>#{acreditaToda.materiasHabilitadas ne null ? acreditaToda.materiasHabilitadas : '-'}</strong><span>Cumplen requisitos</span></div>
                                                 <div class="expectativa-kpi-moderna"><strong>#{acreditaToda.materiasBloqueadas ne null ? acreditaToda.materiasBloqueadas : '-'}</strong><span>Con restricciones</span></div>
                                                 <div class="expectativa-kpi-moderna"><strong>#{acreditaToda.cargaMaximaNormativa ne null ? acreditaToda.cargaMaximaNormativa : '-'}</strong><span>Carga máxima aplicable</span></div>
                                             </div>
-                                            <ul class="expectativa-resultados"><ui:repeat value="#{acreditaToda.recomendaciones}" var="recomendacion"><li><i class="fa fa-check-circle" /> #{recomendacion}</li></ui:repeat></ul>
+                                            <div class="expectativa-resultados"><div>#{tablaCurricularAsistidaBean.vistaGestor ? 'En este escenario hipotético el estudiante presenta' : 'En este escenario hipotético presentas'} <strong>#{tablaCurricularAsistidaBean.getSituacionHipoteticaExpectativa(acreditaToda)}</strong> #{tablaCurricularAsistidaBean.getDetalleSituacionHipoteticaExpectativa(acreditaToda)}</div><div>#{tablaCurricularAsistidaBean.getResumenRestriccionesExpectativa(acreditaToda)}</div><ui:fragment rendered="#{tablaCurricularAsistidaBean.tieneRestriccionesExpectativa(acreditaToda)}"><div>#{tablaCurricularAsistidaBean.textoRestriccionesExpectativa}</div></ui:fragment></div>
                                             <div class="expectativa-supuesto"><ui:repeat value="#{acreditaToda.supuestos}" var="supuesto">#{supuesto}</ui:repeat></div>
                                         </div>
                                         <div class="expectativa-panel expectativa-panel-alternativo">
-                                            <h3>Si no acreditas las UD seleccionadas <p:commandLink value="Restablecer" actionListener="#{tablaCurricularAsistidaBean.restablecerExpectativaLogro}" process="@this" update="@form" oncomplete="if (PF('asistenteTabsWidget')) { PF('asistenteTabsWidget').select(2); }" styleClass="expectativa-restablecer" /></h3>
-                                            <p>Elige un resultado supuesto por UD.</p>
-                                            <table class="expectativa-controles"><thead><tr><th>Unidad didáctica</th><th>Acredito</th><th>No acredito</th></tr></thead><tbody>
+                                            <h3>#{tablaCurricularAsistidaBean.vistaGestor ? 'Si el estudiante no acredita las UD seleccionadas' : 'Si no acreditas las UD seleccionadas'} <p:commandLink value="Restablecer" actionListener="#{tablaCurricularAsistidaBean.restablecerExpectativaLogro}" process="@this" update="@form" oncomplete="if (PF('asistenteTabsWidget')) { PF('asistenteTabsWidget').select(2); }" styleClass="expectativa-restablecer" /></h3>
+                                            <p>#{tablaCurricularAsistidaBean.vistaGestor ? 'Se elige un resultado supuesto por UD.' : 'Elige un resultado supuesto por UD.'}</p>
+                                            <table class="expectativa-controles"><thead><tr><th>Unidad didáctica</th><th>#{tablaCurricularAsistidaBean.etiquetaAcreditaExpectativa}</th><th>#{tablaCurricularAsistidaBean.etiquetaNoAcreditaExpectativa}</th></tr></thead><tbody>
                                                 <ui:repeat value="#{tablaCurricularAsistidaBean.unidadesExpectativaLogro}" var="unidadExpectativa">
                                                     <tr><td><strong>#{unidadExpectativa.clave}</strong><br /><span>#{unidadExpectativa.nombre}</span></td>
-                                                        <td><p:selectOneRadio value="#{unidadExpectativa.acredita}" layout="lineDirection"><f:selectItem itemValue="true" itemLabel="Acredito" /><p:ajax process="@this" listener="#{tablaCurricularAsistidaBean.actualizarExpectativaLogro}" update="@form" oncomplete="if (PF('asistenteTabsWidget')) { PF('asistenteTabsWidget').select(2); }" /></p:selectOneRadio></td>
-                                                        <td><p:selectOneRadio value="#{unidadExpectativa.acredita}" layout="lineDirection"><f:selectItem itemValue="false" itemLabel="No acredito" /><p:ajax process="@this" listener="#{tablaCurricularAsistidaBean.actualizarExpectativaLogro}" update="@form" oncomplete="if (PF('asistenteTabsWidget')) { PF('asistenteTabsWidget').select(2); }" /></p:selectOneRadio></td></tr>
+                                                        <td><p:selectOneRadio value="#{unidadExpectativa.acredita}" layout="lineDirection"><f:selectItem itemValue="true" itemLabel="#{tablaCurricularAsistidaBean.etiquetaAcreditaExpectativa}" /><p:ajax process="@this" listener="#{tablaCurricularAsistidaBean.actualizarExpectativaLogro}" update="@form" oncomplete="if (PF('asistenteTabsWidget')) { PF('asistenteTabsWidget').select(2); }" /></p:selectOneRadio></td>
+                                                        <td><p:selectOneRadio value="#{unidadExpectativa.acredita}" layout="lineDirection"><f:selectItem itemValue="false" itemLabel="#{tablaCurricularAsistidaBean.etiquetaNoAcreditaExpectativa}" /><p:ajax process="@this" listener="#{tablaCurricularAsistidaBean.actualizarExpectativaLogro}" update="@form" oncomplete="if (PF('asistenteTabsWidget')) { PF('asistenteTabsWidget').select(2); }" /></p:selectOneRadio></td></tr>
                                                 </ui:repeat>
                                             </tbody></table>
                                             <ui:param name="alternativo" value="#{tablaCurricularAsistidaBean.escenarioSeleccionadoExpectativa}" />
-                                            <div class="expectativa-deuda"><strong>#{alternativo.reprobadasVigentes}</strong><span>UD reprobadas<br />pendientes</span></div>
+                                            <div class="expectativa-deuda"><strong>#{alternativo.reprobadasVigentes}</strong><span>#{tablaCurricularAsistidaBean.getEtiquetaReprobadasExpectativa(alternativo)}</span></div>
                                             <div class="expectativa-kpis-modernas">
-                                                <div class="expectativa-kpi-moderna"><strong>#{tablaCurricularAsistidaBean.totalUnidadesEvaluadasExpectativa}</strong><span>UD evaluadas</span></div>
+                                                <div class="expectativa-kpi-moderna"><strong>#{alternativo.materiasEvaluadas ne null ? alternativo.materiasEvaluadas : tablaCurricularAsistidaBean.totalUnidadesEvaluadasExpectativa}</strong><span>UD evaluadas</span></div>
                                                 <div class="expectativa-kpi-moderna"><strong>#{alternativo.materiasHabilitadas ne null ? alternativo.materiasHabilitadas : '-'}</strong><span>Cumplen requisitos</span></div>
                                                 <div class="expectativa-kpi-moderna"><strong>#{alternativo.materiasBloqueadas ne null ? alternativo.materiasBloqueadas : '-'}</strong><span>Con restricciones</span></div>
                                                 <div class="expectativa-kpi-moderna"><strong>#{alternativo.cargaMaximaNormativa ne null ? alternativo.cargaMaximaNormativa : '-'}</strong><span>Carga máxima aplicable</span></div>
                                             </div>
-                                            <ul class="expectativa-resultados"><ui:repeat value="#{alternativo.recomendaciones}" var="recomendacion"><li><i class="fa fa-info-circle" /> #{recomendacion}</li></ui:repeat></ul>
+                                            <div class="expectativa-resultados"><div>#{tablaCurricularAsistidaBean.vistaGestor ? 'En este escenario hipotético el estudiante presenta' : 'En este escenario hipotético presentas'} <strong>#{tablaCurricularAsistidaBean.getSituacionHipoteticaExpectativa(alternativo)}</strong> #{tablaCurricularAsistidaBean.getDetalleSituacionHipoteticaExpectativa(alternativo)}</div><div>#{tablaCurricularAsistidaBean.getResumenRestriccionesExpectativa(alternativo)}</div><ui:fragment rendered="#{tablaCurricularAsistidaBean.tieneRestriccionesExpectativa(alternativo)}"><div>#{tablaCurricularAsistidaBean.textoRestriccionesExpectativa}</div></ui:fragment></div>
                                             <div class="expectativa-supuesto"><ui:repeat value="#{alternativo.supuestos}" var="supuesto">#{supuesto}</ui:repeat></div>
                                         </div>
                                     </div>
-                                    <div class="expectativa-aviso"><i class="fa fa-info-circle" />Cumplir requisitos evaluados no garantiza oferta ni determina la carga autorizada.</div>
+                                    <div class="expectativa-aviso"><i class="fa fa-info-circle" />#{tablaCurricularAsistidaBean.vistaGestor ? 'El cumplimiento de los requisitos evaluados no garantiza la oferta de la UD ni define la carga académica autorizada del estudiante.' : 'Cumplir con los requisitos evaluados no garantiza la oferta de la UD ni define la carga académica autorizada.'}</div>
                                     <h3>Qué cambia por unidad didáctica</h3>
                                     <table class="expectativa-tabla"><thead><tr><th>Unidad didáctica</th><th>Si acreditas toda la carga</th><th>Escenario seleccionado</th></tr></thead><tbody>
-                                        <ui:repeat value="#{tablaCurricularAsistidaBean.unidadesExpectativaLogro}" var="unidadExpectativa"><tr><td><strong>#{unidadExpectativa.clave}</strong><br />#{unidadExpectativa.nombre}</td><td>Se considera acreditada para esta hipótesis.</td><td>#{unidadExpectativa.acredita ? 'Se considera acreditada para esta hipótesis.' : 'Queda pendiente de regularización en esta hipótesis.'}</td></tr></ui:repeat>
+                                        <ui:repeat value="#{tablaCurricularAsistidaBean.unidadesExpectativaLogro}" var="unidadExpectativa"><tr><td><strong>#{unidadExpectativa.clave}</strong><br />#{unidadExpectativa.nombre}</td><td>#{tablaCurricularAsistidaBean.getEfectoExpectativaUnidad(unidadExpectativa, true)}</td><td>#{tablaCurricularAsistidaBean.getEfectoExpectativaUnidad(unidadExpectativa, unidadExpectativa.acredita)}</td></tr></ui:repeat>
                                     </tbody></table>
-                                    <div class="expectativa-orientacion"><h3>Qué considerar para tu próxima inscripción</h3><ui:repeat value="#{tablaCurricularAsistidaBean.escenarioSeleccionadoExpectativa.recomendaciones}" var="recomendacion"><div>#{recomendacion}</div></ui:repeat></div>
+                                    <div class="expectativa-orientacion"><h3>#{tablaCurricularAsistidaBean.tituloOrientacionExpectativa}</h3><div>#{tablaCurricularAsistidaBean.vistaGestor ? 'En este escenario hipotético el estudiante presenta' : 'En este escenario hipotético presentas'} <strong>#{tablaCurricularAsistidaBean.getSituacionHipoteticaExpectativa(tablaCurricularAsistidaBean.escenarioSeleccionadoExpectativa)}</strong> #{tablaCurricularAsistidaBean.getDetalleSituacionHipoteticaExpectativa(tablaCurricularAsistidaBean.escenarioSeleccionadoExpectativa)}</div><div>#{tablaCurricularAsistidaBean.getResumenRestriccionesExpectativa(tablaCurricularAsistidaBean.escenarioSeleccionadoExpectativa)}</div><ui:fragment rendered="#{tablaCurricularAsistidaBean.tieneRestriccionesExpectativa(tablaCurricularAsistidaBean.escenarioSeleccionadoExpectativa)}"><div>#{tablaCurricularAsistidaBean.textoRestriccionesExpectativa}</div></ui:fragment></div>
                                 </ui:fragment>
                             </p:outputPanel>
                         </p:tab>
 
-                        <p:tab title="Proyección de carga académica">
-                            <div class="asistente-section proyeccion-carga">
+                        <p:tab id="proyeccionCargaTab" title="Proyección de carga académica">
+                            <div class="asistente-section proyeccion-carga" data-v2-periodo-proyectado="#{tablaCurricularAsistidaBean.periodoProyectadoExpectativa}">
                                 <ui:fragment rendered="#{not tablaCurricularAsistidaBean.mostrarProyeccionConDatos}">
                                     <div class="soft-panel">
                                         <h3>Proyección de carga no disponible</h3>
@@ -2452,13 +2510,13 @@
                                 </ui:fragment>
                                 <ui:fragment rendered="#{tablaCurricularAsistidaBean.mostrarProyeccionConDatos}">
                                     <h2>Proyección de carga académica</h2>
-                                    <p class="proyeccion-subtitulo">Compara propuestas académicas construidas con las decisiones curriculares vigentes.</p>
+                                    <p class="proyeccion-subtitulo">#{tablaCurricularAsistidaBean.subtituloProyeccion}</p>
                                     <div class="proyeccion-contexto">
                                         <span><strong>Periodo objetivo:</strong> #{tablaCurricularAsistidaBean.periodoProyectadoExpectativa}</span>
-                                        <span><strong>Situación proyectada:</strong> #{tablaCurricularAsistidaBean.escenarioSeleccionadoExpectativa ne null ? tablaCurricularAsistidaBean.escenarioSeleccionadoExpectativa.resultadoHipotetico : tablaCurricularAsistidaBean.descripcionSituacionAcademica}</span>
-                                        <span><strong>UD reprobadas pendientes:</strong> #{tablaCurricularAsistidaBean.escenarioSeleccionadoExpectativa ne null ? tablaCurricularAsistidaBean.escenarioSeleccionadoExpectativa.reprobadasVigentes : 'No determinado'}</span>
+                                        <span><strong>Situación proyectada:</strong> #{tablaCurricularAsistidaBean.escenarioBaseProyeccion ne null ? tablaCurricularAsistidaBean.situacionVisible(tablaCurricularAsistidaBean.escenarioBaseProyeccion) : tablaCurricularAsistidaBean.descripcionSituacionAcademica}</span>
+                                        <span><strong>UD reprobadas pendientes:</strong> #{tablaCurricularAsistidaBean.escenarioBaseProyeccion ne null ? tablaCurricularAsistidaBean.escenarioBaseProyeccion.reprobadasVigentes : 'No determinado'}</span>
                                     </div>
-                                    <div class="proyeccion-aviso"><i class="fa fa-info-circle" /> #{tablaCurricularAsistidaBean.resumenBaseProyeccion} La oferta de referencia requiere confirmación y ninguna propuesta reserva cupo.</div>
+                                    <div class="proyeccion-aviso"><i class="fa fa-info-circle" /> #{tablaCurricularAsistidaBean.resumenBaseProyeccion}</div>
                                     <div class="proyeccion-grid">
                                         <ui:repeat value="#{tablaCurricularAsistidaBean.contexto.escenarios}" var="escenario">
                                             <div class="proyeccion-card">
@@ -2470,19 +2528,22 @@
                                                     <table class="proyeccion-tabla"><thead><tr><th>Unidad didáctica</th><th>Créditos</th><th>Bloque</th><th>Finalidad</th></tr></thead><tbody>
                                                         <ui:repeat value="#{tablaCurricularAsistidaBean.getFilasProyeccion(escenario)}" var="filaProyeccion"><tr><td><strong>#{filaProyeccion.clave}</strong><br />#{filaProyeccion.asignatura}</td><td>#{filaProyeccion.creditos}</td><td>B#{filaProyeccion.bloque}</td><td><span class="finalidad-proyeccion #{tablaCurricularAsistidaBean.getFinalidadProyeccion(filaProyeccion) eq 'Regularizar' ? 'regularizar' : ''}">#{tablaCurricularAsistidaBean.getFinalidadProyeccion(filaProyeccion)}</span></td></tr></ui:repeat>
                                                     </tbody></table>
-                                                    <div class="proyeccion-notas"><div><strong>Qué aporta:</strong> #{escenario.beneficioPrincipal}</div><div><strong>Qué considerar:</strong> #{escenario.riesgoGeneral}</div></div>
-                                                    <p:commandButton value="Probar esta carga" actionListener="#{tablaCurricularAsistidaBean.probarProyeccion(escenario)}" process="@this" update="@form" disabled="#{not tablaCurricularAsistidaBean.puedeProbarProyeccion}" oncomplete="if (PF('asistenteTabsWidget')) { PF('asistenteTabsWidget').select(#{tablaCurricularAsistidaBean.indicePestanaSimulador}); }" styleClass="btn btn-primary" />
-                                                    <div class="text-center small">#{tablaCurricularAsistidaBean.puedeProbarProyeccion ? 'La propuesta se volverá a validar en el Simulador; no formaliza inscripción.' : 'El simulador no está habilitado; esta consulta no formaliza inscripción.'}</div>
+                                                    <div class="proyeccion-notas"><div><strong>Qué aporta:</strong> #{tablaCurricularAsistidaBean.getBeneficioProyeccion(escenario)}</div><div><strong>Qué considerar:</strong> #{tablaCurricularAsistidaBean.getConsideracionProyeccion(escenario)}</div></div>
+                                                    <p:commandButton value="#{tablaCurricularAsistidaBean.vistaGestor ? 'Revisar esta carga' : 'Probar esta carga'}" actionListener="#{tablaCurricularAsistidaBean.probarProyeccion(escenario)}" process="@this" update="@form" disabled="#{not tablaCurricularAsistidaBean.puedeProbarProyeccion}" oncomplete="if (PF('asistenteTabsWidget')) { PF('asistenteTabsWidget').select(#{tablaCurricularAsistidaBean.indicePestanaSimulador}); }" styleClass="btn btn-primary" />
+                                                    <div class="text-center small">#{tablaCurricularAsistidaBean.puedeProbarProyeccion ? (tablaCurricularAsistidaBean.vistaGestor ? 'La propuesta se volverá a validar en el Simulador; no formaliza la inscripción del estudiante.' : 'La propuesta se volverá a validar en el Simulador; no formaliza inscripción.') : 'El simulador no está habilitado; esta consulta no formaliza inscripción.'}</div>
                                                 </div>
                                             </div>
                                         </ui:repeat>
                                     </div>
-                                    <div class="proyeccion-aviso"><strong>Para todas las alternativas.</strong> Si hay 4 o más reprobadas vigentes, la carga se limita a UD destinadas a regularización. Recuperar identifica una UD pendiente por baja autorizada, no una reprobación.</div>
+                                    <ui:fragment rendered="#{not empty tablaCurricularAsistidaBean.notaAlternativasProyeccion}">
+                                        <div class="proyeccion-aviso">#{tablaCurricularAsistidaBean.notaAlternativasProyeccion}</div>
+                                    </ui:fragment>
+                                    <div class="proyeccion-aviso">#{tablaCurricularAsistidaBean.notaComunProyeccion}</div>
                                 </ui:fragment>
                             </div>
                         </p:tab>
 
-                        <p:tab title="Simulador" rendered="#{tablaCurricularAsistidaBean.mostrarSimuladorParaEstudiante}">
+                        <p:tab id="simuladorTab" title="Simulador" rendered="#{tablaCurricularAsistidaBean.mostrarSimuladorParaEstudiante}">
                             <div class="asistente-section">
                                 <ui:fragment rendered="#{tablaCurricularAsistidaBean.estadoOperativoBajaTemporal}">
                                     <div class="soft-panel">
@@ -2496,16 +2557,16 @@
                                     <div class="meta-strip-left">
                                         <div class="meta-pill">
                                             <strong>#{tablaCurricularAsistidaBean.descripcionSituacionAcademica}</strong>
-                                            <span style="margin-left:20px;"><strong>#{tablaCurricularAsistidaBean.etiquetaPeriodoInscripcion}:</strong> #{tablaCurricularAsistidaBean.contexto.periodoActivo}</span>
+                                            <span style="margin-left:20px;"><strong>#{tablaCurricularAsistidaBean.etiquetaPeriodoInscripcion}:</strong> #{tablaCurricularAsistidaBean.periodoMostradoSimulador}</span>
                                         </div>
                                     </div>
                                     <div class="meta-strip-right">
-                                        <div class="meta-box">Créditos del Programa Educativo: <strong>#{tablaCurricularAsistidaBean.contexto.creditosTotalesPlan}</strong></div>
+                                        <div class="meta-box">Créditos del Programa educativo: <strong>#{tablaCurricularAsistidaBean.contexto.creditosTotalesPlan}</strong></div>
                                         <div class="meta-box">Créditos acumulados: <strong>#{tablaCurricularAsistidaBean.contexto.creditosAcumulados}</strong></div>
                                         <div class="meta-box">% acumulado:
                                             <strong>
                                                 <h:outputText value="#{tablaCurricularAsistidaBean.contexto.porcentajeCreditosCompletados / 100}">
-                                                    <f:convertNumber type="percent" minFractionDigits="1" maxFractionDigits="1" />
+                                                    <f:convertNumber type="percent" minFractionDigits="1" maxFractionDigits="1" locale="es_MX" />
                                                 </h:outputText>
                                             </strong>
                                         </div>
@@ -2534,41 +2595,47 @@
                                         disabled="#{not tablaCurricularAsistidaBean.permiteValidacionFinal}" />
                                 </div>
 
-                                <p:outputPanel rendered="#{tablaCurricularAsistidaBean.mostrarAvisoProyeccionSimulador}">
-                                    <div class="alert-box alert-box-info">
-                                        #{tablaCurricularAsistidaBean.mensajeSimulacionHipotetica}
-                                    </div>
-                                </p:outputPanel>
-
-                                <p:outputPanel rendered="#{not tablaCurricularAsistidaBean.permiteValidacionFinal}">
-                                    <div class="alert-box alert-box-warning">
-                                        #{tablaCurricularAsistidaBean.mensajePeriodoValidacion}
-                                    </div>
-                                </p:outputPanel>
+                                <div class="alert-box alert-box-info">
+                                    #{tablaCurricularAsistidaBean.avisoSimulador}
+                                </div>
+                                <ui:fragment rendered="#{tablaCurricularAsistidaBean.mostrarAvisoPendientesSinOfertaSimulador}">
+                                    <div class="alert-box alert-box-info">#{tablaCurricularAsistidaBean.avisoPendientesSinOfertaSimulador}</div>
+                                </ui:fragment>
+                                <ui:fragment rendered="#{not empty tablaCurricularAsistidaBean.avisoSeleccionInterbloque}">
+                                    <div class="alert-box alert-box-warning">#{tablaCurricularAsistidaBean.avisoSeleccionInterbloque}</div>
+                                </ui:fragment>
 
                                 <p:outputPanel rendered="#{not empty tablaCurricularAsistidaBean.resultadoSimulacion}">
                                     <div class="simulacion-panel">
-                                        <div class="#{tablaCurricularAsistidaBean.resultadoSimulacion.valida ? 'simulacion-ok' : 'simulacion-error'}">
-                                            #{tablaCurricularAsistidaBean.resultadoSimulacion.mensajeGeneral}
+                                        <div class="#{tablaCurricularAsistidaBean.claseResultadoSimulacion}">
+                                            #{tablaCurricularAsistidaBean.encabezadoResultadoSimulacion}
                                         </div>
                                         <div style="margin-top:10px;">
                                             <strong>UD seleccionadas:</strong> #{tablaCurricularAsistidaBean.resultadoSimulacion.totalMaterias}
                                             <br />
                                             <strong>Créditos seleccionados:</strong> #{tablaCurricularAsistidaBean.resultadoSimulacion.totalCreditos}
                                             <br />
-                                            <strong>Impacto en el siguiente periodo académico:</strong> #{tablaCurricularAsistidaBean.resultadoSimulacion.impactoSiguientePeriodo}
+                                            <strong>Impacto en el siguiente periodo académico:</strong> #{tablaCurricularAsistidaBean.impactoSiguientePeriodoVisible}
                                         </div>
 
-                                        <ui:fragment rendered="#{not empty tablaCurricularAsistidaBean.resultadoSimulacion.motivos}">
+                                        <ui:fragment rendered="#{not empty tablaCurricularAsistidaBean.restriccionesResultadoSimulacion}">
                                             <div class="simulacion-list">
                                                 <strong>Restricciones detectadas</strong>
                                                 <ul>
-                                                    <ui:repeat value="#{tablaCurricularAsistidaBean.resultadoSimulacion.motivos}" var="motivo">
+                                                    <ui:repeat value="#{tablaCurricularAsistidaBean.restriccionesResultadoSimulacion}" var="restriccion">
                                                         <li>
-                                                            <strong>#{motivo.mensajeCorto}</strong>: #{motivo.mensajeDetallado}
+                                                            <strong>#{restriccion.titulo}</strong>: #{restriccion.textoVisible}
                                                         </li>
                                                     </ui:repeat>
                                                 </ul>
+                                            </div>
+                                        </ui:fragment>
+
+                                        <ui:fragment rendered="#{not empty tablaCurricularAsistidaBean.regularizacionesResultadoSimulacion}">
+                                            <div class="simulacion-list">
+                                                <ui:repeat value="#{tablaCurricularAsistidaBean.regularizacionesResultadoSimulacion}" var="regularizacion">
+                                                    <div><strong>#{regularizacion.titulo}:</strong> #{regularizacion.claves}.</div>
+                                                </ui:repeat>
                                             </div>
                                         </ui:fragment>
 
@@ -2607,14 +2674,24 @@
                                                 </thead>
                                                 <tbody>
                                                     <ui:repeat value="#{semestre.filas}" var="fila">
-                                                        <tr>
+                                                        <tr data-v2-ud="true" data-v2-clave="#{fila.clave}"
+                                                            data-v2-decision="#{tablaCurricularAsistidaBean.v2DecisionFila(fila)}"
+                                                            data-v2-motivo="#{tablaCurricularAsistidaBean.v2MotivosFila(fila)}"
+                                                            data-v2-oportunidades-consumidas="#{tablaCurricularAsistidaBean.v2OportunidadesConsumidasFila(fila)}"
+                                                            data-v2-oportunidades-en-curso="#{tablaCurricularAsistidaBean.v2OportunidadesEnCursoFila(fila)}"
+                                                            data-v2-oportunidades-disponibles="#{tablaCurricularAsistidaBean.v2OportunidadesDisponiblesFila(fila)}"
+                                                            data-v2-recursamientos="#{tablaCurricularAsistidaBean.v2RecursamientosFila(fila)}"
+                                                            data-v2-estado-8-1="#{tablaCurricularAsistidaBean.v2Estado81Fila(fila)}">
                                                             <td class="sim-check">
                                                                 <p:selectBooleanCheckbox value="#{fila.seleccionada}"
-                                                                    disabled="#{tablaCurricularAsistidaBean.simuladorSoloConsulta}" />
+                                                                    disabled="#{not tablaCurricularAsistidaBean.seleccionableEnSimulador(fila)}">
+                                                                    <p:ajax process="@this" listener="#{tablaCurricularAsistidaBean.actualizarSeleccionInterbloque}"
+                                                                        update="@form" oncomplete="if (PF('asistenteTabsWidget')) { PF('asistenteTabsWidget').select(#{tablaCurricularAsistidaBean.indicePestanaSimulador}); }" />
+                                                                </p:selectBooleanCheckbox>
                                                                 <div>
                                                                     <p:commandLink action="#{tablaCurricularAsistidaBean.toggleDetalle(fila)}"
                                                                         process="@this" update="@form" styleClass="sim-toggle"
-                                                                        oncomplete="if (PF('asistenteTabsWidget')) { PF('asistenteTabsWidget').select(3); }"
+                                                                        oncomplete="if (PF('asistenteTabsWidget')) { PF('asistenteTabsWidget').select(#{tablaCurricularAsistidaBean.indicePestanaSimulador}); }"
                                                                         title="#{fila.detalleVisible ? 'Ocultar detalle' : 'Mostrar detalle'}">
                                                                         <i class="fa #{fila.detalleVisible ? 'fa-eye-slash' : 'fa-eye'}" style="font-size:16px;" />
                                                                     </p:commandLink>
@@ -2626,14 +2703,14 @@
                                                             <td style="text-align:center;">#{fila.clave}</td>
                                                             <td style="text-align:center;">#{fila.creditos}</td>
                                                             <td style="text-align:center;">
-                                                                <span class="#{tablaCurricularAsistidaBean.obtenerClaseEstado(fila.estatusHistorico)}">#{fila.estatusHistorico}</span>
+                                                                <span class="#{tablaCurricularAsistidaBean.obtenerClaseEstado(fila.estatusHistorico)}">#{tablaCurricularAsistidaBean.getEstatusHistoricoVisible(fila)}</span>
                                                             </td>
                                                             <td style="text-align:center;">
-                                                                <span class="#{tablaCurricularAsistidaBean.obtenerClaseEstado(fila.estatusPeriodo)}">#{fila.estatusPeriodo}</span>
+                                                                <span class="#{tablaCurricularAsistidaBean.obtenerClaseEstado(fila.estatusPeriodo)}">#{tablaCurricularAsistidaBean.getEstatusPeriodoVisible(fila)}</span>
                                                             </td>
-                                                            <td style="text-align:center;">#{fila.prioridad}</td>
+                                                            <td style="text-align:center;">#{tablaCurricularAsistidaBean.getPrioridadVisible(fila)}</td>
                                                             <td>#{fila.motivoPrincipal}</td>
-                                                            <td>#{fila.accionSugerida}</td>
+                                                            <td>#{tablaCurricularAsistidaBean.vistaGestor ? tablaCurricularAsistidaBean.adaptarAccionSugeridaGestor(fila.accionSugerida) : fila.accionSugerida}</td>
                                                         </tr>
                                                         <ui:fragment rendered="#{fila.detalleVisible}">
                                                             <tr class="sim-detail-row">
@@ -2647,7 +2724,7 @@
                                                                                 </div>
                                                                                 <div class="sim-detail-item">
                                                                                     <span class="detail-label">Prioridad</span>
-                                                                                    <span class="detail-value">#{fila.prioridad}</span>
+                                                                                    <span class="detail-value">#{tablaCurricularAsistidaBean.getPrioridadVisible(fila)}</span>
                                                                                 </div>
                                                                             </div>
                                                                             <div class="sim-detail-col">
@@ -2658,7 +2735,7 @@
                                                                                 <div class="sim-detail-item">
                                                                                     <span class="detail-label">Estatus histórico</span>
                                                                                     <span class="detail-value">
-                                                                                        <span class="#{tablaCurricularAsistidaBean.obtenerClaseEstado(fila.estatusHistorico)}">#{fila.estatusHistorico}</span>
+                                                                                        <span class="#{tablaCurricularAsistidaBean.obtenerClaseEstado(fila.estatusHistorico)}">#{tablaCurricularAsistidaBean.getEstatusHistoricoVisible(fila)}</span>
                                                                                     </span>
                                                                                 </div>
                                                                             </div>
@@ -2707,12 +2784,19 @@
                                         <p>#{tablaCurricularAsistidaBean.mensajePanelLateral}</p>
                                         <div class="rail-actions tabs">
                                             <ui:repeat value="#{tablaCurricularAsistidaBean.accionesPanelContextual}" var="accionContextualSimulador">
-                                                <p:commandButton value="#{accionContextualSimulador}" action="#{tablaCurricularAsistidaBean.seleccionarAccionPanel(accionContextualSimulador)}" process="@this" update="@form" oncomplete="if (PF('asistenteTabsWidget')) { PF('asistenteTabsWidget').select(3); } if (window.instalarControlesAsistente) { window.instalarControlesAsistente(); }" styleClass="rail-tab #{tablaCurricularAsistidaBean.accionPanelSeleccionada eq accionContextualSimulador ? 'active' : ''}" />
+                                                <p:commandButton value="#{accionContextualSimulador}" action="#{tablaCurricularAsistidaBean.seleccionarAccionPanelDesdeSimulador(accionContextualSimulador)}" process="@this" update="@form" oncomplete="if (PF('asistenteTabsWidget')) { PF('asistenteTabsWidget').select(#{tablaCurricularAsistidaBean.indicePestanaSimulador}); } if (window.instalarControlesAsistente) { window.instalarControlesAsistente(); }" styleClass="rail-tab #{tablaCurricularAsistidaBean.accionPanelSeleccionada eq accionContextualSimulador ? 'active' : ''}" />
                                             </ui:repeat>
                                         </div>
                                         <div class="rail-response">
                                             <strong>#{tablaCurricularAsistidaBean.accionPanelSeleccionada}</strong>
-                                            <span>#{tablaCurricularAsistidaBean.respuestaAccionPanel}</span>
+                                            <ui:fragment rendered="#{tablaCurricularAsistidaBean.vistaGestor and tablaCurricularAsistidaBean.paqueteEvidenciaPanelSeleccionado}">
+                                                <span>Para documentar este caso, integra los siguientes datos del expediente: <strong>Estudiante:</strong> <span data-pii="matricula">#{tablaCurricularAsistidaBean.matriculaPersonaObjetivo}</span>. <strong>Periodo:</strong> #{tablaCurricularAsistidaBean.periodoEvidenciaGestor}. <strong>Situación académica:</strong> #{tablaCurricularAsistidaBean.situacionAcademicaVisibleGestor}. <strong>Riesgo estimado:</strong> #{tablaCurricularAsistidaBean.obtenerNivelRiesgoVisible}. <strong>UD prioritarias:</strong> #{tablaCurricularAsistidaBean.conteoUdPendientesPanel} y <strong>Regla aplicada:</strong> #{tablaCurricularAsistidaBean.reglaAplicadaPanelGestor}. #{tablaCurricularAsistidaBean.detallePaqueteEvidenciaGestor}</span>
+                                            </ui:fragment>
+                                            <ui:fragment rendered="#{tablaCurricularAsistidaBean.vistaGestor and tablaCurricularAsistidaBean.mensajeSugeridoPanelSeleccionado}">
+                                                <p>#{tablaCurricularAsistidaBean.introduccionMensajeSugeridoGestor}</p>
+                                                <ui:fragment rendered="#{not empty tablaCurricularAsistidaBean.vinetasMensajeSugeridoGestor}"><ul><ui:repeat value="#{tablaCurricularAsistidaBean.vinetasMensajeSugeridoGestor}" var="vinetaMensajeGestor"><li>#{vinetaMensajeGestor}</li></ui:repeat></ul></ui:fragment>
+                                            </ui:fragment>
+                                            <ui:fragment rendered="#{not (tablaCurricularAsistidaBean.vistaGestor and (tablaCurricularAsistidaBean.paqueteEvidenciaPanelSeleccionado or tablaCurricularAsistidaBean.mensajeSugeridoPanelSeleccionado))}"><span>#{tablaCurricularAsistidaBean.respuestaAccionPanel}</span></ui:fragment>
                                         </div>
                                     </div>
                                 </div>
@@ -2753,12 +2837,16 @@
                                                     <p>#{tablaCurricularAsistidaBean.mensajePanelLateral}</p>
                                                     <div class="rail-actions tabs">
                                                         <ui:repeat value="#{tablaCurricularAsistidaBean.accionesPanelContextual}" var="accionContextualValidacion">
-                                                            <p:commandButton value="#{accionContextualValidacion}" action="#{tablaCurricularAsistidaBean.seleccionarAccionPanel(accionContextualValidacion)}" process="@this" update="@form" oncomplete="if (window.instalarControlesAsistente) { window.instalarControlesAsistente(); }" styleClass="rail-tab #{tablaCurricularAsistidaBean.accionPanelSeleccionada eq accionContextualValidacion ? 'active' : ''}" />
+                                                            <p:commandButton value="#{accionContextualValidacion}" action="#{tablaCurricularAsistidaBean.seleccionarAccionPanelDesdeSimulador(accionContextualValidacion)}" process="@this" update="@form" oncomplete="if (window.instalarControlesAsistente) { window.instalarControlesAsistente(); }" styleClass="rail-tab #{tablaCurricularAsistidaBean.accionPanelSeleccionada eq accionContextualValidacion ? 'active' : ''}" />
                                                         </ui:repeat>
                                                     </div>
                                                     <div class="rail-response">
                                                         <strong>#{tablaCurricularAsistidaBean.accionPanelSeleccionada}</strong>
-                                                        <span>#{tablaCurricularAsistidaBean.respuestaAccionPanel}</span>
+                                                        <ui:fragment rendered="#{tablaCurricularAsistidaBean.vistaGestor and tablaCurricularAsistidaBean.paqueteEvidenciaPanelSeleccionado}">
+                                                            <span>Para documentar este caso, integra los siguientes datos del expediente: <strong>Estudiante:</strong> <span data-pii="matricula">#{tablaCurricularAsistidaBean.matriculaPersonaObjetivo}</span>. <strong>Periodo:</strong> #{tablaCurricularAsistidaBean.periodoEvidenciaGestor}. <strong>Situación académica:</strong> #{tablaCurricularAsistidaBean.situacionAcademicaVisibleGestor}. <strong>Riesgo estimado:</strong> #{tablaCurricularAsistidaBean.obtenerNivelRiesgoVisible}. <strong>UD prioritarias:</strong> #{tablaCurricularAsistidaBean.conteoUdPendientesPanel} y <strong>Regla aplicada:</strong> #{tablaCurricularAsistidaBean.reglaAplicadaPanelGestor}. #{tablaCurricularAsistidaBean.detallePaqueteEvidenciaGestor}</span>
+                                                        </ui:fragment>
+                                                        <ui:fragment rendered="#{tablaCurricularAsistidaBean.vistaGestor and tablaCurricularAsistidaBean.mensajeSugeridoPanelSeleccionado}"><p>#{tablaCurricularAsistidaBean.introduccionMensajeSugeridoGestor}</p><ui:fragment rendered="#{not empty tablaCurricularAsistidaBean.vinetasMensajeSugeridoGestor}"><ul><ui:repeat value="#{tablaCurricularAsistidaBean.vinetasMensajeSugeridoGestor}" var="vinetaMensajeGestor"><li>#{vinetaMensajeGestor}</li></ui:repeat></ul></ui:fragment></ui:fragment>
+                                                        <ui:fragment rendered="#{not (tablaCurricularAsistidaBean.vistaGestor and (tablaCurricularAsistidaBean.paqueteEvidenciaPanelSeleccionado or tablaCurricularAsistidaBean.mensajeSugeridoPanelSeleccionado))}"><span>#{tablaCurricularAsistidaBean.respuestaAccionPanel}</span></ui:fragment>
                                                     </div>
                                                 </div>
                                                 <div class="rail-next">
@@ -2806,7 +2894,7 @@
                                                                     <td>#{filaValidacionGestor.asignatura}</td>
                                                                     <td style="text-align:center;">#{filaValidacionGestor.tipo}</td>
                                                                     <td style="text-align:center;">#{filaValidacionGestor.creditos}</td>
-                                                                    <td style="text-align:center;">#{filaValidacionGestor.prioridad}</td>
+                                                                    <td style="text-align:center;">#{tablaCurricularAsistidaBean.getPrioridadVisible(filaValidacionGestor)}</td>
                                                                     <td style="text-align:center;">
                                                                         <span class="#{tablaCurricularAsistidaBean.claseResultadoRevisionGestor(filaValidacionGestor)}">#{tablaCurricularAsistidaBean.resultadoRevisionGestor(filaValidacionGestor)}</span>
                                                                     </td>
@@ -2828,12 +2916,16 @@
                                                     <p>#{tablaCurricularAsistidaBean.mensajePanelLateral}</p>
                                                     <div class="rail-actions tabs">
                                                         <ui:repeat value="#{tablaCurricularAsistidaBean.accionesPanelContextual}" var="accionContextualValidacionGestor">
-                                                            <p:commandButton value="#{accionContextualValidacionGestor}" action="#{tablaCurricularAsistidaBean.seleccionarAccionPanel(accionContextualValidacionGestor)}" process="@this" update="@form" oncomplete="if (window.instalarControlesAsistente) { window.instalarControlesAsistente(); }" styleClass="rail-tab #{tablaCurricularAsistidaBean.accionPanelSeleccionada eq accionContextualValidacionGestor ? 'active' : ''}" />
+                                                            <p:commandButton value="#{accionContextualValidacionGestor}" action="#{tablaCurricularAsistidaBean.seleccionarAccionPanelDesdeSimulador(accionContextualValidacionGestor)}" process="@this" update="@form" oncomplete="if (window.instalarControlesAsistente) { window.instalarControlesAsistente(); }" styleClass="rail-tab #{tablaCurricularAsistidaBean.accionPanelSeleccionada eq accionContextualValidacionGestor ? 'active' : ''}" />
                                                         </ui:repeat>
                                                     </div>
                                                     <div class="rail-response">
                                                         <strong>#{tablaCurricularAsistidaBean.accionPanelSeleccionada}</strong>
-                                                        <span>#{tablaCurricularAsistidaBean.respuestaAccionPanel}</span>
+                                                        <ui:fragment rendered="#{tablaCurricularAsistidaBean.vistaGestor and tablaCurricularAsistidaBean.paqueteEvidenciaPanelSeleccionado}">
+                                                            <span>Para documentar este caso, integra los siguientes datos del expediente: <strong>Estudiante:</strong> <span data-pii="matricula">#{tablaCurricularAsistidaBean.matriculaPersonaObjetivo}</span>. <strong>Periodo:</strong> #{tablaCurricularAsistidaBean.periodoEvidenciaGestor}. <strong>Situación académica:</strong> #{tablaCurricularAsistidaBean.situacionAcademicaVisibleGestor}. <strong>Riesgo estimado:</strong> #{tablaCurricularAsistidaBean.obtenerNivelRiesgoVisible}. <strong>UD prioritarias:</strong> #{tablaCurricularAsistidaBean.conteoUdPendientesPanel} y <strong>Regla aplicada:</strong> #{tablaCurricularAsistidaBean.reglaAplicadaPanelGestor}. #{tablaCurricularAsistidaBean.detallePaqueteEvidenciaGestor}</span>
+                                                        </ui:fragment>
+                                                        <ui:fragment rendered="#{tablaCurricularAsistidaBean.vistaGestor and tablaCurricularAsistidaBean.mensajeSugeridoPanelSeleccionado}"><p>#{tablaCurricularAsistidaBean.introduccionMensajeSugeridoGestor}</p><ui:fragment rendered="#{not empty tablaCurricularAsistidaBean.vinetasMensajeSugeridoGestor}"><ul><ui:repeat value="#{tablaCurricularAsistidaBean.vinetasMensajeSugeridoGestor}" var="vinetaMensajeGestor"><li>#{vinetaMensajeGestor}</li></ui:repeat></ul></ui:fragment></ui:fragment>
+                                                        <ui:fragment rendered="#{not (tablaCurricularAsistidaBean.vistaGestor and (tablaCurricularAsistidaBean.paqueteEvidenciaPanelSeleccionado or tablaCurricularAsistidaBean.mensajeSugeridoPanelSeleccionado))}"><span>#{tablaCurricularAsistidaBean.respuestaAccionPanel}</span></ui:fragment>
                                                     </div>
                                                 </div>
                                                 <div class="rail-next">
@@ -2849,25 +2941,26 @@
                                         <div class="validation-shell">
                                             <div class="panel-head">Validación de selección</div>
                                             <div class="panel-body">
-                                                <div class="validation-info-box">
-                                                    <div class="validation-callout">
-                                                        <i class="fa fa-info-circle" style="margin-right:8px; font-size:18px; color:#3a89c5;" />
-                                                        La selección se define únicamente en el simulador. Esta vista la conserva y valida sin modificarla.
-                                                    </div>
-                                                </div>
                                                 <p:outputPanel rendered="#{not empty tablaCurricularAsistidaBean.resultadoSimulacion}">
                                                     <div class="simulacion-panel">
-                                                        <div class="#{tablaCurricularAsistidaBean.resultadoSimulacion.valida ? 'simulacion-ok' : 'simulacion-error'}">
-                                                            #{tablaCurricularAsistidaBean.resultadoSimulacion.mensajeGeneral}
+                                                        <div class="#{tablaCurricularAsistidaBean.claseResultadoSimulacion}">
+                                                            #{tablaCurricularAsistidaBean.encabezadoResultadoSimulacion}
                                                         </div>
-                                                        <ui:fragment rendered="#{not empty tablaCurricularAsistidaBean.resultadoSimulacion.motivos}">
+                                                        <ui:fragment rendered="#{not empty tablaCurricularAsistidaBean.restriccionesResultadoSimulacion}">
                                                             <div class="simulacion-list">
                                                                 <strong>Aspectos por revisar</strong>
                                                                 <ul>
-                                                                    <ui:repeat value="#{tablaCurricularAsistidaBean.resultadoSimulacion.motivos}" var="motivo">
-                                                                        <li><strong>#{motivo.mensajeCorto}</strong>: #{motivo.mensajeDetallado}</li>
+                                                                    <ui:repeat value="#{tablaCurricularAsistidaBean.restriccionesResultadoSimulacion}" var="restriccion">
+                                                                        <li><strong>#{restriccion.titulo}</strong>: #{restriccion.textoVisible}</li>
                                                                     </ui:repeat>
                                                                 </ul>
+                                                            </div>
+                                                        </ui:fragment>
+                                                        <ui:fragment rendered="#{not empty tablaCurricularAsistidaBean.regularizacionesResultadoSimulacion}">
+                                                            <div class="simulacion-list">
+                                                                <ui:repeat value="#{tablaCurricularAsistidaBean.regularizacionesResultadoSimulacion}" var="regularizacion">
+                                                                    <div><strong>#{regularizacion.titulo}:</strong> #{regularizacion.claves}.</div>
+                                                                </ui:repeat>
                                                             </div>
                                                         </ui:fragment>
                                                         <ui:fragment rendered="#{not empty tablaCurricularAsistidaBean.resultadoSimulacion.advertencias}">
@@ -2900,8 +2993,8 @@
                                                                 <tr>
                                                                     <td>#{filaValidacion.asignatura}</td>
                                                                     <td style="text-align:center;">#{filaValidacion.tipo}</td>
-                                                                    <td style="text-align:center;">#{filaValidacion.bloqueada ? 'Con bloqueo' : 'Ninguna'}</td>
-                                                                    <td style="text-align:center;">#{filaValidacion.estatusHistorico}</td>
+                                                                    <td style="text-align:center;" class="#{filaValidacion.estatusPeriodo eq 'PENDIENTE_POR_SERIACION' ? 'estado-condicionada' : ''}">#{filaValidacion.estatusPeriodo eq 'PENDIENTE_POR_SERIACION' ? 'Pendiente por seriación' : (filaValidacion.bloqueada ? 'Revisar' : 'OK')}</td>
+                                                                    <td style="text-align:center;">#{tablaCurricularAsistidaBean.getEstatusHistoricoVisible(filaValidacion)}</td>
                                                                     <td style="text-align:center;">#{filaValidacion.ofertada ? 'Abierta' : 'No ofertada'}</td>
                                                                     <td>#{tablaCurricularAsistidaBean.observacionValidacion(filaValidacion)}</td>
                                                                 </tr>
@@ -2937,10 +3030,12 @@
                                                             </div>
                                                         </div>
                                                     </div>
+                                                    <ui:fragment rendered="#{tablaCurricularAsistidaBean.mostrarNotasImportantesValidacion}">
                                                     <div class="soft-panel highlight">
                                                         <h3>Notas importantes</h3>
                                                         <p>#{tablaCurricularAsistidaBean.notaImportanteValidacion}</p>
                                                     </div>
+                                                    </ui:fragment>
                                                 </div>
 
                                                 <div class="validation-actions">
@@ -2955,12 +3050,16 @@
                                                 <p>#{tablaCurricularAsistidaBean.mensajePanelLateral}</p>
                                                 <div class="rail-actions tabs">
                                                     <ui:repeat value="#{tablaCurricularAsistidaBean.accionesPanelContextual}" var="accionContextualValidacionAlumno">
-                                                        <p:commandButton value="#{accionContextualValidacionAlumno}" action="#{tablaCurricularAsistidaBean.seleccionarAccionPanel(accionContextualValidacionAlumno)}" process="@this" update="@form" oncomplete="if (window.instalarControlesAsistente) { window.instalarControlesAsistente(); }" styleClass="rail-tab #{tablaCurricularAsistidaBean.accionPanelSeleccionada eq accionContextualValidacionAlumno ? 'active' : ''}" />
+                                                        <p:commandButton value="#{accionContextualValidacionAlumno}" action="#{tablaCurricularAsistidaBean.seleccionarAccionPanelDesdeSimulador(accionContextualValidacionAlumno)}" process="@this" update="@form" oncomplete="if (window.instalarControlesAsistente) { window.instalarControlesAsistente(); }" styleClass="rail-tab #{tablaCurricularAsistidaBean.accionPanelSeleccionada eq accionContextualValidacionAlumno ? 'active' : ''}" />
                                                     </ui:repeat>
                                                 </div>
                                                 <div class="rail-response">
                                                     <strong>#{tablaCurricularAsistidaBean.accionPanelSeleccionada}</strong>
-                                                    <span>#{tablaCurricularAsistidaBean.respuestaAccionPanel}</span>
+                                                    <ui:fragment rendered="#{tablaCurricularAsistidaBean.vistaGestor and tablaCurricularAsistidaBean.paqueteEvidenciaPanelSeleccionado}">
+                                                        <span>Para documentar este caso, integra los siguientes datos del expediente: <strong>Estudiante:</strong> <span data-pii="matricula">#{tablaCurricularAsistidaBean.matriculaPersonaObjetivo}</span>. <strong>Periodo:</strong> #{tablaCurricularAsistidaBean.periodoEvidenciaGestor}. <strong>Situación académica:</strong> #{tablaCurricularAsistidaBean.situacionAcademicaVisibleGestor}. <strong>Riesgo estimado:</strong> #{tablaCurricularAsistidaBean.obtenerNivelRiesgoVisible}. <strong>UD prioritarias:</strong> #{tablaCurricularAsistidaBean.conteoUdPendientesPanel} y <strong>Regla aplicada:</strong> #{tablaCurricularAsistidaBean.reglaAplicadaPanelGestor}. #{tablaCurricularAsistidaBean.detallePaqueteEvidenciaGestor}</span>
+                                                    </ui:fragment>
+                                                    <ui:fragment rendered="#{tablaCurricularAsistidaBean.vistaGestor and tablaCurricularAsistidaBean.mensajeSugeridoPanelSeleccionado}"><p>#{tablaCurricularAsistidaBean.introduccionMensajeSugeridoGestor}</p><ui:fragment rendered="#{not empty tablaCurricularAsistidaBean.vinetasMensajeSugeridoGestor}"><ul><ui:repeat value="#{tablaCurricularAsistidaBean.vinetasMensajeSugeridoGestor}" var="vinetaMensajeGestor"><li>#{vinetaMensajeGestor}</li></ui:repeat></ul></ui:fragment></ui:fragment>
+                                                    <ui:fragment rendered="#{not (tablaCurricularAsistidaBean.vistaGestor and (tablaCurricularAsistidaBean.paqueteEvidenciaPanelSeleccionado or tablaCurricularAsistidaBean.mensajeSugeridoPanelSeleccionado))}"><span>#{tablaCurricularAsistidaBean.respuestaAccionPanel}</span></ui:fragment>
                                                 </div>
                                             </div>
                                             <div class="rail-next">
@@ -2976,12 +3075,6 @@
                         </p:tab>
 
                     </p:tabView>
-                    <h:panelGroup rendered="#{not empty tablaCurricularAsistidaBean.resumenClasificacionNoRegularV2}" layout="block" styleClass="asistente-v2-trace">
-                        <i class="fa fa-info-circle" aria-hidden="true" />
-                        <h:outputText id="clasificacionNoRegularV2" value="#{tablaCurricularAsistidaBean.resumenClasificacionNoRegularV2} Ver fundamento." title="#{tablaCurricularAsistidaBean.detalleClasificacionNoRegularV2}" />
-                        <p:tooltip for="clasificacionNoRegularV2" value="#{tablaCurricularAsistidaBean.detalleClasificacionNoRegularV2}" position="top" />
-                        <h:outputText value=" #{tablaCurricularAsistidaBean.resumenAdeudosV2}" />
-                    </h:panelGroup>
                 </div>
             </p:outputPanel>
             <p:dialog widgetVar="udIrregularesDialog" header="UD pendientes de regularizar" modal="true" closable="false" resizable="false" width="560" styleClass="ud-irregulares-modal">
@@ -2992,7 +3085,7 @@
                             <strong>#{filaIrregular.clave} - #{filaIrregular.asignatura}</strong><br />
                             <span class="ud-irregulares-ubicacion">#{tablaCurricularAsistidaBean.getUbicacionFilaIrregular(filaIrregular)}</span>
                             <span> | #{tablaCurricularAsistidaBean.getTipoCurricularFilaIrregular(filaIrregular)}</span>
-                            <span> | #{filaIrregular.estatusHistorico}</span>
+                            <span> | #{tablaCurricularAsistidaBean.getEstatusHistoricoVisible(filaIrregular)}</span>
                         </li>
                     </ui:repeat>
                 </ul>

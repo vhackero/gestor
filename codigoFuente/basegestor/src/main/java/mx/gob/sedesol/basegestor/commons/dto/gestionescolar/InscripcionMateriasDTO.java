@@ -57,6 +57,8 @@ public class InscripcionMateriasDTO {
     private String tipoPrograma;
     private Long idProgramaAntecedente;
     private Integer periodo;
+    /** Clave académica de la ventana de inscripción, por ejemplo 2027-1. */
+    private String periodoAcademico;
     private String perfil;
     private Boolean check; 
     private Boolean disabled;
@@ -173,6 +175,14 @@ public class InscripcionMateriasDTO {
 
 	public void setPeriodo(Integer periodo) {
 		this.periodo = periodo;
+	}
+
+	public String getPeriodoAcademico() {
+		return periodoAcademico;
+	}
+
+	public void setPeriodoAcademico(String periodoAcademico) {
+		this.periodoAcademico = periodoAcademico;
 	}
 
 	public String getPerfil() {

@@ -129,6 +129,8 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
             resultado.getMensajes().add("No fue posible construir el contexto de evaluación curricular.");
             return resultado;
         }
+        // Expone el mismo valor usado por el motor para las vistas de consulta.
+        resultado.setSemestreReferencia(contexto.getSemestreReferencia());
         if (!"APLICA".equals(contexto.getAmbitoRnPe2024_2027()) && !"REQUIERE_REVISION".equals(contexto.getAmbitoRnPe2024_2027())) {
             resultado.setSituacionAcademicaCalculada("REQUIERE_REVISION");
             resultado.getMensajes().add("El expediente no tiene ámbito validado para las RN PE2024-2027.");
@@ -170,24 +172,23 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
                         CodigoReglaCurricularV2.CTR_04, CodigoMotivoCurricularV2.DATOS_INSUFICIENTES,
                         10, "DATOS_INSUFICIENTES", "No existe causa suficiente para clasificar la UD.");
             }
-            if (Boolean.TRUE.equals(unidad.getSeriacionDirectaConocida())
-                    || (Boolean.TRUE.equals(unidad.getSeriacionConocida())
-                            && !Boolean.TRUE.equals(unidad.getSeriacionIndirectaConocida()))) {
+            if (tieneAntecedenteNoAcreditado(unidad, unidadesNormalizadas)
+                    || esSeriacionDirectaLegacySinRelacion(unidad)) {
                 registrarCondicion(resultado, decision, contexto, CondicionCurricularV2.SERIACION,
                         CodigoReglaCurricularV2.RN_8, CodigoMotivoCurricularV2.SERIACION_DIRECTA,
-                        90, "SERIACION_CONOCIDA", "La seriación se registra sin modificar bloqueos vigentes.");
+                        90, "SERIACION_ANTECEDENTE_PENDIENTE",
+                        "La antecedente directa no está acreditada en el expediente.");
                 agregarUnico(decision.getEstadosSombra(), EstadoDecisionUnidadCurricularV2.BLOQUEADA);
-                // Es una proyección V2, no una modificación a la oferta origen ni al bloqueo productivo.
                 decision.setOfertaEvaluadaV2(Boolean.FALSE);
-                agregarExplicacion(decision, "Seriación directa detectada en la representación sombra.");
-            } else if (Boolean.TRUE.equals(unidad.getSeriacionIndirectaConocida())
-                    || Boolean.TRUE.equals(unidad.getSeriacionConocida())) {
+                agregarExplicacion(decision, "La UD requiere acreditar su antecedente directo.");
+            } else if (tieneAntecedenteSeriacionSinResolver(unidad, unidadesNormalizadas)
+                    || Boolean.TRUE.equals(unidad.getSeriacionIndirectaConocida())) {
                 registrarCondicion(resultado, decision, contexto, CondicionCurricularV2.SERIACION,
-                        CodigoReglaCurricularV2.RN_8, CodigoMotivoCurricularV2.SERIACION_INDIRECTA,
-                        70, "SERIACION_INDIRECTA_CONOCIDA",
-                        "Existe relación de seriación que requiere revisión, sin alterar el motor vigente.");
+                        CodigoReglaCurricularV2.RN_8, CodigoMotivoCurricularV2.SERIACION_INDIRECTA, 70,
+                        "SERIACION_ANTECEDENTE_EN_REVISION",
+                        "No fue posible resolver la antecedente directa de la seriación.");
                 agregarUnico(decision.getEstadosSombra(), EstadoDecisionUnidadCurricularV2.REQUIERE_REVISION);
-                agregarExplicacion(decision, "Seriación indirecta conocida; requiere revisión académica.");
+                agregarExplicacion(decision, "Seriación indirecta: requiere revisión académica.");
             }
             resultado.getDecisiones().add(decision);
         }
@@ -259,6 +260,7 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
         evaluarAvanceUltimosSemestresRn93(resultado, contexto, unidadesNormalizadas);
         evaluarRequisitosAcreditacionEgresoRn94(resultado, contexto, unidadesNormalizadas);
         evaluarReinscripcionExtemporaneaRn91(resultado, contexto);
+        agregarAvisoEscenarioPrueba(resultado, contexto);
         auditarCoberturaTrazabilidadRn95(resultado, contexto, unidadesNormalizadas);
         registrarTraza(resultado, contexto, CodigoReglaCurricularV2.CTR_04, null, 15,
                 "EVALUACION_CONCURRENTE",
@@ -270,6 +272,27 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
         if (Boolean.FALSE.equals(contexto.getUniversoMapaCompleto()) || Boolean.FALSE.equals(contexto.getHistorialCompleto()))
             resultado.getMensajes().add("Evaluación parcial: falta integrar el mapa completo del plan o el historial completo; no equivale a ausencia de pendientes.");
         return resultado;
+    }
+
+    /** El escenario sólo identifica una fuente sintética; no crea efectos escolares. */
+    private void agregarAvisoEscenarioPrueba(ResultadoEvaluacionCurricularV2DTO resultado,
+            ContextoEvaluacionCurricularV2DTO contexto) {
+        if (contexto.getEscenariosPrueba() == null || contexto.getEscenariosPrueba().isEmpty()) return;
+        StringBuilder idsBuilder = new StringBuilder();
+        for (String id : contexto.getEscenariosPrueba()) {
+            if (idsBuilder.length() > 0) idsBuilder.append(", ");
+            idsBuilder.append(id);
+        }
+        String ids = idsBuilder.toString();
+        AvisoEvaluacionCurricularV2DTO aviso = new AvisoEvaluacionCurricularV2DTO();
+        aviso.setCodigo(CodigoAvisoEvaluacionCurricularV2.ESCENARIO_DE_PRUEBA);
+        aviso.setTexto("ESCENARIO DE PRUEBA: " + ids + ". Resultado generado con fuentes sintéticas de validación; no corresponde a un registro escolar.");
+        aviso.setReferencia(ids);
+        aviso.setPeriodoAplicacion(contexto.getPeriodoNormativo());
+        aviso.setVigencia("Sólo ambiente de pruebas");
+        resultado.getAvisos().add(aviso);
+        registrarTraza(resultado, contexto, CodigoReglaCurricularV2.RN_9_5, null, 90,
+                "ESCENARIO_DE_PRUEBA", "ESCENARIO DE PRUEBA=" + ids);
     }
 
     /**
@@ -363,24 +386,37 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
                     "ANTECEDENTE_NO_LOCALIZADO_EN_CONTEXTO_V2");
             return;
         }
+        if (!esUbicacionInterbloqueVigente(antecedente, consecuente)) {
+            registrarResultadoInterbloque(resultado, contexto, carga, decision, consecuente, relacion,
+                    EstadoCumplimientoSeriacionV2.NO_CUMPLIDA, CodigoMotivoCurricularV2.SERIACION_DIRECTA,
+                    "ANTECEDENTE_Y_SUBSECUENTE_NO_ESTAN_EN_B1_Y_B2_DEL_MISMO_PERIODO");
+            return;
+        }
         relacion.setEstadoAntecedente(antecedente.getEstado());
         EstadoUnidadCurricularV2 estado = antecedente.getEstado();
+        boolean antecedenteSeleccionada = contexto.getIdsUnidadesPretendidas() != null
+                && contexto.getIdsUnidadesPretendidas().contains(antecedente.getIdPrograma());
+        boolean ambasOfertadas = Boolean.TRUE.equals(antecedente.getOfertada())
+                && Boolean.TRUE.equals(consecuente.getOfertada());
         if (estado == EstadoUnidadCurricularV2.ACREDITADA) {
             relacion.setEstadoOperativoInterbloque("INSCRITA");
             registrarResultadoInterbloque(resultado, contexto, carga, decision, consecuente, relacion,
                     EstadoCumplimientoSeriacionV2.CUMPLIDA, null, "INSCRITA:ANTECEDENTE_ACREDITADO");
-        } else if (estado == EstadoUnidadCurricularV2.EN_CURSO) {
+        } else if (antecedenteSeleccionada && ambasOfertadas) {
+            // RN-8.1: la selección sombra de B1 habilita B2 sólo como pendiente.
             relacion.setEstadoOperativoInterbloque("PENDIENTE_POR_SERIACION");
             registrarResultadoInterbloque(resultado, contexto, carga, decision, consecuente, relacion,
                     EstadoCumplimientoSeriacionV2.CONDICIONADA, CodigoMotivoCurricularV2.SERIACION_DIRECTA,
-                    "PENDIENTE_POR_SERIACION:ANTECEDENTE_B1_EN_CURSO");
+                    "PENDIENTE_POR_SERIACION:ANTECEDENTE_B1_SELECCIONADA");
+        } else if (estado == EstadoUnidadCurricularV2.EN_CURSO) {
+            registrarResultadoInterbloque(resultado, contexto, carga, decision, consecuente, relacion,
+                    EstadoCumplimientoSeriacionV2.CONDICIONADA, CodigoMotivoCurricularV2.SERIACION_DIRECTA,
+                    "ANTECEDENTE_B1_EN_CURSO_NO_SELECCIONADA");
         } else if (estado == EstadoUnidadCurricularV2.NO_DETERMINADO || estado == null) {
-            relacion.setEstadoOperativoInterbloque("PENDIENTE_POR_SERIACION");
             registrarResultadoInterbloque(resultado, contexto, carga, decision, consecuente, relacion,
                     EstadoCumplimientoSeriacionV2.REQUIERE_REVISION, CodigoMotivoCurricularV2.DATOS_INSUFICIENTES,
-                    "PENDIENTE_POR_SERIACION:RESULTADO_ANTECEDENTE_EN_REVISION;FUERA_CARGA_CONFIRMADA");
+                    "RESULTADO_ANTECEDENTE_EN_REVISION;FUERA_CARGA_CONFIRMADA");
         } else {
-            relacion.setEstadoOperativoInterbloque("PENDIENTE_POR_SERIACION");
             registrarResultadoInterbloque(resultado, contexto, carga, decision, consecuente, relacion,
                     EstadoCumplimientoSeriacionV2.NO_CUMPLIDA, CodigoMotivoCurricularV2.SERIACION_DIRECTA,
                     "ANTECEDENTE_NO_ACREDITADO:" + estado);
@@ -395,6 +431,19 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
                 && relacion.getSemestreAntecedente() != null && relacion.getSemestreConsecuente() != null
                 && relacion.getSemestreAntecedente().equals(relacion.getSemestreConsecuente())
                 && "1".equals(relacion.getBloqueAntecedente()) && "2".equals(relacion.getBloqueConsecuente());
+    }
+
+    /** La relación del plan debe coincidir con la ubicación ofertada para el periodo evaluado. */
+    private boolean esUbicacionInterbloqueVigente(UnidadEvaluacionCurricularV2DTO antecedente,
+            UnidadEvaluacionCurricularV2DTO consecuente) {
+        return antecedente.getSemestre() != null && consecuente.getSemestre() != null
+                && antecedente.getSemestre().equals(consecuente.getSemestre())
+                && "1".equals(normalizarBloqueInterbloque(antecedente.getBloque()))
+                && "2".equals(normalizarBloqueInterbloque(consecuente.getBloque()));
+    }
+
+    private String normalizarBloqueInterbloque(String bloque) {
+        return bloque == null ? "" : bloque.trim().replaceAll("(?i)^B", "");
     }
 
     private void registrarResultadoInterbloque(ResultadoEvaluacionCurricularV2DTO resultado,
@@ -417,6 +466,13 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
         if (decision != null) {
             decision.setEstadoOperativoInterbloque(relacion.getEstadoOperativoInterbloque());
             if (motivo != null) agregarUnico(decision.getMotivos(), motivo);
+            if ("PENDIENTE_POR_SERIACION".equals(relacion.getEstadoOperativoInterbloque())) {
+                // RN-8.1: B2 se habilita en sombra si B1 forma parte de la misma selección.
+                decision.getEstadosSombra().remove(EstadoDecisionUnidadCurricularV2.BLOQUEADA);
+                agregarUnico(decision.getEstadosSombra(), EstadoDecisionUnidadCurricularV2.HABILITADA);
+                decision.setHabilitada(Boolean.TRUE);
+                decision.setOfertaEvaluadaV2(Boolean.TRUE);
+            }
             if (estado == EstadoCumplimientoSeriacionV2.NO_CUMPLIDA) agregarUnico(decision.getEstadosSombra(), EstadoDecisionUnidadCurricularV2.BLOQUEADA);
             if (estado == EstadoCumplimientoSeriacionV2.REQUIERE_REVISION) agregarUnico(decision.getEstadosSombra(), EstadoDecisionUnidadCurricularV2.REQUIERE_REVISION);
             agregarExplicacion(decision, "RN-8.1: " + detalle + "; antecedente=" + relacion.getIdAntecedente() + ".");
@@ -424,6 +480,13 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
                     "RN81_" + estado, relacion.getEvidencia() + "; " + detalle);
             decision.getTrazas().add(traza);
             resultado.getTrazas().add(traza);
+            if ("PENDIENTE_POR_SERIACION".equals(relacion.getEstadoOperativoInterbloque())) {
+                TrazaReglaAplicadaV2DTO trazaCarga = crearTraza(contexto, CodigoReglaCurricularV2.RN_4_3,
+                        null, 65, "RN43_PENDIENTE_POR_SERIACION_CUENTA_CARGA",
+                        relacion.getEvidencia() + "; la subsecuente cuenta una vez para la carga mínima y máxima.");
+                decision.getTrazas().add(trazaCarga);
+                resultado.getTrazas().add(trazaCarga);
+            }
         }
     }
 
@@ -903,6 +966,22 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
                     + "; decision=" + (decision == null ? "NO_DETERMINADA" : decision.getEstadosSombra())
                     + "; motivos=" + (decision == null ? "[]" : decision.getMotivos());
             registrarTraza(resultado, contexto, CodigoReglaCurricularV2.RN_9_5, null, 90, "RN95_COBERTURA_UD", detalle);
+            registrarSupuestosProvisionalesG1G2(resultado, contexto, unidad);
+        }
+    }
+
+    private void registrarSupuestosProvisionalesG1G2(ResultadoEvaluacionCurricularV2DTO resultado,
+            ContextoEvaluacionCurricularV2DTO contexto, UnidadEvaluacionCurricularV2DTO unidad) {
+        if (unidad == null || unidad.getIntentosAcreditacion() == null) return;
+        for (IntentoAcreditacionUnidadV2DTO intento : unidad.getIntentosAcreditacion()) {
+            String evidencia = intento == null ? null : intento.getEvidenciaFuente();
+            if (evidencia == null) continue;
+            if (evidencia.contains("SUPUESTO_PROVISIONAL_G1")) registrarTraza(resultado, contexto,
+                    CodigoReglaCurricularV2.RN_9_5, null, 90, "SUPUESTO_PROVISIONAL_G1",
+                    "UD=" + unidad.getIdPrograma() + "; " + evidencia);
+            if (evidencia.contains("SUPUESTO_PROVISIONAL_G2")) registrarTraza(resultado, contexto,
+                    CodigoReglaCurricularV2.RN_9_5, null, 90, "SUPUESTO_PROVISIONAL_G2",
+                    "UD=" + unidad.getIdPrograma() + "; " + evidencia);
         }
     }
 
@@ -2359,7 +2438,7 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
             registrarTraza(resultado, contexto, CodigoReglaCurricularV2.RN_6_1_1,
                     CodigoMotivoCurricularV2.DATOS_INSUFICIENTES, 100,
                     "BASE_RN611_PLAN_NO_DETERMINADO",
-                    "No se construye la base obligatoria 1-4 sin Programa Educativo/plan técnico.");
+                    "No se construye la base obligatoria 1-4 sin Programa educativo/plan técnico.");
             return;
         }
 
@@ -4154,6 +4233,9 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
                 continue;
             }
             if (!esOptativa(unidad)) continue;
+            // Las optativas que la fuente confirma como opcionales no integran
+            // el requisito curricular ni requieren validación del catálogo RN-7.1.
+            if (Boolean.FALSE.equals(unidad.getNecesariaParaRequerimientoCurricular())) continue;
             hayOptativas = true;
             agregarIdUnico(carga.getUdsOptativasIdentificadasRn71(), unidad.getIdPrograma());
             if (unidad.getEstado() == EstadoUnidadCurricularV2.ACREDITADA) {
@@ -4747,7 +4829,8 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
         for (UnidadEvaluacionCurricularV2DTO unidad : unidades) {
             DecisionUnidadCurricularV2DTO decision = buscarDecision(resultado, unidad.getIdPrograma());
             if (decision == null) continue;
-            if (tieneAntecedenteNoAcreditado(unidad, unidades)) {
+            boolean pendientePorSeriacion = "PENDIENTE_POR_SERIACION".equals(decision.getEstadoOperativoInterbloque());
+            if (tieneAntecedenteNoAcreditado(unidad, unidades) && !pendientePorSeriacion) {
                 decision.setHabilitada(Boolean.FALSE);
                 agregarUnico(decision.getEstadosSombra(), EstadoDecisionUnidadCurricularV2.BLOQUEADA);
                 agregarUnico(decision.getMotivos(), CodigoMotivoCurricularV2.SERIACION_DIRECTA);
@@ -4845,6 +4928,9 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
             if (u.getSemestre() != null && u.getSemestre().equals(contexto.getSemestreReferencia())) seleccionaReferencia = true;
         for (UnidadEvaluacionCurricularV2DTO u : seleccionadas) {
             DecisionUnidadCurricularV2DTO d = buscarDecision(resultado, u.getIdPrograma());
+            // Las optativas expresamente opcionales pueden complementar la carga,
+            // pero no participan en el catálogo ni en el tope de requeridas RN-7.1.
+            if (Boolean.FALSE.equals(u.getNecesariaParaRequerimientoCurricular())) continue;
             int semestreCatalogo = semestreCatalogoOptativa(contexto, u.getClave()); boolean recursa = esReprobacionVigentePrevia(u);
             if (semestreCatalogo < 0) { bloquearPorOptativa(resultado, d, CodigoMotivoCurricularV2.DATOS_INSUFICIENTES); continue; }
             if ("BLOQUE_ORIGINAL".equals(parametro(contexto, "Q11_BLOQUE_OPTATIVA_BAJA", "AMBOS_BLOQUES"))
@@ -4912,6 +4998,34 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
                 if (relacion.getIdAntecedente() != null && relacion.getIdAntecedente().equals(candidata.getIdPrograma())
                         && candidata.getEstado() != EstadoUnidadCurricularV2.ACREDITADA) return true;
             }
+        }
+        return false;
+    }
+
+    /** Compatibilidad de contratos sintéticos anteriores a la relación directa explícita. */
+    private boolean esSeriacionDirectaLegacySinRelacion(UnidadEvaluacionCurricularV2DTO unidad) {
+        return unidad != null && (Boolean.TRUE.equals(unidad.getSeriacionDirectaConocida())
+                || (Boolean.TRUE.equals(unidad.getSeriacionConocida())
+                        && (unidad.getRelacionesSeriacion() == null || unidad.getRelacionesSeriacion().isEmpty())
+                        && !Boolean.TRUE.equals(unidad.getSeriacionIndirectaConocida())));
+    }
+
+    /** Una relación sin una antecedente presente en el universo completo no se infiere como bloqueo. */
+    private boolean tieneAntecedenteSeriacionSinResolver(UnidadEvaluacionCurricularV2DTO unidad,
+            List<UnidadEvaluacionCurricularV2DTO> unidades) {
+        if (unidad == null || unidad.getRelacionesSeriacion() == null || unidad.getRelacionesSeriacion().isEmpty()) {
+            return false;
+        }
+        for (RelacionSeriacionCurricularV2DTO relacion : unidad.getRelacionesSeriacion()) {
+            if (relacion == null || relacion.getIdAntecedente() == null) return true;
+            boolean encontrado = false;
+            for (UnidadEvaluacionCurricularV2DTO candidata : unidades) {
+                if (relacion.getIdAntecedente().equals(candidata.getIdPrograma())) {
+                    encontrado = true;
+                    break;
+                }
+            }
+            if (!encontrado) return true;
         }
         return false;
     }

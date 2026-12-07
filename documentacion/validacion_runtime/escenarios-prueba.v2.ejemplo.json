@@ -1,0 +1,65 @@
+{
+  "escenarios": [
+    {
+      "id": "B8-C2-CONVOCATORIA",
+      "personas": [900001],
+      "periodo": "2027-1",
+      "contexto": { "referenciaConvocatoriaOResolucionRn62": "CONV-PRUEBA" },
+      "fuentes": { "C2": "CONVOCATORIA_CONFIRMADA" }
+    },
+    {
+      "id": "B8-G3-CALENDARIO",
+      "personas": [900002],
+      "periodo": "2027-1",
+      "parametros": { "calendarioConfirmacionAjusteB2": "2027-1:B2:confirmacion=2027-05-01;ajuste=2027-05-01..2027-05-07" },
+      "fuentes": { "G3": "CALENDARIO_CONFIRMADO" }
+    },
+    {
+      "id": "B8-Q3-CIERRE",
+      "personas": [900003],
+      "periodo": "2027-1",
+      "unidades": [{ "idPrograma": 1001, "estado": "EN_CURSO", "seriadaDirecta": true }],
+      "fuentes": { "Q3": "ACTA_CERRADA" }
+    },
+    {
+      "id": "B8-Q12-SUSTITUCION",
+      "personas": [900004],
+      "periodo": "2027-1",
+      "unidades": [{ "idPrograma": 1002, "idAdeudoOptativaOriginal": 999, "sustitucionesUtilizadas": 2 }],
+      "fuentes": { "Q12": "SUSTITUCION_FORMAL" }
+    },
+    {
+      "id": "B8-Q10-MEDIDA",
+      "personas": [900005],
+      "periodo": "2027-1",
+      "contexto": { "medidaAdministrativaRegistrada": true, "alcanceMedidaAdministrativa": "INSCRIPCION", "inicioVigenciaMedidaAdministrativa": "2027-01-01", "finVigenciaMedidaAdministrativa": "2027-06-30" },
+      "fuentes": { "Q10": "MEDIDA_VIGENTE" }
+    },
+    {
+      "id": "B8-GLPI",
+      "personas": [900006],
+      "periodo": "2027-1",
+      "parametros": { "referenciaGlpiRn616": "GLPI-PRUEBA-01" },
+      "fuentes": { "GLPI": "REFERENCIA_CONFIRMADA" }
+    },
+    {
+      "id": "B8-91-EXTEMPORANEA",
+      "personas": [900007],
+      "periodo": "2027-1",
+      "fuentes": { "RN_9_1": "REGISTRO_EXTEMPORANEO" }
+    },
+    {
+      "id": "B8-PE2027-MAPA",
+      "personas": [900008],
+      "periodo": "2027-1",
+      "unidades": [{ "idPrograma": 1003, "estado": "NO_CURSADA", "ofertada": true, "seminarioTitulacion": true }],
+      "fuentes": { "MAPA_PE2027": "PLAN_PRUEBA" }
+    },
+    {
+      "id": "B8-G1-ACTA",
+      "personas": [900009],
+      "periodo": "2027-1",
+      "fuentes": { "G1": "ACTA_ABIERTA" }
+    }
+  ]
+}

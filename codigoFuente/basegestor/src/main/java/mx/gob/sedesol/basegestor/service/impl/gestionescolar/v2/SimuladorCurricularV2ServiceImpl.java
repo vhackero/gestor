@@ -66,7 +66,7 @@ public class SimuladorCurricularV2ServiceImpl implements SimuladorCurricularV2Se
         agregarAvisosDeEvaluacion(evaluacion, resultado);
         resultado.setValida(Boolean.valueOf(resultado.getMotivos().isEmpty()));
         resultado.setMensajeGeneral(Boolean.TRUE.equals(resultado.getValida())
-                ? "Escenario academico valido."
+                ? "Escenario académico válido."
                 : "Escenario restringido por reglas academicas y validaciones complementarias del simulador.");
         resultado.setImpactoSiguientePeriodo("Resultado académico hipotético; no modifica inscripción, oferta ni selección.");
         registrarResumenAplicacion(evaluacion, seleccionados.size(), resultado);
@@ -98,24 +98,38 @@ public class SimuladorCurricularV2ServiceImpl implements SimuladorCurricularV2Se
 
     private void aplicarCargaV2(ResultadoEvaluacionCurricularV2DTO evaluacion,
             int cargaSeleccionada, ResultadoSimulacionDTO resultado) {
+        boolean incluyePendientePorSeriacion = incluyePendientePorSeriacion(evaluacion);
+        String reglaCarga = incluyePendientePorSeriacion ? "RN_4_3" : "RN_4_2";
+        String referenciaRegla = incluyePendientePorSeriacion ? "RN-4.3" : "RN-4.2";
         Integer minima = obtenerCargaMinimaV2(evaluacion);
         if (minima != null && cargaSeleccionada < minima.intValue()) {
-            resultado.getMotivos().add(new MotivoDecisionDTO("RN_4_1", "ALTA",
+            resultado.getMotivos().add(new MotivoDecisionDTO(incluyePendientePorSeriacion ? "RN_4_3" : "RN_4_1", "ALTA",
                     "Carga mínima no cubierta", "La selección contiene " + cargaSeleccionada
-                    + " UD y no alcanza la carga mínima " + minima + " determinada por RN-4.1.",
+                    + " UD y no alcanza la carga mínima " + minima + " determinada por " + referenciaRegla + ".",
                     "Agrega UD habilitadas hasta cumplir la carga mínima aplicable.", Boolean.TRUE));
         }
         Integer maxima = obtenerCargaMaximaV2(evaluacion);
         if (maxima == null) {
-            resultado.getMotivos().add(new MotivoDecisionDTO("RN_4_2", "ALTA",
+            resultado.getMotivos().add(new MotivoDecisionDTO(reglaCarga, "ALTA",
                     "Carga máxima en revisión", detalleCargaMaximaNoDeterminada(evaluacion),
                     "Verifica el historial académico y vuelve a consultar antes de definir tu carga.", Boolean.TRUE));
         } else if (cargaSeleccionada > maxima.intValue()) {
-            resultado.getMotivos().add(new MotivoDecisionDTO("RN_4_2", "ALTA",
+            resultado.getMotivos().add(new MotivoDecisionDTO(reglaCarga, "ALTA",
                     "Carga máxima excedida", "La selección contiene " + cargaSeleccionada
-                    + " UD y excede la carga máxima " + maxima + " determinada por RN-4.2.",
-                    "Reduce la selección conforme a RN-4.2.", Boolean.TRUE));
+                    + " UD y excede la carga máxima " + maxima + " determinada por " + referenciaRegla + ".",
+                    "Reduce la selección conforme a " + referenciaRegla + ".", Boolean.TRUE));
         }
+    }
+
+    /** RN-4.3 aplica cuando la selección incluye una subsecuente interbloque. */
+    private boolean incluyePendientePorSeriacion(ResultadoEvaluacionCurricularV2DTO evaluacion) {
+        if (evaluacion == null || evaluacion.getDecisiones() == null) return false;
+        for (DecisionUnidadCurricularV2DTO decision : evaluacion.getDecisiones()) {
+            if (decision != null && "PENDIENTE_POR_SERIACION".equals(decision.getEstadoOperativoInterbloque())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private Integer obtenerCargaMinimaV2(ResultadoEvaluacionCurricularV2DTO evaluacion) {
@@ -151,15 +165,27 @@ public class SimuladorCurricularV2ServiceImpl implements SimuladorCurricularV2Se
         for (Map.Entry<String, Integer> entrada : porBloque.entrySet()) if (entrada.getValue().intValue() > 1) {
             resultado.getMotivos().add(new MotivoDecisionDTO("OPTATIVA_DUPLICADA_EN_BLOQUE", "ALTA",
                     "UD optativa duplicada en bloque", "Validación complementaria: sólo se permite una UD optativa por bloque/semestre; "
-                    + entrada.getKey() + " contiene " + entrada.getValue() + ".",
+                    + entrada.getKey() + " contiene " + entrada.getValue() + ". Clave: "
+                    + clavesOptativasEnBloque(seleccion, entrada.getKey()) + ".",
                     "Deja una sola UD optativa en ese bloque.", Boolean.TRUE));
         }
         for (Map.Entry<String, Integer> entrada : porClave.entrySet()) if (entrada.getValue().intValue() > 1) {
             resultado.getMotivos().add(new MotivoDecisionDTO("OPTATIVA_MISMA_CLAVE", "ALTA",
                     "UD optativa repetida", "Validación complementaria: la UD optativa " + entrada.getKey()
-                    + " fue seleccionada " + entrada.getValue() + " veces.",
+                    + " fue seleccionada " + entrada.getValue() + " veces. Clave: " + entrada.getKey() + ".",
                     "Sustituye las repeticiones por otra UD válida.", Boolean.TRUE));
         }
+    }
+
+    private String clavesOptativasEnBloque(List<UnidadDecisionInscripcionDTO> seleccion, String bloqueObjetivo) {
+        Set<String> claves = new LinkedHashSet<String>();
+        for (UnidadDecisionInscripcionDTO unidad : seleccion) {
+            if (unidad == null || unidad.getTipoUd() == null
+                    || !InscripcionUtils.esMateriaOptativa(unidad.getTipoUd())) continue;
+            String bloque = String.valueOf(unidad.getSemestre()) + "-" + String.valueOf(unidad.getBloque());
+            if (bloqueObjetivo.equals(bloque)) claves.add(claveVisible(unidad));
+        }
+        return unirClaves(claves);
     }
 
     private void advertirPrioritariasOmitidas(AsistenteInscripcionContextoDTO fuente,

@@ -17,6 +17,7 @@ import mx.gob.sedesol.basegestor.commons.utils.TipoUsuarioEnum;
 import mx.gob.sedesol.basegestor.service.impl.admin.PersonaServiceFacade;
 import mx.gob.sedesol.gestorweb.beans.acceso.BaseBean;
 import mx.gob.sedesol.gestorweb.beans.administracion.BitacoraBean;
+import org.springframework.security.core.GrantedAuthority;
 
 @ManagedBean
 @ViewScoped
@@ -46,10 +47,36 @@ public class ExpedienteAcademicoBean extends BaseBean {
 
 	@PostConstruct
 	public void init() {
+		if (!puedeConsultarEstudiantes()) {
+			agregarMsgError("Acceso denegado a la consulta de estudiantes.", null);
+		}
+	}
 
+	/** La búsqueda de expedientes es una función administrativa, incluso por URL directa. */
+	public boolean puedeConsultarEstudiantes() {
+		if (getUsuarioEnSession() == null) {
+			return false;
+		}
+		if (getUsuarioEnSession().getListaPermisos() != null
+				&& getUsuarioEnSession().getListaPermisos().containsKey("ADMIN")) {
+			return true;
+		}
+		if (getUsuarioEnSession().getRoles() == null) {
+			return false;
+		}
+		for (GrantedAuthority rol : getUsuarioEnSession().getRoles()) {
+			if (rol != null && "ROLE_ADMIN".equals(rol.getAuthority())) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	public void buscarPersonaPorCriterios() {
+		if (!puedeConsultarEstudiantes()) {
+			agregarMsgError("Acceso denegado a la consulta de estudiantes.", null);
+			return;
+		}
 		personas = personaServiceFacade.buscarPersonaPorCriterios(personaFiltros);
 		if (!personas.isEmpty()) {
 			bitacoraBean.guardarBitacora(idPersonaEnSesion(), "CON_EXP_ALM", "", requestActual(),
@@ -59,6 +86,10 @@ public class ExpedienteAcademicoBean extends BaseBean {
 	}
 
 	public String buscarMatriculaYAbrirHub() {
+		if (!puedeConsultarEstudiantes()) {
+			agregarMsgError("Acceso denegado a la consulta de estudiantes.", null);
+			return null;
+		}
 		String matricula = personaFiltros != null ? personaFiltros.getUsuario() : null;
 		if (ObjectUtils.isNullOrEmpty(matricula)) {
 			agregarMsgInfo("Captura la matrícula del estudiante.", null);
@@ -88,6 +119,10 @@ public class ExpedienteAcademicoBean extends BaseBean {
 	}
 
 	public String abrirHubEstudiante(PersonaDTO persona) {
+		if (!puedeConsultarEstudiantes()) {
+			agregarMsgError("Acceso denegado a la consulta de estudiantes.", null);
+			return null;
+		}
 		expedienteAlumnoBean.prepararHubEstudianteGestor(persona);
 		return expedienteAlumnoBean.navegaHubTrayectoriaEstudiante();
 	}

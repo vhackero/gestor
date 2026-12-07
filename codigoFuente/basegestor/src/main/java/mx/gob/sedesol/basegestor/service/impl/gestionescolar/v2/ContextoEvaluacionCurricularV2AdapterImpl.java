@@ -8,6 +8,7 @@ import java.util.Date;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.AsistenteInscripcionContextoDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionContextoDTO;
@@ -16,6 +17,7 @@ import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionPersonaDT
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionMateriasReprobadasDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.UnidadDecisionInscripcionDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.RelacionSeriacionDTO;
+import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.EstadoSeriacionUnidadDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.CausaPendienteUnidadV2;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.CausaIndisponibilidadOfertaV2;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.ContextoEvaluacionCurricularV2DTO;
@@ -38,6 +40,9 @@ import mx.gob.sedesol.basegestor.service.gestionescolar.v2.ContextoEvaluacionCur
  */
 @Service("contextoEvaluacionCurricularV2Adapter")
 public class ContextoEvaluacionCurricularV2AdapterImpl implements ContextoEvaluacionCurricularV2Adapter {
+
+    @Autowired(required = false)
+    private mx.gob.sedesol.basegestor.service.gestionescolar.v2.EscenariosPruebaCurricularV2Service escenariosPruebaCurricularV2Service;
 
     @Override
     public ContextoEvaluacionCurricularV2DTO construirDesdeInscripcion(InscripcionContextoDTO contextoInscripcion,
@@ -95,6 +100,7 @@ public class ContextoEvaluacionCurricularV2AdapterImpl implements ContextoEvalua
         resultado.setDetalleSemestreReferencia(referencia);
         if (referencia.getValor() == null) resultado.setSemestreReferencia(null);
         aplicarParametros(resultado);
+        clasificarOptativasFueraDeCatalogo(resultado);
         resultado.setOrigenConsulta("ASISTENTE_INSCRIPCION_SOLO_LECTURA");
         resultado.setPerfilConsulta("ESTUDIANTE_O_GESTOR_NO_DETERMINADO");
         resultado.setSituacionAcademicaOrigen(contextoAsistente.getSituacionAcademicaPeriodo());
@@ -103,7 +109,37 @@ public class ContextoEvaluacionCurricularV2AdapterImpl implements ContextoEvalua
         resultado.setCargaMaximaOrigen(contextoAsistente.getCargaMaxima());
         resultado.setBajaTemporalRegistrada(Boolean.valueOf(existeBajaTemporal(contextoAsistente.getContextoBase())));
         registrarEvidenciaActividad(resultado, contextoAsistente.getContextoBase());
+        if (escenariosPruebaCurricularV2Service != null) escenariosPruebaCurricularV2Service.aplicar(resultado);
         return resultado;
+    }
+
+    /**
+     * El catálogo RN-7.1 identifica las optativas que integran el requisito
+     * curricular. Las optativas ofertadas fuera de él son adicionales: siguen
+     * siendo seleccionables, pero no se degradan a datos insuficientes.
+     */
+    private void clasificarOptativasFueraDeCatalogo(ContextoEvaluacionCurricularV2DTO contexto) {
+        String catalogo = contexto.getParametrosCurriculares() == null ? null
+                : contexto.getParametrosCurriculares().getCatalogoOptativas();
+        if (catalogo == null || catalogo.trim().isEmpty() || contexto.getUnidades() == null) return;
+        for (UnidadEvaluacionCurricularV2DTO unidad : contexto.getUnidades()) {
+            if (unidad == null || unidad.getTipoUd() == null
+                    || !unidad.getTipoUd().toUpperCase().contains("OPTATIVA")
+                    || Boolean.FALSE.equals(unidad.getNecesariaParaRequerimientoCurricular())) continue;
+            if (!catalogoContieneClave(catalogo, unidad.getClave())) {
+                unidad.setNecesariaParaRequerimientoCurricular(Boolean.FALSE);
+                conservarEvidencia(unidad, "TRATAMIENTO_OPTATIVA", "FUERA_DE_CATALOGO_REQUERIDO");
+            }
+        }
+    }
+
+    private boolean catalogoContieneClave(String catalogo, String clave) {
+        if (clave == null || clave.trim().isEmpty()) return false;
+        for (String entrada : catalogo.split(",")) {
+            String[] par = entrada.split(":");
+            if (par.length == 2 && clave.trim().equalsIgnoreCase(par[0].trim())) return true;
+        }
+        return false;
     }
 
     private List<UnidadEvaluacionCurricularV2DTO> mapearUnidades(List<UnidadDecisionInscripcionDTO> unidades) {
@@ -119,19 +155,39 @@ public class ContextoEvaluacionCurricularV2AdapterImpl implements ContextoEvalua
             unidad.setSemestre(unidadOrigen.getSemestre());
             unidad.setBloque(unidadOrigen.getBloque() == null ? null : unidadOrigen.getBloque().toString());
             unidad.setOfertada(unidadOrigen.getOfertada());
+            // El contrato de la oferta vigente no expone grupo y cupo por separado.
+            // Una UD ofertada por Inscripción es evidencia suficiente de ambos para
+            // esta consulta; un no ofertada conserva su indisponibilidad explícita.
+            unidad.setGrupoActivoConocido(unidadOrigen.getOfertada());
+            unidad.setCupoDisponibleConocido(unidadOrigen.getOfertada());
             if (!Boolean.TRUE.equals(unidadOrigen.getOfertada())) {
                 unidad.setCausaIndisponibilidadOferta(CausaIndisponibilidadOfertaV2.UD_NO_OFERTADA_PERIODO);
             }
             unidad.setSeleccionableOrigen(unidadOrigen.getSeleccionable());
             unidad.setBloqueadaOrigen(unidadOrigen.getBloqueada());
-            unidad.setSeriacionDirectaConocida(unidadOrigen.getBloqueada());
-            unidad.setSeriacionIndirectaConocida(Boolean.valueOf(!unidadOrigen.getRequiere().isEmpty()
-                    || !unidadOrigen.getDesbloquea().isEmpty()));
-            unidad.setSeriacionConocida(Boolean.valueOf(Boolean.TRUE.equals(unidadOrigen.getBloqueada())
-                    || !unidadOrigen.getRequiere().isEmpty() || !unidadOrigen.getDesbloquea().isEmpty()));
+            EstadoSeriacionUnidadDTO estadoSeriacion = unidadOrigen.getEstadoSeriacion();
+            // La existencia de id_programa_antecedente no equivale a un bloqueo.
+            // El servicio comun ya determino si la antecedente fue acreditada,
+            // sigue pendiente o no pudo resolverse.
+            boolean seriacionLegacy = estadoSeriacion == null
+                    || estadoSeriacion == EstadoSeriacionUnidadDTO.SIN_SERIACION;
+            unidad.setSeriacionDirectaConocida(Boolean.valueOf(
+                    estadoSeriacion == EstadoSeriacionUnidadDTO.CONDICIONADA
+                    || (seriacionLegacy && Boolean.TRUE.equals(unidadOrigen.getBloqueada())
+                            && (unidadOrigen.getRequiere() == null || unidadOrigen.getRequiere().isEmpty()))));
+            unidad.setSeriacionIndirectaConocida(Boolean.valueOf(
+                    estadoSeriacion == EstadoSeriacionUnidadDTO.EN_REVISION));
+            unidad.setSeriacionConocida(Boolean.valueOf(
+                    (estadoSeriacion != null && estadoSeriacion != EstadoSeriacionUnidadDTO.SIN_SERIACION)
+                    || (seriacionLegacy && Boolean.TRUE.equals(unidadOrigen.getBloqueada()))));
             mapearRelacionesSeriacion(unidad, unidadOrigen.getRequiere());
             unidad.setEstado(obtenerEstado(unidadOrigen.getEstatusHistorico(), unidadOrigen.getEstatusPeriodo()));
             unidad.setCausa(obtenerCausa(unidad.getEstado()));
+            // La oferta marca estas optativas como ampliación voluntaria; no integran el requisito RN-7.1.
+            if ("OPCIONAL".equalsIgnoreCase(unidadOrigen.getEstatusPeriodo())) {
+                unidad.setNecesariaParaRequerimientoCurricular(Boolean.FALSE);
+                conservarEvidencia(unidad, "TRATAMIENTO_OPTATIVA", "OPCIONAL_FUERA_DE_REQUERIMIENTO");
+            }
             conservarEvidencia(unidad, "ESTATUS_HISTORICO", unidadOrigen.getEstatusHistorico());
             conservarEvidencia(unidad, "ESTATUS_PERIODO", unidadOrigen.getEstatusPeriodo());
             conservarEvidencia(unidad, "PRIORIDAD_VIGENTE", unidadOrigen.getPrioridad());
@@ -257,7 +313,8 @@ public class ContextoEvaluacionCurricularV2AdapterImpl implements ContextoEvalua
         if (contiene(historico, "EN CURSO") || contiene(historico, "CURSANDO")
                 || contiene(periodo, "EN CURSO") || contiene(periodo, "CURSANDO")) return EstadoUnidadCurricularV2.EN_CURSO;
         if (contiene(historico, "NO CURSADA")) return EstadoUnidadCurricularV2.NO_CURSADA;
-        if (contiene(historico, "NO INSCRITA")) return EstadoUnidadCurricularV2.NO_INSCRITA;
+        if (contiene(historico, "NO INSCRITA") || contiene(historico, "POR CURSAR"))
+            return EstadoUnidadCurricularV2.NO_INSCRITA;
         return EstadoUnidadCurricularV2.NO_DETERMINADO;
     }
 
@@ -319,6 +376,7 @@ public class ContextoEvaluacionCurricularV2AdapterImpl implements ContextoEvalua
         parametros.setCatalogoOptativas(configuracion.getParametrosCurriculares().getCatalogoOptativas());
         parametros.setTratamientoCeroSinBaja(configuracion.getParametrosCurriculares().getTratamientoCeroSinBaja());
         parametros.setTratamientoRecursamientoQuinto(configuracion.getParametrosCurriculares().getTratamientoRecursamientoQuinto());
+        parametros.setTratamientoRecursamientoQuintoCon64(configuracion.getParametrosCurriculares().getTratamientoRecursamientoQuintoCon64());
         parametros.setTratamientoOptativasFaltantesQuintoAOcho(configuracion.getParametrosCurriculares().getTratamientoOptativasFaltantesQuintoAOcho());
         parametros.setTratamientoBloqueOptativaBajaOSustituta(configuracion.getParametrosCurriculares().getTratamientoBloqueOptativaBajaOSustituta());
         parametros.setTratamientoUdB2SeriadaCarga(configuracion.getParametrosCurriculares().getTratamientoUdB2SeriadaCarga());
@@ -328,6 +386,13 @@ public class ContextoEvaluacionCurricularV2AdapterImpl implements ContextoEvalua
         parametros.setTextoComunicadoInstitucional(configuracion.getParametrosCurriculares().getTextoComunicadoInstitucional());
         parametros.setReferenciaComunicadoInstitucional(configuracion.getParametrosCurriculares().getReferenciaComunicadoInstitucional());
         parametros.setVigenciaComunicadoInstitucional(configuracion.getParametrosCurriculares().getVigenciaComunicadoInstitucional());
+        parametros.setTratamientoG1ActaAbierta(configuracion.getParametrosCurriculares().getTratamientoG1ActaAbierta());
+        parametros.setTratamientoG2ActaCerrada(configuracion.getParametrosCurriculares().getTratamientoG2ActaCerrada());
+        parametros.setDocumentoRespaldoG1G2(configuracion.getParametrosCurriculares().getDocumentoRespaldoG1G2());
+        parametros.setVigenciaG1G2(configuracion.getParametrosCurriculares().getVigenciaG1G2());
+        parametros.setCalendarioConfirmacionAjusteB2(configuracion.getParametrosCurriculares().getCalendarioConfirmacionAjusteB2());
+        parametros.setDocumentoRespaldoG3(configuracion.getParametrosCurriculares().getDocumentoRespaldoG3());
+        parametros.setVigenciaG3(configuracion.getParametrosCurriculares().getVigenciaG3());
         parametros.setAmbito(configuracion.getParametrosCurriculares().getAmbito());
         parametros.setVigencia(configuracion.getParametrosCurriculares().getVigencia());
         parametros.setDocumentoRespaldo(configuracion.getParametrosCurriculares().getDocumentoRespaldo());

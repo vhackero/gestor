@@ -89,6 +89,10 @@ public interface InscripcionService {
 	List<InscripcionMateriasDTO> obtenerMateriasPorPeriodoInscripcion(Long idPlan, Date fechaActual,
 			Long idConvocatoria);
 
+	/** Oferta de referencia del siguiente proceso, sin efectos de inscripción. */
+	List<InscripcionMateriasDTO> obtenerMateriasPorSiguientePeriodoInscripcion(Long idPlan, Date fechaActual,
+			Long idConvocatoria);
+
 	Boolean esEstudianteRegular(Long idPersona, Long idPlan);
 
 	/** Semestre pendiente de reincorporación por baja temporal contabilizable, o null. */

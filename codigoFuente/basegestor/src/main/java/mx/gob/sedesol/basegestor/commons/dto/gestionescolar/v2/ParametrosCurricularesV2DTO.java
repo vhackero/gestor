@@ -13,6 +13,8 @@ public class ParametrosCurricularesV2DTO implements Serializable {
     private Integer umbralRezagoSevero = Integer.valueOf(4);
     private Integer maxSemestresBajaTemporal = Integer.valueOf(3);
     private Integer optativasRequeridas = Integer.valueOf(8);
+    /** Denominador de avance; pendiente de confirmación institucional. */
+    private String totalCreditosAvance = "REQUISITO_SIN_ADICIONALES";
     private String ctr01PeriodoInicio = "2027-1";
     private Integer ctr01Semestre = Integer.valueOf(5);
     private String documentoRespaldo;
@@ -36,6 +38,15 @@ public class ParametrosCurricularesV2DTO implements Serializable {
     private String textoComunicadoInstitucional;
     private String referenciaComunicadoInstitucional;
     private String vigenciaComunicadoInstitucional;
+    /** G1/G2: supuestos provisionales de cierre académico, configurables sin alterar datos. */
+    private String tratamientoG1ActaAbierta = "EN_CURSO_HASTA_CIERRE_ACTA";
+    private String tratamientoG2ActaCerrada = "ACTA_CERRADA_RESULTADO_DEFINITIVO";
+    private String documentoRespaldoG1G2;
+    private String vigenciaG1G2;
+    /** G3: calendario institucional B2; vacío conserva la revisión por falta de fuente. */
+    private String calendarioConfirmacionAjusteB2;
+    private String documentoRespaldoG3;
+    private String vigenciaG3;
     public Integer getOportunidadesPorUd() { return oportunidadesPorUd; } public void setOportunidadesPorUd(Integer v) { oportunidadesPorUd = v; }
     public Integer getCalificacionMinimaAprobatoria() { return calificacionMinimaAprobatoria; } public void setCalificacionMinimaAprobatoria(Integer v) { calificacionMinimaAprobatoria = v; }
     public Integer getCargaMinima() { return cargaMinima; } public void setCargaMinima(Integer v) { cargaMinima = v; }
@@ -44,6 +55,7 @@ public class ParametrosCurricularesV2DTO implements Serializable {
     public Integer getUmbralRezagoSevero() { return umbralRezagoSevero; } public void setUmbralRezagoSevero(Integer v) { umbralRezagoSevero = v; }
     public Integer getMaxSemestresBajaTemporal() { return maxSemestresBajaTemporal; } public void setMaxSemestresBajaTemporal(Integer v) { maxSemestresBajaTemporal = v; }
     public Integer getOptativasRequeridas() { return optativasRequeridas; } public void setOptativasRequeridas(Integer v) { optativasRequeridas = v; }
+    public String getTotalCreditosAvance() { return totalCreditosAvance; } public void setTotalCreditosAvance(String v) { totalCreditosAvance = v; }
     public String getCtr01PeriodoInicio() { return ctr01PeriodoInicio; } public void setCtr01PeriodoInicio(String v) { ctr01PeriodoInicio = v; }
     public Integer getCtr01Semestre() { return ctr01Semestre; } public void setCtr01Semestre(Integer v) { ctr01Semestre = v; }
     public String getDocumentoRespaldo() { return documentoRespaldo; } public void setDocumentoRespaldo(String v) { documentoRespaldo = v; }
@@ -62,4 +74,11 @@ public class ParametrosCurricularesV2DTO implements Serializable {
     public String getTextoComunicadoInstitucional() { return textoComunicadoInstitucional; } public void setTextoComunicadoInstitucional(String v) { textoComunicadoInstitucional = v; }
     public String getReferenciaComunicadoInstitucional() { return referenciaComunicadoInstitucional; } public void setReferenciaComunicadoInstitucional(String v) { referenciaComunicadoInstitucional = v; }
     public String getVigenciaComunicadoInstitucional() { return vigenciaComunicadoInstitucional; } public void setVigenciaComunicadoInstitucional(String v) { vigenciaComunicadoInstitucional = v; }
+    public String getTratamientoG1ActaAbierta() { return tratamientoG1ActaAbierta; } public void setTratamientoG1ActaAbierta(String v) { tratamientoG1ActaAbierta = v; }
+    public String getTratamientoG2ActaCerrada() { return tratamientoG2ActaCerrada; } public void setTratamientoG2ActaCerrada(String v) { tratamientoG2ActaCerrada = v; }
+    public String getDocumentoRespaldoG1G2() { return documentoRespaldoG1G2; } public void setDocumentoRespaldoG1G2(String v) { documentoRespaldoG1G2 = v; }
+    public String getVigenciaG1G2() { return vigenciaG1G2; } public void setVigenciaG1G2(String v) { vigenciaG1G2 = v; }
+    public String getCalendarioConfirmacionAjusteB2() { return calendarioConfirmacionAjusteB2; } public void setCalendarioConfirmacionAjusteB2(String v) { calendarioConfirmacionAjusteB2 = v; }
+    public String getDocumentoRespaldoG3() { return documentoRespaldoG3; } public void setDocumentoRespaldoG3(String v) { documentoRespaldoG3 = v; }
+    public String getVigenciaG3() { return vigenciaG3; } public void setVigenciaG3(String v) { vigenciaG3 = v; }
 }

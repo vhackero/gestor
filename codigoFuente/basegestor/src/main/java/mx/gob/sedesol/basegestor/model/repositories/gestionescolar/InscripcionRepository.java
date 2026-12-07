@@ -92,7 +92,9 @@ public class InscripcionRepository implements IinscripcionRepository {
 				+ "MAX(CASE WHEN rgp.calificacion_final IS NOT NULL THEN 1 ELSE 0 END), "
 				+ "1 AS participacion_grupo_v2, "
 				+ "MAX(CASE WHEN mb.tipo_baja_id IN (2,7,8) THEN 1 ELSE 0 END), "
-				+ "MAX(CASE WHEN mb.tipo_baja_id = 1 THEN 1 ELSE 0 END) "
+				+ "MAX(CASE WHEN mb.tipo_baja_id = 1 THEN 1 ELSE 0 END), "
+				// Un periodo sólo se presenta concluido cuando todas sus actas están cerradas.
+				+ "MIN(CASE WHEN COALESCE(g.acta_cerrada, 0) = 1 THEN 1 ELSE 0 END) "
 				+ "FROM rel_grupo_participante rgp "
 				+ "INNER JOIN tbl_grupos g ON g.id = rgp.id_grupo "
 				+ "INNER JOIN tbl_eventos e ON e.id_evento = g.id_evento "
@@ -115,6 +117,7 @@ public class InscripcionRepository implements IinscripcionRepository {
 			periodo.setParticipacionGrupo(Boolean.valueOf(getIntegerValue(fila[3]) != null && getIntegerValue(fila[3]).intValue() > 0));
 			periodo.setNpBajaParcial(Boolean.valueOf(getIntegerValue(fila[5]) != null && getIntegerValue(fila[5]).intValue() > 0));
 			periodo.setBajaTemporalCompleta(Boolean.valueOf(getIntegerValue(fila[4]) != null && getIntegerValue(fila[4]).intValue() > 0));
+			periodo.setActaCerrada(Boolean.valueOf(getIntegerValue(fila[6]) != null && getIntegerValue(fila[6]).intValue() > 0));
 			resultado.add(periodo);
 		}
 		return resultado;
@@ -205,15 +208,21 @@ public class InscripcionRepository implements IinscripcionRepository {
 		} else if (calificacion == null) {
 			// G1/G2 vigente: mientras el acta siga abierta, NULL no es resultado definitivo.
 			// La fecha del evento se conserva para medición y no sustituye el cierre del acta.
-			intento.setEstado(actaCerrada ? EstadoIntentoAcreditacionV2.NO_DETERMINADO : EstadoIntentoAcreditacionV2.EN_CURSO);
+			boolean enCursoPorG1 = !actaCerrada && aplicaG1HastaCierreActa();
+			intento.setEstado(enCursoPorG1 ? EstadoIntentoAcreditacionV2.EN_CURSO : EstadoIntentoAcreditacionV2.NO_DETERMINADO);
 			intento.setEvidenciaFuente((conservaResultado
 					? "REL_PERSONA_BAJAS_CONTABILIZAR_1:TIPO=" + tipoBaja + ";ESTADO_EXPEDIENTE=BAJA_DEFINITIVA;"
 					: "") + (actaCerrada ? "ACTA_CERRADA_SIN_CALIFICACION_REQUIERE_REVISION"
-							: "PARTICIPACION_EN_CURSO_ACTA_ABIERTA")
+					: (enCursoPorG1 ? "SUPUESTO_PROVISIONAL_G1:PARTICIPACION_EN_CURSO_ACTA_ABIERTA"
+							: "ACTA_ABIERTA_SIN_SUPUESTO_G1_REQUIERE_REVISION"))
 							+ ";FECHA_FIN_EVENTO=" + (fechaFinEvento == null ? "SIN_DATO" : fechaFinEvento)
 							+ ";FECHA_FIN_PERIODO=" + (fechaFinPeriodo == null ? "SIN_DATO" : fechaFinPeriodo));
 		} else if (calificacion.doubleValue() < 0D || calificacion.doubleValue() > 100D) {
 			intento.setEstado(EstadoIntentoAcreditacionV2.NO_DETERMINADO); intento.setEvidenciaFuente("NP_SIN_BAJA_REQUIERE_REVISION:CALIFICACION_FUERA_RANGO_0_100");
+		} else if (!actaCerrada && aplicaG2ActaCerradaComoResultadoDefinitivo()) {
+			// G2: una calificación capturada antes del cierre de acta es provisional.
+			intento.setEstado(EstadoIntentoAcreditacionV2.EN_CURSO);
+			intento.setEvidenciaFuente("SUPUESTO_PROVISIONAL_G2:ACTA_ABIERTA_CALIFICACION_NO_DEFINITIVA;CALIFICACION=" + calificacion);
 		} else {
 			int umbral = umbralAprobatorioV2();
 			intento.setEstado(calificacion.doubleValue() >= umbral ? EstadoIntentoAcreditacionV2.ACREDITADO : EstadoIntentoAcreditacionV2.REPROBADO);
@@ -222,6 +231,16 @@ public class InscripcionRepository implements IinscripcionRepository {
 					: "") + "INSCRIPCION_GRUPO_ACTA:UMBRAL_V2=" + umbral);
 		}
 		return intento;
+	}
+
+	private boolean aplicaG2ActaCerradaComoResultadoDefinitivo() {
+		String valor = System.getProperty("V2_G2_ACTA_CERRADA", "ACTA_CERRADA_RESULTADO_DEFINITIVO");
+		return "ACTA_CERRADA_RESULTADO_DEFINITIVO".equalsIgnoreCase(valor == null ? "" : valor.trim());
+	}
+
+	private boolean aplicaG1HastaCierreActa() {
+		String valor = System.getProperty("V2_G1_ACTA_ABIERTA", "EN_CURSO_HASTA_CIERRE_ACTA");
+		return "EN_CURSO_HASTA_CIERRE_ACTA".equalsIgnoreCase(valor == null ? "" : valor.trim());
 	}
 
 	private int umbralAprobatorioV2() {
@@ -1265,6 +1284,9 @@ public class InscripcionRepository implements IinscripcionRepository {
 		sql.append("     WHERE antecedente.id_programa = tfd.id_programa_antecedente) AS nombre_antecedente, ");
 		sql.append("    tpi.semestre AS periodo, ");
 		sql.append("    tpi.perfil AS perfil, ");
+		sql.append("    (SELECT pi.nombre_periodo FROM tbl_periodos_inscripcion pi ");
+		sql.append("     WHERE tpi.fecha_inicio >= pi.fecha_inicio AND tpi.fecha_inicio <= pi.fecha_finalizacion ");
+		sql.append("     ORDER BY pi.fecha_inicio DESC, pi.id_periodo DESC LIMIT 1) AS periodo_academico, ");
 		sql.append("    tpi.proceso_inscripcion_id AS proceso_inscripcion_id, ");
         sql.append("    CASE WHEN tmc.nombre = 'Bloque 2' AND EXISTS (");
         sql.append("        SELECT 1 FROM tbl_ficha_descriptiva_programa antecedente ");
@@ -1277,8 +1299,9 @@ public class InscripcionRepository implements IinscripcionRepository {
         sql.append("        SELECT 1 FROM tbl_ficha_descriptiva_programa antecedente ");
         sql.append("        JOIN tbl_malla_curricular bloque ON bloque.id = antecedente.id_eje_capacitacion ");
         sql.append("        JOIN tbl_malla_curricular anterior ON anterior.id = bloque.id_padre ");
-        sql.append("        JOIN tbl_malla_curricular siguiente ON siguiente.id = tmc.id_padre ");
+        sql.append("        JOIN tbl_malla_curricular siguiente ON 1 = 1 ");
         sql.append("        WHERE antecedente.id_programa = tfd.id_programa_antecedente AND antecedente.id_plan = tfd.id_plan ");
+        sql.append("          AND siguiente.id = tmc.id_padre ");
         sql.append("          AND LOWER(TRIM(anterior.nombre)) REGEXP '^semestre [0-9]+$' ");
         sql.append("          AND LOWER(TRIM(siguiente.nombre)) REGEXP '^semestre [0-9]+$' ");
         sql.append("          AND CAST(SUBSTRING_INDEX(TRIM(siguiente.nombre), ' ', -1) AS UNSIGNED) ");
@@ -1295,6 +1318,85 @@ public class InscripcionRepository implements IinscripcionRepository {
 		sql.append("JOIN cat_divisiones_plan cdp ON cdp.id = tp.id_divisiones_plan ");
 		sql.append(
 				"WHERE tpi.estatus=1 AND :fechaActual BETWEEN tpi.fecha_inicio AND tpi.fecha_fin AND tpi.convocatoria_id = :idConvocatoria ");
+		sql.append("ORDER BY estructura ASC, subestructura ASC, programa ASC");
+
+		List<Object[]> resultados = entityManager.createNativeQuery(sql.toString())
+				.setParameter("idPlanInfopersona", idPlan).setParameter("fechaActual", fechaActual)
+				.setParameter("idConvocatoria", idConvocatoria).getResultList();
+
+		return mapearResultados(resultados);
+	}
+
+	/**
+	 * Obtiene la primera oferta posterior publicada. A diferencia de la oferta
+	 * vigente, esta consulta es informativa: durante cursamiento permite
+	 * proyectar el siguiente periodo sin volver seleccionable la carga actual.
+	 */
+	@SuppressWarnings("unchecked")
+	@Override
+	public List<InscripcionMateriasDTO> obtenerMateriasPorSiguientePeriodoInscripcion(Long idPlan, Date fechaActual,
+			Long idConvocatoria) {
+		StringBuilder sql = new StringBuilder();
+		sql.append("SELECT ");
+		sql.append("    tp.identificador AS clave_plan, ");
+		sql.append("    tfd.identificador_final AS clave_programa, ");
+		sql.append("    tp.id_plan AS id_plan, ");
+		sql.append("    tp.nombre AS nombre_plan, ");
+		sql.append("    tfd.id_programa AS id_programa, ");
+		sql.append("    tfd.nombre_tentativo AS programa, ");
+		sql.append("    tmc.nombre AS subestructura, ");
+		sql.append("    (SELECT tmc2.nombre FROM tbl_malla_curricular tmc2 WHERE tmc2.id = tmc.id_padre) AS estructura, ");
+		sql.append("    cne.nombre AS nivel_ensenanza, ");
+		sql.append("    cdp.nombre AS division, ");
+		sql.append("    tfd.tipo AS tipo_programa, ");
+		sql.append("    tfd.id_programa_antecedente AS seriada, ");
+		sql.append("    (SELECT antecedente.nombre_tentativo FROM tbl_ficha_descriptiva_programa antecedente ");
+		sql.append("     WHERE antecedente.id_programa = tfd.id_programa_antecedente) AS nombre_antecedente, ");
+		sql.append("    tpi.semestre AS periodo, ");
+		sql.append("    tpi.perfil AS perfil, ");
+		sql.append("    (SELECT pi.nombre_periodo FROM tbl_periodos_inscripcion pi ");
+		sql.append("     WHERE tpi.fecha_inicio >= pi.fecha_inicio AND tpi.fecha_inicio <= pi.fecha_finalizacion ");
+		sql.append("     ORDER BY pi.fecha_inicio DESC, pi.id_periodo DESC LIMIT 1) AS periodo_academico, ");
+		sql.append("    tpi.proceso_inscripcion_id AS proceso_inscripcion_id, ");
+        sql.append("    CASE WHEN tmc.nombre = 'Bloque 2' AND EXISTS (");
+        sql.append("        SELECT 1 FROM tbl_ficha_descriptiva_programa antecedente ");
+        sql.append("        JOIN tbl_malla_curricular bloque ON bloque.id = antecedente.id_eje_capacitacion ");
+        sql.append("        WHERE antecedente.id_programa = tfd.id_programa_antecedente ");
+        sql.append("          AND antecedente.id_plan = tfd.id_plan ");
+        sql.append("          AND bloque.id_padre = tmc.id_padre AND bloque.nombre = 'Bloque 1' ");
+        sql.append("    ) THEN 1 ELSE 0 END AS seriacion_interbloque, ");
+        sql.append("    CASE WHEN EXISTS (");
+        sql.append("        SELECT 1 FROM tbl_ficha_descriptiva_programa antecedente ");
+        sql.append("        JOIN tbl_malla_curricular bloque ON bloque.id = antecedente.id_eje_capacitacion ");
+        sql.append("        JOIN tbl_malla_curricular anterior ON anterior.id = bloque.id_padre ");
+        sql.append("        JOIN tbl_malla_curricular siguiente ON 1 = 1 ");
+        sql.append("        WHERE antecedente.id_programa = tfd.id_programa_antecedente AND antecedente.id_plan = tfd.id_plan ");
+        sql.append("          AND siguiente.id = tmc.id_padre ");
+        sql.append("          AND LOWER(TRIM(anterior.nombre)) REGEXP '^semestre [0-9]+$' ");
+        sql.append("          AND LOWER(TRIM(siguiente.nombre)) REGEXP '^semestre [0-9]+$' ");
+        sql.append("          AND CAST(SUBSTRING_INDEX(TRIM(siguiente.nombre), ' ', -1) AS UNSIGNED) ");
+        sql.append("              = CAST(SUBSTRING_INDEX(TRIM(anterior.nombre), ' ', -1) AS UNSIGNED) + 1 ");
+        sql.append("    ) THEN 1 ELSE 0 END AS seriacion_intersemestral ");
+		sql.append("FROM tbl_procesos_inscripcion tpi ");
+		sql.append("JOIN rel_proceso_inscipcion_planesyprogramas rpip ON rpip.id_plan = :idPlanInfopersona ");
+		sql.append("    AND tpi.proceso_inscripcion_id = rpip.id_proceso_inscripcion ");
+		sql.append("JOIN tbl_planes tp ON tp.id_plan = rpip.id_plan ");
+		sql.append("JOIN tbl_ficha_descriptiva_programa tfd ON tfd.id_plan = tp.id_plan ");
+		sql.append("    AND rpip.id_programa = tfd.id_programa ");
+		sql.append("JOIN tbl_malla_curricular tmc ON tmc.id = tfd.id_eje_capacitacion ");
+		sql.append("JOIN cat_nivel_ensenanza_programa cne ON cne.id = tp.id_nivel_ensenanza ");
+		sql.append("JOIN cat_divisiones_plan cdp ON cdp.id = tp.id_divisiones_plan ");
+		sql.append("WHERE tpi.proceso_inscripcion_id = ( ");
+		sql.append("    SELECT siguiente.proceso_inscripcion_id ");
+		sql.append("    FROM tbl_procesos_inscripcion siguiente ");
+		sql.append("    JOIN rel_proceso_inscipcion_planesyprogramas siguiente_rel ");
+		sql.append("      ON siguiente_rel.id_proceso_inscripcion = siguiente.proceso_inscripcion_id ");
+		sql.append("     AND siguiente_rel.id_plan = :idPlanInfopersona ");
+		sql.append("    WHERE siguiente.convocatoria_id = :idConvocatoria ");
+		sql.append("      AND siguiente.fecha_inicio > :fechaActual ");
+		sql.append("    ORDER BY siguiente.fecha_inicio ASC, siguiente.proceso_inscripcion_id ASC ");
+		sql.append("    LIMIT 1 ");
+		sql.append(") ");
 		sql.append("ORDER BY estructura ASC, subestructura ASC, programa ASC");
 
 		List<Object[]> resultados = entityManager.createNativeQuery(sql.toString())
@@ -1334,9 +1436,10 @@ public class InscripcionRepository implements IinscripcionRepository {
 		dto.setCheck(false); // Valor por defecto
 		dto.setPeriodo(getIntegerValue(row[13])); // tpi.semestre
 		dto.setPerfil((String) row[14]); // tpi.perfil
-		dto.setIdProcesoInscripcion(getLongValue(row[15])); // tpi.proceso_inscripcion_id
-        dto.setSeriacionInterbloque(Integer.valueOf(1).equals(getIntegerValue(row[16])));
-        dto.setSeriacionIntersemestral(Integer.valueOf(1).equals(getIntegerValue(row[17])));
+		dto.setPeriodoAcademico((String) row[15]); // tbl_periodos_inscripcion.nombre_periodo
+		dto.setIdProcesoInscripcion(getLongValue(row[16])); // tpi.proceso_inscripcion_id
+        dto.setSeriacionInterbloque(Integer.valueOf(1).equals(getIntegerValue(row[17])));
+        dto.setSeriacionIntersemestral(Integer.valueOf(1).equals(getIntegerValue(row[18])));
 
 		return dto;
 	}

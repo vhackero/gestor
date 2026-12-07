@@ -4,6 +4,8 @@ import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
 
+import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.CodigoMotivoCurricularV2;
+
 public class EscenarioProyeccionDTO implements Serializable {
 
     private static final long serialVersionUID = 1L;
@@ -11,6 +13,8 @@ public class EscenarioProyeccionDTO implements Serializable {
     private String nombre;
     private String descripcion;
     private Integer materiasOfertadas;
+    /** Universo común de UD evaluadas en los escenarios de expectativa. */
+    private Integer materiasEvaluadas;
     private Integer materiasHabilitadas;
     private Integer materiasBloqueadas;
     /** Límite de carga calculado por V2 para el escenario hipotético. */
@@ -25,10 +29,13 @@ public class EscenarioProyeccionDTO implements Serializable {
     private String corteDatos;
     private List<String> supuestos;
     private List<String> recomendaciones;
+    /** Motivos ya evaluados por V2, para que los consumidores los traduzcan sin recalcular reglas. */
+    private List<CodigoMotivoCurricularV2> restricciones;
 
     public EscenarioProyeccionDTO() {
         this.recomendaciones = new ArrayList<String>();
         this.supuestos = new ArrayList<String>();
+        this.restricciones = new ArrayList<CodigoMotivoCurricularV2>();
     }
 
     public String getNombre() {
@@ -61,6 +68,14 @@ public class EscenarioProyeccionDTO implements Serializable {
 
     public void setMateriasOfertadas(Integer materiasOfertadas) {
         this.materiasOfertadas = materiasOfertadas;
+    }
+
+    public Integer getMateriasEvaluadas() {
+        return materiasEvaluadas;
+    }
+
+    public void setMateriasEvaluadas(Integer materiasEvaluadas) {
+        this.materiasEvaluadas = materiasEvaluadas;
     }
 
     public Integer getMateriasBloqueadas() {
@@ -108,4 +123,8 @@ public class EscenarioProyeccionDTO implements Serializable {
     public void setCorteDatos(String valor) { corteDatos = valor; }
     public List<String> getSupuestos() { return supuestos; }
     public void setSupuestos(List<String> valor) { supuestos = valor == null ? new ArrayList<String>() : valor; }
+    public List<CodigoMotivoCurricularV2> getRestricciones() { return restricciones; }
+    public void setRestricciones(List<CodigoMotivoCurricularV2> valor) {
+        restricciones = valor == null ? new ArrayList<CodigoMotivoCurricularV2>() : valor;
+    }
 }

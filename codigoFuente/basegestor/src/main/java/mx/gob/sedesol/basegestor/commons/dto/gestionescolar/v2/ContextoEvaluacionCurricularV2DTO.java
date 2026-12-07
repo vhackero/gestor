@@ -48,6 +48,8 @@ public class ContextoEvaluacionCurricularV2DTO implements Serializable {
     private String perfilConsulta;
     private String origenConsulta;
     private String versionReglas;
+    /** Identificadores de escenarios externos, sólo para validación controlada. */
+    private List<String> escenariosPrueba = new ArrayList<String>();
     private String huellaOferta;
     private String situacionAcademicaOrigen;
     private Integer totalReprobadasOrigen;
@@ -198,6 +200,8 @@ public class ContextoEvaluacionCurricularV2DTO implements Serializable {
     public void setOrigenConsulta(String origenConsulta) { this.origenConsulta = origenConsulta; }
     public String getVersionReglas() { return versionReglas; }
     public void setVersionReglas(String versionReglas) { this.versionReglas = versionReglas; }
+    public List<String> getEscenariosPrueba() { return escenariosPrueba; }
+    public void setEscenariosPrueba(List<String> valores) { escenariosPrueba = valores == null ? new ArrayList<String>() : valores; }
     public String getHuellaOferta() { return huellaOferta; }
     public void setHuellaOferta(String huellaOferta) { this.huellaOferta = huellaOferta; }
     public String getSituacionAcademicaOrigen() { return situacionAcademicaOrigen; }

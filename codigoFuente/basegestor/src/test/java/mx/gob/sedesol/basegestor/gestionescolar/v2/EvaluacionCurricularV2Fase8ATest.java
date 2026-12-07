@@ -157,11 +157,49 @@ public class EvaluacionCurricularV2Fase8ATest {
         ResultadoEvaluacionCurricularV2DTO enCurso = servicio.evaluarSombra(contexto(EstadoUnidadCurricularV2.EN_CURSO));
         ResultadoEvaluacionCurricularV2DTO pendiente = servicio.evaluarSombra(contexto(EstadoUnidadCurricularV2.NO_DETERMINADO));
         assertEquals(decision(acreditada, 2L).getEstadoOperativoInterbloque(), "INSCRITA");
-        assertEquals(decision(enCurso, 2L).getEstadoOperativoInterbloque(), "PENDIENTE_POR_SERIACION");
-        assertEquals(decision(pendiente, 2L).getEstadoOperativoInterbloque(), "PENDIENTE_POR_SERIACION");
+        assertEquals(decision(enCurso, 2L).getEstadoOperativoInterbloque(), null);
+        assertEquals(decision(pendiente, 2L).getEstadoOperativoInterbloque(), null);
         assertFalse(Boolean.TRUE.equals(acreditada.getEfectosProductivosAplicados()));
         assertFalse(Boolean.TRUE.equals(enCurso.getEfectosProductivosAplicados()));
         assertFalse(Boolean.TRUE.equals(pendiente.getEfectosProductivosAplicados()));
+    }
+
+    /** 12-H(a): B1 y B2 seleccionadas se registran en sombra como una carga de dos UD. */
+    @Test public void gc18InterbloqueSeleccionadoDejaB2PendientePorSeriacion() {
+        ContextoEvaluacionCurricularV2DTO contexto = contexto(EstadoUnidadCurricularV2.NO_CURSADA);
+        contexto.setIdsUnidadesPretendidas(java.util.Arrays.asList(1L, 2L));
+        ResultadoEvaluacionCurricularV2DTO resultado = servicio.evaluarSombra(contexto);
+        assertEquals(relacion(resultado.getEvaluacionCargaAcademica()).getDecision(), EstadoCumplimientoSeriacionV2.CONDICIONADA);
+        assertEquals(decision(resultado, 2L).getEstadoOperativoInterbloque(), "PENDIENTE_POR_SERIACION");
+        assertTrue(resultado.getReglasEvaluadas().contains(
+                mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.CodigoReglaCurricularV2.RN_4_3));
+        assertTrue(decision(resultado, 2L).getTrazas().stream().anyMatch(traza ->
+                traza.getCodigoRegla() == mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.CodigoReglaCurricularV2.RN_4_3
+                && "RN43_PENDIENTE_POR_SERIACION_CUENTA_CARGA".equals(traza.getResultado())));
+        assertEquals(contexto.getIdsUnidadesPretendidas().size(), 2);
+    }
+
+    /** 12-H(b): sin la antecedente B1 la subsecuente no obtiene la excepción interbloque. */
+    @Test public void gc18SoloSubsecuentePermaneceCondicionada() {
+        ContextoEvaluacionCurricularV2DTO contexto = contexto(EstadoUnidadCurricularV2.NO_CURSADA);
+        contexto.setIdsUnidadesPretendidas(java.util.Collections.singletonList(2L));
+        ResultadoEvaluacionCurricularV2DTO resultado = servicio.evaluarSombra(contexto);
+        assertEquals(relacion(resultado.getEvaluacionCargaAcademica()).getDecision(), EstadoCumplimientoSeriacionV2.NO_CUMPLIDA);
+        assertTrue(decision(resultado, 2L).getEstadosSombra().contains(
+                mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.EstadoDecisionUnidadCurricularV2.BLOQUEADA));
+    }
+
+    /** 12-H(d): sólo la relación directa B1 -> B2 del mismo semestre puede quedar pendiente. */
+    @Test public void gc18AntecedenteEnB2OMismoBloquePermaneceCondicionada() {
+        ContextoEvaluacionCurricularV2DTO b2 = contexto(EstadoUnidadCurricularV2.NO_CURSADA);
+        b2.setIdsUnidadesPretendidas(java.util.Arrays.asList(1L, 2L));
+        b2.getUnidades().get(0).setBloque("2");
+        assertEquals(relacion(carga(b2)).getDecision(), EstadoCumplimientoSeriacionV2.NO_CUMPLIDA);
+
+        ContextoEvaluacionCurricularV2DTO mismoBloque = contexto(EstadoUnidadCurricularV2.NO_CURSADA);
+        mismoBloque.setIdsUnidadesPretendidas(java.util.Arrays.asList(1L, 2L));
+        mismoBloque.getUnidades().get(1).setBloque("1");
+        assertEquals(relacion(carga(mismoBloque)).getDecision(), EstadoCumplimientoSeriacionV2.NO_CUMPLIDA);
     }
 
     @Test public void f8AU22NoExisteEfectoProductivo() {

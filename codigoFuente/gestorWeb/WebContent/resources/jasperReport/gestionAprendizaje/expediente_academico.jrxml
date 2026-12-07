@@ -184,7 +184,7 @@
 				<textElement textAlignment="Left" verticalAlignment="Top" markup="none">
 					<font size="9" isBold="true" />
 				</textElement>
-				<text><![CDATA[ Programa Educativo]]></text>
+				<text><![CDATA[ Programa educativo]]></text>
 			</staticText>
 			<staticText>
 				<reportElement mode="Opaque" x="250" y="110" width="150" height="15" backcolor="#7BA8DD" uuid="dbbb6802-5905-42e1-b543-468094bb5cb7" />

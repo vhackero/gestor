@@ -38,7 +38,9 @@ public class HistorialAcademicoRepo implements IHistorialAcademicoRepo {
 		HistorialAcademicoDTO regresa = new HistorialAcademicoDTO();
 
 		String consulta = "SELECT  DISTINCT(p.sso_idUsuario) matricula,\n" +
-				"                CONCAT(cne.nombre,' en ', pl.nombre) programaEducativo,\n" +
+				/* El catálogo histórico contiene niveles terminados en \"en\" y planes que
+				 * comienzan con \"en\". Se normalizan al armar la etiqueta institucional. */
+				"                CONCAT(TRIM(TRAILING ' en' FROM TRIM(cne.nombre)), CASE WHEN LOWER(TRIM(pl.nombre)) LIKE 'en %' THEN ' ' ELSE ' en ' END, TRIM(pl.nombre)) programaEducativo,\n" +
 				"                (SELECT SUM(rgp.calificacion_final)/COUNT(rgp.calificacion_final)\n" +
 				"                 FROM tbl_persona tp\n" +
 				"                          INNER JOIN rel_grupo_participante rgp ON rgp.id_persona_participante = tp.id_persona\n" +
@@ -87,8 +89,8 @@ public class HistorialAcademicoRepo implements IHistorialAcademicoRepo {
 				"                                                                  FROM rel_persona_bajas t2\n" +
 				"                                                                           INNER JOIN rel_motivo_baja mb2 ON mb2.id_motivo_baja = t2.motivo_baja_id AND mb2.tipo_baja_id IN (:tiposBajaNp) AND t2.contabilizar = 1\n" +
 				"                                                                  WHERE t2.id_persona = tp.id_persona AND rgp.id_grupo = t2.id_grupo) ) nopresentadas,\n" +
-				"                CONCAT(cr.nombre,' ', cne.nombre,' ',IF(p.activo = 1,'activo','inactivo')) estatus,\n" +
-				"                cne.nombre nivel,\n" +
+				"                IF(p.activo = 1,'Activo','Inactivo') estatus,\n" +
+				"                SUBSTRING_INDEX(TRIM(TRAILING ' en' FROM TRIM(cne.nombre)), ' en ', 1) nivel,\n" +
 				"                DATE_FORMAT(NOW(),'%d/%m/%Y') fecha_consulta,\n" +
 				"                CONCAT(p.sso_nombre,' ',p.sso_apellidoPaterno,' ',p.sso_apellidoMaterno) as nombre,\n" +
 				"                og.descripcion claveinstitucion,\n" +

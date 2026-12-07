@@ -103,7 +103,8 @@ public class Bloque2HistorialOportunidadesRn20261106Test {
         assertFalse(tieneTraza(r, CodigoReglaCurricularV2.RN_7_3));
     }
     @Test public void ceroSinBajaEsReprobadaYCeroConBajaEsNpPorBaja() throws Exception {
-        assertEquals(mapearFila(null, 0D, null, new Date(System.currentTimeMillis() + 86400000L)).getEstado(), EstadoIntentoAcreditacionV2.REPROBADO);
+        // G2: sólo el acta cerrada convierte una calificación baja en resultado definitivo.
+        assertEquals(mapearFilaConActa(null, 0D, null, new Date(System.currentTimeMillis() + 86400000L), 1).getEstado(), EstadoIntentoAcreditacionV2.REPROBADO);
         assertEquals(mapearFila(Integer.valueOf(1), 0D, "", new Date(System.currentTimeMillis() + 86400000L)).getEstado(), EstadoIntentoAcreditacionV2.BAJA_PARCIAL);
     }
     @Test public void nuloCerradoRequiereRevisionYNuloVigenteEstaEnCurso() throws Exception {
@@ -135,6 +136,11 @@ public class Bloque2HistorialOportunidadesRn20261106Test {
     private IntentoAcreditacionUnidadV2DTO mapearFila(Integer tipo, Double calificacion, String motivo, Date fechaFinEvento, Date fechaFinPeriodo, int conflicto) throws Exception {
         Method m=InscripcionRepository.class.getDeclaredMethod("mapearIntentoCurricularV2", Object[].class); m.setAccessible(true);
         Object[] fila=new Object[]{1L, 1L, "2026-2", 1L, calificacion, tipo, motivo, fechaFinEvento, fechaFinPeriodo, Integer.valueOf(conflicto), Integer.valueOf(0)};
+        return (IntentoAcreditacionUnidadV2DTO)m.invoke(new InscripcionRepository(), new Object[]{fila});
+    }
+    private IntentoAcreditacionUnidadV2DTO mapearFilaConActa(Integer tipo, Double calificacion, String motivo, Date fechaFin, int actaCerrada) throws Exception {
+        Method m=InscripcionRepository.class.getDeclaredMethod("mapearIntentoCurricularV2", Object[].class); m.setAccessible(true);
+        Object[] fila=new Object[]{1L, 1L, "2026-2", 1L, calificacion, tipo, motivo, fechaFin, Integer.valueOf(actaCerrada), fechaFin, Integer.valueOf(0), Integer.valueOf(0)};
         return (IntentoAcreditacionUnidadV2DTO)m.invoke(new InscripcionRepository(), new Object[]{fila});
     }
     private void assertEstado(UnidadEvaluacionCurricularV2DTO u, EstadoLimiteIntentosV2 esperado, int consumidas, int disponibles) {

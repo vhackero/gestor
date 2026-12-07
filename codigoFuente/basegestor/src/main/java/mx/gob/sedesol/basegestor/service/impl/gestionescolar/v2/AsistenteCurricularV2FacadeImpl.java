@@ -206,7 +206,7 @@ public class AsistenteCurricularV2FacadeImpl implements AsistenteCurricularV2Fac
 
         if ("REGULAR".equals(escenario)) {
             panel.setResumenTitulo("Situación académica regular");
-            panel.setResumenContenido("Conservas una situación académica regular sin unidades didácticas pendientes. Tu objetivo es seleccionar la carga del bloque/semestre correspondiente para mantener la continuidad de tu trayectoria académica.");
+            panel.setResumenContenido("Conservas una situación académica regular sin unidades didácticas pendientes. Tu objetivo es seleccionar la carga del siguiente periodo para mantener la continuidad de tu trayectoria académica.");
             panel.getAcciones().add(crearAccion("QUE_DEBO_ELEGIR", "¿Qué debo elegir?",
                     "Presentas una situación académica regular sin unidades didácticas pendientes. Tu atención prioritaria es acreditar la totalidad de unidades didácticas de tu semestre vigente para seleccionar la totalidad de tus unidades didácticas del próximo semestre.",
                     1));
@@ -219,16 +219,16 @@ public class AsistenteCurricularV2FacadeImpl implements AsistenteCurricularV2Fac
                             + ", asegurando una distribución equilibrada de tu carga académica.",
                     3));
             panel.getAcciones().add(crearAccion("CONFIRMAR_SELECCION", "Confirmar selección",
-                    "Verifica que la carga proyectada cumpla con los créditos del periodo activo. Al estar al corriente, tu selección asegura el cumplimiento en tiempo y forma de tu Programa Educativo.",
+                    "Verifica que la carga proyectada cumpla con los créditos del periodo activo. Al estar al corriente, tu selección asegura el cumplimiento en tiempo y forma de tu Programa educativo.",
                     4));
             return;
         }
 
         if ("SERIACION".equals(escenario)) {
-            panel.setResumenTitulo("Situación académica con irregularidad");
-            panel.setResumenContenido("Presentas " + antecedentes
-                    + " unidad(es) didáctica(s) antecedente(s) pendiente(s) que bloquean el registro de "
-                    + bloqueadas + " unidad(es) didáctica(s) posterior(es).");
+            panel.setResumenTitulo("Situación académica irregular");
+            panel.setResumenContenido("Presentas " + describirUnidades(antecedentes, "antecedente pendiente", "antecedentes pendientes")
+                    + " que bloquean el registro de "
+                    + describirUnidades(bloqueadas, "unidad didáctica posterior", "unidades didácticas posteriores") + ".");
             panel.getAcciones().add(crearAccion("QUE_DEBO_ELEGIR", "¿Qué debo elegir?",
                     "Presentas una situación irregular con seriación pendiente. Tu atención inmediata es dar prioridad de registro en cuanto se oferten.",
                     1));
@@ -246,8 +246,8 @@ public class AsistenteCurricularV2FacadeImpl implements AsistenteCurricularV2Fac
 
         if ("BAJA".equals(escenario)) {
             panel.setResumenTitulo("Situación académica actual: Reincorporación");
-            panel.setResumenContenido("Registras " + pendientesBaja
-                    + " unidad(es) didáctica(s) pendientes por reincorporación. Revisa la oferta educativa vigente para reactivar tu avance académico.");
+            panel.setResumenContenido("Registras " + describirUnidades(pendientesBaja, "unidad didáctica pendiente", "unidades didácticas pendientes")
+                    + " por reincorporación. Revisa la oferta educativa vigente para reactivar tu avance académico.");
             panel.getAcciones().add(crearAccion("QUE_DEBO_ELEGIR", "¿Qué debo elegir?",
                     "Te encuentras en reincorporación. Tu atención inmediata es seleccionar las unidades didácticas ofertadas en este periodo para reactivar tu trayectoria académica.",
                     1));
@@ -263,12 +263,14 @@ public class AsistenteCurricularV2FacadeImpl implements AsistenteCurricularV2Fac
             return;
         }
 
-        panel.setResumenTitulo("Situación académica con irregularidad");
-        panel.setResumenContenido("Presentas " + noAcreditadas
-                + " unidad(es) didáctica(s) pendiente(s) por regularizar. Tu prioridad es registrar estas unidades didácticas en cuanto se oferten.");
+        panel.setResumenTitulo("Situación académica irregular");
+        panel.setResumenContenido("Presentas " + describirUnidades(noAcreditadas, "unidad didáctica pendiente", "unidades didácticas pendientes")
+                + " por regularizar. Tu prioridad es registrar " + referenciaUnidades(noAcreditadas)
+                + " en cuanto " + formaOfertar(noAcreditadas) + ".");
         panel.getAcciones().add(crearAccion("QUE_DEBO_ELEGIR", "¿Qué debo elegir?",
-                "Presentas una situación académica con irregularidad con " + noAcreditadas
-                        + " unidad(es) didáctica(s) pendiente(s). Tu atención inmediata es dar prioridad de registro en cuanto se oferten.",
+                "Presentas una situación académica irregular con "
+                        + describirUnidades(noAcreditadas, "unidad didáctica pendiente", "unidades didácticas pendientes")
+                        + ". Tu atención inmediata es dar prioridad de registro en cuanto " + formaOfertar(noAcreditadas) + ".",
                 1));
         panel.getAcciones().add(crearAccion("VALIDAR_SERIACION", "Validar seriación",
                 "Es necesario priorizar las unidades didácticas pendientes. Si tus unidades didácticas pendientes no se ofertan en este periodo, puedes seleccionar unidades optativas disponibles para mantener tu estatus activo.",
@@ -1059,6 +1061,19 @@ public class AsistenteCurricularV2FacadeImpl implements AsistenteCurricularV2Fac
 
     private String valorTexto(String valor, String valorDefecto) {
         return valor != null && !valor.trim().isEmpty() ? valor.trim() : valorDefecto;
+    }
+
+    /** Mantiene la concordancia de número en las respuestas del asistente virtual. */
+    private String describirUnidades(int cantidad, String singular, String plural) {
+        return cantidad + " " + (cantidad == 1 ? singular : plural);
+    }
+
+    private String referenciaUnidades(int cantidad) {
+        return cantidad == 1 ? "esta unidad didáctica" : "estas unidades didácticas";
+    }
+
+    private String formaOfertar(int cantidad) {
+        return cantidad == 1 ? "se oferte" : "se oferten";
     }
 
     private int valor(Integer numero) {

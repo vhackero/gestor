@@ -52,6 +52,9 @@ import net.sf.jasperreports.engine.data.JRBeanArrayDataSource;
 @SessionScoped
 @ManagedBean
 public class ConstanciasBean extends BaseBean {
+	static final String MENSAJE_CONTEXTUAL_HISTORIAL = "Aquí puedes consultar el registro de tus unidades didácticas cursadas, así como las calificaciones y créditos obtenidos.";
+	static final String ETIQUETA_EVIDENCIA_ACADEMICA = "Consultar evidencia académica";
+	static final String MENSAJE_TRANSICION_ASISTENTE = "Para conocer cómo estos resultados influyen en tu trayectoria y en tu próximo proceso de inscripción, consulta el ";
 
 	/**
 	 *
@@ -371,13 +374,13 @@ public class ConstanciasBean extends BaseBean {
 	}
 
 	public String getMensajeContextualHistorial() {
-		return esPeriodoCursamiento()
-				? "Aquí puedes consultar el registro histórico de tus unidades didácticas cursadas, calificaciones y créditos. Para saber cómo influyen en tu proceso de inscripción actual, ingresa al Asistente de inscripción y orientación educativa."
-				: "Aquí puedes consultar el registro histórico de tus unidades didácticas cursadas, calificaciones y créditos. Para saber cómo influyen en tu próximo proceso de inscripción, ingresa al Asistente de inscripción y orientación educativa.";
+		return vistaGestor
+				? "Aquí se consulta el registro histórico de las unidades didácticas cursadas por el estudiante, así como sus calificaciones y créditos obtenidos."
+				: MENSAJE_CONTEXTUAL_HISTORIAL;
 	}
 
 	public String getEtiquetaRolHistorial() {
-		return "Vista de evidencia académica";
+		return ETIQUETA_EVIDENCIA_ACADEMICA;
 	}
 
 	public String getMensajeTransicionAsistente() {
@@ -387,9 +390,29 @@ public class ConstanciasBean extends BaseBean {
 	}
 
 	public String getMensajeTransicionAsistentePrevio() {
-		return esPeriodoCursamiento()
-				? "Si necesitas interpretar cómo este historial impacta tu proceso de inscripción actual, consulta el "
-				: "Si necesitas interpretar cómo este historial puede impactar tu próximo proceso de inscripción, consulta el ";
+		return vistaGestor
+				? "Para analizar cómo este historial impacta el próximo proceso de inscripción del estudiante, ingresa al "
+				: MENSAJE_TRANSICION_ASISTENTE;
+	}
+
+	/** Expone sólo el estatus académico; el nivel se presenta en su propio campo. */
+	public String getEstatusAcademicoHistorial() {
+		return extraerEstatusAcademico(historialAcademico != null ? historialAcademico.getEstatus() : null);
+	}
+
+	public static String extraerEstatusAcademico(String valor) {
+		if (StringUtils.isBlank(valor)) {
+			return "Sin dato";
+		}
+		if ("ACTIVO".equalsIgnoreCase(valor.trim()) || "INACTIVO".equalsIgnoreCase(valor.trim())) {
+			return StringUtils.capitalize(valor.trim().toLowerCase());
+		}
+		String estatus = valor.trim().replaceFirst("(?i)^Estudiante\\s+", "");
+		estatus = estatus.replaceFirst("(?i)^(Licenciatura|Técnico superior universitario|Posgrado)\\s+", "");
+		if (StringUtils.isBlank(estatus)) {
+			return "Sin dato";
+		}
+		return StringUtils.capitalize(estatus.toLowerCase());
 	}
 
 	public String navegaMallaCurricularAlumno() {

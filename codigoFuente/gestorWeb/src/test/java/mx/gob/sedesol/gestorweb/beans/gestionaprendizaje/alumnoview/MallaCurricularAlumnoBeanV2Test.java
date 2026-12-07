@@ -36,7 +36,7 @@ public class MallaCurricularAlumnoBeanV2Test {
 
 		assertTrue(nodo.isBloqueada());
 		assertEquals("No acreditada", nodo.getEstatus());
-		assertTrue(nodo.getDetalleMotivoPrincipal().contains("Requiere acreditar previamente"));
+		assertEquals(nodo.getDetalleMotivoPrincipal(), "Adeudo vigente; se regulariza recursando la UD.");
 		assertFalse(nodo.getDetalleMotivoPrincipal().contains("SERIACION_DIRECTA"));
 		assertTrue(nodo.getDetalleAccionSugerida().contains("prioritaria"));
 		assertFalse(nodo.getDetalleAccionSugerida().contains("V2"));
@@ -69,7 +69,7 @@ public class MallaCurricularAlumnoBeanV2Test {
 	}
 
 	@Test
-	public void explicaMotivosConTextoUsuarioYReglaSinExponerCodigosInternos() {
+	public void explicaMotivosConTextoUsuarioSinExponerCodigosDeRegla() {
 		DecisionUnidadCurricularV2DTO decision = decision(301L, false);
 		decision.getMotivos().add(CodigoMotivoCurricularV2.REPROBACION_ACUMULADA);
 		decision.getMotivos().add(CodigoMotivoCurricularV2.DATOS_INSUFICIENTES);
@@ -86,8 +86,8 @@ public class MallaCurricularAlumnoBeanV2Test {
 		new MallaCurricularV2ResultadoAdapter().aplicar(nodos, decisiones, "IRREGULAR");
 
 		assertEquals("No acreditada", nodo.getEstatus());
-		assertTrue(nodo.getDetalleMotivoPrincipal().contains("está reprobada"));
-		assertTrue(nodo.getDetalleMotivoPrincipal().contains("RN-1.2"));
+		assertEquals(nodo.getDetalleMotivoPrincipal(), "Adeudo vigente; se regulariza recursando la UD.");
+		assertFalse(nodo.getDetalleMotivoPrincipal().contains("RN-1.2"));
 		assertFalse(nodo.getDetalleMotivoPrincipal().contains("REPROBACION_ACUMULADA"));
 		assertFalse(nodo.getDetalleMotivoPrincipal().contains("DATOS_INSUFICIENTES"));
 	}
@@ -170,6 +170,27 @@ public class MallaCurricularAlumnoBeanV2Test {
 				"Baja");
 		assertEquals(MallaCurricularAlumnoBean.resolverEstatusHistorico(Double.valueOf(80d), Double.valueOf(60d), true),
 				"Aprobada");
+	}
+
+	@Test
+	public void presentaTextosAprobadosParaRecursamientoYNoAcreditada() {
+		assertEquals(MallaCurricularAlumnoBean.textoSituacionRecursamiento(),
+				"Esta unidad didáctica está en recursamiento; debe acreditarse para cambiar tu situación académica.");
+		assertEquals(MallaCurricularAlumnoBean.textoRecomendacionRecursamiento(),
+				"Acredita esta unidad didáctica para no frenar tu trayectoria académica.");
+		assertEquals(MallaCurricularAlumnoBean.textoSituacionNoAcreditada(),
+				"Esta unidad didáctica no está acreditada; debe acreditarse para cambiar tu situación académica.");
+		assertEquals(MallaCurricularAlumnoBean.textoRecomendacionNoAcreditada(),
+				"Inscríbela en cuanto tenga oferta para no frenar tu trayectoria académica.");
+	}
+
+	@Test
+	public void presentaAcreditadaEnLugarDeAprobadaSinCambiarElEstadoInterno() {
+		MallaDiagramaNodoDTO nodo = new MallaDiagramaNodoDTO();
+		nodo.setEstatus("Aprobada");
+
+		assertEquals(nodo.getEstatus(), "Aprobada");
+		assertEquals(nodo.getEstatusTooltip(), "Acreditada");
 	}
 
 	@Test

@@ -18,6 +18,8 @@ public class ResultadoEvaluacionCurricularV2DTO implements Serializable {
     private Integer adeudosEnRevision = Integer.valueOf(0);
     /** Agregado histórico informativo; no se usa para aplicar RN-6.4. */
     private Integer resultadosReprobatoriosInformativos = Integer.valueOf(0);
+    /** Semestre de referencia que utilizó la evaluación; no se recalcula en consumidores. */
+    private Integer semestreReferencia;
     private Integer cargaMaximaFuturaSombra;
     private List<Long> unidadesOrigenIrregularidad = new ArrayList<Long>();
     private List<String> evidenciasSituacionAcademica = new ArrayList<String>();
@@ -65,6 +67,8 @@ public class ResultadoEvaluacionCurricularV2DTO implements Serializable {
     public void setAdeudosEnRevision(Integer valor) { adeudosEnRevision = valor; }
     public Integer getResultadosReprobatoriosInformativos() { return resultadosReprobatoriosInformativos; }
     public void setResultadosReprobatoriosInformativos(Integer valor) { resultadosReprobatoriosInformativos = valor; }
+    public Integer getSemestreReferencia() { return semestreReferencia; }
+    public void setSemestreReferencia(Integer valor) { semestreReferencia = valor; }
     public Integer getCargaMaximaFuturaSombra() { return cargaMaximaFuturaSombra; }
     public void setCargaMaximaFuturaSombra(Integer valor) { cargaMaximaFuturaSombra = valor; }
     public List<Long> getUnidadesOrigenIrregularidad() { return unidadesOrigenIrregularidad; }

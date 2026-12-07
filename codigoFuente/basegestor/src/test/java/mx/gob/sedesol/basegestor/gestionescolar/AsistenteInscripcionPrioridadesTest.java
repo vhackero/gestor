@@ -7,6 +7,7 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Date;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -22,6 +23,7 @@ import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.EstadoAcademicoDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionContextoDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionBajasDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionMateriasReprobadasDTO;
+import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionMateriasCursadasDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionPersonaDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.ProyeccionSiguientePeriodoDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.UnidadDecisionInscripcionDTO;
@@ -32,12 +34,152 @@ import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.UnidadEvaluacionC
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.ResultadoEvaluacionCurricularV2DTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.DecisionUnidadCurricularV2DTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.EvaluacionCargaAcademicaV2DTO;
+import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.PeriodoTrayectoriaV2DTO;
 import mx.gob.sedesol.basegestor.service.gestionescolar.v2.ContextoEvaluacionCurricularV2Adapter;
 import mx.gob.sedesol.basegestor.service.gestionescolar.v2.EvaluacionCurricularV2Service;
+import mx.gob.sedesol.basegestor.service.gestionescolar.InscripcionService;
 import mx.gob.sedesol.basegestor.service.impl.gestionescolar.v2.ContextoEvaluacionCurricularV2AdapterImpl;
 import mx.gob.sedesol.basegestor.service.impl.gestionescolar.v2.EvaluacionCurricularV2ServiceImpl;
 
 public class AsistenteInscripcionPrioridadesTest {
+
+    @Test
+    public void usaFechaInyectableParaLaMismaVentanaOperativaDelSimuladorYSituacion() throws Exception {
+        final Date fechaVentana = new Date(1770000000000L);
+        ServicioConFechaFija servicio = new ServicioConFechaFija(fechaVentana);
+        InscripcionService inscripcion = Mockito.mock(InscripcionService.class);
+        InscripcionContextoDTO contexto = new InscripcionContextoDTO();
+        InscripcionPersonaDTO persona = new InscripcionPersonaDTO();
+        persona.setIdPlan(Long.valueOf(10L));
+        persona.setIdConvocatoria(Long.valueOf(20L));
+        contexto.setInscripcionPersona(persona);
+        inyectar(servicio, "inscripcionService", inscripcion);
+
+        Mockito.when(inscripcion.obtenerMateriasPorPeriodoInscripcion(Long.valueOf(10L), fechaVentana, Long.valueOf(20L)))
+                .thenReturn(Collections.singletonList(new mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionMateriasDTO()));
+        Method oferta = AsistenteInscripcionServiceImpl.class.getDeclaredMethod("tieneOfertaVigenteReal", InscripcionContextoDTO.class);
+        oferta.setAccessible(true);
+        assertTrue(((Boolean) oferta.invoke(servicio, contexto)).booleanValue());
+
+        Mockito.when(inscripcion.obtenerMateriasPorPeriodoInscripcion(Long.valueOf(10L), fechaVentana, Long.valueOf(20L)))
+                .thenReturn(Collections.<mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionMateriasDTO>emptyList());
+        assertTrue(!((Boolean) oferta.invoke(servicio, contexto)).booleanValue());
+    }
+
+    @Test
+    public void duranteCursamientoConsultaLaOfertaPublicadaDelSiguientePeriodo() throws Exception {
+        final Date fechaVentana = new Date(1770000000000L);
+        ServicioConFechaFija servicio = new ServicioConFechaFija(fechaVentana);
+        InscripcionService inscripcion = Mockito.mock(InscripcionService.class);
+        InscripcionContextoDTO contexto = new InscripcionContextoDTO();
+        InscripcionPersonaDTO persona = new InscripcionPersonaDTO();
+        persona.setIdPlan(Long.valueOf(10L));
+        persona.setIdConvocatoria(Long.valueOf(20L));
+        contexto.setInscripcionPersona(persona);
+        inyectar(servicio, "inscripcionService", inscripcion);
+
+        mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionMateriasDTO sexta =
+                new mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionMateriasDTO();
+        sexta.setClavePrograma("UD-S6");
+        Mockito.when(inscripcion.obtenerMateriasPorSiguientePeriodoInscripcion(Long.valueOf(10L), fechaVentana,
+                Long.valueOf(20L))).thenReturn(Collections.singletonList(sexta));
+
+        Method oferta = AsistenteInscripcionServiceImpl.class.getDeclaredMethod(
+                "obtenerOfertaReferenciaSiguientePeriodo", InscripcionContextoDTO.class);
+        oferta.setAccessible(true);
+        @SuppressWarnings("unchecked")
+        List<mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionMateriasDTO> resultado =
+                (List<mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionMateriasDTO>) oferta.invoke(servicio, contexto);
+
+        assertEquals(resultado.size(), 1);
+        assertEquals(resultado.get(0).getClavePrograma(), "UD-S6");
+        Mockito.verify(inscripcion).obtenerMateriasPorSiguientePeriodoInscripcion(Long.valueOf(10L), fechaVentana,
+                Long.valueOf(20L));
+    }
+
+    @Test
+    public void ofertaDeProyeccionIncluyeTodaLaOfertaNoAcreditadaNiEnCursoSinFiltrarPorParidad()
+            throws Exception {
+        AsistenteInscripcionServiceImpl servicio = new AsistenteInscripcionServiceImpl();
+        InscripcionContextoDTO contexto = new InscripcionContextoDTO();
+        EstadoAcademicoDTO estado = new EstadoAcademicoDTO();
+        InscripcionMateriasCursadasDTO aprobada = new InscripcionMateriasCursadasDTO();
+        aprobada.setIdPrograma(Long.valueOf(2L));
+        aprobada.setClavePrograma("UD-S2");
+        aprobada.setEstatusAprobacion(Integer.valueOf(1));
+        estado.setMateriasCursadas(Collections.singletonList(aprobada));
+        contexto.setEstadoAcademico(estado);
+
+        List<InscripcionPreviaMateriasDTO> cargaVigente = Collections.singletonList(materiaEnCurso(5L, "UD-S5"));
+        cargaVigente.get(0).setSemestre("5");
+        AsistenteInscripcionContextoDTO contextoAsistente = contextoConReferenciaCinco();
+        List<mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionMateriasDTO> oferta = Arrays.asList(
+                materiaOferta(2L, "UD-S2", "Semestre 2"),
+                materiaOferta(3L, "UD-S3", "Semestre 3"),
+                materiaOferta(4L, "UD-S4", "Semestre 4"),
+                materiaOferta(5L, "UD-S5", "Semestre 5"),
+                materiaOferta(6L, "UD-S6", "Semestre 6"));
+        for (mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionMateriasDTO materia : oferta) {
+            materia.setPeriodoAcademico("2027-1");
+        }
+
+        Method filtro = AsistenteInscripcionServiceImpl.class.getDeclaredMethod(
+                "filtrarOfertaReferenciaSiguientePeriodo", List.class, InscripcionContextoDTO.class, List.class,
+                AsistenteInscripcionContextoDTO.class);
+        filtro.setAccessible(true);
+        @SuppressWarnings("unchecked")
+        List<mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionMateriasDTO> resultado =
+                (List<mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionMateriasDTO>) filtro.invoke(
+                        servicio, oferta, contexto, cargaVigente, contextoAsistente);
+
+        assertEquals(resultado.size(), 3);
+        assertEquals(resultado.get(0).getClavePrograma(), "UD-S4");
+        assertEquals(resultado.get(1).getClavePrograma(), "UD-S6");
+        assertEquals(resultado.get(2).getClavePrograma(), "UD-S3");
+    }
+
+    @Test
+    public void ofertaDeReferenciaConSemestreCincoLlegaAunqueLaReferenciaSeaCinco() throws Exception {
+        AsistenteInscripcionServiceImpl servicio = new AsistenteInscripcionServiceImpl();
+        List<mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionMateriasDTO> oferta = Arrays.asList(
+                ofertaPeriodo(51L, "UD-S5", "Semestre 5"), ofertaPeriodo(61L, "UD-S6", "Semestre 6"));
+
+        List<mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionMateriasDTO> resultado = filtrarOferta(
+                servicio, oferta, new InscripcionContextoDTO(), Collections.<InscripcionPreviaMateriasDTO>emptyList(),
+                contextoConReferenciaCinco());
+
+        assertEquals(resultado.size(), 2);
+        assertEquals(resultado.get(0).getClavePrograma(), "UD-S5");
+    }
+
+    @Test
+    public void ofertaDeReferenciaMantieneSemestresParEImparDelMismoProceso() throws Exception {
+        AsistenteInscripcionServiceImpl servicio = new AsistenteInscripcionServiceImpl();
+        List<mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionMateriasDTO> oferta = Arrays.asList(
+                ofertaPeriodo(41L, "UD-S4", "Semestre 4"), ofertaPeriodo(51L, "UD-S5", "Semestre 5"));
+
+        List<mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionMateriasDTO> resultado = filtrarOferta(
+                servicio, oferta, new InscripcionContextoDTO(), Collections.<InscripcionPreviaMateriasDTO>emptyList(),
+                contextoConReferenciaCinco());
+
+        assertEquals(resultado.size(), 2);
+        assertTrue(contieneClave(resultado, "UD-S4"));
+        assertTrue(contieneClave(resultado, "UD-S5"));
+    }
+
+    @Test
+    public void ofertaDeReferenciaConAccesoQuintoPendienteEntregaLaUdAlMotorParaQueLaBloquee() throws Exception {
+        AsistenteInscripcionServiceImpl servicio = new AsistenteInscripcionServiceImpl();
+        List<mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionMateriasDTO> oferta = Collections.singletonList(
+                ofertaPeriodo(51L, "UD-S5", "Semestre 5"));
+
+        List<mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionMateriasDTO> resultado = filtrarOferta(
+                servicio, oferta, new InscripcionContextoDTO(), Collections.<InscripcionPreviaMateriasDTO>emptyList(),
+                contextoConReferenciaCinco());
+
+        assertEquals(resultado.size(), 1);
+        assertEquals(resultado.get(0).getClavePrograma(), "UD-S5");
+    }
 
     @Test
     public void cuentaIntentosPorIdentidadDeUdSinDuplicarPersonasNiUnidades() {
@@ -202,6 +344,68 @@ public class AsistenteInscripcionPrioridadesTest {
         assertEquals(escenarios.get(escenarios.size() - 1).getUnidadesIds().size(), 4);
     }
 
+    @Test
+    public void expectativaCuentaUdsDistintasYConservaElMismoUniversoEnAmbosEscenarios() throws Exception {
+        ContextoEvaluacionCurricularV2DTO base = base();
+        ResultadoEvaluacionCurricularV2DTO resultado = resultado("IRREGULAR");
+        DecisionUnidadCurricularV2DTO primera = new DecisionUnidadCurricularV2DTO();
+        primera.setIdPrograma(Long.valueOf(1L));
+        primera.setHabilitada(Boolean.TRUE);
+        resultado.getDecisiones().add(primera);
+        DecisionUnidadCurricularV2DTO segunda = new DecisionUnidadCurricularV2DTO();
+        segunda.setIdPrograma(Long.valueOf(20L));
+        segunda.setHabilitada(Boolean.FALSE);
+        resultado.getDecisiones().add(segunda);
+        DecisionUnidadCurricularV2DTO duplicada = new DecisionUnidadCurricularV2DTO();
+        duplicada.setIdPrograma(Long.valueOf(20L));
+        duplicada.setHabilitada(Boolean.FALSE);
+        resultado.getDecisiones().add(duplicada);
+
+        ProyeccionSiguientePeriodoDTO proyeccion = invocarExpectativa(base, resultado, false);
+        for (EscenarioProyeccionDTO escenario : proyeccion.getEscenarios()) {
+            assertEquals(escenario.getMateriasEvaluadas(), Integer.valueOf(2));
+            assertEquals(Integer.valueOf(escenario.getMateriasHabilitadas().intValue()
+                    + escenario.getMateriasBloqueadas().intValue()), escenario.getMateriasEvaluadas());
+        }
+    }
+
+    @Test
+    public void proyeccionNoIncluyeUnaUdEnCursoSinHipotesisDeResultado() throws Exception {
+        AsistenteInscripcionContextoDTO contexto = new AsistenteInscripcionContextoDTO();
+        contexto.setUnidades(Arrays.asList(
+                unidadReal(1L, "PENDIENTE", "Reprobada", 3),
+                unidadReal(2L, "CURSO", "En curso", 3),
+                unidadReal(3L, "NUEVA", "No inscrita", 4)));
+        ContextoEvaluacionCurricularV2DTO contextoV2 = new ContextoEvaluacionCurricularV2DTO();
+        ResultadoEvaluacionCurricularV2DTO resultado = new ResultadoEvaluacionCurricularV2DTO();
+        EvaluacionCargaAcademicaV2DTO carga = new EvaluacionCargaAcademicaV2DTO();
+        carga.setCargaMinimaNormativa(Integer.valueOf(1));
+        carga.setCargaMaximaNormativa(Integer.valueOf(3));
+        resultado.setEvaluacionCargaAcademica(carga);
+        for (long id = 1; id <= 3; id++) {
+            DecisionUnidadCurricularV2DTO decision = new DecisionUnidadCurricularV2DTO();
+            decision.setIdPrograma(Long.valueOf(id));
+            decision.setHabilitada(Boolean.TRUE);
+            decision.setPrioritaria(Boolean.valueOf(id == 1));
+            resultado.getDecisiones().add(decision);
+        }
+        AsistenteInscripcionServiceImpl servicio = new AsistenteInscripcionServiceImpl();
+        ContextoEvaluacionCurricularV2Adapter adaptador = Mockito.mock(ContextoEvaluacionCurricularV2Adapter.class);
+        EvaluacionCurricularV2Service evaluador = Mockito.mock(EvaluacionCurricularV2Service.class);
+        Mockito.when(adaptador.construirDesdeAsistente(contexto)).thenReturn(contextoV2);
+        Mockito.when(evaluador.evaluarSombra(contextoV2)).thenReturn(resultado);
+        inyectar(servicio, "contextoEvaluacionCurricularV2Adapter", adaptador);
+        inyectar(servicio, "evaluacionCurricularV2Service", evaluador);
+        Method metodo = AsistenteInscripcionServiceImpl.class.getDeclaredMethod("construirEscenarios", AsistenteInscripcionContextoDTO.class);
+        metodo.setAccessible(true);
+        @SuppressWarnings("unchecked")
+        List<EscenarioCargaDTO> escenarios = (List<EscenarioCargaDTO>) metodo.invoke(servicio, contexto);
+
+        for (EscenarioCargaDTO escenario : escenarios) {
+            assertTrue(!escenario.getUnidadesIds().contains(Long.valueOf(2L)));
+        }
+    }
+
     private ProyeccionSiguientePeriodoDTO invocarExpectativa(ContextoEvaluacionCurricularV2DTO base,
             ResultadoEvaluacionCurricularV2DTO resultado, boolean falla) throws Exception {
         AsistenteInscripcionServiceImpl servicio = new AsistenteInscripcionServiceImpl();
@@ -288,7 +492,80 @@ public class AsistenteInscripcionPrioridadesTest {
         return materia;
     }
 
-    private void inyectar(Object destino, String nombre, Object valor) throws Exception { Field campo = destino.getClass().getDeclaredField(nombre); campo.setAccessible(true); campo.set(destino, valor); }
+    private mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionMateriasDTO materiaOferta(
+            Long id, String clave, String semestre) {
+        mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionMateriasDTO materia =
+                new mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionMateriasDTO();
+        materia.setIdPrograma(id);
+        materia.setClavePrograma(clave);
+        materia.setEstructura(semestre);
+        return materia;
+    }
+
+    private mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionMateriasDTO ofertaPeriodo(
+            Long id, String clave, String semestre) {
+        mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionMateriasDTO materia =
+                materiaOferta(id, clave, semestre);
+        materia.setPeriodoAcademico("2027-1");
+        return materia;
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionMateriasDTO> filtrarOferta(
+            AsistenteInscripcionServiceImpl servicio,
+            List<mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionMateriasDTO> oferta,
+            InscripcionContextoDTO contexto, List<InscripcionPreviaMateriasDTO> cargaVigente,
+            AsistenteInscripcionContextoDTO contextoAsistente) throws Exception {
+        Method filtro = AsistenteInscripcionServiceImpl.class.getDeclaredMethod(
+                "filtrarOfertaReferenciaSiguientePeriodo", List.class, InscripcionContextoDTO.class, List.class,
+                AsistenteInscripcionContextoDTO.class);
+        filtro.setAccessible(true);
+        return (List<mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionMateriasDTO>) filtro.invoke(
+                servicio, oferta, contexto, cargaVigente, contextoAsistente);
+    }
+
+    private AsistenteInscripcionContextoDTO contextoConReferenciaCinco() {
+        AsistenteInscripcionContextoDTO contexto = new AsistenteInscripcionContextoDTO();
+        contexto.setPeriodoActivo("2027-1");
+        List<PeriodoTrayectoriaV2DTO> periodos = new java.util.ArrayList<PeriodoTrayectoriaV2DTO>();
+        periodos.add(periodoTrayectoria("2024-1"));
+        periodos.add(periodoTrayectoria("2024-2"));
+        periodos.add(periodoTrayectoria("2025-1"));
+        periodos.add(periodoTrayectoria("2025-2"));
+        contexto.setPeriodosTrayectoriaV2(periodos);
+        return contexto;
+    }
+
+    private PeriodoTrayectoriaV2DTO periodoTrayectoria(String periodo) {
+        PeriodoTrayectoriaV2DTO registro = new PeriodoTrayectoriaV2DTO();
+        registro.setPeriodo(periodo);
+        registro.setInscripcionFormal(Boolean.TRUE);
+        registro.setParticipacionGrupo(Boolean.TRUE);
+        return registro;
+    }
+
+    private boolean contieneClave(List<mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionMateriasDTO> materias,
+            String clave) {
+        for (mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionMateriasDTO materia : materias) {
+            if (materia != null && clave.equals(materia.getClavePrograma())) return true;
+        }
+        return false;
+    }
+
+    private void inyectar(Object destino, String nombre, Object valor) throws Exception {
+        Class<?> tipo = destino.getClass();
+        while (tipo != null) {
+            try {
+                Field campo = tipo.getDeclaredField(nombre);
+                campo.setAccessible(true);
+                campo.set(destino, valor);
+                return;
+            } catch (NoSuchFieldException noExisteEnEsteNivel) {
+                tipo = tipo.getSuperclass();
+            }
+        }
+        throw new NoSuchFieldException(nombre);
+    }
     private ContextoEvaluacionCurricularV2DTO base() { ContextoEvaluacionCurricularV2DTO c=new ContextoEvaluacionCurricularV2DTO(); UnidadEvaluacionCurricularV2DTO u=new UnidadEvaluacionCurricularV2DTO();u.setIdPrograma(1L);u.setEstado(EstadoUnidadCurricularV2.EN_CURSO);c.getUnidades().add(u);return c; }
     private ResultadoEvaluacionCurricularV2DTO resultado(String situacion) { ResultadoEvaluacionCurricularV2DTO r=new ResultadoEvaluacionCurricularV2DTO();r.setSituacionAcademicaCalculada(situacion);return r; }
 
@@ -305,5 +582,18 @@ public class AsistenteInscripcionPrioridadesTest {
         baja.setIdPrograma(idPrograma);
         baja.setTipoBaja(tipo);
         return baja;
+    }
+
+    private static final class ServicioConFechaFija extends AsistenteInscripcionServiceImpl {
+        private final Date fecha;
+
+        private ServicioConFechaFija(Date fecha) {
+            this.fecha = fecha;
+        }
+
+        @Override
+        protected Date fechaActual() {
+            return fecha;
+        }
     }
 }
