@@ -30,8 +30,10 @@ No cuenta toda la malla curricular ni cadenas no ofertadas.
 
 ### Diagnóstico de datos ejecutado
 
-La variable `B11_ID_PERSONA_CASO_QA` no estaba definida, por lo que no se consultó ningún
-expediente individual. La consulta agregada, sin datos personales, se ejecutó en
+En la primera ejecución la variable `B11_ID_PERSONA_CASO_QA` no estaba disponible para la
+sesión de herramientas. El diagnóstico individual se completó posteriormente en el anexo
+12-A.1, sin persistir ni exponer ese identificador. La consulta agregada, sin datos personales,
+se ejecutó en
 `des_sisi_gestor`:
 
 ```sql
@@ -89,6 +91,9 @@ JRXML no devuelve coincidencias de `Programa Educativo` ni de `No Presentadas`.
 `gestorWeb` conserva mensajes de descubrimiento TestNG/JUnit de pruebas heredadas en la salida de
 consola; Surefire concluyó las 110 pruebas sin fallas ni errores.
 
+La regresión anterior se repitió al cerrar el anexo 12-A.1 y conservó los mismos resultados:
+`basegestor` 867/0/0/0 y `gestorWeb` 110/0/0/0.
+
 ## Anexo de cierre: observaciones posteriores a 9441e113
 
 ### Variación de pruebas de gestorWeb
@@ -126,3 +131,81 @@ La consulta de solo lectura confirmó también `Programa Educativo` en la clave
 datos que sustituyan esas etiquetas. No se modificaron datos de base de datos: la capa de
 presentación normaliza exclusivamente esas dos claves en `SistemaBean#obtenerTexto`, por lo que
 la corrección aplica a estudiante y gestor aun con el catálogo existente.
+
+## Anexo 12-A.1 - diagnóstico de seriación del caso QA
+
+Fecha de consulta: 2026-12-06. Todas las consultas fueron `SELECT` contra
+`des_sisi_gestor`. El identificador interno se tomó sólo de la variable de entorno
+`B11_ID_PERSONA_CASO_QA`; no se escribió en este archivo, en el código ni en Git.
+
+### Plan y relaciones directas
+
+| Plan del expediente | Relaciones directas de seriación |
+|---|---:|
+| `EM-2024-1` - Enseñanza de la Matemática | 10 |
+
+Consulta parametrizada:
+
+```sql
+SELECT COUNT(*) AS relaciones_directas
+FROM tbl_ficha_descriptiva_programa
+WHERE id_plan = :id_plan
+  AND id_programa_antecedente IS NOT NULL;
+```
+
+### ENEB y ENEMS
+
+| UD | `id_programa_antecedente` resuelto por clave | Antecedente directo | Estado del antecedente en el expediente | Estado de seriación |
+|---|---|---|---|---|
+| `ENEB` | No aplica | No tiene antecedente directo | No aplica | `SIN_SERIACION` |
+| `ENEMS` | `ENEB` | `ENEB` - Normatividad en educación básica | Por cursar | `CONDICIONADA` |
+
+No existe participación ni inscripción registrada para `ENEB` o `ENEMS` en el expediente. La
+oferta vigente contiene ambas claves. Por ello, `ENEB` puede mostrarse como disponible y `ENEMS`
+no es seleccionable hasta acreditar `ENEB`.
+
+La consulta de historial usa la misma relación del adaptador productivo:
+
+```sql
+SELECT ficha.cve_programa,
+       grupo.acta_cerrada,
+       participante.calificacion_final
+FROM rel_grupo_participante participante
+JOIN tbl_grupos grupo ON grupo.id = participante.id_grupo
+JOIN tbl_eventos evento ON evento.id_evento = grupo.id_evento
+JOIN tbl_ficha_descriptiva_programa ficha ON ficha.id_programa = evento.id_programa
+WHERE participante.id_persona_participante = :persona_qa
+  AND ficha.cve_programa IN ('ENEB', 'ENEMS');
+```
+
+Resultado agregado para ambas claves: cero participaciones y cero inscripciones.
+
+### Presentación por componente
+
+| Componente | `ENEB` | `ENEMS` |
+|---|---|---|
+| Simulador | Estatus del periodo `RECOMENDADA`; sin motivo de seriación. | Estatus del periodo `CONDICIONADA`; detalle: `Requiere acreditar ENEB - Normatividad en educación básica.` |
+| Validación | Al seleccionarse, ficha Seriación: `Ninguna`; resultado de la UD sin bloqueo por seriación. | No llega como selección válida porque está deshabilitada. Si una selección heredada la incluyera, la ficha muestra `Con bloqueo` y el resultado conserva el bloqueo por `ENEB`. |
+| Panel del Mapa | Nodo por cursar, sin bloqueo de seriación. | Nodo por cursar bloqueado; el panel contextual indica que debe acreditarse `ENEB - Normatividad en educación básica` antes de registrarla. |
+
+El estado procede de `EstadoSeriacionUnidadDTO` en el universo completo del plan. No se deriva de
+la cercanía entre semestres ni de las relaciones inversas.
+
+### Restricciones y orientación del gestor
+
+| Dato | Resultado |
+|---|---|
+| `UD con restricción` | `1` |
+| Claves que lo integran | `ENEMS` |
+| Primera UD de atención del Resumen técnico | `EBID` |
+| Razón | Adeudo no acreditado, ofertado y sin baja aplicada; la prioridad precede al avance curricular. |
+
+La lista se limita a UD ofertadas, no acreditadas y fuera de curso, con bloqueo o seriación
+`CONDICIONADA`/`EN_REVISION`. Las demás relaciones directas del plan no se cuentan porque no están
+ofertadas o porque su antecedente ya está acreditado.
+
+### Conclusión
+
+No se detectó una contradicción de 12-A: no hay antecedente acreditado clasificado como
+`CONDICIONADA`, ni antecedente pendiente clasificado como `SERIACION_CUMPLIDA`. Por ello no se
+modificó código ni se agregaron pruebas para este diagnóstico de solo lectura.
