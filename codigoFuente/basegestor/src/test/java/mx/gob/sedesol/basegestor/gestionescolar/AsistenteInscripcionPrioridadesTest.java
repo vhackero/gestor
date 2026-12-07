@@ -98,7 +98,7 @@ public class AsistenteInscripcionPrioridadesTest {
     }
 
     @Test
-    public void ofertaDeProyeccionIncluyeTodaLaOfertaNoAcreditadaNiEnCursoSinFiltrarPorParidad()
+	public void ofertaDeProyeccionConQuintoEnCursoIncluyeSextoYPendientesParesNoAcreditados()
             throws Exception {
         AsistenteInscripcionServiceImpl servicio = new AsistenteInscripcionServiceImpl();
         InscripcionContextoDTO contexto = new InscripcionContextoDTO();
@@ -113,12 +113,14 @@ public class AsistenteInscripcionPrioridadesTest {
         List<InscripcionPreviaMateriasDTO> cargaVigente = Collections.singletonList(materiaEnCurso(5L, "UD-S5"));
         cargaVigente.get(0).setSemestre("5");
         AsistenteInscripcionContextoDTO contextoAsistente = contextoConReferenciaCinco();
-        List<mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionMateriasDTO> oferta = Arrays.asList(
-                materiaOferta(2L, "UD-S2", "Semestre 2"),
-                materiaOferta(3L, "UD-S3", "Semestre 3"),
-                materiaOferta(4L, "UD-S4", "Semestre 4"),
-                materiaOferta(5L, "UD-S5", "Semestre 5"),
-                materiaOferta(6L, "UD-S6", "Semestre 6"));
+		List<mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionMateriasDTO> oferta = Arrays.asList(
+				materiaOferta(1L, "UD-S1", "Semestre 1"),
+				materiaOferta(2L, "UD-S2", "Semestre 2"),
+				materiaOferta(3L, "UD-S3", "Semestre 3"),
+				materiaOferta(4L, "UD-S4", "Semestre 4"),
+				materiaOferta(5L, "UD-S5", "Semestre 5"),
+				materiaOferta(6L, "UD-S6", "Semestre 6"),
+				materiaOferta(7L, "UD-S7", "Semestre 7"));
         for (mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionMateriasDTO materia : oferta) {
             materia.setPeriodoAcademico("2027-1");
         }
@@ -132,14 +134,17 @@ public class AsistenteInscripcionPrioridadesTest {
                 (List<mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionMateriasDTO>) filtro.invoke(
                         servicio, oferta, contexto, cargaVigente, contextoAsistente);
 
-        assertEquals(resultado.size(), 3);
-        assertEquals(resultado.get(0).getClavePrograma(), "UD-S4");
-        assertEquals(resultado.get(1).getClavePrograma(), "UD-S6");
-        assertEquals(resultado.get(2).getClavePrograma(), "UD-S3");
+		assertEquals(resultado.size(), 2);
+		assertEquals(resultado.get(0).getClavePrograma(), "UD-S6");
+		assertEquals(resultado.get(1).getClavePrograma(), "UD-S4");
+		assertTrue(!contieneClave(resultado, "UD-S1"));
+		assertTrue(!contieneClave(resultado, "UD-S3"));
+		assertTrue(!contieneClave(resultado, "UD-S5"));
+		assertTrue(!contieneClave(resultado, "UD-S7"));
     }
 
     @Test
-    public void ofertaDeReferenciaConSemestreCincoLlegaAunqueLaReferenciaSeaCinco() throws Exception {
+    public void ofertaDeReferenciaSinCargaVigenteUsaElSemestreDeReferenciaDisponible() throws Exception {
         AsistenteInscripcionServiceImpl servicio = new AsistenteInscripcionServiceImpl();
         List<mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionMateriasDTO> oferta = Arrays.asList(
                 ofertaPeriodo(51L, "UD-S5", "Semestre 5"), ofertaPeriodo(61L, "UD-S6", "Semestre 6"));
@@ -148,12 +153,12 @@ public class AsistenteInscripcionPrioridadesTest {
                 servicio, oferta, new InscripcionContextoDTO(), Collections.<InscripcionPreviaMateriasDTO>emptyList(),
                 contextoConReferenciaCinco());
 
-        assertEquals(resultado.size(), 2);
+        assertEquals(resultado.size(), 1);
         assertEquals(resultado.get(0).getClavePrograma(), "UD-S5");
     }
 
     @Test
-    public void ofertaDeReferenciaMantieneSemestresParEImparDelMismoProceso() throws Exception {
+    public void ofertaDeReferenciaSinCargaVigenteNoMezclaSemestresDeOtraParidad() throws Exception {
         AsistenteInscripcionServiceImpl servicio = new AsistenteInscripcionServiceImpl();
         List<mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionMateriasDTO> oferta = Arrays.asList(
                 ofertaPeriodo(41L, "UD-S4", "Semestre 4"), ofertaPeriodo(51L, "UD-S5", "Semestre 5"));
@@ -162,8 +167,8 @@ public class AsistenteInscripcionPrioridadesTest {
                 servicio, oferta, new InscripcionContextoDTO(), Collections.<InscripcionPreviaMateriasDTO>emptyList(),
                 contextoConReferenciaCinco());
 
-        assertEquals(resultado.size(), 2);
-        assertTrue(contieneClave(resultado, "UD-S4"));
+        assertEquals(resultado.size(), 1);
+        assertTrue(!contieneClave(resultado, "UD-S4"));
         assertTrue(contieneClave(resultado, "UD-S5"));
     }
 

@@ -2950,10 +2950,9 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
     }
 
     /**
-     * La oferta publicada es el universo seleccionable del periodo objetivo.
-     * El filtro no aplica paridad ni anticipa decisiones curriculares: V2
-     * determina si cada UD llega habilitada, prioritaria o bloqueada. La
-     * referencia RN-6.9 solo ordena la lectura de una lista extensa.
+     * Durante cursamiento, la simulación se construye para el semestre inmediato
+     * siguiente. Incluye sus UD y los pendientes no acreditados de semestres
+     * anteriores de la misma paridad; nunca vuelve a ofrecer la carga vigente.
      */
     private List<InscripcionMateriasDTO> filtrarOfertaReferenciaSiguientePeriodo(
             List<InscripcionMateriasDTO> oferta, InscripcionContextoDTO contextoBase,
@@ -2973,6 +2972,9 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
             }
         }
 
+        int semestreActual = obtenerSemestreActual(materiasEnCurso, contextoBase, contextoAsistente);
+        int semestreObjetivo = semestreActual > 0 ? semestreActual + 1
+                : obtenerSemestreReferenciaOferta(contextoAsistente, oferta);
         List<InscripcionMateriasDTO> resultado = new ArrayList<InscripcionMateriasDTO>();
         for (InscripcionMateriasDTO materia : oferta) {
             if (materia == null) continue;
@@ -2982,9 +2984,13 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
                     || (!clave.isEmpty() && clavesAcreditadas.contains(clave));
             boolean cursando = (idPrograma != null && enCurso.contains(idPrograma))
                     || (!clave.isEmpty() && clavesEnCurso.contains(clave));
-            if (!acreditada && !cursando) resultado.add(materia);
+            Integer semestre = parseNumero(materia.getEstructura());
+            boolean correspondeSemestreObjetivo = semestreObjetivo <= 0 || semestre == null
+                    || (semestre.intValue() <= semestreObjetivo
+                    && semestre.intValue() % 2 == semestreObjetivo % 2);
+            if (!acreditada && !cursando && correspondeSemestreObjetivo) resultado.add(materia);
         }
-        final int semestreReferencia = obtenerSemestreReferenciaOferta(contextoAsistente, oferta);
+        final int semestreReferencia = semestreObjetivo;
         Collections.sort(resultado, new Comparator<InscripcionMateriasDTO>() {
             @Override
             public int compare(InscripcionMateriasDTO izquierda, InscripcionMateriasDTO derecha) {
