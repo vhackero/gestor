@@ -55,6 +55,24 @@ public class TrayectoriaPermanenciaAsistenteTest {
     }
 
     @Test
+    public void usaPeriodoActivoComoRespaldoCuandoElEventoDelCorteNoEstaCargado() {
+        TrayectoriaPermanenciaDTO trayectoria = trayectoriaCompleta(1);
+        trayectoria.setPeriodoCorte(null);
+        trayectoria.setPeriodosAcademicosTranscurridos(null);
+
+        boolean aplicado = AsistenteInscripcionServiceImpl
+                .completarPeriodoCorteConPeriodoActivo(trayectoria, "2027-1");
+        TrayectoriaPermanenciaDTO resultado = AsistenteInscripcionServiceImpl
+                .completarIndicadoresTrayectoria(trayectoria);
+
+        assertTrue(aplicado);
+        assertEquals(resultado.getPeriodoCorte(), "2027-1");
+        assertEquals(resultado.getPeriodosAcademicosTranscurridos(), Integer.valueOf(7));
+        assertEquals(resultado.getSemestresConcluidos(), Integer.valueOf(6));
+        assertTrue(resultado.getSemestreEnCurso());
+    }
+
+    @Test
     public void admisionSinPrimeraInscripcionNoIniciaElCalculo() {
         TrayectoriaPermanenciaDTO resultado = AsistenteInscripcionServiceImpl.completarIndicadoresTrayectoria(null);
 

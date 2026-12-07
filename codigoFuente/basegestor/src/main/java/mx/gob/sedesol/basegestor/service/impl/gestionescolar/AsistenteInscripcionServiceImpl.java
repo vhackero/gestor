@@ -131,7 +131,8 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
         dto.setModoProyeccion(Boolean.TRUE.equals(dto.getInscripcionVigente()) ? "UNIVERSO_CURRICULAR" : "OFERTA_VIGENTE");
 
         mapearResumenPeriodo(dto, contextoBase);
-        dto.setTrayectoriaPermanencia(construirTrayectoriaPermanencia(idPersona, contextoBase));
+        dto.setTrayectoriaPermanencia(construirTrayectoriaPermanencia(idPersona, contextoBase,
+                dto.getPeriodoActivo()));
         dto.setPeriodosTrayectoriaV2(inscripcionService.obtenerPeriodosTrayectoriaV2(idPersona,
                 contextoBase.getInscripcionPersona().getIdPlan()));
         dto.setHistorialIntentosV2(inscripcionService.obtenerIntentosCurricularesV2(idPersona,
@@ -224,11 +225,46 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
                 : EstadoFuenteConsultaAsistente.VACIO;
     }
 
-    private TrayectoriaPermanenciaDTO construirTrayectoriaPermanencia(Long idPersona, InscripcionContextoDTO contextoBase) {
+    private TrayectoriaPermanenciaDTO construirTrayectoriaPermanencia(Long idPersona, InscripcionContextoDTO contextoBase,
+            String periodoActivo) {
         Long idPlan = contextoBase != null && contextoBase.getInscripcionPersona() != null
                 ? contextoBase.getInscripcionPersona().getIdPlan() : null;
         TrayectoriaPermanenciaDTO trayectoria = inscripcionService.obtenerTrayectoriaPermanencia(idPersona, idPlan, new Date());
-        return completarIndicadoresTrayectoria(trayectoria);
+        boolean corteRespaldadoPorPeriodoActivo = completarPeriodoCorteConPeriodoActivo(trayectoria, periodoActivo);
+        TrayectoriaPermanenciaDTO resultado = completarIndicadoresTrayectoria(trayectoria);
+        if (corteRespaldadoPorPeriodoActivo) {
+            resultado.setMensajeRevision("La línea de tiempo usa el periodo activo identificado para la consulta; "
+                    + "falta confirmar el calendario académico de ese periodo.");
+        }
+        return resultado;
+    }
+
+    /**
+     * Cuando la oferta ya identifica el periodo vigente pero aún no hay eventos
+     * académicos cargados para él, preserva la secuencia calendario sin asumir
+     * participación, actas ni cierre del periodo.
+     */
+    static boolean completarPeriodoCorteConPeriodoActivo(TrayectoriaPermanenciaDTO trayectoria, String periodoActivo) {
+        if (trayectoria == null || !esPeriodoAcademico(periodoActivo)
+                || !esPeriodoAcademico(trayectoria.getPeriodoPrimeraInscripcion())
+                || (trayectoria.getPeriodoCorte() != null && !trayectoria.getPeriodoCorte().trim().isEmpty())) {
+            return false;
+        }
+        int primerIndice = indicePeriodoAcademico(trayectoria.getPeriodoPrimeraInscripcion());
+        int corteIndice = indicePeriodoAcademico(periodoActivo);
+        if (corteIndice < primerIndice) return false;
+        trayectoria.setPeriodoCorte(periodoActivo);
+        trayectoria.setPeriodosAcademicosTranscurridos(Integer.valueOf(corteIndice - primerIndice + 1));
+        return true;
+    }
+
+    private static boolean esPeriodoAcademico(String periodo) {
+        return periodo != null && periodo.matches("\\d{4}-[12]");
+    }
+
+    private static int indicePeriodoAcademico(String periodo) {
+        String[] partes = periodo.split("-");
+        return Integer.parseInt(partes[0]) * 2 + Integer.parseInt(partes[1]) - 1;
     }
 
     /**
