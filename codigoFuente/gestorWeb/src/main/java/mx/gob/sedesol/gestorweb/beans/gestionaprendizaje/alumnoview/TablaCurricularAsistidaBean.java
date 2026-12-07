@@ -30,6 +30,7 @@ import org.apache.log4j.Logger;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.AsistenteInscripcionContextoDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.EstadoAcademicoDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.EstadoFuenteConsultaAsistente;
+import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.EstadoSeriacionUnidadDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.MetadatosConsultaAsistenteDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.EscenarioProyeccionDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.EscenarioCargaDTO;
@@ -261,7 +262,41 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         fila.setMotivoPrincipal(obtenerMotivoPrincipal(unidad));
         fila.setMotivos(obtenerMotivos(unidad));
         aplicarDecisionV2(fila);
+        aplicarPresentacionSeriacion(fila, unidad);
         return fila;
+    }
+
+    /** Mantiene la misma explicacion de seriacion que el contexto comun. */
+    private void aplicarPresentacionSeriacion(FilaAsistidaDTO fila, UnidadDecisionInscripcionDTO unidad) {
+        if (fila == null || unidad == null) return;
+        EstadoSeriacionUnidadDTO estado = unidad.getEstadoSeriacion();
+        if (estado == null || estado == EstadoSeriacionUnidadDTO.SIN_SERIACION) return;
+        RelacionSeriacionDTO antecedente = unidad.getRequiere() == null || unidad.getRequiere().isEmpty()
+                ? null : unidad.getRequiere().get(0);
+        if (estado == EstadoSeriacionUnidadDTO.EN_REVISION || antecedente == null) {
+            fila.setEstatusPeriodo("EN_REVISION");
+            fila.setBloqueada(Boolean.TRUE);
+            fila.setSeleccionable(Boolean.FALSE);
+            fila.setRecomendada(Boolean.FALSE);
+            fila.setMotivoPrincipal("No fue posible identificar la UD antecedente; requiere revisión.");
+            return;
+        }
+        String etiqueta = valorTexto(antecedente.getClave(), "UD antecedente")
+                + (StringUtils.isBlank(antecedente.getNombre()) ? "" : " - " + antecedente.getNombre());
+        if (estado == EstadoSeriacionUnidadDTO.CONDICIONADA) {
+            fila.setEstatusPeriodo("CONDICIONADA");
+            fila.setBloqueada(Boolean.TRUE);
+            fila.setSeleccionable(Boolean.FALSE);
+            fila.setRecomendada(Boolean.FALSE);
+            fila.setMotivoPrincipal("Requiere acreditar " + etiqueta + ".");
+        } else if (estado == EstadoSeriacionUnidadDTO.SERIACION_CUMPLIDA) {
+            fila.setEstatusPeriodo("RECOMENDADA");
+            fila.setBloqueada(Boolean.FALSE);
+            fila.setSeleccionable(Boolean.TRUE);
+            fila.setRecomendada(Boolean.TRUE);
+            fila.setMotivoPrincipal("Seriación cumplida: "
+                    + valorTexto(antecedente.getClave(), "UD antecedente") + " acreditada.");
+        }
     }
 
 	private void cargarResultadoEvaluacionV2() {
@@ -803,7 +838,8 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     public boolean isSeleccionableEnSimulador(FilaAsistidaDTO fila) {
         if (fila == null || isSimuladorSoloConsulta()) return false;
         String estado = fila.getEstatusPeriodo();
-        return !("EN_CURSO".equalsIgnoreCase(estado) || "EN CURSO".equalsIgnoreCase(estado));
+        return !Boolean.FALSE.equals(fila.getSeleccionable())
+                && !("EN_CURSO".equalsIgnoreCase(estado) || "EN CURSO".equalsIgnoreCase(estado));
     }
 
     public String getEstatusHistoricoVisible(FilaAsistidaDTO fila) {
@@ -816,6 +852,8 @@ public class TablaCurricularAsistidaBean extends BaseBean {
             return "En curso - resultado pendiente";
         }
         if ("RECOMENDADA".equalsIgnoreCase(estado)) return "Recomendada";
+        if ("CONDICIONADA".equalsIgnoreCase(estado)) return "Condicionada";
+        if ("EN_REVISION".equalsIgnoreCase(estado)) return "En revisión";
         if ("OPCIONAL".equalsIgnoreCase(estado)) return "Opcional";
         if ("BLOQUEADA".equalsIgnoreCase(estado)) return "Bloqueada";
         if ("NINGUNA".equalsIgnoreCase(estado)) return "Sin prioridad";
@@ -1363,6 +1401,17 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         }
         if (isEstudianteRegularContexto()) {
             return "Situación académica regular. No presentas unidades didácticas pendientes de acreditar. Continúa así para no afectar tu trayectoria académica.";
+        }
+        if (vistaGestor) {
+            int pendientes = getConteoUdPendientesPanel();
+            String claves = clavesPendientesParaOrientacion();
+            return "Situación académica irregular. El estudiante tiene "
+                    + pendientes + (pendientes == 1
+                            ? " unidad didáctica pendiente por regularizar"
+                            : " unidades didácticas pendientes por regularizar")
+                    + (StringUtils.isBlank(claves) ? "" : " (" + claves + ")")
+                    + ". La prioridad es registrarla" + (pendientes == 1 ? "" : "s")
+                    + " en cuanto se oferte" + (pendientes == 1 ? "" : "n") + ".";
         }
         if (isEscenarioBajaTemporalOParcial()) {
             return "Diagnóstico de reincorporación a la trayectoria académica. Presentas "
@@ -2117,7 +2166,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
                 .replace("Tu situación ", "La situación académica del estudiante ")
                 .replace("tu siguiente inscripción", "la siguiente inscripción del estudiante")
                 .replace("tu reinscripción", "la reinscripción del estudiante")
-                .replace("tu Programa Educativo", "el programa educativo del estudiante")
+                .replace("tu Programa educativo", "el programa educativo del estudiante")
                 .replace("tu trayectoria", "la trayectoria del estudiante")
                 .replace("tus unidades didácticas", "las unidades didácticas del estudiante")
                 .replace("tus UD", "las UD del estudiante")
@@ -2209,7 +2258,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         case "SERIACION":
             factores.add(vistaGestor
                     ? "Acreditar las unidades didácticas antecedentes es requisito obligatorio para desbloquear las unidades didácticas subsecuentes del programa educativo del estudiante."
-                    : "Acreditar las unidades didácticas antecedentes es requisito obligatorio para desbloquear las unidades didácticas subsecuentes de tu Programa Educativo.");
+                    : "Acreditar las unidades didácticas antecedentes es requisito obligatorio para desbloquear las unidades didácticas subsecuentes de tu Programa educativo.");
             factores.add(vistaGestor
                     ? "El estudiante debe integrar como máxima prioridad en su reinscripción " + periodo + " las unidades didácticas seriadas pendientes, siempre y cuando cuenten con oferta académica activa."
                     : "Debes integrar como máxima prioridad en tu reinscripción " + periodo + " las unidades didácticas seriadas pendientes, siempre y cuando cuenten con oferta académica activa.");
@@ -2268,8 +2317,8 @@ public class TablaCurricularAsistidaBean extends BaseBean {
                     ? "Acreditar las unidades didácticas registradas en este periodo le permitirá mantener su trayectoria académica sin restricciones para los siguientes años académicos."
                     : "Acreditar las unidades didácticas registradas en este periodo te permitirá mantener tu trayectoria académica sin restricciones para los siguientes años académicos.");
             aspectos.add(vistaGestor
-                    ? "Concluir satisfactoriamente su carga del periodo activo asegura el cumplimiento en tiempo y forma de los créditos acumulados de su Programa Educativo."
-                    : "Concluir satisfactoriamente tu carga del periodo activo asegura el cumplimiento en tiempo y forma de los créditos acumulados de tu Programa Educativo.");
+                    ? "Concluir satisfactoriamente su carga del periodo activo asegura el cumplimiento en tiempo y forma de los créditos acumulados de su Programa educativo."
+                    : "Concluir satisfactoriamente tu carga del periodo activo asegura el cumplimiento en tiempo y forma de los créditos acumulados de tu Programa educativo.");
             break;
         default:
             aspectos.add(vistaGestor
@@ -2984,10 +3033,9 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         texto.append(getConteoSeriacionPanel() > 0
                 ? "Se detectan bloqueos por seriación en " + clavesBloqueadasSeriacion() + ". "
                 : "No se detectan bloqueos activos por seriación. ");
-        FilaAsistidaDTO primera = primeraFilaPrioritaria();
+        FilaAsistidaDTO primera = primeraFilaAtencion();
         if (primera != null) {
-            texto.append("Primera UD de atención: ").append(limpiaAsignatura(valorTexto(primera.getAsignatura(), "Sin referencia")))
-                    .append(" (").append(etiquetaUbicacionFila(primera)).append("); se sugiere incluirla para fortalecer el avance curricular del estudiante.");
+            texto.append(describirPrimeraUdAtencion(primera));
         }
         return texto.toString().trim();
     }
@@ -3000,9 +3048,29 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         return formatearEstadoEnOracion(situacion);
     }
 
-    private FilaAsistidaDTO primeraFilaPrioritaria() {
+    private FilaAsistidaDTO primeraFilaAtencion() {
+        List<FilaAsistidaDTO> pendientes = obtenerFilasPlanas().stream()
+                .filter(this::esFilaNoAcreditada)
+                .sorted(Comparator.comparing((FilaAsistidaDTO fila) -> !Boolean.TRUE.equals(fila.getOfertada()))
+                        .thenComparing(FilaAsistidaDTO::getSemestre, Comparator.nullsLast(Integer::compareTo))
+                        .thenComparing(FilaAsistidaDTO::getBloque, Comparator.nullsLast(Integer::compareTo))
+                        .thenComparing(FilaAsistidaDTO::getClave, Comparator.nullsLast(String::compareTo)))
+                .collect(Collectors.toList());
+        if (!pendientes.isEmpty()) return pendientes.get(0);
         List<FilaAsistidaDTO> filas = getFilasUdPrioritarias();
         return filas.isEmpty() ? null : filas.get(0);
+    }
+
+    private String describirPrimeraUdAtencion(FilaAsistidaDTO fila) {
+        String etiqueta = valorTexto(fila.getClave(), "UD") + " – "
+                + limpiaAsignatura(valorTexto(fila.getAsignatura(), "Sin referencia"))
+                + " (" + etiquetaUbicacionFila(fila) + ")";
+        if (esFilaNoAcreditada(fila)) {
+            return "Primera UD de atención: " + etiqueta
+                    + "; adeudo vigente: se sugiere que el estudiante la incluya en su carga cuando tenga oferta.";
+        }
+        return "Primera UD de atención: " + etiqueta
+                + "; se sugiere incluirla para fortalecer el avance curricular del estudiante.";
     }
 
     private String etiquetaUbicacionFila(FilaAsistidaDTO fila) {
@@ -3119,10 +3187,20 @@ public class TablaCurricularAsistidaBean extends BaseBean {
                 .append("Periodo: ").append(getPeriodoEvidenciaGestor()).append(". ")
                 .append("Situación académica: ").append(getSituacionAcademicaVisibleGestor()).append(". ")
                 .append("Riesgo estimado: ").append(obtenerNivelRiesgo()).append(". ")
-                .append("UD prioritarias: ").append(getConteoUdPendientesPanel()).append(" y ")
+                .append(describirUdPrioritariasEvidencia()).append(". ")
                 .append("Regla aplicada: ").append(getReglaAplicadaPanelGestor()).append(". ")
                 .append(getDetallePaqueteEvidenciaGestor());
         return texto.toString().trim();
+    }
+
+    private String describirUdPrioritariasEvidencia() {
+        List<FilaAsistidaDTO> pendientes = obtenerFilasPlanas().stream().filter(this::esFilaNoAcreditada)
+                .sorted(Comparator.comparing(FilaAsistidaDTO::getClave, Comparator.nullsLast(String::compareTo)))
+                .collect(Collectors.toList());
+        if (pendientes.isEmpty()) return "UD prioritarias: 0";
+        List<String> etiquetas = pendientes.stream().map(fila -> valorTexto(fila.getClave(), "UD") + " – "
+                + limpiaAsignatura(valorTexto(fila.getAsignatura(), "Sin referencia"))).collect(Collectors.toList());
+        return "UD prioritarias: " + pendientes.size() + " (" + StringUtils.join(etiquetas, "; ") + ")";
     }
 
     private String construirRespuestaMensajeSugerido() {
@@ -3153,16 +3231,39 @@ public class TablaCurricularAsistidaBean extends BaseBean {
                     + describirUnidades(pendientes) + " pendientes en tu trayectoria académica. En este momento no es posible realizar modificaciones a tu carga académica vigente. Para preparar tu siguiente reinscripción, te recomendamos:";
         }
         if (pendientes <= 0) {
-            return "Apreciable estudiante: Para tu próximo proceso de reinscripción, te informamos que actualmente no cuentas con unidades didácticas prioritarias pendientes, por lo que puedes continuar con la selección de tus unidades didácticas regulares. Te sugerimos considerar los siguientes criterios al conformar tu carga académica:";
+            return "Apreciable estudiante: te sugerimos priorizar las unidades didácticas recomendadas que cumplen la seriación, sin exceder "
+                    + cargaMaxima + " UD.";
         }
-        if (pendientes >= 4) {
-            return "Apreciable estudiante: Te informamos que actualmente tu situación académica es irregular, ya que se identifican "
-                    + describirUnidades(pendientes) + " pendientes en tu trayectoria académica, por lo que en el próximo periodo de reinscripción tu carga se limitará a unidades didácticas de regularización. En este sentido, te recomendamos:";
+        List<String> claves = obtenerClavesPendientesParaOrientacion();
+        String unidad = pendientes == 1 ? "unidad didáctica pendiente" : "unidades didácticas pendientes";
+        String registrarla = pendientes == 1 ? "registrarla" : "registrarlas";
+        String tenga = pendientes == 1 ? "tenga" : "tengan";
+        String texto = "Apreciable estudiante: para tu reinscripción debes atender primero " + pendientes + " "
+                + unidad + " por regularizar (" + StringUtils.join(claves, ", ") + "). Te sugerimos "
+                + registrarla + " en cuanto " + tenga + " oferta y, después, completar tu carga con las unidades didácticas disponibles que cumplan la seriación, sin exceder "
+                + cargaMaxima + " UD.";
+        String condicionada = detalleSeriacionCondicionada();
+        return condicionada == null ? texto : texto + " Ten en cuenta que " + condicionada + ".";
+    }
+
+    private String detalleSeriacionCondicionada() {
+        for (FilaAsistidaDTO fila : obtenerFilasPlanas()) {
+            if (fila != null && "CONDICIONADA".equalsIgnoreCase(fila.getEstatusPeriodo())
+                    && !StringUtils.isBlank(fila.getMotivoPrincipal())) {
+                String detalle = fila.getMotivoPrincipal().replaceFirst("^Requiere acreditar\\s+", "");
+                return valorTexto(fila.getClave(), "La UD") + " requiere acreditar antes " + detalle.replaceAll("\\.$", "");
+            }
         }
-        return "Apreciable estudiante: Para tu reinscripción debes atender primero "
-                + describirUnidades(pendientes) + " prioritaria" + (pendientes == 1 ? "" : "s")
-                + " conforme a la oferta disponible y la carga máxima permitida de " + cargaMaxima
-                + " UD. Te sugerimos registrar primero tus unidades didácticas obligatorias y, posteriormente, validar si cuentas con margen para agregar más UD.";
+        return null;
+    }
+
+    private List<String> obtenerClavesPendientesParaOrientacion() {
+        return obtenerFilasPlanas().stream().filter(this::esFilaNoAcreditada)
+                .map(FilaAsistidaDTO::getClave).filter(StringUtils::isNotBlank).distinct().collect(Collectors.toList());
+    }
+
+    private String clavesPendientesParaOrientacion() {
+        return StringUtils.join(obtenerClavesPendientesParaOrientacion(), ", ");
     }
 
     public List<String> getVinetasMensajeSugeridoGestor() {
@@ -3269,7 +3370,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     private String construirRespuestaConfirmacionSeleccion() {
         switch (resolverEscenarioRiesgoPanel()) {
         case "REGULAR":
-            return "Verifica que la carga proyectada cumpla con los créditos del periodo activo. Al estar al corriente, tu selección asegura el cumplimiento en tiempo y forma de tu Programa Educativo.";
+            return "Verifica que la carga proyectada cumpla con los créditos del periodo activo. Al estar al corriente, tu selección asegura el cumplimiento en tiempo y forma de tu Programa educativo.";
         case "SERIACION":
             return "Valida que hayas incluido la unidad didáctica seriada pendiente. Acreditar esta unidad didáctica te permitirá avanzar en tu trayectoria.";
         case "BAJA":

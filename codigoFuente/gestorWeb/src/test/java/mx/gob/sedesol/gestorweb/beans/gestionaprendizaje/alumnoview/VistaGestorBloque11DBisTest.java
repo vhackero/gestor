@@ -41,7 +41,7 @@ public class VistaGestorBloque11DBisTest {
         assertEquals(bean.getAspectosContinuidadRiesgo().get(0),
                 "Acreditar las unidades didácticas registradas en este periodo le permitirá mantener su trayectoria académica sin restricciones para los siguientes años académicos.");
         assertEquals(bean.getAspectosContinuidadRiesgo().get(1),
-                "Concluir satisfactoriamente su carga del periodo activo asegura el cumplimiento en tiempo y forma de los créditos acumulados de su Programa Educativo.");
+                "Concluir satisfactoriamente su carga del periodo activo asegura el cumplimiento en tiempo y forma de los créditos acumulados de su Programa educativo.");
         assertEquals(bean.getSubtituloProyeccion(),
                 "Esta vista funciona para comparar las propuestas de carga académica que tiene el estudiante de acuerdo con su trayectoria.");
         assertEquals(bean.getNotaComunProyeccion(),

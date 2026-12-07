@@ -17,6 +17,7 @@ import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionPersonaDT
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionMateriasReprobadasDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.UnidadDecisionInscripcionDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.RelacionSeriacionDTO;
+import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.EstadoSeriacionUnidadDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.CausaPendienteUnidadV2;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.CausaIndisponibilidadOfertaV2;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.ContextoEvaluacionCurricularV2DTO;
@@ -159,11 +160,21 @@ public class ContextoEvaluacionCurricularV2AdapterImpl implements ContextoEvalua
             }
             unidad.setSeleccionableOrigen(unidadOrigen.getSeleccionable());
             unidad.setBloqueadaOrigen(unidadOrigen.getBloqueada());
-            unidad.setSeriacionDirectaConocida(unidadOrigen.getBloqueada());
-            unidad.setSeriacionIndirectaConocida(Boolean.valueOf(!unidadOrigen.getRequiere().isEmpty()
-                    || !unidadOrigen.getDesbloquea().isEmpty()));
-            unidad.setSeriacionConocida(Boolean.valueOf(Boolean.TRUE.equals(unidadOrigen.getBloqueada())
-                    || !unidadOrigen.getRequiere().isEmpty() || !unidadOrigen.getDesbloquea().isEmpty()));
+            EstadoSeriacionUnidadDTO estadoSeriacion = unidadOrigen.getEstadoSeriacion();
+            // La existencia de id_programa_antecedente no equivale a un bloqueo.
+            // El servicio comun ya determino si la antecedente fue acreditada,
+            // sigue pendiente o no pudo resolverse.
+            boolean seriacionLegacy = estadoSeriacion == null
+                    || estadoSeriacion == EstadoSeriacionUnidadDTO.SIN_SERIACION;
+            unidad.setSeriacionDirectaConocida(Boolean.valueOf(
+                    estadoSeriacion == EstadoSeriacionUnidadDTO.CONDICIONADA
+                    || (seriacionLegacy && Boolean.TRUE.equals(unidadOrigen.getBloqueada())
+                            && (unidadOrigen.getRequiere() == null || unidadOrigen.getRequiere().isEmpty()))));
+            unidad.setSeriacionIndirectaConocida(Boolean.valueOf(
+                    estadoSeriacion == EstadoSeriacionUnidadDTO.EN_REVISION));
+            unidad.setSeriacionConocida(Boolean.valueOf(
+                    (estadoSeriacion != null && estadoSeriacion != EstadoSeriacionUnidadDTO.SIN_SERIACION)
+                    || (seriacionLegacy && Boolean.TRUE.equals(unidadOrigen.getBloqueada()))));
             mapearRelacionesSeriacion(unidad, unidadOrigen.getRequiere());
             unidad.setEstado(obtenerEstado(unidadOrigen.getEstatusHistorico(), unidadOrigen.getEstatusPeriodo()));
             unidad.setCausa(obtenerCausa(unidad.getEstado()));

@@ -172,24 +172,23 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
                         CodigoReglaCurricularV2.CTR_04, CodigoMotivoCurricularV2.DATOS_INSUFICIENTES,
                         10, "DATOS_INSUFICIENTES", "No existe causa suficiente para clasificar la UD.");
             }
-            if (Boolean.TRUE.equals(unidad.getSeriacionDirectaConocida())
-                    || (Boolean.TRUE.equals(unidad.getSeriacionConocida())
-                            && !Boolean.TRUE.equals(unidad.getSeriacionIndirectaConocida()))) {
+            if (tieneAntecedenteNoAcreditado(unidad, unidadesNormalizadas)
+                    || esSeriacionDirectaLegacySinRelacion(unidad)) {
                 registrarCondicion(resultado, decision, contexto, CondicionCurricularV2.SERIACION,
                         CodigoReglaCurricularV2.RN_8, CodigoMotivoCurricularV2.SERIACION_DIRECTA,
-                        90, "SERIACION_CONOCIDA", "La seriación se registra sin modificar bloqueos vigentes.");
+                        90, "SERIACION_ANTECEDENTE_PENDIENTE",
+                        "La antecedente directa no está acreditada en el expediente.");
                 agregarUnico(decision.getEstadosSombra(), EstadoDecisionUnidadCurricularV2.BLOQUEADA);
-                // Es una proyección V2, no una modificación a la oferta origen ni al bloqueo productivo.
                 decision.setOfertaEvaluadaV2(Boolean.FALSE);
-                agregarExplicacion(decision, "Seriación directa detectada en la representación sombra.");
-            } else if (Boolean.TRUE.equals(unidad.getSeriacionIndirectaConocida())
-                    || Boolean.TRUE.equals(unidad.getSeriacionConocida())) {
+                agregarExplicacion(decision, "La UD requiere acreditar su antecedente directo.");
+            } else if (tieneAntecedenteSeriacionSinResolver(unidad, unidadesNormalizadas)
+                    || Boolean.TRUE.equals(unidad.getSeriacionIndirectaConocida())) {
                 registrarCondicion(resultado, decision, contexto, CondicionCurricularV2.SERIACION,
-                        CodigoReglaCurricularV2.RN_8, CodigoMotivoCurricularV2.SERIACION_INDIRECTA,
-                        70, "SERIACION_INDIRECTA_CONOCIDA",
-                        "Existe relación de seriación que requiere revisión, sin alterar el motor vigente.");
+                        CodigoReglaCurricularV2.RN_8, CodigoMotivoCurricularV2.SERIACION_INDIRECTA, 70,
+                        "SERIACION_ANTECEDENTE_EN_REVISION",
+                        "No fue posible resolver la antecedente directa de la seriación.");
                 agregarUnico(decision.getEstadosSombra(), EstadoDecisionUnidadCurricularV2.REQUIERE_REVISION);
-                agregarExplicacion(decision, "Seriación indirecta conocida; requiere revisión académica.");
+                agregarExplicacion(decision, "Seriación indirecta: requiere revisión académica.");
             }
             resultado.getDecisiones().add(decision);
         }
@@ -2399,7 +2398,7 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
             registrarTraza(resultado, contexto, CodigoReglaCurricularV2.RN_6_1_1,
                     CodigoMotivoCurricularV2.DATOS_INSUFICIENTES, 100,
                     "BASE_RN611_PLAN_NO_DETERMINADO",
-                    "No se construye la base obligatoria 1-4 sin Programa Educativo/plan técnico.");
+                    "No se construye la base obligatoria 1-4 sin Programa educativo/plan técnico.");
             return;
         }
 
@@ -4958,6 +4957,34 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
                 if (relacion.getIdAntecedente() != null && relacion.getIdAntecedente().equals(candidata.getIdPrograma())
                         && candidata.getEstado() != EstadoUnidadCurricularV2.ACREDITADA) return true;
             }
+        }
+        return false;
+    }
+
+    /** Compatibilidad de contratos sintéticos anteriores a la relación directa explícita. */
+    private boolean esSeriacionDirectaLegacySinRelacion(UnidadEvaluacionCurricularV2DTO unidad) {
+        return unidad != null && (Boolean.TRUE.equals(unidad.getSeriacionDirectaConocida())
+                || (Boolean.TRUE.equals(unidad.getSeriacionConocida())
+                        && (unidad.getRelacionesSeriacion() == null || unidad.getRelacionesSeriacion().isEmpty())
+                        && !Boolean.TRUE.equals(unidad.getSeriacionIndirectaConocida())));
+    }
+
+    /** Una relación sin una antecedente presente en el universo completo no se infiere como bloqueo. */
+    private boolean tieneAntecedenteSeriacionSinResolver(UnidadEvaluacionCurricularV2DTO unidad,
+            List<UnidadEvaluacionCurricularV2DTO> unidades) {
+        if (unidad == null || unidad.getRelacionesSeriacion() == null || unidad.getRelacionesSeriacion().isEmpty()) {
+            return false;
+        }
+        for (RelacionSeriacionCurricularV2DTO relacion : unidad.getRelacionesSeriacion()) {
+            if (relacion == null || relacion.getIdAntecedente() == null) return true;
+            boolean encontrado = false;
+            for (UnidadEvaluacionCurricularV2DTO candidata : unidades) {
+                if (relacion.getIdAntecedente().equals(candidata.getIdPrograma())) {
+                    encontrado = true;
+                    break;
+                }
+            }
+            if (!encontrado) return true;
         }
         return false;
     }

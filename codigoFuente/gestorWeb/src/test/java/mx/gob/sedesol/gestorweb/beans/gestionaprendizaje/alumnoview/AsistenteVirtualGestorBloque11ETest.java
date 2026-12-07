@@ -27,8 +27,7 @@ public class AsistenteVirtualGestorBloque11ETest {
         TablaCurricularAsistidaBean bean = crearBean(false, 1, 8);
 
         bean.seleccionarAccionPanel("Resumen técnico");
-        assertEquals(bean.getRespuestaAccionPanel(),
-                "Situación actual: Regular. Etapa o proceso: Inscripción/reinscripción. Riesgo estimado: Medio. UD pendientes: 1. No se detectan bloqueos activos por seriación. Primera UD de atención: Unidad de prueba (S3/B1); se sugiere incluirla para fortalecer el avance curricular del estudiante.");
+        assertTrue(bean.getRespuestaAccionPanel().contains("Primera UD de atención: OB-1 – Unidad de prueba (S3/B1); adeudo vigente"));
 
         bean.seleccionarAccionPanel("Regla aplicada");
         assertEquals(bean.getRespuestaAccionPanel(),
@@ -41,8 +40,8 @@ public class AsistenteVirtualGestorBloque11ETest {
         establecerCampo(bean, "matriculaPersonaObjetivo", "cuenta-prueba");
 
         bean.seleccionarAccionPanel("Paquete de evidencia");
-        assertEquals(bean.getRespuestaAccionPanel(),
-                "Para documentar este caso, integra los siguientes datos del expediente: Estudiante: cuenta-prueba. Periodo: 2027-1. Situación académica: Regular. Riesgo estimado: Medio. UD prioritarias: 1 y Regla aplicada: Cupo y carga máxima. Adjunta, al menos, la relación de unidades didácticas asociadas al caso y la acción sugerida por el asistente de inscripción y orientación educativa.");
+        assertTrue(bean.getRespuestaAccionPanel().contains("UD prioritarias: 1 (OB-1 – Unidad de prueba)."));
+        assertFalse(bean.getRespuestaAccionPanel().contains(" y Regla aplicada"));
         assertTrue(bean.isPaqueteEvidenciaPanelSeleccionado());
         assertEquals(bean.getPeriodoEvidenciaGestor(), "2027-1");
 
@@ -51,21 +50,42 @@ public class AsistenteVirtualGestorBloque11ETest {
     }
 
     @Test
+    public void paqueteDeEvidenciaEnumeraCeroUnaYTresPrioritariasSinTextoColgante() throws Exception {
+        for (int pendientes : Arrays.asList(0, 1, 3)) {
+            TablaCurricularAsistidaBean bean = crearBean(false, pendientes, 6);
+            bean.seleccionarAccionPanel("Paquete de evidencia");
+            String respuesta = bean.getRespuestaAccionPanel();
+            assertTrue(respuesta.contains("UD prioritarias: " + pendientes));
+            assertFalse(respuesta.contains(" y Regla aplicada"));
+            if (pendientes > 0) assertTrue(respuesta.contains("OB-1 – Unidad de prueba"));
+        }
+    }
+
+    @Test
+    public void resumenContraidoGestorUsaTerceraPersonaParaPendiente() throws Exception {
+        TablaCurricularAsistidaBean bean = crearBean(false, 1, 6);
+        bean.getContexto().setSituacionAcademicaPeriodo("IRREGULAR");
+
+        assertEquals(bean.getResumenDiagnosticoSituacion(),
+                "Situación académica irregular. El estudiante tiene 1 unidad didáctica pendiente por regularizar (OB-1). La prioridad es registrarla en cuanto se oferte.");
+    }
+
+    @Test
     public void mensajeSugeridoCubreLosCincoCasosConConcordanciaYLimite() throws Exception {
         TablaCurricularAsistidaBean sinPendientes = crearBean(false, 0, 8);
-        assertTrue(sinPendientes.getIntroduccionMensajeSugeridoGestor().contains("no cuentas con unidades didácticas prioritarias pendientes"));
+        assertTrue(sinPendientes.getIntroduccionMensajeSugeridoGestor().contains("priorizar las unidades didácticas recomendadas"));
         assertEquals(sinPendientes.getVinetasMensajeSugeridoGestor().size(), 2);
         assertTrue(sinPendientes.getVinetasMensajeSugeridoGestor().get(0).contains("8 UD"));
 
         TablaCurricularAsistidaBean unaPendiente = crearBean(false, 1, 6);
-        assertTrue(unaPendiente.getIntroduccionMensajeSugeridoGestor().contains("1 unidad didáctica prioritaria"));
+        assertTrue(unaPendiente.getIntroduccionMensajeSugeridoGestor().contains("1 unidad didáctica pendiente por regularizar"));
         assertTrue(unaPendiente.getIntroduccionMensajeSugeridoGestor().contains("6 UD"));
 
         TablaCurricularAsistidaBean tresPendientes = crearBean(false, 3, 6);
-        assertTrue(tresPendientes.getIntroduccionMensajeSugeridoGestor().contains("3 unidades didácticas prioritarias"));
+        assertTrue(tresPendientes.getIntroduccionMensajeSugeridoGestor().contains("3 unidades didácticas pendientes por regularizar"));
 
         TablaCurricularAsistidaBean cincoPendientes = crearBean(false, 5, 6);
-        assertTrue(cincoPendientes.getIntroduccionMensajeSugeridoGestor().contains("carga se limitará a unidades didácticas de regularización"));
+        assertTrue(cincoPendientes.getIntroduccionMensajeSugeridoGestor().contains("5 unidades didácticas pendientes por regularizar"));
         assertEquals(cincoPendientes.getVinetasMensajeSugeridoGestor().size(), 3);
 
         TablaCurricularAsistidaBean cursamientoCinco = crearBean(true, 5, 6);

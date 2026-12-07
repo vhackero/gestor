@@ -29,6 +29,7 @@ import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.DiagnosticoAcademico
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.EscenarioCargaDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.EscenarioProyeccionDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.EstadoAcademicoDTO;
+import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.EstadoSeriacionUnidadDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionBajasDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionContextoDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionMateriasCursadasDTO;
@@ -515,8 +516,12 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
         // La oferta es candidata del periodo; la evaluacion V2 requiere ademas
         // el universo completo que el mapa curricular ya representa.
         dto.setUnidadesCandidatasPeriodo(new ArrayList<UnidadDecisionInscripcionDTO>(unidades));
-        dto.setUnidadesMapaPlan(construirUniversoMapaPlan(unidades, contextoBase, programasPlan,
-                ubicacionesPlan, creditosPorPrograma));
+        List<UnidadDecisionInscripcionDTO> universoMapa = construirUniversoMapaPlan(unidades, contextoBase,
+                programasPlan, ubicacionesPlan, creditosPorPrograma);
+        // La seriacion se determina una vez contra el universo completo del
+        // plan y el estado del expediente, no por banderas de cada pantalla.
+        resolverEstadosSeriacion(universoMapa);
+        dto.setUnidadesMapaPlan(universoMapa);
     }
 
     private List<UnidadDecisionInscripcionDTO> construirUniversoMapaPlan(
@@ -689,11 +694,11 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
                 return Boolean.TRUE.equals(unidad.getPrioritaria()) || !unidad.getDesbloquea().isEmpty();
             }
         });
-        // El universo del simulador durante cursamiento excluye las UD que no
-        // podrían ofertarse. La seriación, en cambio, debe evaluar toda la
-        // cadena del plan para conservar el diagnóstico de las consecuentes
-        // bloqueadas aunque no sean opciones de simulación.
-        int bloqueadas = contarBloqueadasSeriacionPlan(programasPlan, contextoBase);
+        // El indicador resume exclusivamente el universo que el simulador
+        // puede evaluar: oferta vigente, UD no acreditada y fuera de curso.
+        // Las cadenas no ofertadas siguen disponibles como explicación, pero
+        // no inflan la cantidad de restricciones del estudiante.
+        int bloqueadas = contarRestriccionesVigentesSimulador(contexto.getUnidades());
 
         dto.setRegular(Boolean.valueOf(esSituacionRegular(estado)));
         dto.setMateriasEnCurso(Integer.valueOf(enCurso));
@@ -825,6 +830,32 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
         return !bloqueadasPorClave.isEmpty() ? bloqueadasPorClave.size() : bloqueadasPorId.size();
     }
 
+    private int contarRestriccionesVigentesSimulador(List<UnidadDecisionInscripcionDTO> unidades) {
+        Set<String> identificadores = new HashSet<String>();
+        if (unidades == null) {
+            return 0;
+        }
+        for (UnidadDecisionInscripcionDTO unidad : unidades) {
+            if (unidad == null || !Boolean.TRUE.equals(unidad.getOfertada())
+                    || esUnidadAcreditada(unidad) || esUnidadEnCurso(unidad)) {
+                continue;
+            }
+            boolean restringida = Boolean.TRUE.equals(unidad.getBloqueada())
+                    || unidad.getEstadoSeriacion() == EstadoSeriacionUnidadDTO.CONDICIONADA
+                    || unidad.getEstadoSeriacion() == EstadoSeriacionUnidadDTO.EN_REVISION;
+            if (restringida) {
+                String clave = normalizarTexto(unidad.getClave());
+                identificadores.add(!clave.isEmpty() ? "CLAVE:" + clave : "ID:" + unidad.getUdId());
+            }
+        }
+        return identificadores.size();
+    }
+
+    private boolean esUnidadAcreditada(UnidadDecisionInscripcionDTO unidad) {
+        String estatus = normalizarTexto(unidad.getEstatusHistorico());
+        return "APROBADA".equals(estatus) || "ACREDITADA".equals(estatus) || "REGULARIZADA".equals(estatus);
+    }
+
     private int contarMateriasEnCursoUnicas(List<InscripcionPreviaMateriasDTO> materiasEnCurso) {
         Set<String> claves = new HashSet<String>();
         if (materiasEnCurso != null) {
@@ -914,6 +945,101 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
             ud.getRequiere().add(construirRelacionAntecedente(materia.getIdProgramaAntecedente(), programasPlan));
         }
         return ud;
+    }
+
+    /**
+     * Fuente comun para la seriacion de todas las vistas. Una relacion directa
+     * no es por si sola un bloqueo: depende del estado vigente de la UD
+     * antecedente dentro del mismo universo curricular.
+     */
+    private void resolverEstadosSeriacion(List<UnidadDecisionInscripcionDTO> unidades) {
+        if (unidades == null) return;
+        Map<Long, UnidadDecisionInscripcionDTO> porId = new HashMap<Long, UnidadDecisionInscripcionDTO>();
+        for (UnidadDecisionInscripcionDTO unidad : unidades) {
+            if (unidad != null && unidad.getUdId() != null) porId.put(unidad.getUdId(), unidad);
+        }
+        for (UnidadDecisionInscripcionDTO unidad : unidades) {
+            if (unidad == null) continue;
+            RelacionSeriacionDTO antecedente = unidad.getRequiere() == null || unidad.getRequiere().isEmpty()
+                    ? null : unidad.getRequiere().get(0);
+            if (antecedente == null) {
+                unidad.setEstadoSeriacion(EstadoSeriacionUnidadDTO.SIN_SERIACION);
+                continue;
+            }
+            UnidadDecisionInscripcionDTO antecedenteUnidad = antecedente.getUdId() == null
+                    ? null : porId.get(antecedente.getUdId());
+            if (antecedenteUnidad == null) {
+                unidad.setEstadoSeriacion(EstadoSeriacionUnidadDTO.EN_REVISION);
+                unidad.setEstadoAntecedenteSeriacion(null);
+            } else {
+                String estado = estadoSeriacionAntecedente(antecedenteUnidad);
+                unidad.setEstadoAntecedenteSeriacion(estado);
+                unidad.setEstadoSeriacion(esAntecedenteAcreditado(antecedenteUnidad)
+                        ? EstadoSeriacionUnidadDTO.SERIACION_CUMPLIDA
+                        : EstadoSeriacionUnidadDTO.CONDICIONADA);
+            }
+            aplicarEstadoSeriacion(unidad, antecedente);
+        }
+    }
+
+    private String estadoSeriacionAntecedente(UnidadDecisionInscripcionDTO antecedente) {
+        if (antecedente == null) return null;
+        if (esAntecedenteAcreditado(antecedente)) return "acreditada";
+        String periodo = normalizarTexto(antecedente.getEstatusPeriodo());
+        if ("EN_CURSO".equals(periodo) || "EN CURSO".equals(periodo)) return "en curso";
+        if ("NO_ACREDITADA".equals(normalizarTexto(antecedente.getEstatusHistorico()))
+                || "REPROBADA".equals(normalizarTexto(antecedente.getEstatusHistorico()))) return "no acreditada";
+        return "por cursar";
+    }
+
+    private boolean esAntecedenteAcreditado(UnidadDecisionInscripcionDTO antecedente) {
+        String estado = normalizarTexto(antecedente == null ? null : antecedente.getEstatusHistorico());
+        return "ACREDITADA".equals(estado) || "APROBADA".equals(estado) || "REGULARIZADA".equals(estado);
+    }
+
+    private void aplicarEstadoSeriacion(UnidadDecisionInscripcionDTO unidad, RelacionSeriacionDTO antecedente) {
+        if (unidad.getMotivos() == null) unidad.setMotivos(new ArrayList<MotivoDecisionDTO>());
+        for (java.util.Iterator<MotivoDecisionDTO> it = unidad.getMotivos().iterator(); it.hasNext();) {
+            MotivoDecisionDTO motivo = it.next();
+            if (motivo != null && ("SERIACION_NO_ACREDITADA".equals(motivo.getCodigo())
+                    || "SERIACION_EN_REVISION".equals(motivo.getCodigo()))) it.remove();
+        }
+        String etiqueta = (antecedente.getClave() == null ? "UD antecedente" : antecedente.getClave())
+                + (antecedente.getNombre() == null ? "" : " - " + antecedente.getNombre());
+        String claveAntecedente = antecedente.getClave() == null ? "UD antecedente" : antecedente.getClave();
+        if (unidad.getEstadoSeriacion() == EstadoSeriacionUnidadDTO.CONDICIONADA) {
+            unidad.setCondicionada(Boolean.TRUE);
+            unidad.setRecomendada(Boolean.FALSE);
+            unidad.setBloqueada(Boolean.TRUE);
+            unidad.setSeleccionable(Boolean.FALSE);
+            unidad.setEstatusPeriodo("CONDICIONADA");
+            unidad.getMotivos().add(new MotivoDecisionDTO("SERIACION_NO_ACREDITADA", "ALTA",
+                    "Requiere acreditar " + etiqueta,
+                    "Requiere acreditar " + etiqueta + ", que se encuentra "
+                            + unidad.getEstadoAntecedenteSeriacion() + ".",
+                    "Consulta la situación de la UD antecedente antes de seleccionarla.", Boolean.TRUE));
+        } else if (unidad.getEstadoSeriacion() == EstadoSeriacionUnidadDTO.EN_REVISION) {
+            unidad.setCondicionada(Boolean.TRUE);
+            unidad.setRecomendada(Boolean.FALSE);
+            unidad.setBloqueada(Boolean.TRUE);
+            unidad.setSeleccionable(Boolean.FALSE);
+            unidad.setEstatusPeriodo("EN_REVISION");
+            unidad.getMotivos().add(new MotivoDecisionDTO("SERIACION_EN_REVISION", "ALTA",
+                    "Seriación en revisión", "No fue posible identificar la UD antecedente; requiere revisión.",
+                    "Consulta la estructura curricular antes de seleccionarla.", Boolean.TRUE));
+        } else if (unidad.getEstadoSeriacion() == EstadoSeriacionUnidadDTO.SERIACION_CUMPLIDA) {
+            unidad.setCondicionada(Boolean.FALSE);
+            if (!Boolean.TRUE.equals(unidad.getPrioritaria()) && !Boolean.TRUE.equals(unidad.getBloqueada())) {
+                unidad.setRecomendada(Boolean.TRUE);
+                unidad.setEstatusPeriodo("RECOMENDADA");
+            }
+            unidad.getMotivos().add(new MotivoDecisionDTO("SERIACION_CUMPLIDA", "INFORMACION",
+                    "Seriación cumplida", "Seriación cumplida: " + claveAntecedente + " acreditada.",
+                    "La UD puede considerarse conforme a la oferta disponible.", Boolean.FALSE));
+        }
+        unidad.setMensajeCorto(construirMensajeCorto(unidad));
+        unidad.setMensajeDetallado(construirMensajeDetallado(unidad));
+        unidad.setAccionSugerida(construirAccionSugerida(unidad));
     }
 
     private List<InscripcionMateriasDTO> construirMateriasSimuladas(InscripcionContextoDTO contextoBase,
@@ -1150,14 +1276,14 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
         }
 
         if (obligatorias > 0) {
-            dto.getPendientesRelevantes().add("Quedan " + obligatorias + " unidades didácticas obligatorias pendientes en el Programa Educativo.");
+            dto.getPendientesRelevantes().add("Quedan " + obligatorias + " unidades didácticas obligatorias pendientes en el Programa educativo.");
         }
         if (cobertura.getOptativasObligatoriasPendientes() > 0) {
             dto.getPendientesRelevantes().add("Faltan " + cobertura.getOptativasObligatoriasPendientes()
                     + " unidades didácticas optativas para cubrir el mínimo requerido de " + inscripcionService.obtenerConfiguracionRestriccionesAcademicasGenerales().getOptativasRequeridasPlan() + ".");
         }
         if (electivas > 0) {
-            dto.getPendientesRelevantes().add("Quedan " + electivas + " unidades didácticas electivas pendientes y forman parte obligatoria del cierre del Programa Educativo.");
+            dto.getPendientesRelevantes().add("Quedan " + electivas + " unidades didácticas electivas pendientes y forman parte obligatoria del cierre del Programa educativo.");
         }
         if (!optativasRezagadas.isEmpty()) {
             dto.getPendientesRelevantes().add("Se detectaron unidades didácticas pendientes de ciclos académicos anteriores.");
@@ -1294,10 +1420,10 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
             dto.getRiesgosInmediatos().add("La seriación de unidades didácticas pendiente bloquea la selección de unidades didácticas consecuentes del siguiente periodo académico.");
         }
         if (pendientes != null && valor(pendientes.getOptativasRezagadas()) > 0) {
-            dto.getRiesgosMedianoPlazo().add("La omisión de registro y cursamiento de unidades didácticas optativas impide alcanzar el número de créditos totales en el Programa Educativo y puede generar carga académica saturada.");
+            dto.getRiesgosMedianoPlazo().add("La omisión de registro y cursamiento de unidades didácticas optativas impide alcanzar el número de créditos totales en el Programa educativo y puede generar carga académica saturada.");
         }
         if (contexto.getPorcentajeCreditosCompletados() != null && contexto.getPorcentajeCreditosCompletados() < 50D) {
-            dto.getRiesgosMedianoPlazo().add("El avance de créditos en el Programa Educativo podría limitar la flexibilidad de carga académica en semestres posteriores.");
+            dto.getRiesgosMedianoPlazo().add("El avance de créditos en el Programa educativo podría limitar la flexibilidad de carga académica en semestres posteriores.");
         }
         if (pendientes != null && valor(pendientes.getObligatoriasFaltantes()) > 6) {
             dto.getRiesgosMedianoPlazo().add("Las unidades didácticas obligatorias pendientes generan obligatoriedad de recursamiento e impacto en cargas académicas posteriores.");
@@ -1515,7 +1641,7 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
             escenarioAcreditaActual.setMateriasBloqueadas(null);
             escenarioAcreditaActual.getRecomendaciones().add(
                     Boolean.TRUE.equals(contexto.getInscripcionVigente())
-                            ? "No fue posible estimar el semestre siguiente con la malla curricular del Programa Educativo."
+                            ? "No fue posible estimar el semestre siguiente con la malla curricular del Programa educativo."
                             : "No es posible estimar numéricamente las UD del siguiente semestre con la oferta vigente; la proyección requiere el universo del periodo posterior.");
         }
         escenarioAcreditaActual.getRecomendaciones().add(
@@ -1531,7 +1657,7 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
             escenarioAcreditaActual.getRecomendaciones().add("Aun acreditando la carga académica actual, conviene atender UD optativas rezagadas.");
         }
         if (contexto.getPendientesPlan() != null && valor(contexto.getPendientesPlan().getElectivasFaltantes()) > 0) {
-            escenarioAcreditaActual.getRecomendaciones().add("Conviene reservar margen para cubrir UD electivas faltantes sin saturar el cierre del Programa Educativo.");
+            escenarioAcreditaActual.getRecomendaciones().add("Conviene reservar margen para cubrir UD electivas faltantes sin saturar el cierre del Programa educativo.");
         }
 
         EscenarioProyeccionDTO escenarioRepruebaCritica = new EscenarioProyeccionDTO();
@@ -1622,7 +1748,7 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
         }
 
         if (contexto.getPendientesPlan() != null && valor(contexto.getPendientesPlan().getOptativasRezagadas()) > 0) {
-            dto.getOportunidades().add("Hay oportunidad de regularizar UD optativas rezagadas antes de que se concentren al cierre del Programa Educativo.");
+            dto.getOportunidades().add("Hay oportunidad de regularizar UD optativas rezagadas antes de que se concentren al cierre del Programa educativo.");
         }
         if (!estrategicas.isEmpty()) {
             dto.getOportunidades().add("Existen UD seriadas cuyo registro oportuno favorece el avance en la trayectoria académica.");
@@ -1701,12 +1827,12 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
 
     private Boolean esRecomendada(InscripcionMateriasDTO materia, InscripcionContextoDTO contextoBase) {
         return !esMateriaBloqueadaParaAsistente(materia)
-                && !Boolean.TRUE.equals(esPrioritaria(materia, contextoBase))
-                && materia.getIdProgramaAntecedente() == null;
+                && !Boolean.TRUE.equals(esPrioritaria(materia, contextoBase));
     }
 
     private Boolean esCondicionada(InscripcionMateriasDTO materia, InscripcionContextoDTO contextoBase) {
-        return materia.getIdProgramaAntecedente() != null || Boolean.TRUE.equals(materia.getEsMateriaSeriada());
+        // Se resuelve despues contra el universo completo del plan.
+        return Boolean.FALSE;
     }
 
     private Boolean esBloqueada(InscripcionMateriasDTO materia, InscripcionContextoDTO contextoBase) {
@@ -1771,16 +1897,6 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
                     Boolean.TRUE));
         }
 
-        if (materia.getIdProgramaAntecedente() != null || Boolean.TRUE.equals(materia.getEsMateriaSeriada())) {
-            motivos.add(new MotivoDecisionDTO(
-                    "SERIACION_NO_ACREDITADA",
-                    "ALTA",
-                    "Tiene seriación curricular",
-                    "La UD requiere acreditar previamente una UD antecedente o mantiene una relación activa de seriación curricular.",
-                    "Consulta la UD antecedente y su estatus académico.",
-                    Boolean.TRUE));
-        }
-
         if (esMateriaSemestreAlto(materia) && porcentajeInsuficiente(contextoBase)) {
             motivos.add(new MotivoDecisionDTO(
                     "CREDITOS_INSUFICIENTES_SEMESTRE_ALTO",
@@ -1824,7 +1940,7 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
             return "Inclúyela en tu carga mínima.";
         }
         if ("REQUERIDA".equalsIgnoreCase(ud.getEstatusPeriodo())) {
-            return "Considérala dentro de tu planeación porque sigue siendo necesaria para cubrir el Programa Educativo.";
+            return "Considérala dentro de tu planeación porque sigue siendo necesaria para cubrir el Programa educativo.";
         }
         if ("ALTERNATIVA".equalsIgnoreCase(ud.getEstatusPeriodo())) {
             return "Puedes recursarla, pero no estás obligado a cursar esa misma UD electiva para continuar con otra válida.";
@@ -1846,7 +1962,7 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
             return "Podrías retrasar tu regularización académica si no la inscribes.";
         }
         if ("REQUERIDA".equalsIgnoreCase(ud.getEstatusPeriodo())) {
-            return "Podrías dejar pendiente un componente obligatorio del Programa Educativo si la sigues postergando.";
+            return "Podrías dejar pendiente un componente obligatorio del Programa educativo si la sigues postergando.";
         }
         if (ud.getRequiere() != null && !ud.getRequiere().isEmpty()) {
             return "Podrías afectar el desbloqueo de UD consecuentes.";
@@ -2062,9 +2178,9 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
 
         bloquearUnidadPorNormativa(unidad,
                 "ELECTIVA_MISMO_PE_NO_PERMITIDA",
-                "UD electiva del mismo Programa Educativo no permitida",
-                "Las UD electivas deben cursarse fuera del Programa Educativo del Estudiante; esta UD pertenece a tu mismo Programa Educativo.",
-                "Selecciona una UD electiva ofertada de otro Programa Educativo.");
+                "UD electiva del mismo Programa educativo no permitida",
+                "Las UD electivas deben cursarse fuera del Programa educativo del estudiante; esta UD pertenece a tu mismo Programa educativo.",
+                "Selecciona una UD electiva ofertada de otro Programa educativo.");
         unidad.setMensajeCorto(construirMensajeCorto(unidad));
         unidad.setMensajeDetallado(construirMensajeDetallado(unidad));
         unidad.setAccionSugerida(construirAccionSugerida(unidad));
@@ -3549,8 +3665,8 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
                     "ELECTIVA_PENDIENTE_OMITIDA",
                     "MEDIA",
                     "Omitiste UD electivas pendientes",
-                    "La selección final no contempla UD electivas, aunque el Programa Educativo todavía tiene UD electivas pendientes y existe oferta elegible.",
-                    "Evalúa incorporar una UD electiva para evitar rezagos al cierre del Programa Educativo.",
+                "La selección final no contempla UD electivas, aunque el Programa educativo todavía tiene UD electivas pendientes y existe oferta elegible.",
+                "Evalúa incorporar una UD electiva para evitar rezagos al cierre del Programa educativo.",
                     Boolean.FALSE));
         }
     }
@@ -3827,7 +3943,7 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
         if (contexto.getPendientesPlan() != null && valor(contexto.getPendientesPlan().getOptativasRezagadas()) > 0) {
             dto.getRazones().add("Contiene el rezago de UD optativas de semestres previos.");
         }
-        dto.getRazones().add("Respeta la carga mínima definida por el Programa Educativo.");
+        dto.getRazones().add("Respeta la carga mínima definida por el Programa educativo.");
         return dto;
     }
 
@@ -4207,7 +4323,7 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
                         "OPTATIVA_OPCIONAL",
                         "BAJA",
                         "No inscrita, su registro es opcional",
-                        "La UD sigue disponible en el Programa Educativo, pero ya se cubrió el mínimo requerido de UD optativas, por lo que su registro es opcional y no afecta tu trayectoria académica.",
+                        "La UD sigue disponible en el Programa educativo, pero ya se cubrió el mínimo requerido de UD optativas, por lo que su registro es opcional y no afecta tu trayectoria académica.",
                         "Puedes seleccionarla si deseas ampliar tu trayectoria académica, pero ya no es necesaria para cubrir el mínimo.",
                         Boolean.FALSE));
                 actualizada = true;
@@ -4244,7 +4360,7 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
                         "MEDIA",
                         "Recursamiento de electiva no obligatorio",
                         "La electiva aparece reprobada en tu historial, pero no estás obligado a recursar esa misma unidad para poder inscribir otra electiva.",
-                        "Si decides no recursarla, prioriza una electiva distinta que sí sea válida para cubrir el requisito del Programa Educativo.",
+                        "Si decides no recursarla, prioriza una electiva distinta que sí sea válida para cubrir el requisito del Programa educativo.",
                         Boolean.FALSE));
                 actualizada = true;
             }
@@ -4265,7 +4381,7 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
                         "ELECTIVA_REQUERIDA_PLAN",
                         "MEDIA",
                         "Electiva requerida",
-                        "Aunque la unidad es electiva, forma parte de los pendientes obligatorios que deben cubrirse antes del cierre del Programa Educativo.",
+                        "Aunque la unidad es electiva, forma parte de los pendientes obligatorios que deben cubrirse antes del cierre del Programa educativo.",
                         "Considérala dentro de la planeación de séptimo u octavo semestre.",
                         Boolean.FALSE));
                 actualizada = true;

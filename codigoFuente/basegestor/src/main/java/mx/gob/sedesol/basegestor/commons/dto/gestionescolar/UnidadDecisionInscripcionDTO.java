@@ -27,6 +27,9 @@ public class UnidadDecisionInscripcionDTO implements Serializable {
     private Boolean prioritaria;
     private Boolean condicionada;
     private Boolean bloqueada;
+    /** Resultado comun de la dependencia directa; evita que cada vista la infiera. */
+    private EstadoSeriacionUnidadDTO estadoSeriacion = EstadoSeriacionUnidadDTO.SIN_SERIACION;
+    private String estadoAntecedenteSeriacion;
 
     private String mensajeCorto;
     private String mensajeDetallado;
@@ -169,6 +172,23 @@ public class UnidadDecisionInscripcionDTO implements Serializable {
 
     public void setBloqueada(Boolean bloqueada) {
         this.bloqueada = bloqueada;
+    }
+
+    public EstadoSeriacionUnidadDTO getEstadoSeriacion() {
+        return estadoSeriacion;
+    }
+
+    public void setEstadoSeriacion(EstadoSeriacionUnidadDTO estadoSeriacion) {
+        this.estadoSeriacion = estadoSeriacion == null
+                ? EstadoSeriacionUnidadDTO.SIN_SERIACION : estadoSeriacion;
+    }
+
+    public String getEstadoAntecedenteSeriacion() {
+        return estadoAntecedenteSeriacion;
+    }
+
+    public void setEstadoAntecedenteSeriacion(String estadoAntecedenteSeriacion) {
+        this.estadoAntecedenteSeriacion = estadoAntecedenteSeriacion;
     }
 
     public String getMensajeCorto() {

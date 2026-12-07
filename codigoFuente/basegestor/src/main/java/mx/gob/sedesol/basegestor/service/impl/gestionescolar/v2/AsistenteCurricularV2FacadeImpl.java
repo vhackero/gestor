@@ -219,7 +219,7 @@ public class AsistenteCurricularV2FacadeImpl implements AsistenteCurricularV2Fac
                             + ", asegurando una distribución equilibrada de tu carga académica.",
                     3));
             panel.getAcciones().add(crearAccion("CONFIRMAR_SELECCION", "Confirmar selección",
-                    "Verifica que la carga proyectada cumpla con los créditos del periodo activo. Al estar al corriente, tu selección asegura el cumplimiento en tiempo y forma de tu Programa Educativo.",
+                    "Verifica que la carga proyectada cumpla con los créditos del periodo activo. Al estar al corriente, tu selección asegura el cumplimiento en tiempo y forma de tu Programa educativo.",
                     4));
             return;
         }
