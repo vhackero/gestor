@@ -156,6 +156,30 @@ public class AsistenteCurricularV2ResultadoAdapterTest {
 	}
 
 	@Test
+	public void trayectoriaParcialMarcaComoNoCursadoUnPeriodoSinEvidenciaEntreDosPeriodosCursados() throws Exception {
+		TablaCurricularAsistidaBean bean = Mockito.mock(TablaCurricularAsistidaBean.class, Mockito.CALLS_REAL_METHODS);
+		AsistenteInscripcionContextoDTO contexto = new AsistenteInscripcionContextoDTO();
+		TrayectoriaPermanenciaDTO trayectoria = new TrayectoriaPermanenciaDTO();
+		trayectoria.setPeriodoPrimeraInscripcion("2024-1");
+		contexto.setTrayectoriaPermanencia(trayectoria);
+		PeriodoTrayectoriaV2DTO primero = new PeriodoTrayectoriaV2DTO();
+		primero.setPeriodo("2024-1");
+		primero.setParticipacionGrupo(Boolean.TRUE);
+		primero.setActaCerrada(Boolean.TRUE);
+		PeriodoTrayectoriaV2DTO posterior = new PeriodoTrayectoriaV2DTO();
+		posterior.setPeriodo("2026-2");
+		posterior.setParticipacionGrupo(Boolean.TRUE);
+		posterior.setActaCerrada(Boolean.TRUE);
+		contexto.setPeriodosTrayectoriaV2(Arrays.asList(primero, posterior));
+		inyectar(bean, "contexto", contexto);
+
+		assertEquals(bean.getEtiquetaPeriodoTrayectoria(Integer.valueOf(5)), "2026-1");
+		assertEquals(bean.getEstadoHitoTrayectoria(Integer.valueOf(5)), "no-cursado");
+		assertEquals(bean.getEstadoHitoTrayectoria(Integer.valueOf(6)), "concluido");
+		assertEquals(bean.getEstadoHitoTrayectoria(Integer.valueOf(7)), "pendiente");
+	}
+
+	@Test
 	public void probarProyeccionConservaSeleccionYAbreSimuladorDespuesDeActualizarFormulario() throws Exception {
 		TablaCurricularAsistidaBean bean = Mockito.mock(TablaCurricularAsistidaBean.class, Mockito.CALLS_REAL_METHODS);
 		AsistenteInscripcionContextoDTO contexto = new AsistenteInscripcionContextoDTO();

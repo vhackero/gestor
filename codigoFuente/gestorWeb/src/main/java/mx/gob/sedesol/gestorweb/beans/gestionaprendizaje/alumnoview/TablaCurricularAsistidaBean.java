@@ -4846,7 +4846,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         if (evidenciaPeriodo != null && Boolean.TRUE.equals(evidenciaPeriodo.getBajaTemporalCompleta())) {
             return "baja-temporal";
         }
-        if (esPeriodoTranscurridoSinInscripcion(semestre, evidenciaPeriodo)) {
+        if (esPeriodoTranscurridoSinInscripcion(semestre, periodo, evidenciaPeriodo)) {
             return "no-cursado";
         }
         Integer transcurridos = contexto.getTrayectoriaPermanencia().getPeriodosAcademicosTranscurridos();
@@ -4883,16 +4883,54 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         return null;
     }
 
-    private boolean esPeriodoTranscurridoSinInscripcion(Integer semestre, PeriodoTrayectoriaV2DTO evidenciaPeriodo) {
+    private boolean esPeriodoTranscurridoSinInscripcion(Integer semestre, String periodo,
+            PeriodoTrayectoriaV2DTO evidenciaPeriodo) {
         if (semestre == null || contexto == null || contexto.getTrayectoriaPermanencia() == null) {
             return false;
         }
         Integer transcurridos = contexto.getTrayectoriaPermanencia().getPeriodosAcademicosTranscurridos();
-        if (transcurridos == null || semestre.intValue() > transcurridos.intValue()) {
+        if (transcurridos != null) {
+            if (semestre.intValue() > transcurridos.intValue()) {
+                return false;
+            }
+            return !tieneEvidenciaDeCursamiento(evidenciaPeriodo);
+        }
+        return esHuecoIntermedioSinCursamiento(periodo, evidenciaPeriodo);
+    }
+
+    /**
+     * Sin contador consolidado, sólo marca un hueco cuando hay evidencia posterior:
+     * evita convertir periodos futuros en inactividad del estudiante.
+     */
+    private boolean esHuecoIntermedioSinCursamiento(String periodo, PeriodoTrayectoriaV2DTO evidenciaPeriodo) {
+        if (!esPeriodoAcademicoValido(periodo) || tieneEvidenciaDeCursamiento(evidenciaPeriodo)
+                || contexto == null || contexto.getPeriodosTrayectoriaV2() == null) {
             return false;
         }
-        return evidenciaPeriodo == null || (!Boolean.TRUE.equals(evidenciaPeriodo.getParticipacionGrupo())
-                && !Boolean.TRUE.equals(evidenciaPeriodo.getInscripcionFormal()));
+        String primero = null;
+        String ultimo = null;
+        for (PeriodoTrayectoriaV2DTO candidato : contexto.getPeriodosTrayectoriaV2()) {
+            if (candidato == null || !esPeriodoAcademicoValido(candidato.getPeriodo())
+                    || !tieneEvidenciaDeCursamiento(candidato)) {
+                continue;
+            }
+            if (primero == null || candidato.getPeriodo().compareTo(primero) < 0) {
+                primero = candidato.getPeriodo();
+            }
+            if (ultimo == null || candidato.getPeriodo().compareTo(ultimo) > 0) {
+                ultimo = candidato.getPeriodo();
+            }
+        }
+        return primero != null && ultimo != null && periodo.compareTo(primero) > 0
+                && periodo.compareTo(ultimo) < 0;
+    }
+
+    private static boolean tieneEvidenciaDeCursamiento(PeriodoTrayectoriaV2DTO periodo) {
+        return periodo != null && (Boolean.TRUE.equals(periodo.getParticipacionGrupo())
+                || Boolean.TRUE.equals(periodo.getInscripcionFormal())
+                || Boolean.TRUE.equals(periodo.getCalificacionFinal())
+                || Boolean.TRUE.equals(periodo.getNpBajaParcial())
+                || Boolean.TRUE.equals(periodo.getBajaTemporalCompleta()));
     }
 
     public String getEtiquetaPeriodoTrayectoria(Integer semestre) {
