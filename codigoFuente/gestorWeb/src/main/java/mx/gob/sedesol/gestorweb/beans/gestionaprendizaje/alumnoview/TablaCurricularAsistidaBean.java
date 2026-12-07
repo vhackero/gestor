@@ -875,6 +875,14 @@ public class TablaCurricularAsistidaBean extends BaseBean {
                 && !("EN_CURSO".equalsIgnoreCase(estado) || "EN CURSO".equalsIgnoreCase(estado));
     }
 
+    /**
+     * Punto de entrada para la expresion de metodo de JSF en la vista del
+     * simulador. Conserva la misma regla que el getter parametrizado.
+     */
+    public boolean seleccionableEnSimulador(FilaAsistidaDTO fila) {
+        return isSeleccionableEnSimulador(fila);
+    }
+
     /** Recalcula la única excepción de selección interbloque de RN-8.1 en modo sombra. */
     public void actualizarSeleccionInterbloque() {
         indicePestanaActiva = getIndicePestanaSimulador();

@@ -78,10 +78,12 @@ public class AsistenteCurricularV2ResultadoAdapterTest {
 		assertEquals(bean.getEstatusPeriodoVisible(fila), "En curso - resultado pendiente");
 		assertEquals(bean.getPrioridadVisible(fila), "Opcional");
 		assertFalse(bean.isSeleccionableEnSimulador(fila));
+		assertFalse(bean.seleccionableEnSimulador(fila));
 		fila.setPrioridad("PRIORITARIA");
 		fila.setEstatusPeriodo("Por cursar");
 		assertEquals(bean.getPrioridadVisible(fila), "Prioritaria");
 		assertTrue(bean.isSeleccionableEnSimulador(fila));
+		assertTrue(bean.seleccionableEnSimulador(fila));
 	}
 
 	@Test
