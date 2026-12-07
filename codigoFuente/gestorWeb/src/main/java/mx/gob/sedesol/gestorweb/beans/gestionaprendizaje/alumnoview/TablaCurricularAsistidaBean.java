@@ -4860,12 +4860,11 @@ public class TablaCurricularAsistidaBean extends BaseBean {
             return "actual";
         }
         Integer concluidos = contexto.getTrayectoriaPermanencia().getSemestresConcluidos();
-        if (concluidos != null && semestre.intValue() <= concluidos.intValue()
-                && evidenciaPeriodo != null && Boolean.TRUE.equals(evidenciaPeriodo.getActaCerrada())) {
+        if (evidenciaPeriodo != null && Boolean.TRUE.equals(evidenciaPeriodo.getActaCerrada())
+                && (concluidos == null || semestre.intValue() <= concluidos.intValue())) {
             return "concluido";
         }
-        if (concluidos != null && semestre.intValue() <= concluidos.intValue()
-                && evidenciaPeriodo != null && (Boolean.TRUE.equals(evidenciaPeriodo.getParticipacionGrupo())
+        if (evidenciaPeriodo != null && (Boolean.TRUE.equals(evidenciaPeriodo.getParticipacionGrupo())
                         || Boolean.TRUE.equals(evidenciaPeriodo.getInscripcionFormal()))) {
             return "pendiente-acta";
         }
@@ -4900,7 +4899,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         if (semestre == null || contexto == null || contexto.getTrayectoriaPermanencia() == null) {
             return "";
         }
-        String primerPeriodo = contexto.getTrayectoriaPermanencia().getPeriodoPrimeraInscripcion();
+        String primerPeriodo = resolverPrimerPeriodoTrayectoria();
         if (StringUtils.isBlank(primerPeriodo) || !primerPeriodo.matches("\\d{4}-[12]")) {
             return "";
         }
@@ -4917,6 +4916,21 @@ public class TablaCurricularAsistidaBean extends BaseBean {
             }
         }
         return anio + "-" + termino;
+    }
+
+    /** Usa hechos de participación para rotular la línea si falta el calendario de corte. */
+    private String resolverPrimerPeriodoTrayectoria() {
+        String primerPeriodo = contexto.getTrayectoriaPermanencia().getPeriodoPrimeraInscripcion();
+        if (esPeriodoAcademicoValido(primerPeriodo)) return primerPeriodo;
+        if (contexto.getPeriodosTrayectoriaV2() == null) return null;
+        String resultado = null;
+        for (PeriodoTrayectoriaV2DTO periodo : contexto.getPeriodosTrayectoriaV2()) {
+            if (periodo == null || !esPeriodoAcademicoValido(periodo.getPeriodo())) continue;
+            if (resultado == null || periodo.getPeriodo().compareTo(resultado) < 0) {
+                resultado = periodo.getPeriodo();
+            }
+        }
+        return resultado;
     }
 
     private int contarUnidadesActualesPorTipo(String tipo) {
@@ -5608,9 +5622,11 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     public String getResumenTrayectoriaPermanencia() {
         if (contexto == null || contexto.getTrayectoriaPermanencia() == null) return "";
         String sujeto = vistaGestor ? "el ingreso del estudiante" : "tu ingreso";
+        Integer transcurridos = contexto.getTrayectoriaPermanencia().getPeriodosAcademicosTranscurridos();
+        Integer concluidos = contexto.getTrayectoriaPermanencia().getSemestresConcluidos();
         return "Periodos calendario desde " + sujeto + ": "
-                + contexto.getTrayectoriaPermanencia().getPeriodosAcademicosTranscurridos() + " ("
-                + contexto.getTrayectoriaPermanencia().getSemestresConcluidos() + " periodos concluidos y "
+                + (transcurridos == null ? "información parcial" : transcurridos) + " ("
+                + (concluidos == null ? "cierre pendiente de confirmar" : concluidos + " periodos concluidos") + " y "
                 + (Boolean.TRUE.equals(contexto.getTrayectoriaPermanencia().getSemestreEnCurso()) ? "uno en curso" : "ninguno en curso")
                 + ") · Semestre curricular máximo con actividad: " + getSemestreCurricularMaximoConActividad();
     }

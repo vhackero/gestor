@@ -134,6 +134,28 @@ public class AsistenteCurricularV2ResultadoAdapterTest {
 	}
 
 	@Test
+	public void trayectoriaParcialNoMuestraValoresNulosYUsaElPrimerPeriodoConEvidencia() throws Exception {
+		TablaCurricularAsistidaBean bean = Mockito.mock(TablaCurricularAsistidaBean.class, Mockito.CALLS_REAL_METHODS);
+		mx.gob.sedesol.basegestor.commons.dto.gestionescolar.AsistenteInscripcionContextoDTO contexto =
+				new mx.gob.sedesol.basegestor.commons.dto.gestionescolar.AsistenteInscripcionContextoDTO();
+		mx.gob.sedesol.basegestor.commons.dto.gestionescolar.TrayectoriaPermanenciaDTO trayectoria =
+				new mx.gob.sedesol.basegestor.commons.dto.gestionescolar.TrayectoriaPermanenciaDTO();
+		contexto.setTrayectoriaPermanencia(trayectoria);
+		mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.PeriodoTrayectoriaV2DTO periodo =
+				new mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.PeriodoTrayectoriaV2DTO();
+		periodo.setPeriodo("2024-1");
+		periodo.setActaCerrada(Boolean.TRUE);
+		periodo.setParticipacionGrupo(Boolean.TRUE);
+		contexto.setPeriodosTrayectoriaV2(Arrays.asList(periodo));
+		inyectar(bean, "contexto", contexto);
+
+		assertTrue(bean.getResumenTrayectoriaPermanencia().contains("información parcial"));
+		assertFalse(bean.getResumenTrayectoriaPermanencia().contains("null"));
+		assertEquals(bean.getEtiquetaPeriodoTrayectoria(Integer.valueOf(1)), "2024-1");
+		assertEquals(bean.getEstadoHitoTrayectoria(Integer.valueOf(1)), "concluido");
+	}
+
+	@Test
 	public void probarProyeccionConservaSeleccionYAbreSimuladorDespuesDeActualizarFormulario() throws Exception {
 		TablaCurricularAsistidaBean bean = Mockito.mock(TablaCurricularAsistidaBean.class, Mockito.CALLS_REAL_METHODS);
 		AsistenteInscripcionContextoDTO contexto = new AsistenteInscripcionContextoDTO();
