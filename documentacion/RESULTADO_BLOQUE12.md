@@ -361,11 +361,11 @@ Cobertura directa de la ruta visible:
 ### 2. Tablero "Situación del estudiante"
 
 El indicador anterior estaba en `HubTrayectoriaEstudiante.xhtml:385` y consumía
-`#{expedienteAlumnoBean.unidadesBloqueadasOrientacionCurricularV2}`. Ese getter recorre
-`ResultadoEvaluacionCurricularV2DTO#getDecisiones()` y cuenta cada decisión de la **malla
+`#{expedienteAlumnoBean.unidadesBloqueadasOrientacionCurricularV2}`. Ese getter recorría
+`ResultadoEvaluacionCurricularV2DTO#getDecisiones()` y contaba cada decisión de la **malla
 completa** con `habilitada=false`; por eso el número observado `45` no era el mismo conjunto
-restringido del Simulador/Validación. La disminución `46 -> 45` es consistente con que ENEB dejó
-de integrar las no disponibles después de 12-A; ENEMS conserva la condición de seriación.
+restringido del Simulador/Validación. La relación entre la variación `46 -> 45` y ENEB no quedó
+verificada: el conteo mezclaba UD acreditadas, no ofertadas y condiciones curriculares.
 
 El indicador conserva exactamente ese universo, pero ahora se denomina **UD del plan aún no
 disponibles**. Debajo muestra sólo causas con valor mayor que cero mediante
@@ -415,3 +415,64 @@ Resultado de la ejecución completa posterior al cambio:
 |---|---|---:|
 | `basegestor` | `cd codigoFuente/basegestor && mvn -q clean test` | 885 pruebas, 0 fallas, 0 errores, 0 omitidas |
 | `gestorWeb` | `cd codigoFuente/gestorWeb && mvn -q clean test` | 120 pruebas, 0 fallas, 0 errores, 0 omitidas |
+
+## Anexo 12-K - disponibilidad real de UD del plan en el tablero gestor
+
+Fecha: 2026-12-07. Alcance: lectura y presentación en modo sombra. No se modifican
+inscripciones, oferta, calificaciones, bajas, tickets ni evidencias.
+
+### Diagnóstico y corrección
+
+La causa del valor `45` era que el tablero contaba todas las decisiones V2 con
+`habilitada=false`. Ese atributo también es falso para una UD acreditada que no se vuelve a
+ofertar; por lo tanto no representa una UD pendiente de oferta.
+
+El nuevo cálculo usa `AsistenteInscripcionContextoDTO#unidadesMapaPlan`, agrupa por `clave` y
+elige una sola categoría por UD distinta, con esta precedencia: acreditada o regularizada, en
+curso, ofertada pendiente y pendiente de ofertar. Las variantes B1/B2 de una misma optativa se
+cuentan una vez. Así se cumple el invariante:
+
+```text
+Acreditadas + En curso + Ofertadas + Pendientes de ofertar = UD distintas del plan
+```
+
+El indicador principal es exclusivamente **Pendientes de ofertar**: UD no acreditadas ni en curso
+que no están en la oferta del periodo. Seriación condicionada y revisión se muestran debajo, con
+sus claves, sin incorporarse al número principal si la UD ya está ofertada.
+
+| Escenario sintético de la ruta real del tablero | Resultado obtenido |
+|---|---|
+| Plan de 50 UD: 40 acreditadas, 6 ofertadas en `2027-1`, 4 posteriores sin oferta; una de las ofertadas es `ENEMS` con seriación condicionada y una clave se repite entre B1/B2 | `UD del plan aún no disponibles: 4`; `Acreditadas: 40 · Ofertadas en 2027-1: 6 · Pendientes de ofertar: 4`; desglose `Seriación: 1 (ENEMS)`; suma 50. |
+| Una UD pendiente de semestre anterior también ofertada | `Ofertadas en 2027-1: 7` y `Pendientes de ofertar: 3`; la suma permanece 50. |
+
+La variable `B11_ID_PERSONA_CASO_QA` no está definida en la sesión de ejecución disponible.
+Por esa razón no se realizó una consulta individual ni se registraron identificadores personales.
+Al ejecutar con esa variable en el ambiente QA, el diagnóstico solicitado puede listar sólo
+clave, estado, causa y duplicidad; la corrección no depende de que ese dato esté disponible.
+
+### Presentación y pruebas
+
+La ruta renderizada es
+`HubTrayectoriaEstudiante.xhtml` mediante:
+
+- `#{expedienteAlumnoBean.unidadesBloqueadasOrientacionCurricularV2}` para el número principal.
+- `#{expedienteAlumnoBean.resumenDisponibilidadPlanOrientacionCurricularV2}` para la línea
+  `Acreditadas / Ofertadas / Pendientes de ofertar / En curso`.
+- `#{expedienteAlumnoBean.desgloseUnidadesNoDisponiblesOrientacionCurricularV2}` para seriación
+  y revisión con claves.
+
+Cobertura directa:
+
+- `HubTrayectoriaOrientacionV2Test#tableroCuentaDisponibilidadPorClaveSinIncluirAcreditadasNiDuplicarBloques`.
+- `HubTrayectoriaOrientacionV2Test#tableroCuentaPendienteAnteriorOfertadaDentroDeLaOfertaDelPeriodo`.
+- `HubTrayectoriaOrientacionV2Test#tableroUsaNombreYDesgloseDeNoDisponiblesSobreTodaLaMalla`.
+
+Estas pruebas fallan con el cálculo anterior basado en `habilitada=false`, porque las 40 UD
+acreditadas incrementaban indebidamente el número principal.
+
+### Regresión
+
+| Módulo | Comando sin filtros | Resultado de Surefire |
+|---|---|---:|
+| `basegestor` | `cd codigoFuente/basegestor && mvn -q clean test` | 885 pruebas, 0 fallas, 0 errores, 0 omitidas |
+| `gestorWeb` | `cd codigoFuente/gestorWeb && mvn -q clean test` | 121 pruebas, 0 fallas, 0 errores, 0 omitidas |

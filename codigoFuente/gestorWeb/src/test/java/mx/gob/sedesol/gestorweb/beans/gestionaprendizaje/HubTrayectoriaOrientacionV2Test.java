@@ -81,7 +81,9 @@ public class HubTrayectoriaOrientacionV2Test {
             assertEquals(bean.getSituacionOrientacionCurricularV2(), "Irregular");
             assertEquals(bean.getCargaMaximaOrientacionCurricularV2(), "6 UD");
             assertEquals(bean.getUnidadesPrioritariasOrientacionCurricularV2(), 1);
-            assertEquals(bean.getUnidadesBloqueadasOrientacionCurricularV2(), 1);
+			assertEquals(bean.getUnidadesBloqueadasOrientacionCurricularV2(), 0);
+			assertEquals(bean.getResumenDisponibilidadPlanOrientacionCurricularV2(),
+					"Acreditadas: 0 · Ofertadas en 2027-1: 1 · Pendientes de ofertar: 0");
 			assertEquals(bean.getDesgloseUnidadesNoDisponiblesOrientacionCurricularV2(), "Seriación: 1 (ENEMS)");
             assertTrue(bean.getTemasOrientacionCurricularV2().contains(
                     "Verifica la UD antecedente: las unidades subsecuentes podrán cursarse cuando se cubra el requisito de seriación aplicable."));
@@ -97,12 +99,13 @@ public class HubTrayectoriaOrientacionV2Test {
                 "WebContent/views/private/gestionAprendizaje/HubTrayectoriaEstudiante.xhtml")), StandardCharsets.UTF_8);
 
         assertTrue(vista.contains("UD del plan aún no disponibles"));
+		assertTrue(vista.contains("resumenDisponibilidadPlanOrientacionCurricularV2"));
         assertTrue(vista.contains("desgloseUnidadesNoDisponiblesOrientacionCurricularV2"));
         assertFalse(vista.contains(">UD con restricción<"));
     }
 
     @Test
-    public void tableroDesglosaElUniversoCompletoYSoloExponeSeriacionRevisionOfertadas() throws Exception {
+    public void tableroCuentaDisponibilidadPorClaveSinIncluirAcreditadasNiDuplicarBloques() throws Exception {
         FacesContext faces = Mockito.mock(FacesContext.class);
         ExternalContext external = Mockito.mock(ExternalContext.class);
         Mockito.when(faces.getExternalContext()).thenReturn(external);
@@ -111,18 +114,26 @@ public class HubTrayectoriaOrientacionV2Test {
         try {
             AsistenteInscripcionService servicio = Mockito.mock(AsistenteInscripcionService.class);
             ResultadoEvaluacionCurricularV2DTO resultado = new ResultadoEvaluacionCurricularV2DTO();
-            resultado.setSemestreReferencia(Integer.valueOf(5));
             AsistenteInscripcionContextoDTO contexto = new AsistenteInscripcionContextoDTO();
             contexto.setPeriodoActivo("2027-1");
 
-            agregarNoDisponible(resultado, contexto, 1L, "SINOF", 3, false, EstadoSeriacionUnidadDTO.SIN_SERIACION, null);
-            agregarNoDisponible(resultado, contexto, 2L, "POST", 7, true, EstadoSeriacionUnidadDTO.SIN_SERIACION, null);
-            agregarNoDisponible(resultado, contexto, 3L, "ENEMS", 5, true, EstadoSeriacionUnidadDTO.CONDICIONADA,
-                    CodigoMotivoCurricularV2.SERIACION_DIRECTA);
-            agregarNoDisponible(resultado, contexto, 4L, "REV", 5, true, EstadoSeriacionUnidadDTO.EN_REVISION,
-                    CodigoMotivoCurricularV2.DATOS_INSUFICIENTES);
-            agregarNoDisponible(resultado, contexto, 5L, "OTRA", 5, true, EstadoSeriacionUnidadDTO.SIN_SERIACION,
-                    CodigoMotivoCurricularV2.LIMITE_INTENTOS);
+			for (int i = 1; i <= 40; i++) {
+				agregarUnidad(contexto, Long.valueOf(i), "AC" + i, "ACREDITADA", false, 1,
+						EstadoSeriacionUnidadDTO.SIN_SERIACION);
+			}
+			for (int i = 1; i <= 6; i++) {
+				agregarUnidad(contexto, Long.valueOf(100 + i), i == 6 ? "ENEMS" : "OF" + i, "NO_INSCRITA", true, 7,
+						EstadoSeriacionUnidadDTO.SIN_SERIACION);
+			}
+			// La misma optativa aparece en B1 y B2, pero es una sola UD del plan.
+			agregarUnidad(contexto, Long.valueOf(201), "OF1", "NO_INSCRITA", true, 7,
+					EstadoSeriacionUnidadDTO.SIN_SERIACION);
+			for (int i = 1; i <= 4; i++) {
+				agregarUnidad(contexto, Long.valueOf(200 + i), "PE" + i, "NO_INSCRITA", false, 8,
+						EstadoSeriacionUnidadDTO.SIN_SERIACION);
+			}
+			agregarNoDisponible(resultado, contexto, 106L, "ENEMS", 7, true,
+					EstadoSeriacionUnidadDTO.CONDICIONADA, CodigoMotivoCurricularV2.SERIACION_DIRECTA);
 
             Mockito.when(servicio.obtenerEvaluacionCurricularSombra(Long.valueOf(43L))).thenReturn(resultado);
             Mockito.when(servicio.obtenerContextoAsistido(Long.valueOf(43L))).thenReturn(contexto);
@@ -133,13 +144,56 @@ public class HubTrayectoriaOrientacionV2Test {
             bean.setAsistenteInscripcionService(servicio);
             bean.cargarResumenOrientacionCurricularV2();
 
-            assertEquals(bean.getUnidadesBloqueadasOrientacionCurricularV2(), 5);
+			assertEquals(bean.getUnidadesBloqueadasOrientacionCurricularV2(), 4);
+			assertEquals(bean.getUnidadesAcreditadasPlanOrientacionCurricularV2(), 40);
+			assertEquals(bean.getUnidadesOfertadasPlanOrientacionCurricularV2(), 6);
+			assertEquals(bean.getUnidadesEnCursoPlanOrientacionCurricularV2(), 0);
+			assertEquals(bean.getTotalUnidadesPlanOrientacionCurricularV2(), 50);
+			assertEquals(bean.getUnidadesAcreditadasPlanOrientacionCurricularV2()
+					+ bean.getUnidadesEnCursoPlanOrientacionCurricularV2()
+					+ bean.getUnidadesOfertadasPlanOrientacionCurricularV2()
+					+ bean.getUnidadesBloqueadasOrientacionCurricularV2(), 50);
+			assertEquals(bean.getResumenDisponibilidadPlanOrientacionCurricularV2(),
+					"Acreditadas: 40 · Ofertadas en 2027-1: 6 · Pendientes de ofertar: 4");
             assertEquals(bean.getDesgloseUnidadesNoDisponiblesOrientacionCurricularV2(),
-                    "Sin oferta en 2027-1: 1 · Semestres posteriores: 1 · Seriación: 1 (ENEMS) · En revisión: 1 · Otras condiciones: 1");
+					"Seriación: 1 (ENEMS)");
         } finally {
             ContextoFaces.activar(null);
         }
     }
+
+	@Test
+	public void tableroCuentaPendienteAnteriorOfertadaDentroDeLaOfertaDelPeriodo() throws Exception {
+		FacesContext faces = Mockito.mock(FacesContext.class);
+		ExternalContext external = Mockito.mock(ExternalContext.class);
+		Mockito.when(faces.getExternalContext()).thenReturn(external);
+		Mockito.when(faces.getAttributes()).thenReturn(new HashMap<Object, Object>());
+		ContextoFaces.activar(faces);
+		try {
+			AsistenteInscripcionService servicio = Mockito.mock(AsistenteInscripcionService.class);
+			ResultadoEvaluacionCurricularV2DTO resultado = new ResultadoEvaluacionCurricularV2DTO();
+			AsistenteInscripcionContextoDTO contexto = new AsistenteInscripcionContextoDTO();
+			contexto.setPeriodoActivo("2027-1");
+			for (int i = 1; i <= 40; i++) agregarUnidad(contexto, Long.valueOf(i), "AC" + i, "ACREDITADA", false, 1, EstadoSeriacionUnidadDTO.SIN_SERIACION);
+			for (int i = 1; i <= 7; i++) agregarUnidad(contexto, Long.valueOf(100 + i), "OF" + i, "NO_INSCRITA", true, i == 7 ? 3 : 7, EstadoSeriacionUnidadDTO.SIN_SERIACION);
+			for (int i = 1; i <= 3; i++) agregarUnidad(contexto, Long.valueOf(200 + i), "PE" + i, "NO_INSCRITA", false, 8, EstadoSeriacionUnidadDTO.SIN_SERIACION);
+			Mockito.when(servicio.obtenerEvaluacionCurricularSombra(Long.valueOf(44L))).thenReturn(resultado);
+			Mockito.when(servicio.obtenerContextoAsistido(Long.valueOf(44L))).thenReturn(contexto);
+			PersonaDTO persona = new PersonaDTO();
+			persona.setIdPersona(Long.valueOf(44L));
+			ExpedienteAlumnoBean bean = new ExpedienteAlumnoBean();
+			bean.setPersonaDTO(persona);
+			bean.setAsistenteInscripcionService(servicio);
+			bean.cargarResumenOrientacionCurricularV2();
+
+			assertEquals(bean.getUnidadesOfertadasPlanOrientacionCurricularV2(), 7);
+			assertEquals(bean.getUnidadesBloqueadasOrientacionCurricularV2(), 3);
+			assertEquals(bean.getResumenDisponibilidadPlanOrientacionCurricularV2(),
+					"Acreditadas: 40 · Ofertadas en 2027-1: 7 · Pendientes de ofertar: 3");
+		} finally {
+			ContextoFaces.activar(null);
+		}
+	}
 
     private void agregarNoDisponible(ResultadoEvaluacionCurricularV2DTO resultado,
             AsistenteInscripcionContextoDTO contexto, Long id, String clave, int semestre, boolean ofertada,
@@ -158,6 +212,18 @@ public class HubTrayectoriaOrientacionV2Test {
         unidad.setEstadoSeriacion(estadoSeriacion);
         contexto.getUnidadesMapaPlan().add(unidad);
     }
+
+	private void agregarUnidad(AsistenteInscripcionContextoDTO contexto, Long id, String clave,
+			String estatusHistorico, boolean ofertada, int semestre, EstadoSeriacionUnidadDTO estadoSeriacion) {
+		UnidadDecisionInscripcionDTO unidad = new UnidadDecisionInscripcionDTO();
+		unidad.setUdId(id);
+		unidad.setClave(clave);
+		unidad.setEstatusHistorico(estatusHistorico);
+		unidad.setOfertada(Boolean.valueOf(ofertada));
+		unidad.setSemestre(Integer.valueOf(semestre));
+		unidad.setEstadoSeriacion(estadoSeriacion);
+		contexto.getUnidadesMapaPlan().add(unidad);
+	}
 
     @Test
     public void hubDesconectaLaBandejaHistoricaDeTicketsYEvidencias() throws Exception {
