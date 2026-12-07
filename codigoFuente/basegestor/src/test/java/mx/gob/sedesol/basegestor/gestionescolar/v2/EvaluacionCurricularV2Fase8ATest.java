@@ -171,6 +171,11 @@ public class EvaluacionCurricularV2Fase8ATest {
         ResultadoEvaluacionCurricularV2DTO resultado = servicio.evaluarSombra(contexto);
         assertEquals(relacion(resultado.getEvaluacionCargaAcademica()).getDecision(), EstadoCumplimientoSeriacionV2.CONDICIONADA);
         assertEquals(decision(resultado, 2L).getEstadoOperativoInterbloque(), "PENDIENTE_POR_SERIACION");
+        assertTrue(resultado.getReglasEvaluadas().contains(
+                mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.CodigoReglaCurricularV2.RN_4_3));
+        assertTrue(decision(resultado, 2L).getTrazas().stream().anyMatch(traza ->
+                traza.getCodigoRegla() == mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.CodigoReglaCurricularV2.RN_4_3
+                && "RN43_PENDIENTE_POR_SERIACION_CUENTA_CARGA".equals(traza.getResultado())));
         assertEquals(contexto.getIdsUnidadesPretendidas().size(), 2);
     }
 

@@ -480,6 +480,13 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
                     "RN81_" + estado, relacion.getEvidencia() + "; " + detalle);
             decision.getTrazas().add(traza);
             resultado.getTrazas().add(traza);
+            if ("PENDIENTE_POR_SERIACION".equals(relacion.getEstadoOperativoInterbloque())) {
+                TrazaReglaAplicadaV2DTO trazaCarga = crearTraza(contexto, CodigoReglaCurricularV2.RN_4_3,
+                        null, 65, "RN43_PENDIENTE_POR_SERIACION_CUENTA_CARGA",
+                        relacion.getEvidencia() + "; la subsecuente cuenta una vez para la carga mínima y máxima.");
+                decision.getTrazas().add(trazaCarga);
+                resultado.getTrazas().add(trazaCarga);
+            }
         }
     }
 

@@ -98,24 +98,38 @@ public class SimuladorCurricularV2ServiceImpl implements SimuladorCurricularV2Se
 
     private void aplicarCargaV2(ResultadoEvaluacionCurricularV2DTO evaluacion,
             int cargaSeleccionada, ResultadoSimulacionDTO resultado) {
+        boolean incluyePendientePorSeriacion = incluyePendientePorSeriacion(evaluacion);
+        String reglaCarga = incluyePendientePorSeriacion ? "RN_4_3" : "RN_4_2";
+        String referenciaRegla = incluyePendientePorSeriacion ? "RN-4.3" : "RN-4.2";
         Integer minima = obtenerCargaMinimaV2(evaluacion);
         if (minima != null && cargaSeleccionada < minima.intValue()) {
-            resultado.getMotivos().add(new MotivoDecisionDTO("RN_4_1", "ALTA",
+            resultado.getMotivos().add(new MotivoDecisionDTO(incluyePendientePorSeriacion ? "RN_4_3" : "RN_4_1", "ALTA",
                     "Carga mínima no cubierta", "La selección contiene " + cargaSeleccionada
-                    + " UD y no alcanza la carga mínima " + minima + " determinada por RN-4.1.",
+                    + " UD y no alcanza la carga mínima " + minima + " determinada por " + referenciaRegla + ".",
                     "Agrega UD habilitadas hasta cumplir la carga mínima aplicable.", Boolean.TRUE));
         }
         Integer maxima = obtenerCargaMaximaV2(evaluacion);
         if (maxima == null) {
-            resultado.getMotivos().add(new MotivoDecisionDTO("RN_4_2", "ALTA",
+            resultado.getMotivos().add(new MotivoDecisionDTO(reglaCarga, "ALTA",
                     "Carga máxima en revisión", detalleCargaMaximaNoDeterminada(evaluacion),
                     "Verifica el historial académico y vuelve a consultar antes de definir tu carga.", Boolean.TRUE));
         } else if (cargaSeleccionada > maxima.intValue()) {
-            resultado.getMotivos().add(new MotivoDecisionDTO("RN_4_2", "ALTA",
+            resultado.getMotivos().add(new MotivoDecisionDTO(reglaCarga, "ALTA",
                     "Carga máxima excedida", "La selección contiene " + cargaSeleccionada
-                    + " UD y excede la carga máxima " + maxima + " determinada por RN-4.2.",
-                    "Reduce la selección conforme a RN-4.2.", Boolean.TRUE));
+                    + " UD y excede la carga máxima " + maxima + " determinada por " + referenciaRegla + ".",
+                    "Reduce la selección conforme a " + referenciaRegla + ".", Boolean.TRUE));
         }
+    }
+
+    /** RN-4.3 aplica cuando la selección incluye una subsecuente interbloque. */
+    private boolean incluyePendientePorSeriacion(ResultadoEvaluacionCurricularV2DTO evaluacion) {
+        if (evaluacion == null || evaluacion.getDecisiones() == null) return false;
+        for (DecisionUnidadCurricularV2DTO decision : evaluacion.getDecisiones()) {
+            if (decision != null && "PENDIENTE_POR_SERIACION".equals(decision.getEstadoOperativoInterbloque())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private Integer obtenerCargaMinimaV2(ResultadoEvaluacionCurricularV2DTO evaluacion) {

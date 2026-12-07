@@ -63,7 +63,9 @@ public class SimuladorCurricularV2ServiceTest {
   ResultadoEvaluacionCurricularV2DTO v2=resultadoConCarga(true,6,"IRREGULAR");
   v2.getDecisiones().get(1).setEstadoOperativoInterbloque("PENDIENTE_POR_SERIACION");
   assertTrue(servicio(fuenteConUnidades(7),v2).simularSombra(9L,seleccion(6)).getValida());
-  assertFalse(servicio(fuenteConUnidades(7),v2).simularSombra(9L,seleccion(7)).getValida());
+  mx.gob.sedesol.basegestor.commons.dto.gestionescolar.ResultadoSimulacionDTO resultado=servicio(fuenteConUnidades(7),v2).simularSombra(9L,seleccion(7));
+  assertFalse(resultado.getValida()); assertEquals(resultado.getMotivos().get(0).getCodigo(),"RN_4_3");
+  assertTrue(resultado.getMotivos().get(0).getMensajeDetallado().contains("RN-4.3"));
  }
  @Test public void f12A1B04RestriccionV2PorSeriacionConservaCodigoDelMotor() throws Exception {
   ResultadoEvaluacionCurricularV2DTO v2=resultadoConCarga(false,8,"REGULAR"); v2.getDecisiones().get(6).getMotivos().add(mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.CodigoMotivoCurricularV2.SERIACION_DIRECTA);

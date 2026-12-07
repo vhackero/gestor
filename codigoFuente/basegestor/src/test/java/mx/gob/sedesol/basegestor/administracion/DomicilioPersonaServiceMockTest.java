@@ -6,15 +6,12 @@ import static org.junit.Assert.assertTrue;
 import java.util.Date;
 import org.apache.log4j.Logger;
 import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.testng.annotations.Test;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.MockitoAnnotations;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
 import mx.gob.sedesol.basegestor.commons.dto.admin.DomicilioPersonaDTO;
 import mx.gob.sedesol.basegestor.commons.dto.admin.PersonaDTO;
 import mx.gob.sedesol.basegestor.commons.dto.admin.ResultadoDTO;
@@ -29,9 +26,17 @@ import mx.gob.sedesol.basegestor.service.impl.admin.DomicilioPersonaServiceImpl;
 
 
 
-@RunWith(SpringJUnit4ClassRunner.class)
-@ContextConfiguration(locations = { "classpath*:spring/applicationContext.xml" })
 public class DomicilioPersonaServiceMockTest {
+
+	/**
+	 * Los casos históricos de esta clase permanecen comentados. TestNG 5 no puede
+	 * descubrir una clase JUnit sin métodos ejecutables y aborta la suite completa.
+	 */
+	@Test
+	public void claseHistoricaSinCasosActivosSeDescubreCorrectamente() {
+		assertTrue(true);
+	}
+
 /*	
 	/**
 	 * Variable logger

@@ -3222,8 +3222,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
             texto.append(vistaGestor ? "Hay " + pendientesInterbloque + " UD pendiente por seriación interbloque: "
                     : "Tienes " + pendientesInterbloque + " UD pendiente por seriación interbloque: ")
                     .append(clavesPendientesPorSeriacion()).append(". ")
-                    .append(vistaGestor ? "La subsecuente puede registrarse si el estudiante incluye la antecedente del bloque 1."
-                            : "Puedes registrarla si incluyes su antecedente del bloque 1.");
+                    .append(detallePendienteInterbloque(vistaGestor));
         } else if (getConteoSeriacionPanel() > 0) {
             texto.append("Se detectan bloqueos de seriación en ")
                     .append(clavesBloqueadasSeriacion()).append(vistaGestor
@@ -3261,6 +3260,22 @@ public class TablaCurricularAsistidaBean extends BaseBean {
                 && "PENDIENTE_POR_SERIACION".equalsIgnoreCase(fila.getEstatusPeriodo())
                 && !StringUtils.isBlank(fila.getClave())) claves.add(fila.getClave());
         return claves.isEmpty() ? "la UD subsecuente" : StringUtils.join(claves, ", ");
+    }
+
+    private String detallePendienteInterbloque(boolean terceraPersona) {
+        for (FilaAsistidaDTO fila : obtenerFilasPlanas()) {
+            if (fila != null && "PENDIENTE_POR_SERIACION".equalsIgnoreCase(fila.getEstatusPeriodo())) {
+                String antecedente = valorTexto(fila.getAntecedenteClave(), "la antecedente del bloque 1");
+                return terceraPersona
+                        ? "La subsecuente puede registrarse si el estudiante incluye " + antecedente
+                                + " en el bloque 1. Si no la acredita, el registro de la subsecuente se cierra sin calificación ni consumo de oportunidad."
+                        : "Puedes registrarla si incluyes " + antecedente
+                                + " en el bloque 1. Si no la acreditas, el registro de la subsecuente se cierra sin calificación ni consumo de oportunidad.";
+            }
+        }
+        return terceraPersona
+                ? "La subsecuente puede registrarse si el estudiante incluye la antecedente del bloque 1."
+                : "Puedes registrarla si incluyes la antecedente del bloque 1.";
     }
 
     private String construirRespuestaPaqueteEvidencia() {
@@ -3350,8 +3365,11 @@ public class TablaCurricularAsistidaBean extends BaseBean {
                     + describirUnidades(pendientes) + " pendientes en tu trayectoria académica. En este momento no es posible realizar modificaciones a tu carga académica vigente. Para preparar tu siguiente reinscripción, te recomendamos:";
         }
         if (pendientes <= 0) {
-            return "Apreciable estudiante: te sugerimos priorizar las unidades didácticas recomendadas que cumplen la seriación, sin exceder "
+            String texto = "Apreciable estudiante: te sugerimos priorizar las unidades didácticas recomendadas que cumplen la seriación, sin exceder "
                     + cargaMaxima + " UD.";
+            return getConteoPendientesPorSeriacion() > 0
+                    ? texto + " " + detallePendienteInterbloque(true)
+                    : texto;
         }
         List<String> claves = obtenerClavesPendientesParaOrientacion();
         String unidad = pendientes == 1 ? "unidad didáctica pendiente" : "unidades didácticas pendientes";
@@ -3370,7 +3388,8 @@ public class TablaCurricularAsistidaBean extends BaseBean {
             if (fila != null && "PENDIENTE_POR_SERIACION".equalsIgnoreCase(fila.getEstatusPeriodo())) {
                 return valorTexto(fila.getClave(), "La UD subsecuente")
                         + " puede registrarse pendiente por seriación si incluyes "
-                        + valorTexto(fila.getAntecedenteClave(), "su antecedente") + " en el bloque 1";
+                        + valorTexto(fila.getAntecedenteClave(), "su antecedente")
+                        + " en el bloque 1. Si no la acreditas, el registro de la subsecuente se cierra sin calificación ni consumo de oportunidad";
             }
             if (fila != null && "CONDICIONADA".equalsIgnoreCase(fila.getEstatusPeriodo())
                     && !StringUtils.isBlank(fila.getMotivoPrincipal())) {

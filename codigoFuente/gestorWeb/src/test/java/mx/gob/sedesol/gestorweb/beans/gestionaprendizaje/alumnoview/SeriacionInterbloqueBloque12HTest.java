@@ -66,6 +66,34 @@ public class SeriacionInterbloqueBloque12HTest {
         assertEquals(bean.getObservacionValidacion(enems), enems.getMotivoPrincipal());
     }
 
+    @Test
+    public void asistenteVirtualExplicaLaCondicionYElCierreEnAmbasPerspectivas() {
+        TablaCurricularAsistidaBean estudiante = escenarioPendiente(false);
+        estudiante.seleccionarAccionPanel("Validar seriación");
+        assertTrue(estudiante.getRespuestaAccionPanel().contains("ENEB"));
+        assertTrue(estudiante.getRespuestaAccionPanel().contains("sin calificación ni consumo de oportunidad"));
+
+        TablaCurricularAsistidaBean gestor = escenarioPendiente(true);
+        gestor.seleccionarAccionPanel("Regla aplicada");
+        assertTrue(gestor.getRespuestaAccionPanel().contains("ENEB"));
+        assertTrue(gestor.getRespuestaAccionPanel().contains("el estudiante"));
+        assertTrue(gestor.getRespuestaAccionPanel().contains("sin calificación ni consumo de oportunidad"));
+        gestor.seleccionarAccionPanel("Mensaje sugerido");
+        assertTrue(gestor.getRespuestaAccionPanel().contains("ENEB"));
+        assertTrue(gestor.getRespuestaAccionPanel().contains("sin calificación ni consumo de oportunidad"));
+    }
+
+    private TablaCurricularAsistidaBean escenarioPendiente(boolean gestor) {
+        TablaCurricularAsistidaBean bean = bean(gestor, 1, 2);
+        TablaCurricularAsistidaBean.FilaAsistidaDTO eneb = fila(1L, "ENEB", 5, 1,
+                EstadoSeriacionUnidadDTO.SIN_SERIACION);
+        TablaCurricularAsistidaBean.FilaAsistidaDTO enems = consecuente(2L, "ENEMS", eneb);
+        eneb.setSeleccionada(Boolean.TRUE);
+        establecer(bean, eneb, enems);
+        bean.actualizarSeleccionInterbloque();
+        return bean;
+    }
+
     private TablaCurricularAsistidaBean bean(boolean gestor, int semestre, int bloque) {
         TablaCurricularAsistidaBean bean = Mockito.mock(TablaCurricularAsistidaBean.class, Mockito.CALLS_REAL_METHODS);
         try {

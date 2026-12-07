@@ -248,7 +248,7 @@ mismo periodo.
 | (c) Desmarcar ENEB | `SeriacionInterbloqueBloque12HTest#desmarcarAntecedenteRetiraSubsecuenteYRestituyeCondicionada` | ENEMS se desmarca, vuelve a condicionada y se informa el motivo. |
 | (d) Antecedente en B2 o mismo bloque | `EvaluacionCurricularV2Fase8ATest#gc18AntecedenteEnB2OMismoBloquePermaneceCondicionada` | No se activa la excepción interbloque; relación no cumplida. |
 | (e) Antecedente acreditada | `EvaluacionCurricularV2Fase8ATest#f8AU02AntecedenteAcreditadoEnPeriodoPrevioCumple` | Relación cumplida y estado operativo `INSCRITA`. |
-| (f) Carga máxima | `SimuladorCurricularV2ServiceTest#gc18PendienteInterbloqueCuentaUnaVezParaLaCargaMaxima` | Seis UD, incluida una pendiente por seriación, son válidas; una séptima se restringe por RN-4.2. |
+| (f) Carga máxima | `SimuladorCurricularV2ServiceTest#gc18PendienteInterbloqueCuentaUnaVezParaLaCargaMaxima` | Seis UD, incluida una pendiente por seriación, son válidas; una séptima se restringe por RN-4.3. |
 | Presentación gestor | `SeriacionInterbloqueBloque12HTest#gestorConservaEstadoYNombraLaCondicionEnTerceraPersona` | Estado ámbar, contador separado y explicación en tercera persona. |
 
 ### Regresión
@@ -256,13 +256,9 @@ mismo periodo.
 | Módulo | Comando | Resultado de Surefire |
 |---|---|---|
 | Motor V2 (`basegestor`) | `mvn -q -Dtest='mx.gob.sedesol.basegestor.gestionescolar.v2.*Test' test` | 840 pruebas, 0 fallas, 0 errores, 0 omitidas. |
-| Presentación (`gestorWeb`) | `mvn -q test` | 113 pruebas, 0 fallas, 0 errores, 0 omitidas. |
+| Presentación (`gestorWeb`) | `mvn -q test` | 114 pruebas, 0 fallas, 0 errores, 0 omitidas. |
 
-La ejecución indiscriminada `mvn -q test` en `basegestor` no concluye por dos clases históricas
-sin métodos JUnit ejecutables: `DomicilioPersonaServiceMockTest` y
-`PlantillaServiceTest`. Surefire/TestNG reporta `cannot retrieve JUnit method`; la falla es de
-descubrimiento heredado, no de las pruebas V2 ni del cambio 12-H. No se modificaron esas clases
-fuera de alcance.
+La regresión completa actualizada se documenta en el anexo de cierre siguiente.
 
 ### Archivos modificados
 
@@ -271,3 +267,72 @@ fuera de alcance.
   Validación y contador separado.
 - `MallaCurricularAlumnoBean`: orientación contextual del panel del Mapa.
 - Pruebas V2 y de presentación para los escenarios anteriores.
+
+## Anexo de cierre 12-H - regresión, RN-4.3 y asistente virtual
+
+Fecha: 2026-12-07.
+
+### 1. Ejecución completa de `basegestor`
+
+Se comparó `c07a0b85` contra `e9181502`. El rango no contiene cambios en `pom.xml`, Surefire,
+JUnit, TestNG, anotaciones de proveedor ni dependencias de prueba para
+`DomicilioPersonaServiceMockTest` o `PlantillaServiceTest`. En un worktree limpio de
+`e9181502`, con el mismo JDK y Maven, `mvn -q test` reprodujo el mismo mensaje de TestNG:
+`cannot retrieve JUnit method` para ambas clases. Por tanto, la causa era previa a 12-H.
+
+Se corrigió el descubrimiento sin excluir clases:
+
+| Clase | Corrección | Cobertura conservada |
+|---|---|---|
+| `DomicilioPersonaServiceMockTest` | Se sustituyó el envoltorio JUnit/Spring sin casos activos por una prueba TestNG ejecutable que declara explícitamente su condición histórica. | La clase vuelve a ser contabilizada sin omitirla. Los casos históricos siguen comentados como estaban. |
+| `PlantillaServiceTest` | Se migró de JUnit/Spring a TestNG unitario y se inyectó `PlantillaRepo` simulado. | `findAll`, búsqueda por id, alta, actualización, eliminación y validaciones fallidas se ejecutan sin depender de base H2 ni del contexto completo. |
+
+La suite completa se ejecutó sin filtros ni exclusiones:
+
+```text
+cd codigoFuente/basegestor
+mvn -q clean test
+SUREFIRE_TOTAL tests=884 failures=0 errors=0 skipped=0
+```
+
+El total supera las 867 pruebas esperadas e incorpora las pruebas de 12-H y la migración de las
+dos clases históricas. TestNG aún escribe avisos de descubrimiento de otras clases heredadas sin
+casos JUnit ejecutables, pero no altera el resultado de Surefire ni excluye ninguna prueba:
+`884/0/0/0`.
+
+### 2. Carga de la subsecuente interbloque
+
+Se corrigió la referencia normativa de la carga con una UD `PENDIENTE_POR_SERIACION` a **RN-4.3**.
+Si dicha UD integra una selección por arriba del máximo, Simulador emite motivo `RN_4_3`, mensaje
+de exceso conforme a RN-4.3 y recomendación de ajustar conforme a esa regla. La trazabilidad del
+motor agrega `RN43_PENDIENTE_POR_SERIACION_CUENTA_CARGA`, para dejar evidencia de que la
+subsecuente cuenta una sola vez tanto para la carga mínima como para la máxima.
+
+Cobertura:
+
+- `SimuladorCurricularV2ServiceTest#gc18PendienteInterbloqueCuentaUnaVezParaLaCargaMaxima` comprueba seis UD válidas y la séptima restringida por `RN_4_3`.
+- `EvaluacionCurricularV2Fase8ATest#gc18InterbloqueSeleccionadoDejaB2PendientePorSeriacion` comprueba la regla evaluada y la traza `RN43_PENDIENTE_POR_SERIACION_CUENTA_CARGA`.
+
+RN-4.2 conserva su uso para el máximo general que no involucra una subsecuente pendiente por
+seriación.
+
+### 3. Asistente virtual
+
+La condición está implementada en
+`TablaCurricularAsistidaBean#construirRespuestaReglaAplicada` y se expone con la acción
+**Validar seriación** para estudiante y **Regla aplicada** para gestor. Ambas respuestas nombran
+la antecedente, por ejemplo `ENEB`, e indican que la subsecuente puede registrarse en B2 al
+incluirla en B1; si la antecedente no se acredita, el registro de la subsecuente se cierra sin
+calificación ni consumo de oportunidad.
+
+Para gestor, `TablaCurricularAsistidaBean#getIntroduccionMensajeSugeridoGestor`, mediante
+`construirRespuestaMensajeSugerido`, incluye la misma consecuencia en la acción **Mensaje
+sugerido**, en tercera persona. Lo cubre
+`SeriacionInterbloqueBloque12HTest#asistenteVirtualExplicaLaCondicionYElCierreEnAmbasPerspectivas`.
+
+### Regresión final
+
+| Módulo | Comando | Resultado de Surefire |
+|---|---|---:|
+| `basegestor` | `mvn -q clean test` | 884 pruebas, 0 fallas, 0 errores, 0 omitidas |
+| `gestorWeb` | `mvn -q clean test` | 114 pruebas, 0 fallas, 0 errores, 0 omitidas |
