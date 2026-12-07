@@ -13,7 +13,9 @@ import javax.servlet.http.HttpSession;
 
 import org.apache.log4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.PermissionEvaluator;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.web.access.WebInvocationPrivilegeEvaluator;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.web.DefaultRedirectStrategy;
 import org.springframework.security.web.RedirectStrategy;
@@ -28,6 +30,7 @@ import mx.gob.sedesol.basegestor.commons.dto.admin.PersonaDTO;
 import mx.gob.sedesol.basegestor.commons.utils.TipoServicioEnum;
 import mx.gob.sedesol.basegestor.mongo.service.BitacoraEntradaSistemaService;
 import mx.gob.sedesol.basegestor.mongo.service.BitacoraService;
+import mx.gob.sedesol.basegestor.service.ParametroSistemaService;
 import mx.gob.sedesol.basegestor.service.admin.PersonaService;
 import mx.gob.sedesol.gestorweb.commons.dto.UsuarioSessionDTO;
 import mx.gob.sedesol.gestorweb.commons.utils.BitacoraUtil;
@@ -49,6 +52,15 @@ public class AuthSuccessHandler extends SavedRequestAwareAuthenticationSuccessHa
 	
 	@Autowired
 	private PersonaService personaService;
+
+    @Autowired
+    private ParametroSistemaService parametroSistemaService;
+
+    @Autowired
+    private PermissionEvaluator customPermissionEvaluator;
+
+    @Autowired
+    private WebInvocationPrivilegeEvaluator webInvocationPrivilegeEvaluator;
 	
 	@Override
 	public void onAuthenticationSuccess(HttpServletRequest request,
@@ -76,7 +88,7 @@ public class AuthSuccessHandler extends SavedRequestAwareAuthenticationSuccessHa
 			
 			//log.info("total permisos: " + principal.getPermisosRol().size());
 			session.setAttribute(ConstantesGestor.PARAM_USUARIO_SESSION,usuarioSession);  
-			redirectStrategy.sendRedirect(request, response, "/tablero");
+			redirectStrategy.sendRedirect(request, response, resolverVistaInicial(request, authentication));
 			
 						
 			PersonaDTO persona = personaService.buscarPorId(principal.getIdPersona());
@@ -117,6 +129,29 @@ public class AuthSuccessHandler extends SavedRequestAwareAuthenticationSuccessHa
     }
     **/
  
+    String resolverVistaInicial(HttpServletRequest request, Authentication authentication) {
+        try {
+            String valor = parametroSistemaService.obtenerParametro(VistaInicialLogin.PARAMETRO);
+            String ruta = valor == null ? null : valor.trim();
+            if (!VistaInicialLogin.existeRuta(ruta, request.getServletContext())
+                    || VistaInicialLogin.TABLERO.getRuta().equals(ruta)) {
+                return VistaInicialLogin.TABLERO.getRuta();
+            }
+            VistaInicialLogin vista = VistaInicialLogin.desdeRuta(ruta);
+            if (vista == VistaInicialLogin.ASISTENTE && authentication.getAuthorities().stream()
+                    .noneMatch(rol -> "ROLE_ALUMNO".equals(rol.getAuthority()))) {
+                return VistaInicialLogin.TABLERO.getRuta();
+            }
+            if ((vista == null || customPermissionEvaluator.hasPermission(authentication, null, vista.getPermiso()))
+                    && webInvocationPrivilegeEvaluator.isAllowed(request.getContextPath(), ruta, "GET", authentication)) {
+                return ruta;
+            }
+        } catch (RuntimeException e) {
+            log.warn("No fue posible resolver la vista inicial configurada", e);
+        }
+        return VistaInicialLogin.TABLERO.getRuta();
+    }
+
 	public RedirectStrategy getRedirectStrategy() {
 		return redirectStrategy;
 	}

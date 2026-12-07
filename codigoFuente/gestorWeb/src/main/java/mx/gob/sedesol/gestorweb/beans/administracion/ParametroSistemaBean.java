@@ -20,6 +20,7 @@ import mx.gob.sedesol.basegestor.commons.dto.admin.ResultadoDTO;
 import mx.gob.sedesol.basegestor.commons.utils.ResultadoTransaccionEnum;
 import mx.gob.sedesol.basegestor.commons.utils.TipoServicioEnum;
 import mx.gob.sedesol.basegestor.service.ParametroSistemaService;
+import mx.gob.sedesol.gestorweb.config.security.VistaInicialLogin;
 import mx.gob.sedesol.gestorweb.beans.acceso.BaseBean;
 import mx.gob.sedesol.gestorweb.commons.utils.BitacoraUtil;
 import mx.gob.sedesol.gestorweb.sistema.SistemaBean;
@@ -87,6 +88,10 @@ public class ParametroSistemaBean extends BaseBean {
 		return true;
 	}
 
+    public boolean isParametroVistaInicial() {
+        return parametro != null && VistaInicialLogin.PARAMETRO.equals(parametro.getClave());
+    }
+
 	public boolean isParametroColumnasHistorial() {
 		return parametro != null && ColumnasHistorial.PARAMETRO.equals(parametro.getClave());
 	}
@@ -95,6 +100,15 @@ public class ParametroSistemaBean extends BaseBean {
 	public void setColumnasHistorialModelo(DualListModel<String> columnas) { columnasHistorialModelo = columnas; }
 
 	public void guardarParametro() {
+        if (isParametroVistaInicial()) {
+            String valor = parametro.getValor();
+            String ruta = valor == null ? null : valor.trim();
+            if (!VistaInicialLogin.existeRuta(ruta, requestActual().getServletContext())) {
+                agregarMsgError("Indica /tablero o la ruta de una vista privada .xhtml existente.", null, sistema);
+                return;
+            }
+            parametro.setValor(ruta);
+        }
 		if (isParametroColumnasHistorial()) {
 			parametro.setValor(ColumnasHistorial.serializar(columnasHistorialModelo.getTarget()));
 		}
