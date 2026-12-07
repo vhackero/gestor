@@ -3,6 +3,7 @@ package mx.gob.sedesol.gestorweb.beans.gestionaprendizaje.alumnoview;
 import static org.testng.Assert.assertEquals;
 
 import org.testng.annotations.Test;
+import mx.gob.sedesol.gestorweb.sistema.SistemaBean;
 
 /** Textos y formato de la ficha del Historial académico. */
 public class ConstanciasBeanBloque10Test {
@@ -21,5 +22,15 @@ public class ConstanciasBeanBloque10Test {
 		assertEquals(ConstanciasBean.ETIQUETA_EVIDENCIA_ACADEMICA, "Consultar evidencia académica");
 		assertEquals(ConstanciasBean.MENSAJE_TRANSICION_ASISTENTE,
 				"Para conocer cómo estos resultados influyen en tu trayectoria y en tu próximo proceso de inscripción, consulta el ");
+	}
+
+	@Test
+	public void normalizaEtiquetasDeHistorialConfiguradasConMayusculasAnteriores() {
+		SistemaBean sistema = new SistemaBean();
+		sistema.establecerTexto("gw.alumno.constancias.programaEducativo", "Programa Educativo");
+		sistema.establecerTexto("gw.alumno.constancias.noPresentadas", "No Presentadas");
+
+		assertEquals(sistema.obtenerTexto("gw.alumno.constancias.programaEducativo"), "Programa educativo");
+		assertEquals(sistema.obtenerTexto("gw.alumno.constancias.noPresentadas"), "No presentadas");
 	}
 }

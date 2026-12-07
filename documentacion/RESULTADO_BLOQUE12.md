@@ -84,7 +84,45 @@ JRXML no devuelve coincidencias de `Programa Educativo` ni de `No Presentadas`.
 | Módulo | Pruebas | Fallas | Errores | Omitidas |
 |---|---:|---:|---:|---:|
 | `basegestor` | 867 | 0 | 0 | 0 |
-| `gestorWeb` | 109 | 0 | 0 | 0 |
+| `gestorWeb` | 110 | 0 | 0 | 0 |
 
 `gestorWeb` conserva mensajes de descubrimiento TestNG/JUnit de pruebas heredadas en la salida de
-consola; Surefire concluyó las 109 pruebas sin fallas ni errores.
+consola; Surefire concluyó las 110 pruebas sin fallas ni errores.
+
+## Anexo de cierre: observaciones posteriores a 9441e113
+
+### Variación de pruebas de gestorWeb
+
+No se eliminaron, fusionaron ni dejaron de descubrirse tres pruebas entre el Bloque 11-G y el
+Bloque 12. Se reprodujo la ejecución de `aae5c4e1` en un `worktree` limpio con la misma orden
+`mvn -q test`: Surefire ejecuta **105** pruebas, sin fallas ni errores. Por tanto, las **112**
+pruebas anotadas en `RESULTADO_BLOQUE11G.md` no son reproducibles desde ese commit y no
+corresponden a tres pruebas concretas del árbol de fuentes.
+
+La ejecución de 9441e113 produjo 109 pruebas. Frente a 11-G, incorporó cuatro pruebas de web:
+
+| Prueba | Motivo |
+|---|---|
+| `AsistenteVirtualGestorBloque11ETest#paqueteDeEvidenciaEnumeraCeroUnaYTresPrioritariasSinTextoColgante` | Cobertura 12-D. |
+| `AsistenteVirtualGestorBloque11ETest#resumenContraidoGestorUsaTerceraPersonaParaPendiente` | Cobertura 12-E. |
+| `TablaCurricularAsistidaBloque10ETest#simuladorExplicaOptativaRepetidaSinReducirlaARestriccionGenerica` | Corrección de mensajes posterior a 11-G. |
+| `TablaCurricularAsistidaBloque11BTest#exponeMarcaOfertaPrioritariaParaLaFuncionELDeLaVista` | Corrección de presentación posterior a 11-G. |
+
+No hay una prueba perdida que restaurar. Este anexo añade además
+`ConstanciasBeanBloque10Test#normalizaEtiquetasDeHistorialConfiguradasConMayusculasAnteriores`;
+la regresión final de este anexo actualiza el conteo de `gestorWeb` a 110.
+
+### Etiqueta “No presentadas”
+
+El origen real es el catálogo de textos de sistema: la fila
+`gw.alumno.constancias.noPresentadas` de `tbl_textos_sistema` tenía el valor `No Presentadas`
+(funcionalidad 189). La fuente de carga es
+`codigoFuente/bd/23_textos_sistema_header_sidebar_login.sql:164`. La vista de estudiante la
+consume en `constancias.xhtml:218` y la vista de gestor en `constanciasAdmin.xhtml:215`, ambas
+mediante `SistemaBean#obtenerTexto`.
+
+La consulta de solo lectura confirmó también `Programa Educativo` en la clave
+`gw.alumno.constancias.programaEducativo`. No se encontraron procedimientos ni vistas de base de
+datos que sustituyan esas etiquetas. No se modificaron datos de base de datos: la capa de
+presentación normaliza exclusivamente esas dos claves en `SistemaBean#obtenerTexto`, por lo que
+la corrección aplica a estudiante y gestor aun con el catálogo existente.
