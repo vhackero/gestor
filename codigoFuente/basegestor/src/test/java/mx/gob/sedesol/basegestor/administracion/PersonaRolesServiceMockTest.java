@@ -3,6 +3,8 @@ package mx.gob.sedesol.basegestor.administracion;
 import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.is;
 import static org.junit.Assert.assertThat;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import java.util.ArrayList;
@@ -26,7 +28,9 @@ import mx.gob.sedesol.basegestor.commons.dto.admin.PersonaRolDTO;
 import mx.gob.sedesol.basegestor.commons.dto.admin.ResultadoDTO;
 import mx.gob.sedesol.basegestor.commons.dto.admin.RolDTO;
 import mx.gob.sedesol.basegestor.commons.utils.ResultadoTransaccionEnum;
+import mx.gob.sedesol.basegestor.model.entities.admin.CatRol;
 import mx.gob.sedesol.basegestor.model.entities.admin.RelPersonaRol;
+import mx.gob.sedesol.basegestor.model.entities.admin.TblPersona;
 import mx.gob.sedesol.basegestor.model.repositories.admin.PersonaRolesRepo;
 import mx.gob.sedesol.basegestor.service.admin.PersonaRolesService;
 import mx.gob.sedesol.basegestor.service.impl.admin.PersonaRolesServiceImpl;
@@ -137,26 +141,25 @@ public class PersonaRolesServiceMockTest {
 	}
 	
 	@Test
-	public void obtieneRelPersonaRolesPorUsuario() {
-		
-		List<RelPersonaRol> listaPersonaRoles = new ArrayList<>();
-		listaPersonaRoles.add(new RelPersonaRol());
-		
-		Mockito.when(personaRolesRepo.obtieneRelPersonaRoles(Mockito.anyString()))
-		.thenReturn(listaPersonaRoles);
-		
-		Mockito.when(modelMapper.map((RelPersonaRol) Mockito.anyObject(), Mockito.anyObject()))
-		.thenThrow(new NullPointerException("Esta es una excepcion provocada"));
-		
-		try {
-			List<PersonaRolDTO> lista = personaRolesService.obtieneRelPersonaRolesPorUsuario("system");
+	public void obtieneRelPersonaRolesPorUsuarioSinModificarLaEntidad() {
+		TblPersona persona = new TblPersona();
+		persona.setIdPersona(3L);
+		CatRol rol = new CatRol();
+		rol.setIdRol(2);
+		RelPersonaRol entidad = new RelPersonaRol();
+		entidad.setPersona(persona);
+		entidad.setRol(rol);
+		entidad.setActivo(1);
 
-			assertThat(lista, is(empty()));
-		} catch (Exception e) {
-			logger.error(e.getMessage(), e);
-			assertTrue(false);
-		}
-		
+		Mockito.when(personaRolesRepo.obtieneRelPersonaRoles("prueba"))
+				.thenReturn(java.util.Collections.singletonList(entidad));
+
+		List<PersonaRolDTO> resultado = personaRolesService.obtieneRelPersonaRolesPorUsuario("prueba");
+
+		assertThat(resultado.size(), is(1));
+		assertThat(resultado.get(0).getRol().getIdRol(), is(2));
+		assertThat(resultado.get(0).getActivo(), is(1));
+		assertNull(resultado.get(0).getPersona());
+		assertSame(persona, entidad.getPersona());
 	}
-
 }
