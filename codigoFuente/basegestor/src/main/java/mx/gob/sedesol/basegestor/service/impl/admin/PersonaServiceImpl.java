@@ -17,6 +17,8 @@ import org.apache.commons.mail.EmailException;
 import org.apache.log4j.Logger;
 import org.apache.poi.ss.formula.functions.T;
 import org.modelmapper.ModelMapper;
+import org.modelmapper.PropertyMap;
+import org.modelmapper.TypeMap;
 import org.modelmapper.TypeToken;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Sort;
@@ -164,6 +166,18 @@ public class PersonaServiceImpl extends ComunValidacionService<PersonaDTO> imple
 	private IPersonaRepository personaRepository;
 
 	private ModelMapper mapper = new ModelMapper();
+	private final TypeMap<TblPersona, PersonaDTO> mapaPersonaSinRelaciones =
+			new ModelMapper().addMappings(new PropertyMap<TblPersona, PersonaDTO>() {
+				@Override
+				protected void configure() {
+					skip().setPersonaCorreos(null);
+					skip().setRelPersonaTelefonos(null);
+					skip().setRelPersonaRoles(null);
+					skip().setDomiciliosPersona(null);
+					skip().setRelPersonaElementos(null);
+					skip().setDatosLaborales(null);
+				}
+			});
 
 	Type personasDto = new TypeToken<List<PersonaDTO>>() {
 	}.getType();
@@ -184,17 +198,7 @@ public class PersonaServiceImpl extends ComunValidacionService<PersonaDTO> imple
 	@Override
 	public PersonaDTO buscarPorId(Long idPersona) {
 		TblPersona personaEnt = personaRepo.findOne(idPersona);
-		PersonaDTO personaDTO = new PersonaDTO();
-		if (ObjectUtils.isNotNull(personaEnt)) {
-			personaEnt.setPersonaCorreos(null);
-			personaEnt.setRelPersonaTelefonos(null);
-			personaEnt.setRelPersonaRoles(null);
-			personaEnt.setDomiciliosPersonas(null);
-			personaEnt.setRelPersonaElementos(null);
-			personaEnt.setDatosLaborales(null);
-			mapper.map(personaEnt, personaDTO);
-		}
-		return personaDTO;
+		return personaEnt == null ? new PersonaDTO() : mapaPersonaSinRelaciones.map(personaEnt);
 	}
 
 	@Override

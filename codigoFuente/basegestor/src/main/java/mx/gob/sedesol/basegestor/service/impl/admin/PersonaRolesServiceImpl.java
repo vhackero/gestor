@@ -8,6 +8,8 @@ import java.util.Map;
 
 import org.apache.log4j.Logger;
 import org.modelmapper.ModelMapper;
+import org.modelmapper.PropertyMap;
+import org.modelmapper.TypeMap;
 import org.modelmapper.TypeToken;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -48,6 +50,13 @@ public class PersonaRolesServiceImpl extends ComunValidacionService<PersonaRolDT
 	private NotificacionSistemaService notificacionSistemaService;
 
 	private ModelMapper modelMapper = new ModelMapper();
+	private final TypeMap<RelPersonaRol, PersonaRolDTO> mapaRolSinPersona =
+			new ModelMapper().addMappings(new PropertyMap<RelPersonaRol, PersonaRolDTO>() {
+				@Override
+				protected void configure() {
+					skip().setPersona(null);
+				}
+			});
 	private Type tipoListaPersonaRol = new TypeToken<List<PersonaRolDTO>>() {
 	}.getType();
 
@@ -223,9 +232,8 @@ public class PersonaRolesServiceImpl extends ComunValidacionService<PersonaRolDT
 		} else {
 			listaPersonaRoles = personaRolesRepo.obtieneRelPersonaRoles(usuario);
 			for (RelPersonaRol entidad : listaPersonaRoles) {
-				entidad.setPersona(null);
 				try {
-					lista.add(modelMapper.map(entidad, PersonaRolDTO.class));
+					lista.add(mapaRolSinPersona.map(entidad));
 				} catch (Exception e) {
 					logger.error(e.getMessage(), e);
 				}
