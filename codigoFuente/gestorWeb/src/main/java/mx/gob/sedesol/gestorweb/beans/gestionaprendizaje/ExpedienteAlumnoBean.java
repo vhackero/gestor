@@ -9,7 +9,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -35,8 +34,6 @@ import mx.gob.sedesol.basegestor.commons.dto.gestion.aprendizaje.EventoConstanci
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.AsistenteInscripcionContextoDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.HistorialAcademicoDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionContextoDTO;
-import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.EstadoSeriacionUnidadDTO;
-import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.UnidadDecisionInscripcionDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.BitacoraCasoDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.CasoAcademicoOperativoDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.ContextoAsistenteCurricularV2DTO;
@@ -332,169 +329,6 @@ public class ExpedienteAlumnoBean extends BaseBean {
 			if (decision != null && Boolean.TRUE.equals(decision.getPrioritaria())) total++;
 		}
 		return total;
-	}
-
-	public int getUnidadesBloqueadasOrientacionCurricularV2() {
-		return resumirDisponibilidadPlanOrientacionCurricularV2().pendientesDeOfertar;
-	}
-
-	/**
-	 * Resume las UD distintas del plan. No usa {@code habilitada=false}: una UD
-	 * acreditada también deja de ser habilitable, pero no está pendiente de oferta.
-	 */
-	public String getDesgloseUnidadesNoDisponiblesOrientacionCurricularV2() {
-		ResumenDisponibilidadPlan resumen = resumirDisponibilidadPlanOrientacionCurricularV2();
-		List<String> partes = new ArrayList<String>();
-		if (!resumen.clavesSeriacion.isEmpty()) {
-			partes.add("Seriación: " + resumen.clavesSeriacion.size() + " ("
-					+ String.join(", ", resumen.clavesSeriacion) + ")");
-		}
-		if (!resumen.clavesRevision.isEmpty()) {
-			partes.add("En revisión: " + resumen.clavesRevision.size() + " ("
-					+ String.join(", ", resumen.clavesRevision) + ")");
-		}
-		return String.join(" · ", partes);
-	}
-
-	public String getResumenDisponibilidadPlanOrientacionCurricularV2() {
-		ResumenDisponibilidadPlan resumen = resumirDisponibilidadPlanOrientacionCurricularV2();
-		String periodo = contextoOrientacionCurricularV2 == null
-				? null : contextoOrientacionCurricularV2.getPeriodoActivo();
-		List<String> partes = new ArrayList<String>();
-		partes.add("Acreditadas: " + resumen.acreditadas);
-		partes.add("Ofertadas" + (ObjectUtils.isNullOrEmpty(periodo) ? "" : " en " + periodo)
-				+ ": " + resumen.ofertadas);
-		partes.add("Pendientes de ofertar: " + resumen.pendientesDeOfertar);
-		if (resumen.enCurso > 0) partes.add("En curso: " + resumen.enCurso);
-		return String.join(" · ", partes);
-	}
-
-	public int getTotalUnidadesPlanOrientacionCurricularV2() {
-		return resumirDisponibilidadPlanOrientacionCurricularV2().total();
-	}
-
-	public int getUnidadesAcreditadasPlanOrientacionCurricularV2() {
-		return resumirDisponibilidadPlanOrientacionCurricularV2().acreditadas;
-	}
-
-	public int getUnidadesEnCursoPlanOrientacionCurricularV2() {
-		return resumirDisponibilidadPlanOrientacionCurricularV2().enCurso;
-	}
-
-	public int getUnidadesOfertadasPlanOrientacionCurricularV2() {
-		return resumirDisponibilidadPlanOrientacionCurricularV2().ofertadas;
-	}
-
-	private ResumenDisponibilidadPlan resumirDisponibilidadPlanOrientacionCurricularV2() {
-		ResumenDisponibilidadPlan resumen = new ResumenDisponibilidadPlan();
-		if (contextoOrientacionCurricularV2 == null) return resumen;
-		List<UnidadDecisionInscripcionDTO> unidades = contextoOrientacionCurricularV2.getUnidadesMapaPlan();
-		if (unidades == null || unidades.isEmpty()) unidades = contextoOrientacionCurricularV2.getUnidades();
-		if (unidades == null) return resumen;
-
-		Map<String, List<UnidadDecisionInscripcionDTO>> porClave = new LinkedHashMap<String, List<UnidadDecisionInscripcionDTO>>();
-		for (UnidadDecisionInscripcionDTO unidad : unidades) {
-			if (unidad == null) continue;
-			String clave = ObjectUtils.isNullOrEmpty(unidad.getClave())
-					? "ID:" + unidad.getUdId() : unidad.getClave();
-			List<UnidadDecisionInscripcionDTO> variantes = porClave.get(clave);
-			if (variantes == null) {
-				variantes = new ArrayList<UnidadDecisionInscripcionDTO>();
-				porClave.put(clave, variantes);
-			}
-			variantes.add(unidad);
-		}
-
-		Map<Long, DecisionUnidadCurricularV2DTO> decisiones = decisionesOrientacionPorId();
-		for (Map.Entry<String, List<UnidadDecisionInscripcionDTO>> entrada : porClave.entrySet()) {
-			String clave = entrada.getKey();
-			List<UnidadDecisionInscripcionDTO> variantes = entrada.getValue();
-			CategoriaDisponibilidadPlan categoria = categoriaDisponibilidad(variantes);
-			if (categoria == CategoriaDisponibilidadPlan.ACREDITADA) resumen.acreditadas++;
-			else if (categoria == CategoriaDisponibilidadPlan.EN_CURSO) resumen.enCurso++;
-			else if (categoria == CategoriaDisponibilidadPlan.OFERTADA) resumen.ofertadas++;
-			else resumen.pendientesDeOfertar++;
-
-			for (UnidadDecisionInscripcionDTO unidad : variantes) {
-				DecisionUnidadCurricularV2DTO decision = decisiones.get(unidad.getUdId());
-				if (esSeriacionNoDisponibleOfertada(decision, unidad)) resumen.clavesSeriacion.add(clave);
-				if (esRevisionNoDisponibleOfertada(decision, unidad)) resumen.clavesRevision.add(clave);
-			}
-		}
-		return resumen;
-	}
-
-	private CategoriaDisponibilidadPlan categoriaDisponibilidad(List<UnidadDecisionInscripcionDTO> variantes) {
-		boolean ofertada = false;
-		for (UnidadDecisionInscripcionDTO unidad : variantes) {
-			String historico = normalizarEstadoOrientacion(unidad.getEstatusHistorico());
-			if (historico.contains("ACREDIT") || historico.contains("REGULARIZ")) {
-				return CategoriaDisponibilidadPlan.ACREDITADA;
-			}
-		}
-		for (UnidadDecisionInscripcionDTO unidad : variantes) {
-			String historico = normalizarEstadoOrientacion(unidad.getEstatusHistorico());
-			String periodo = normalizarEstadoOrientacion(unidad.getEstatusPeriodo());
-			if (historico.contains("EN_CURSO") || historico.contains("CURSANDO")
-					|| periodo.contains("EN_CURSO") || periodo.contains("CURSANDO")) {
-				return CategoriaDisponibilidadPlan.EN_CURSO;
-			}
-			if (Boolean.TRUE.equals(unidad.getOfertada())) ofertada = true;
-		}
-		return ofertada ? CategoriaDisponibilidadPlan.OFERTADA : CategoriaDisponibilidadPlan.PENDIENTE_DE_OFERTAR;
-	}
-
-	private String normalizarEstadoOrientacion(String valor) {
-		return valor == null ? "" : valor.trim().toUpperCase().replace(' ', '_');
-	}
-
-	private Map<Long, DecisionUnidadCurricularV2DTO> decisionesOrientacionPorId() {
-		Map<Long, DecisionUnidadCurricularV2DTO> resultado = new HashMap<Long, DecisionUnidadCurricularV2DTO>();
-		if (resumenOrientacionCurricularV2 == null || resumenOrientacionCurricularV2.getDecisiones() == null) return resultado;
-		for (DecisionUnidadCurricularV2DTO decision : resumenOrientacionCurricularV2.getDecisiones()) {
-			if (decision != null && decision.getIdPrograma() != null) resultado.put(decision.getIdPrograma(), decision);
-		}
-		return resultado;
-	}
-
-	private enum CategoriaDisponibilidadPlan {
-		ACREDITADA, EN_CURSO, OFERTADA, PENDIENTE_DE_OFERTAR
-	}
-
-	private static class ResumenDisponibilidadPlan {
-		private int acreditadas;
-		private int enCurso;
-		private int ofertadas;
-		private int pendientesDeOfertar;
-		private final LinkedHashSet<String> clavesSeriacion = new LinkedHashSet<String>();
-		private final LinkedHashSet<String> clavesRevision = new LinkedHashSet<String>();
-
-		private int total() {
-			return acreditadas + enCurso + ofertadas + pendientesDeOfertar;
-		}
-	}
-
-	private boolean esSeriacionNoDisponibleOfertada(DecisionUnidadCurricularV2DTO decision,
-			UnidadDecisionInscripcionDTO unidad) {
-		if (unidad == null || !Boolean.TRUE.equals(unidad.getOfertada())) return false;
-		EstadoSeriacionUnidadDTO estado = unidad.getEstadoSeriacion();
-		return estado == EstadoSeriacionUnidadDTO.CONDICIONADA
-				|| contieneMotivo(decision, CodigoMotivoCurricularV2.SERIACION_DIRECTA)
-				|| contieneMotivo(decision, CodigoMotivoCurricularV2.SERIACION_INDIRECTA);
-	}
-
-	private boolean esRevisionNoDisponibleOfertada(DecisionUnidadCurricularV2DTO decision,
-			UnidadDecisionInscripcionDTO unidad) {
-		if (unidad == null || !Boolean.TRUE.equals(unidad.getOfertada())) return false;
-		return unidad.getEstadoSeriacion() == EstadoSeriacionUnidadDTO.EN_REVISION
-				|| contieneMotivo(decision, CodigoMotivoCurricularV2.DATOS_INSUFICIENTES)
-				|| contieneMotivo(decision, CodigoMotivoCurricularV2.NO_DETERMINADO)
-				|| contieneMotivo(decision, CodigoMotivoCurricularV2.PENDIENTE_CONCILIACION)
-				|| contieneMotivo(decision, CodigoMotivoCurricularV2.OPORTUNIDADES_EN_REVISION);
-	}
-
-	private boolean contieneMotivo(DecisionUnidadCurricularV2DTO decision, CodigoMotivoCurricularV2 motivo) {
-		return decision != null && decision.getMotivos() != null && decision.getMotivos().contains(motivo);
 	}
 
 	public List<String> getTemasOrientacionCurricularV2() {

@@ -476,3 +476,64 @@ acreditadas incrementaban indebidamente el número principal.
 |---|---|---:|
 | `basegestor` | `cd codigoFuente/basegestor && mvn -q clean test` | 885 pruebas, 0 fallas, 0 errores, 0 omitidas |
 | `gestorWeb` | `cd codigoFuente/gestorWeb && mvn -q clean test` | 121 pruebas, 0 fallas, 0 errores, 0 omitidas |
+
+## Anexo 12-L - simplificación de consulta gestor
+
+Fecha: 2026-12-07. Alcance: sólo presentación y navegación de consulta; se conserva el modo
+sombra y no se modifica Inscripción, oferta, calificaciones, bajas, tickets ni evidencias.
+
+### 1. Hub "Situación del estudiante"
+
+Se retiró por completo la tarjeta **UD del plan aún no disponibles** de
+`HubTrayectoriaEstudiante.xhtml`, incluyendo su número, resumen de acreditadas/ofertadas,
+pendientes de ofertar y desglose de seriación o revisión. La cuadrícula queda con las seis tarjetas
+restantes: Situación evaluada, Adeudos vigentes, Semestre de referencia, Carga máxima evaluada,
+UD prioritarias y Resultados reprobatorios; su distribución CSS no deja huecos.
+
+El grep previo y posterior en Java, XHTML y JS confirmó que los siguientes getters y auxiliares
+no tenían otro consumidor productivo, por lo que se eliminaron de `ExpedienteAlumnoBean`:
+
+- `unidadesBloqueadasOrientacionCurricularV2`.
+- `resumenDisponibilidadPlanOrientacionCurricularV2`.
+- `desgloseUnidadesNoDisponiblesOrientacionCurricularV2`.
+- El cálculo por clave, categorías de disponibilidad y auxiliares de seriación/revisión que sólo
+  alimentaban ese recuadro.
+
+No se modificó la definición de restricciones usada por Simulador ni Validación.
+
+### 2. Búsqueda de historial académico
+
+Se retiró el botón global **Ver situación del estudiante** de
+`ExpedienteAlumnoBuscar.xhtml`. También se eliminó
+`ExpedienteAcademicoBean#buscarMatriculaYAbrirHub`, que únicamente era invocado por ese botón.
+
+El icono `btnAbrirHub` de la columna Acciones permanece sin cambios funcionales y usa
+`#{expedienteAcademicoBean.abrirHubEstudiante(persona)}`. Ese método invoca
+`ExpedienteAlumnoBean#prepararHubEstudianteGestor(persona)`, el cual conserva
+`TrayectoriaAcademicaContextoBean#configurarConsultaGestor(personaDTO)` antes de navegar al Hub.
+No se cambiaron permisos ni visibilidad por rol.
+
+### 3. Cobertura
+
+- `HubTrayectoriaOrientacionV2Test#tableroNoIncluyeElRecuadroDeUnidadesNoDisponibles` verifica
+  la ausencia de la tarjeta y de las tres expresiones EL eliminadas.
+- `HubTrayectoriaOrientacionV2Test#busquedaConservaIconoDeSituacionYRetiraBotonGlobal` verifica
+  que no exista `buscarMatriculaYAbrirHub` en el XHTML y que el icono de la fila conserve la
+  acción `abrirHubEstudiante(persona)` y su etiqueta de situación.
+- `HubTrayectoriaOrientacionV2Test#hubConstruyeResumenDeOrientacionDesdeEvaluacionCurricularV2`
+  conserva la cobertura de la consulta del Hub y sus agregados V2 restantes.
+
+### 4. Archivos modificados
+
+- `codigoFuente/gestorWeb/WebContent/views/private/gestionAprendizaje/HubTrayectoriaEstudiante.xhtml`.
+- `codigoFuente/gestorWeb/WebContent/views/private/gestionAprendizaje/ExpedienteAlumnoBuscar.xhtml`.
+- `codigoFuente/gestorWeb/src/main/java/mx/gob/sedesol/gestorweb/beans/gestionaprendizaje/ExpedienteAlumnoBean.java`.
+- `codigoFuente/gestorWeb/src/main/java/mx/gob/sedesol/gestorweb/beans/gestionaprendizaje/ExpedienteAcademicoBean.java`.
+- `codigoFuente/gestorWeb/src/test/java/mx/gob/sedesol/gestorweb/beans/gestionaprendizaje/HubTrayectoriaOrientacionV2Test.java`.
+
+### 5. Regresión
+
+| Módulo | Comando sin filtros | Resultado de Surefire |
+|---|---|---:|
+| `basegestor` | `cd codigoFuente/basegestor && mvn -q clean test` | 885 pruebas, 0 fallas, 0 errores, 0 omitidas |
+| `gestorWeb` | `cd codigoFuente/gestorWeb && mvn -q clean test` | 120 pruebas, 0 fallas, 0 errores, 0 omitidas |
