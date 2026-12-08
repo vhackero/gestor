@@ -336,3 +336,204 @@ sugerido**, en tercera persona. Lo cubre
 |---|---|---:|
 | `basegestor` | `mvn -q clean test` | 884 pruebas, 0 fallas, 0 errores, 0 omitidas |
 | `gestorWeb` | `mvn -q clean test` | 114 pruebas, 0 fallas, 0 errores, 0 omitidas |
+
+## Anexo 12-J - corrección de rutas visibles en vista gestor
+
+Fecha: 2026-12-07. Alcance: presentación de consulta en modo sombra; no se modifican
+inscripciones, oferta, calificaciones, bajas, tickets ni evidencias.
+
+### 1. Paquete de evidencia y resumen contraído
+
+| Elemento visible | Ruta XHTML anterior | Fuente que se veía | Causa de la diferencia | Corrección |
+|---|---|---|---|---|
+| Paquete de evidencia | `tablaCurricularAsistida.xhtml:2793,2846,2925,3059` | `#{tablaCurricularAsistidaBean.conteoUdPendientesPanel}` seguido de `y` literal | El XHTML no invocaba `construirTextoPaqueteEvidenciaGestor()` ni `getRespuestaAccionPanel()`, que eran los métodos cubiertos. | Las cuatro ramas usan `#{tablaCurricularAsistidaBean.resumenUdPrioritariasEvidenciaGestor}`. El texto queda `UD prioritarias: 1 (EBID – Bases de la investigación documental).` antes de `Regla aplicada`. |
+| Asistente virtual contraído | `tablaCurricularAsistida.xhtml:2269,2429` | `#{tablaCurricularAsistidaBean.contenidoResumenDiagnosticoAsistenteVirtual}` | La prueba anterior validaba `getResumenDiagnosticoSituacion()`, pero el getter visible terminaba en el resumen genérico de segunda persona. | En vista gestor, `getContenidoResumenDiagnosticoAsistenteVirtual()` delega en `getResumenDiagnosticoSituacion()`: `Situación académica irregular. El estudiante tiene 1 unidad didáctica pendiente por regularizar (EBID). La prioridad es registrarla en cuanto se oferte.` |
+
+La duplicidad se eliminó en la presentación: la lista de UD prioritarias se forma en
+`TablaCurricularAsistidaBean#describirUdPrioritariasEvidencia` y se expone por el único getter
+`getResumenUdPrioritariasEvidenciaGestor`, usado por todas las ramas del XHTML.
+
+Cobertura directa de la ruta visible:
+
+- `AsistenteVirtualGestorBloque11ETest#paqueteDeEvidenciaEnLasRamasXhtmlUsaElResumenComunSinConectorColgante` verifica las cuatro expresiones XHTML, el formato con clave/nombre y la ausencia del conector `y`.
+- `AsistenteVirtualGestorBloque11ETest#resumenContraidoGestorUsaTerceraPersonaParaPendiente` invoca `getContenidoResumenDiagnosticoAsistenteVirtual`, que es el getter renderizado por el XHTML, y comprueba el literal de tercera persona.
+
+### 2. Tablero "Situación del estudiante"
+
+El indicador anterior estaba en `HubTrayectoriaEstudiante.xhtml:385` y consumía
+`#{expedienteAlumnoBean.unidadesBloqueadasOrientacionCurricularV2}`. Ese getter recorría
+`ResultadoEvaluacionCurricularV2DTO#getDecisiones()` y contaba cada decisión de la **malla
+completa** con `habilitada=false`; por eso el número observado `45` no era el mismo conjunto
+restringido del Simulador/Validación. La relación entre la variación `46 -> 45` y ENEB no quedó
+verificada: el conteo mezclaba UD acreditadas, no ofertadas y condiciones curriculares.
+
+El indicador conserva exactamente ese universo, pero ahora se denomina **UD del plan aún no
+disponibles**. Debajo muestra sólo causas con valor mayor que cero mediante
+`#{expedienteAlumnoBean.desgloseUnidadesNoDisponiblesOrientacionCurricularV2}`:
+
+1. Sin oferta en el periodo.
+2. Semestres posteriores a la referencia.
+3. Seriación condicionada, con las claves correspondientes.
+4. Información en revisión.
+5. Otras condiciones V2.
+
+La clasificación es excluyente y suma el contador del plan. Para Seriación y En revisión se
+limita a UD ofertadas y toma `UnidadDecisionInscripcionDTO#estadoSeriacion` y los mismos motivos
+V2 de 12-A; por tanto, ese subconjunto coincide con la definición visible en
+Simulador/Validación. `PENDIENTE_POR_SERIACION` no se cuenta como bloqueo.
+
+No se pudo obtener el desglose numérico del expediente de QA desde esta sesión: la variable de
+entorno usada para esa consulta no está definida. No se escribió ningún identificador personal.
+La vista mostrará el desglose al desplegar el mismo resultado V2 que produjo el total observado de
+45.
+
+Cobertura:
+
+- `HubTrayectoriaOrientacionV2Test#tableroUsaNombreYDesgloseDeNoDisponiblesSobreTodaLaMalla` verifica la etiqueta y la expresión reales, y falla si reaparece `UD con restricción`.
+- `HubTrayectoriaOrientacionV2Test#tableroDesglosaElUniversoCompletoYSoloExponeSeriacionRevisionOfertadas` prueba el total de malla y las cinco causas, incluida `Seriación: 1 (ENEMS)`.
+
+### 3. Pruebas y regresión
+
+La ejecución dirigida previa a la regresión completa fue:
+
+```text
+cd codigoFuente/gestorWeb
+mvn -q -Dtest=AsistenteVirtualGestorBloque11ETest,HubTrayectoriaOrientacionV2Test test
+SUREFIRE_TOTAL tests=11 failures=0 errors=0 skipped=0
+```
+
+La regresión completa se registra al cierre de este anexo con los comandos exigidos:
+
+```text
+cd codigoFuente/basegestor && mvn -q clean test
+cd codigoFuente/gestorWeb && mvn -q clean test
+```
+
+Resultado de la ejecución completa posterior al cambio:
+
+| Módulo | Comando | Resultado de Surefire |
+|---|---|---:|
+| `basegestor` | `cd codigoFuente/basegestor && mvn -q clean test` | 885 pruebas, 0 fallas, 0 errores, 0 omitidas |
+| `gestorWeb` | `cd codigoFuente/gestorWeb && mvn -q clean test` | 120 pruebas, 0 fallas, 0 errores, 0 omitidas |
+
+## Anexo 12-K - disponibilidad real de UD del plan en el tablero gestor
+
+Fecha: 2026-12-07. Alcance: lectura y presentación en modo sombra. No se modifican
+inscripciones, oferta, calificaciones, bajas, tickets ni evidencias.
+
+### Diagnóstico y corrección
+
+La causa del valor `45` era que el tablero contaba todas las decisiones V2 con
+`habilitada=false`. Ese atributo también es falso para una UD acreditada que no se vuelve a
+ofertar; por lo tanto no representa una UD pendiente de oferta.
+
+El nuevo cálculo usa `AsistenteInscripcionContextoDTO#unidadesMapaPlan`, agrupa por `clave` y
+elige una sola categoría por UD distinta, con esta precedencia: acreditada o regularizada, en
+curso, ofertada pendiente y pendiente de ofertar. Las variantes B1/B2 de una misma optativa se
+cuentan una vez. Así se cumple el invariante:
+
+```text
+Acreditadas + En curso + Ofertadas + Pendientes de ofertar = UD distintas del plan
+```
+
+El indicador principal es exclusivamente **Pendientes de ofertar**: UD no acreditadas ni en curso
+que no están en la oferta del periodo. Seriación condicionada y revisión se muestran debajo, con
+sus claves, sin incorporarse al número principal si la UD ya está ofertada.
+
+| Escenario sintético de la ruta real del tablero | Resultado obtenido |
+|---|---|
+| Plan de 50 UD: 40 acreditadas, 6 ofertadas en `2027-1`, 4 posteriores sin oferta; una de las ofertadas es `ENEMS` con seriación condicionada y una clave se repite entre B1/B2 | `UD del plan aún no disponibles: 4`; `Acreditadas: 40 · Ofertadas en 2027-1: 6 · Pendientes de ofertar: 4`; desglose `Seriación: 1 (ENEMS)`; suma 50. |
+| Una UD pendiente de semestre anterior también ofertada | `Ofertadas en 2027-1: 7` y `Pendientes de ofertar: 3`; la suma permanece 50. |
+
+La variable `B11_ID_PERSONA_CASO_QA` no está definida en la sesión de ejecución disponible.
+Por esa razón no se realizó una consulta individual ni se registraron identificadores personales.
+Al ejecutar con esa variable en el ambiente QA, el diagnóstico solicitado puede listar sólo
+clave, estado, causa y duplicidad; la corrección no depende de que ese dato esté disponible.
+
+### Presentación y pruebas
+
+La ruta renderizada es
+`HubTrayectoriaEstudiante.xhtml` mediante:
+
+- `#{expedienteAlumnoBean.unidadesBloqueadasOrientacionCurricularV2}` para el número principal.
+- `#{expedienteAlumnoBean.resumenDisponibilidadPlanOrientacionCurricularV2}` para la línea
+  `Acreditadas / Ofertadas / Pendientes de ofertar / En curso`.
+- `#{expedienteAlumnoBean.desgloseUnidadesNoDisponiblesOrientacionCurricularV2}` para seriación
+  y revisión con claves.
+
+Cobertura directa:
+
+- `HubTrayectoriaOrientacionV2Test#tableroCuentaDisponibilidadPorClaveSinIncluirAcreditadasNiDuplicarBloques`.
+- `HubTrayectoriaOrientacionV2Test#tableroCuentaPendienteAnteriorOfertadaDentroDeLaOfertaDelPeriodo`.
+- `HubTrayectoriaOrientacionV2Test#tableroUsaNombreYDesgloseDeNoDisponiblesSobreTodaLaMalla`.
+
+Estas pruebas fallan con el cálculo anterior basado en `habilitada=false`, porque las 40 UD
+acreditadas incrementaban indebidamente el número principal.
+
+### Regresión
+
+| Módulo | Comando sin filtros | Resultado de Surefire |
+|---|---|---:|
+| `basegestor` | `cd codigoFuente/basegestor && mvn -q clean test` | 885 pruebas, 0 fallas, 0 errores, 0 omitidas |
+| `gestorWeb` | `cd codigoFuente/gestorWeb && mvn -q clean test` | 121 pruebas, 0 fallas, 0 errores, 0 omitidas |
+
+## Anexo 12-L - simplificación de consulta gestor
+
+Fecha: 2026-12-07. Alcance: sólo presentación y navegación de consulta; se conserva el modo
+sombra y no se modifica Inscripción, oferta, calificaciones, bajas, tickets ni evidencias.
+
+### 1. Hub "Situación del estudiante"
+
+Se retiró por completo la tarjeta **UD del plan aún no disponibles** de
+`HubTrayectoriaEstudiante.xhtml`, incluyendo su número, resumen de acreditadas/ofertadas,
+pendientes de ofertar y desglose de seriación o revisión. La cuadrícula queda con las seis tarjetas
+restantes: Situación evaluada, Adeudos vigentes, Semestre de referencia, Carga máxima evaluada,
+UD prioritarias y Resultados reprobatorios; su distribución CSS no deja huecos.
+
+El grep previo y posterior en Java, XHTML y JS confirmó que los siguientes getters y auxiliares
+no tenían otro consumidor productivo, por lo que se eliminaron de `ExpedienteAlumnoBean`:
+
+- `unidadesBloqueadasOrientacionCurricularV2`.
+- `resumenDisponibilidadPlanOrientacionCurricularV2`.
+- `desgloseUnidadesNoDisponiblesOrientacionCurricularV2`.
+- El cálculo por clave, categorías de disponibilidad y auxiliares de seriación/revisión que sólo
+  alimentaban ese recuadro.
+
+No se modificó la definición de restricciones usada por Simulador ni Validación.
+
+### 2. Búsqueda de historial académico
+
+Se retiró el botón global **Ver situación del estudiante** de
+`ExpedienteAlumnoBuscar.xhtml`. También se eliminó
+`ExpedienteAcademicoBean#buscarMatriculaYAbrirHub`, que únicamente era invocado por ese botón.
+
+El icono `btnAbrirHub` de la columna Acciones permanece sin cambios funcionales y usa
+`#{expedienteAcademicoBean.abrirHubEstudiante(persona)}`. Ese método invoca
+`ExpedienteAlumnoBean#prepararHubEstudianteGestor(persona)`, el cual conserva
+`TrayectoriaAcademicaContextoBean#configurarConsultaGestor(personaDTO)` antes de navegar al Hub.
+No se cambiaron permisos ni visibilidad por rol.
+
+### 3. Cobertura
+
+- `HubTrayectoriaOrientacionV2Test#tableroNoIncluyeElRecuadroDeUnidadesNoDisponibles` verifica
+  la ausencia de la tarjeta y de las tres expresiones EL eliminadas.
+- `HubTrayectoriaOrientacionV2Test#busquedaConservaIconoDeSituacionYRetiraBotonGlobal` verifica
+  que no exista `buscarMatriculaYAbrirHub` en el XHTML y que el icono de la fila conserve la
+  acción `abrirHubEstudiante(persona)` y su etiqueta de situación.
+- `HubTrayectoriaOrientacionV2Test#hubConstruyeResumenDeOrientacionDesdeEvaluacionCurricularV2`
+  conserva la cobertura de la consulta del Hub y sus agregados V2 restantes.
+
+### 4. Archivos modificados
+
+- `codigoFuente/gestorWeb/WebContent/views/private/gestionAprendizaje/HubTrayectoriaEstudiante.xhtml`.
+- `codigoFuente/gestorWeb/WebContent/views/private/gestionAprendizaje/ExpedienteAlumnoBuscar.xhtml`.
+- `codigoFuente/gestorWeb/src/main/java/mx/gob/sedesol/gestorweb/beans/gestionaprendizaje/ExpedienteAlumnoBean.java`.
+- `codigoFuente/gestorWeb/src/main/java/mx/gob/sedesol/gestorweb/beans/gestionaprendizaje/ExpedienteAcademicoBean.java`.
+- `codigoFuente/gestorWeb/src/test/java/mx/gob/sedesol/gestorweb/beans/gestionaprendizaje/HubTrayectoriaOrientacionV2Test.java`.
+
+### 5. Regresión
+
+| Módulo | Comando sin filtros | Resultado de Surefire |
+|---|---|---:|
+| `basegestor` | `cd codigoFuente/basegestor && mvn -q clean test` | 885 pruebas, 0 fallas, 0 errores, 0 omitidas |
+| `gestorWeb` | `cd codigoFuente/gestorWeb && mvn -q clean test` | 120 pruebas, 0 fallas, 0 errores, 0 omitidas |

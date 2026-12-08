@@ -85,39 +85,6 @@ public class ExpedienteAcademicoBean extends BaseBean {
 
 	}
 
-	public String buscarMatriculaYAbrirHub() {
-		if (!puedeConsultarEstudiantes()) {
-			agregarMsgError("Acceso denegado a la consulta de estudiantes.", null);
-			return null;
-		}
-		String matricula = personaFiltros != null ? personaFiltros.getUsuario() : null;
-		if (ObjectUtils.isNullOrEmpty(matricula)) {
-			agregarMsgInfo("Captura la matrícula del estudiante.", null);
-			return null;
-		}
-		personas = personaServiceFacade.buscarPersonaPorCriterios(personaFiltros);
-		List<PersonaDTO> coincidenciasExactas = new ArrayList<PersonaDTO>();
-		for (PersonaDTO persona : personas) {
-			if (persona != null && !ObjectUtils.isNullOrEmpty(persona.getUsuario())
-					&& matricula.trim().equalsIgnoreCase(persona.getUsuario().trim())) {
-				coincidenciasExactas.add(persona);
-			}
-		}
-		if (coincidenciasExactas.isEmpty()) {
-			agregarMsgInfo("No se encontró un estudiante con la matrícula capturada.", null);
-			return null;
-		}
-		if (coincidenciasExactas.size() > 1) {
-			agregarMsgInfo("La matrícula devolvió más de un resultado. Selecciona al estudiante en la tabla.", null);
-			return null;
-		}
-		if (!personas.isEmpty()) {
-			bitacoraBean.guardarBitacora(idPersonaEnSesion(), "CON_EXP_ALM", "", requestActual(), TipoServicioEnum.LOCAL);
-		}
-		expedienteAlumnoBean.prepararHubEstudianteGestor(coincidenciasExactas.get(0));
-		return expedienteAlumnoBean.navegaHubTrayectoriaEstudiante();
-	}
-
 	public String abrirHubEstudiante(PersonaDTO persona) {
 		if (!puedeConsultarEstudiantes()) {
 			agregarMsgError("Acceso denegado a la consulta de estudiantes.", null);

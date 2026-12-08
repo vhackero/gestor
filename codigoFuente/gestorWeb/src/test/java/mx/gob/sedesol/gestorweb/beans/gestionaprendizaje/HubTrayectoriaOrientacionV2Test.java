@@ -49,9 +49,6 @@ public class HubTrayectoriaOrientacionV2Test {
             prioritaria.setPrioritaria(Boolean.TRUE);
             prioritaria.setHabilitada(Boolean.TRUE);
             resultado.getDecisiones().add(prioritaria);
-            DecisionUnidadCurricularV2DTO bloqueada = new DecisionUnidadCurricularV2DTO();
-            bloqueada.setHabilitada(Boolean.FALSE);
-            resultado.getDecisiones().add(bloqueada);
             Mockito.when(servicio.obtenerEvaluacionCurricularSombra(Long.valueOf(42L))).thenReturn(resultado);
 
             PersonaDTO persona = new PersonaDTO();
@@ -66,7 +63,6 @@ public class HubTrayectoriaOrientacionV2Test {
             assertEquals(bean.getSituacionOrientacionCurricularV2(), "Irregular");
             assertEquals(bean.getCargaMaximaOrientacionCurricularV2(), "6 UD");
             assertEquals(bean.getUnidadesPrioritariasOrientacionCurricularV2(), 1);
-            assertEquals(bean.getUnidadesBloqueadasOrientacionCurricularV2(), 1);
             assertTrue(bean.getTemasOrientacionCurricularV2().contains(
                     "Verifica la UD antecedente: las unidades subsecuentes podrán cursarse cuando se cubra el requisito de seriación aplicable."));
             Mockito.verify(servicio).obtenerEvaluacionCurricularSombra(Long.valueOf(42L));
@@ -74,6 +70,29 @@ public class HubTrayectoriaOrientacionV2Test {
             ContextoFaces.activar(null);
         }
     }
+
+    @Test
+    public void tableroNoIncluyeElRecuadroDeUnidadesNoDisponibles() throws Exception {
+        String vista = new String(Files.readAllBytes(Paths.get(
+                "WebContent/views/private/gestionAprendizaje/HubTrayectoriaEstudiante.xhtml")), StandardCharsets.UTF_8);
+
+        assertFalse(vista.contains("UD del plan aún no disponibles"));
+        assertFalse(vista.contains("unidadesBloqueadasOrientacionCurricularV2"));
+		assertFalse(vista.contains("resumenDisponibilidadPlanOrientacionCurricularV2"));
+        assertFalse(vista.contains("desgloseUnidadesNoDisponiblesOrientacionCurricularV2"));
+		assertTrue(vista.contains("grid-template-columns: repeat(3, minmax(150px, 1fr))"));
+    }
+
+	@Test
+	public void busquedaConservaIconoDeSituacionYRetiraBotonGlobal() throws Exception {
+		String vista = new String(Files.readAllBytes(Paths.get(
+				"WebContent/views/private/gestionAprendizaje/ExpedienteAlumnoBuscar.xhtml")), StandardCharsets.UTF_8);
+
+		assertFalse(vista.contains("buscarMatriculaYAbrirHub"));
+		assertTrue(vista.contains("id=\"btnAbrirHub\""));
+		assertTrue(vista.contains("action=\"#{expedienteAcademicoBean.abrirHubEstudiante(persona)}\""));
+		assertTrue(vista.contains("Ver situación del estudiante"));
+	}
 
     @Test
     public void hubDesconectaLaBandejaHistoricaDeTicketsYEvidencias() throws Exception {

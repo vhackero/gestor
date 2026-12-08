@@ -11,6 +11,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import javax.annotation.PostConstruct;
@@ -152,6 +153,8 @@ public class ExpedienteAlumnoBean extends BaseBean {
 	private Long idEvidenciaEdicionV2;
 	/** Resumen de consulta para orientación; no crea casos ni movimientos. */
 	private ResultadoEvaluacionCurricularV2DTO resumenOrientacionCurricularV2;
+	/** Contexto de la misma consulta V2; aporta la identidad y oferta de cada UD del plan. */
+	private AsistenteInscripcionContextoDTO contextoOrientacionCurricularV2;
 	private String errorResumenOrientacionCurricularV2;
 
 	public ExpedienteAlumnoBean() {
@@ -265,12 +268,20 @@ public class ExpedienteAlumnoBean extends BaseBean {
 	 */
 	public void cargarResumenOrientacionCurricularV2() {
 		resumenOrientacionCurricularV2 = null;
+		contextoOrientacionCurricularV2 = null;
 		errorResumenOrientacionCurricularV2 = null;
 		if (personaDTO == null || personaDTO.getIdPersona() == null || asistenteInscripcionService == null) {
 			errorResumenOrientacionCurricularV2 = "No fue posible obtener el contexto curricular del estudiante.";
 			return;
 		}
 		try {
+			try {
+				contextoOrientacionCurricularV2 = asistenteInscripcionService
+						.obtenerContextoAsistido(personaDTO.getIdPersona());
+			} catch (InscripcionException e) {
+				// El agregado V2 conserva utilidad aunque el detalle del mapa no esté disponible.
+				log.warn("No fue posible cargar el mapa para desglosar UD no disponibles.", e);
+			}
 			resumenOrientacionCurricularV2 = asistenteInscripcionService
 					.obtenerEvaluacionCurricularSombra(personaDTO.getIdPersona());
 			if (resumenOrientacionCurricularV2 == null) {
@@ -316,15 +327,6 @@ public class ExpedienteAlumnoBean extends BaseBean {
 		if (resumenOrientacionCurricularV2 == null) return total;
 		for (DecisionUnidadCurricularV2DTO decision : resumenOrientacionCurricularV2.getDecisiones()) {
 			if (decision != null && Boolean.TRUE.equals(decision.getPrioritaria())) total++;
-		}
-		return total;
-	}
-
-	public int getUnidadesBloqueadasOrientacionCurricularV2() {
-		int total = 0;
-		if (resumenOrientacionCurricularV2 == null) return total;
-		for (DecisionUnidadCurricularV2DTO decision : resumenOrientacionCurricularV2.getDecisiones()) {
-			if (decision != null && Boolean.FALSE.equals(decision.getHabilitada())) total++;
 		}
 		return total;
 	}

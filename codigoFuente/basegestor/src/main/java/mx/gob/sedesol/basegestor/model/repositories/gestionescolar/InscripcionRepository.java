@@ -87,26 +87,35 @@ public class InscripcionRepository implements IinscripcionRepository {
 	public List<PeriodoTrayectoriaV2DTO> obtenerPeriodosTrayectoriaV2(Long idPersona, Long idPlan) {
 		List<PeriodoTrayectoriaV2DTO> resultado = new ArrayList<PeriodoTrayectoriaV2DTO>();
 		if (idPersona == null || idPlan == null) return resultado;
-		String sql = "SELECT pi.nombre_periodo, "
-				+ "1 AS participacion_formal_v2, "
-				+ "MAX(CASE WHEN rgp.calificacion_final IS NOT NULL THEN 1 ELSE 0 END), "
-				+ "1 AS participacion_grupo_v2, "
-				+ "MAX(CASE WHEN mb.tipo_baja_id IN (2,7,8) THEN 1 ELSE 0 END), "
-				+ "MAX(CASE WHEN mb.tipo_baja_id = 1 THEN 1 ELSE 0 END), "
-				// Un periodo sólo se presenta concluido cuando todas sus actas están cerradas.
-				+ "MIN(CASE WHEN COALESCE(g.acta_cerrada, 0) = 1 THEN 1 ELSE 0 END) "
+		String sql = "SELECT evidencia.periodo_v2, MAX(evidencia.inscripcion_formal_v2), "
+				+ "MAX(evidencia.calificacion_final_v2), MAX(evidencia.participacion_grupo_v2), "
+				+ "MAX(evidencia.baja_temporal_v2), MAX(evidencia.np_baja_parcial_v2), "
+				// MIN ignora la evidencia formal sin acta: sólo resume las actas de participación.
+				+ "MIN(evidencia.acta_cerrada_v2) FROM ( "
+				+ "SELECT pi.nombre_periodo AS periodo_v2, 1 AS inscripcion_formal_v2, "
+				+ "MAX(CASE WHEN rgp.calificacion_final IS NOT NULL THEN 1 ELSE 0 END) AS calificacion_final_v2, "
+				+ "1 AS participacion_grupo_v2, MAX(CASE WHEN mb.tipo_baja_id IN (2,7,8) THEN 1 ELSE 0 END) AS baja_temporal_v2, "
+				+ "MAX(CASE WHEN mb.tipo_baja_id = 1 THEN 1 ELSE 0 END) AS np_baja_parcial_v2, "
+				+ "MIN(CASE WHEN COALESCE(g.acta_cerrada, 0) = 1 THEN 1 ELSE 0 END) AS acta_cerrada_v2 "
 				+ "FROM rel_grupo_participante rgp "
 				+ "INNER JOIN tbl_grupos g ON g.id = rgp.id_grupo "
 				+ "INNER JOIN tbl_eventos e ON e.id_evento = g.id_evento "
 				+ "INNER JOIN tbl_ficha_descriptiva_programa fd ON fd.id_programa = e.id_programa "
-				// El periodo es el sufijo AAAA-N de la clave del evento. LIKE puede
-				// coincidir con segmentos internos de la clave y duplicar trayectoria.
 				+ "LEFT JOIN tbl_periodos_inscripcion pi ON SUBSTRING_INDEX(e.cve_evento_cap, '-', -2) = pi.nombre_periodo "
 				+ "LEFT JOIN rel_persona_bajas baja ON baja.id_persona = rgp.id_persona_participante "
 				+ " AND baja.id_grupo = rgp.id_grupo AND baja.contabilizar = 1 "
 				+ "LEFT JOIN rel_motivo_baja mb ON mb.id_motivo_baja = baja.motivo_baja_id "
 				+ "WHERE rgp.id_persona_participante = :idPersona AND fd.id_plan = :idPlan "
-				+ "AND pi.nombre_periodo IS NOT NULL GROUP BY pi.nombre_periodo ORDER BY pi.nombre_periodo";
+				+ "AND pi.nombre_periodo IS NOT NULL GROUP BY pi.nombre_periodo "
+				+ "UNION ALL "
+				// La inscripción vigente puede existir antes de que haya grupo o participación.
+				+ "SELECT pi.nombre_periodo AS periodo_v2, 1, 0, 0, 0, 0, NULL "
+				+ "FROM tbl_inscripciones ti "
+				+ "INNER JOIN tbl_procesos_inscripcion tpi ON tpi.proceso_inscripcion_id = ti.id_proceso_inscripcion "
+				+ "INNER JOIN tbl_periodos_inscripcion pi ON tpi.fecha_inicio BETWEEN pi.fecha_inicio AND pi.fecha_finalizacion "
+				+ "WHERE ti.Idpersona = :idPersona AND ti.idplan = :idPlan "
+				+ "GROUP BY pi.nombre_periodo "
+				+ ") evidencia GROUP BY evidencia.periodo_v2 ORDER BY evidencia.periodo_v2";
 		List<Object[]> filas = entityManager.createNativeQuery(sql).setParameter("idPersona", idPersona)
 				.setParameter("idPlan", idPlan).getResultList();
 		for (Object[] fila : filas) {
