@@ -131,3 +131,17 @@ cd codigoFuente/gestorWeb && mvn -q clean test
 |---|---:|---:|---:|---:|
 | `basegestor` | 898 | 0 | 0 | 0 |
 | `gestorWeb` | 131 | 0 | 0 | 0 |
+
+### Complemento de evidencia de seleccion (QA-C)
+
+La evidencia de consulta del alias QA-C confirma que `EFDC` es la pendiente ofertada
+relevante para avance de quinto. La ruta que pinta el Simulador aplica RN-6.1.2 d
+sobre la seleccion actual: con `EFDC` incluida, las UD de quinto siguen seleccionables;
+si se mantiene una UD de quinto seleccionada, `EFDC` queda no desmarcable y el aviso
+nombra la clave pendiente. Al retirar todas las UD de quinto, `EFDC` vuelve a ser
+modificable. No se cambia el proceso efectivo de Inscripcion.
+
+| Prueba de ruta real | Resultado |
+|---|---|
+| `PreseleccionPeriodoInscripcionBloque13Test#rutaRealDelBeanBloqueaPendienteAlSeleccionarQuintoYLaLiberaAlRetirarlo` | Verifica quinto seleccionable con la pendiente incluida, bloqueo de `EFDC` mientras quinto permanece y liberacion al retirarlo. |
+| `PreseleccionPeriodoInscripcionBloque13Test#rutasRealesDelAsistenteYVirtualNoConservanElMensajeDeBloqueoMasivo` | Verifica que ni el XHTML del Asistente ni el bean que alimenta el Asistente virtual contienen `1 UD bloquea N UD`. |

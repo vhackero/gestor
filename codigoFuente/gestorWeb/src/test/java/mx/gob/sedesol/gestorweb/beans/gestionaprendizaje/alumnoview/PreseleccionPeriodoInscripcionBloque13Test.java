@@ -57,6 +57,9 @@ public class PreseleccionPeriodoInscripcionBloque13Test {
         TablaCurricularAsistidaBean.FilaAsistidaDTO pendiente = bean.getSemestres().get(0).getFilas().get(0);
         TablaCurricularAsistidaBean.FilaAsistidaDTO filaQuinto = bean.getSemestres().get(1).getFilas().get(0);
 
+        // La pendiente ya incluida permite explorar quinto; el bloqueo se aplica
+        // sobre la pendiente para impedir que se omita mientras quinto siga elegido.
+        assertTrue(bean.isSeleccionableEnSimulador(filaQuinto));
         assertFalse(bean.isSeleccionableEnSimulador(pendiente));
         assertTrue(bean.getAvisoSeleccionInterbloque().contains("EBID"));
 
@@ -65,6 +68,20 @@ public class PreseleccionPeriodoInscripcionBloque13Test {
 
         assertTrue(bean.isSeleccionableEnSimulador(pendiente));
         assertTrue(bean.getAvisoSeleccionInterbloque().contains("Ya puedes modificar"));
+    }
+
+    @Test
+    public void rutasRealesDelAsistenteYVirtualNoConservanElMensajeDeBloqueoMasivo() throws Exception {
+        String xhtml = new String(Files.readAllBytes(Paths.get(
+                "WebContent/views/private/gestionAprendizaje/alumnoView/tablaCurricularAsistida.xhtml")),
+                StandardCharsets.UTF_8);
+        String bean = new String(Files.readAllBytes(Paths.get(
+                "src/main/java/mx/gob/sedesol/gestorweb/beans/gestionaprendizaje/alumnoview/TablaCurricularAsistidaBean.java")),
+                StandardCharsets.UTF_8);
+
+        assertFalse(xhtml.contains("1 UD bloquea"));
+        assertFalse(bean.contains("1 UD bloquea"));
+        assertFalse(bean.contains("bloquea 11 UD"));
     }
 
     @Test
