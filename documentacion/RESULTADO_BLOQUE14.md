@@ -186,3 +186,18 @@ atributos `data-pii`.
 |---|---|
 | `TrayectoriaAcademicaContextoBeanBloque11DTest#bloque14NoUsaLaMatriculaComoNombreEnLaRutaRealDeInicializacion` | La inicializacion de sesion conserva la cuenta como matricula y no como nombre. |
 | `TrayectoriaAcademicaContextoBeanBloque11DTest#bloque14ConsultaGestorSinNombreNoConvierteLaCuentaEnNombre` | La consulta de gestor sin nombre institucional presenta el marcador funcional y conserva la matricula separada. |
+
+## Regresion posterior a los anexos 14-2.1, 14-7 y 14-1.2
+
+```bash
+cd codigoFuente/basegestor && mvn -q clean test
+cd codigoFuente/gestorWeb && mvn -q clean test
+```
+
+| Modulo | Pruebas | Fallas | Errores | Omitidas |
+|---|---:|---:|---:|---:|
+| `basegestor` | 898 | 0 | 0 | 0 |
+| `gestorWeb` | 136 | 0 | 0 | 0 |
+
+Surefire concluyo en ambos modulos. Los mensajes de descubrimiento JUnit/TestNG ya
+conocidos no generan fallas, errores ni omisiones en los XML de Surefire.
