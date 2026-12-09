@@ -293,3 +293,29 @@ de la situacion del estudiante desde la misma fila consultada.
 | Prueba | Resultado |
 |---|---|
 | `HubTrayectoriaOrientacionV2Test#busquedaConservaIconoDeSituacionYRetiraBotonGlobal` | Verifica el control real del XHTML, la preparacion de contexto de la persona de la fila y el uso de `NavegacionCurricularUtil`. |
+
+## Anexo 14-1.5 - plan vigente comun entre pantallas
+
+Diagnostico de lectura realizado con los cinco expedientes QA identificados solo por sus
+variables de sesion: cada uno tiene exactamente un plan y una convocatoria activa. Los planes
+resueltos fueron, respectivamente, `5`, `7`, `5`, `5` y `11`; por ello no se encontro una
+ambiguedad vigente en los datos QA.
+
+La discrepancia potencial estaba en la ruta: Historial y Asistente construyen el contexto por
+`AsistenteInscripcionService#obtenerContextoAsistido`, mientras la Malla hacia una segunda
+consulta a `InscripcionService#obtenerInscripcionPorPersona`. La Malla ahora obtiene el plan
+desde `contextoAsistente.contextoBase.inscripcionPersona`, que es la misma resolucion que
+consume el Asistente y que consulta el Historial. Si ese contexto no trae un plan resoluble,
+la Malla no calcula y muestra `Plan en revision`; no selecciona un plan alterno.
+
+| Pantalla | Fuente final del plan |
+|---|---|
+| Historial academico | `AsistenteInscripcionService#obtenerContextoAsistido` |
+| Asistente y Simulador | `AsistenteInscripcionService#obtenerContextoAsistido` |
+| Mapa curricular | `contextoAsistente.contextoBase.inscripcionPersona` |
+
+| Prueba | Criterio |
+|---|---|
+| `MallaCurricularPlanVigenteBloque14Test#mallaUsaElPlanDelContextoQueCompartenAsistenteEHistorial` | La Malla recupera el mismo plan del contexto curricular. |
+| `MallaCurricularPlanVigenteBloque14Test#mallaNoEligeUnPlanAlternoCuandoElContextoNoPuedeResolverlo` | Sin contexto o plan no hay seleccion alternativa. |
+| `MallaCurricularPlanVigenteBloque14Test#rutaRealDeInicializacionNoHaceUnaSegundaConsultaDePlan` | La inicializacion real no conserva la consulta directa y deja la marca `Plan en revision`. |

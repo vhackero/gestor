@@ -219,9 +219,12 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 		nombrePersonaObjetivo = trayectoriaAcademicaContextoBean.resolverNombreObjetivo(getUsuarioEnSession().getUsuario());
 		matriculaPersonaObjetivo = trayectoriaAcademicaContextoBean.resolverMatriculaObjetivo(getUsuarioEnSession().getUsuario());
 		cargarContextoAsistente(idPersona);
-		InscripcionPersonaDTO inscripcion = inscripcionService.obtenerInscripcionPorPersona(String.valueOf(idPersona));
+		// La Malla debe usar el mismo plan resuelto por el contexto curricular que
+		// consumen el Asistente y el Historial; una segunda consulta podía divergir.
+		InscripcionPersonaDTO inscripcion = resolverPlanDesdeContextoCurricular(contextoAsistente);
 		if (inscripcion == null || inscripcion.getIdPlan() == null) {
-			logger.warn("No se encontro plan de estudios para el alumno en sesion.");
+			planNombre = "Plan en revisión";
+			logger.warn("No se pudo resolver un único plan de estudios desde el contexto curricular.");
 			return;
 		}
 		planId = inscripcion.getIdPlan();
@@ -239,6 +242,13 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 		cargarUbicacionesHistoricasOptativas(idPersona);
 		ajustarSemestreReferenciaPorTrayectoria(idPersona);
 		construirModelo(raiz, idPersona);
+	}
+
+	static InscripcionPersonaDTO resolverPlanDesdeContextoCurricular(AsistenteInscripcionContextoDTO contexto) {
+		if (contexto == null || contexto.getContextoBase() == null) {
+			return null;
+		}
+		return contexto.getContextoBase().getInscripcionPersona();
 	}
 
 	private void cargarContextoAsistente(Long idPersona) {
