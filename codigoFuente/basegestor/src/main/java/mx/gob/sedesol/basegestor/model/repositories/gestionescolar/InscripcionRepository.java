@@ -557,7 +557,10 @@ public class InscripcionRepository implements IinscripcionRepository {
 	public List<InscripcionPersonaDTO> obtenerInscripcionPorPersona(String idPersona) {
 
 		StringBuilder sql = new StringBuilder();
-		sql.append("SELECT tp.id_persona, ");
+		// La consulta resuelve el plan de la persona, no una UD del plan. Unir la
+		// ficha descriptiva multiplicaba el resultado por cada programa y dejaba
+		// que el servicio eligiera una fila arbitraria para las vistas curriculares.
+		sql.append("SELECT DISTINCT tp.id_persona, ");
 		sql.append("       tp.sso_idUsuario, ");
 		sql.append("       tp.sso_nombre, ");
 		sql.append("       tp.sso_apellidoPaterno, ");
@@ -565,13 +568,12 @@ public class InscripcionRepository implements IinscripcionRepository {
 		sql.append("       rpc.sso_correoElectronico, ");
 		sql.append("       tpa.id_plan, ");
 		sql.append("       tpl.nombre, ");
-		sql.append("       tfd.nombre_tentativo, ");
+		sql.append("       NULL, ");
 		sql.append("       tpa.id_convocatoria ");
 		sql.append("FROM tbl_persona tp ");
 		sql.append("INNER JOIN rel_persona_correo rpc ON rpc.id_persona = tp.id_persona ");
 		sql.append("INNER JOIN tbl_persona_aspirante tpa ON tpa.id_persona = rpc.id_persona ");
 		sql.append("INNER JOIN tbl_planes tpl ON tpl.id_plan = tpa.id_plan ");
-		sql.append("INNER JOIN tbl_ficha_descriptiva_programa tfd ON tfd.id_plan = tpl.id_plan ");
 		sql.append("INNER JOIN tbl_convocatoria tc ON tc.convocatoria_id = tpa.id_convocatoria ");
 		sql.append("WHERE tp.id_persona = :idPersona ");
 		sql.append("  AND tc.activo = 1");

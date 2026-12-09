@@ -329,3 +329,45 @@ la marca de falta de oferta, pero no se presenta como una alternativa selecciona
 | Prueba | Criterio |
 |---|---|
 | `AsistenteInscripcionPrioridadesTest#proyeccionNoIncluyeUnaUdPrioritariaSinOfertaDelPeriodo` | Una UD prioritaria sin oferta no integra ningun escenario; una UD ofertada y habilitada permanece. |
+
+## Anexo 14-1.5 complementario - resolucion determinista del plan
+
+La consulta de lectura que alimenta el contexto curricular devolvia una fila por
+ficha descriptiva del mismo plan. En el caso QA-B hubo un solo plan activo, pero
+la consulta producia 56 filas y 44 nombres de ficha distintos; el servicio tomaba
+la primera fila sin un orden contractual. Esa es la causa de que el nombre de una
+UD pudiera aparecer como si fuera el programa en una pantalla, aun sin cambio de
+plan de la persona.
+
+La consulta ahora devuelve filas distintas por plan activo y ya no se une a
+`tbl_ficha_descriptiva_programa`. El nombre de plan, total de creditos y promedio
+se resuelven desde el mismo contexto asistido en Historial, Mapa, Asistente,
+Simulador y Hub. El campo de programa de UD no se usa para resolver el plan.
+
+| Evidencia de lectura QA-B | Resultado agregado |
+|---|---:|
+| Planes activos | 1 |
+| Convocatorias activas | 1 |
+| Filas previas por fichas del mismo plan | 56 |
+| Nombres de ficha posibles antes de la correccion | 44 |
+| Filas de plan despues de la correccion | 1 |
+
+Si una consulta futura devuelve mas de un plan activo, la Malla conserva la
+proteccion existente: no selecciona uno alterno y muestra `Plan en revision`.
+La confirmacion institucional de un cambio de plan sigue fuera del modo sombra.
+
+| Prueba | Criterio |
+|---|---|
+| `PlanVigenteConsultaBloque14Test#consultaDelPlanNoMultiplicaFilasPorFichaDescriptiva` | La ruta de consulta usa `DISTINCT` por plan y no une la ficha descriptiva. |
+| `MallaCurricularPlanVigenteBloque14Test#mallaNoEligeUnPlanAlternoCuandoElContextoNoPuedeResolverlo` | La Malla muestra `Plan en revision` sin calcular con un plan alterno. |
+
+## Anexo 14-2.4 complementario - Simulador
+
+El Simulador filtra su tabla desde `TablaCurricularAsistidaBean#construirSemestres`,
+que usa `filtrarUnidadesSimulador`: una UD sin oferta no llega a la tabla ni puede
+quedar recomendada o preseleccionada. El adeudo sin oferta se conserva unicamente
+en UD prioritarias con la indicacion de que falta oferta para el periodo.
+
+| Prueba | Criterio |
+|---|---|
+| `TablaCurricularAsistidaBloque11BTest#rutaRealDelSimuladorNoPresentaNiRecomiendaPrioritariasSinOferta` | Dos UD prioritarias sin oferta no se convierten en filas del Simulador; una UD ofertada si se presenta. |
