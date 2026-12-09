@@ -211,6 +211,7 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 		decisionesV2PorPrograma = new HashMap<>();
 		nodosProgramaDetalle = new HashMap<>();
 
+		trayectoriaAcademicaContextoBean.validarUsuarioAutenticado(getUsuarioEnSession());
 		Long idPersona = trayectoriaAcademicaContextoBean.resolverIdPersonaObjetivo(idPersonaEnSesion());
 		idPersonaObjetivo = idPersona;
 		vistaGestor = trayectoriaAcademicaContextoBean.isVistaGestor();

@@ -102,6 +102,7 @@ public class ConstanciasBean extends BaseBean {
 	@PostConstruct
 	public void init() {
 		cargarColumnasHistorial();
+		trayectoriaAcademicaContextoBean.validarUsuarioAutenticado(getUsuarioEnSession());
 		idPersona = trayectoriaAcademicaContextoBean.resolverIdPersonaObjetivo(getUsuarioEnSession().getIdPersona());
 		vistaGestor = trayectoriaAcademicaContextoBean.isVistaGestor();
 		nombrePersonaObjetivo = trayectoriaAcademicaContextoBean.resolverNombreObjetivo(getUsuarioEnSession().getUsuario());

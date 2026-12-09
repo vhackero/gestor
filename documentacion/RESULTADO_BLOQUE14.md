@@ -26,3 +26,15 @@ Pruebas directas de la decision: `AsistenteInscripcionPrioridadesTest#bloque14Pa
 
 Los identificadores QA se consumieron exclusivamente como variables de entorno de la sesion;
 no se incluyen en este reporte ni en codigo o pruebas.
+
+## Anexo 14-1 - sesion, identidad y navegacion
+
+`TrayectoriaAcademicaContextoBean#validarUsuarioAutenticado` invalida el objetivo curricular
+de una consulta de estudiante cuando cambia la persona autenticada. Mapa, Historial y
+Asistente lo invocan antes de resolver la persona objetivo. La cuenta de acceso ya no se usa
+como nombre: si no se dispone de nombre institucional se muestra `Nombre no disponible`.
+
+El cierre de sesion existente se realiza en
+`HttpLogoutSuccessHandler#onLogoutSuccess`, que invalida la `HttpSession`.
+
+Prueba: `TrayectoriaAcademicaContextoBeanBloque11DTest#bloque14CambioDeUsuarioLimpiaElObjetivoDeSesionAnterior`.

@@ -156,6 +156,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         semestres = new ArrayList<SemestreAsistidoDTO>();
         inscripcionesActualesResumen = null;
         try {
+            trayectoriaAcademicaContextoBean.validarUsuarioAutenticado(getUsuarioEnSession());
             Long idPersona = trayectoriaAcademicaContextoBean.resolverIdPersonaObjetivo(idPersonaEnSesion());
             idPersonaObjetivo = idPersona;
             vistaGestor = trayectoriaAcademicaContextoBean.isVistaGestor();
