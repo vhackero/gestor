@@ -191,10 +191,13 @@ public class SimuladorCurricularV2ServiceImpl implements SimuladorCurricularV2Se
     private void advertirPrioritariasOmitidas(AsistenteInscripcionContextoDTO fuente,
             List<Long> seleccionados, ResultadoSimulacionDTO resultado) {
         if (fuente == null || fuente.getUnidades() == null) return;
+        Set<String> claves = new LinkedHashSet<String>();
         for (UnidadDecisionInscripcionDTO unidad : fuente.getUnidades()) if (unidad != null
                 && Boolean.TRUE.equals(unidad.getPrioritaria()) && unidad.getUdId() != null
-                && !seleccionados.contains(unidad.getUdId())) resultado.getAdvertencias().add(
-                "No seleccionaste una UD prioritaria ofertada; revisa la recomendación de regularización.");
+                && !seleccionados.contains(unidad.getUdId())) claves.add(claveVisible(unidad));
+        if (!claves.isEmpty()) resultado.getAdvertencias().add("No seleccionaste "
+                + (claves.size() == 1 ? "la UD prioritaria ofertada: " : "UD prioritarias ofertadas: ")
+                + unirClaves(claves) + ". Revisa la recomendación de regularización.");
     }
 
     private Integer obtenerCargaMaximaV2(ResultadoEvaluacionCurricularV2DTO evaluacion) {

@@ -400,3 +400,14 @@ a leer los totales persistidos en vez de las filas.
 | `TablaCurricularAsistidaBloque11BTest#proyeccionCalculaTotalesConLasFilasQueRealmenteMuestra` | Un escenario almacenado con 2 UD y 16 creditos, del que solo se muestra una fila de 8 creditos, presenta 1 UD y 8 creditos. |
 | `AsistenteCurricularV2ResultadoAdapterTest#d05ExplicaAlternativaUnicaYMantieneAporteDistintoDeConsideracion` | Dos filas visibles producen la leyenda exacta de alternativa unica; aporte y consideracion siguen siendo distintos. |
 | `AsistenteInscripcionPrioridadesTest#proyeccionNoConvierteUnaPrioridadBloqueadaEnAlternativa` | Una UD ofertada pero bloqueada no integra una alternativa solo por ser prioritaria. |
+
+## Anexo 14-2.5 - advertencia unica de prioridad omitida
+
+La advertencia por UD prioritaria omitida se agregaba una vez por cada fila en dos
+adaptadores del Simulador. Ahora cada adaptador agrupa las claves omitidas y agrega
+un solo aviso informativo; no modifica la validez de la selección ni transforma la
+advertencia en un motivo de bloqueo.
+
+| Prueba | Criterio |
+|---|---|
+| `SimuladorCurricularV2ServiceTest#f14B25UnaSolaAdvertenciaAgrupaPrioritariasOmitidas` | Dos UD prioritarias omitidas generan una sola advertencia que contiene ambas claves. |

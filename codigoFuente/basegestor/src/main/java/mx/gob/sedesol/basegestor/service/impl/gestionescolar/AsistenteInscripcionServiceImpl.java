@@ -19,6 +19,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.apache.commons.lang3.SerializationUtils;
+import org.apache.commons.lang3.StringUtils;
 
 import mx.gob.sedesol.basegestor.commons.constantes.ConstantesGestor;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.AsistenteInscripcionContextoDTO;
@@ -3840,11 +3841,13 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
                 .filter(u -> Boolean.TRUE.equals(u.getPrioritaria()))
                 .filter(u -> u.getUdId() != null && !idsSeleccionados.contains(u.getUdId()))
                 .collect(java.util.stream.Collectors.toList());
-
-        for (UnidadDecisionInscripcionDTO unidad : omitidas) {
-            resultado.getAdvertencias().add("No seleccionaste la UD prioritaria " + unidad.getClave() + " - "
-                    + unidad.getNombre() + ".");
-        }
+        if (omitidas.isEmpty()) return;
+        List<String> claves = omitidas.stream().map(UnidadDecisionInscripcionDTO::getClave)
+                .filter(StringUtils::isNotBlank).distinct().collect(java.util.stream.Collectors.toList());
+        resultado.getAdvertencias().add("No seleccionaste "
+                + (omitidas.size() == 1 ? "la UD prioritaria" : "UD prioritarias")
+                + (claves.isEmpty() ? " ofertada" : " ofertadas: " + StringUtils.join(claves, ", "))
+                + ". Revisa la recomendación de regularización.");
     }
 
     private void advertirRezagosPendientes(AsistenteInscripcionContextoDTO contexto,
