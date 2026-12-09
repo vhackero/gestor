@@ -204,6 +204,18 @@ Infraestructura debe habilitar `proxy-address-forwarding=true` o propagar
 `X-Forwarded-Proto` correctamente. Esto sigue siendo necesario para redirecciones del
 contenedor que no pertenecen a estos componentes.
 
+Regresion posterior a esta correccion:
+
+```bash
+cd codigoFuente/basegestor && mvn -q clean test
+cd codigoFuente/gestorWeb && mvn -q clean test
+```
+
+| Modulo | Pruebas | Fallas | Errores | Omitidas |
+|---|---:|---:|---:|---:|
+| `basegestor` | 898 | 0 | 0 | 0 |
+| `gestorWeb` | 138 | 0 | 0 | 0 |
+
 ## Anexo 14-1.2 - identidad visible
 
 La causa del texto `Estudiante:` con una matricula era un fallback de
