@@ -1,9 +1,12 @@
 package mx.gob.sedesol.gestorweb.config.security;
 
 import java.net.MalformedURLException;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.util.regex.Pattern;
 
 import javax.servlet.ServletContext;
+import javax.servlet.http.HttpServletRequest;
 
 import mx.gob.sedesol.gestorweb.commons.constantes.ConstantesGestorWeb;
 
@@ -34,6 +37,37 @@ public enum VistaInicialLogin {
 
     public String getRuta() { return ruta; }
     String getPermiso() { return permiso; }
+
+    public static String resolverRuta(String valor, HttpServletRequest request) {
+        if (valor == null) {
+            return null;
+        }
+        String ruta = valor.trim();
+        if (!ruta.startsWith("/")) {
+            try {
+                URI url = new URI(ruta);
+                String esquema = url.getScheme();
+                boolean https = "https".equalsIgnoreCase(esquema);
+                if ((!https && !"http".equalsIgnoreCase(esquema))
+                        || !esquema.equalsIgnoreCase(request.getScheme())
+                        || !request.getServerName().equalsIgnoreCase(url.getHost())
+                        || url.getRawUserInfo() != null || url.getRawQuery() != null
+                        || url.getRawFragment() != null) {
+                    return null;
+                }
+                int puerto = url.getPort() == -1 ? (https ? 443 : 80) : url.getPort();
+                String contexto = request.getContextPath();
+                String rutaCompleta = url.getRawPath();
+                if (puerto != request.getServerPort() || !rutaCompleta.startsWith(contexto + "/")) {
+                    return null;
+                }
+                ruta = rutaCompleta.substring(contexto.length());
+            } catch (URISyntaxException e) {
+                return null;
+            }
+        }
+        return existeRuta(ruta, request.getServletContext()) ? ruta : null;
+    }
 
     public static boolean existeRuta(String ruta, ServletContext contexto) {
         if (ConstantesGestorWeb.RUTA_TABLERO.equals(ruta)) {

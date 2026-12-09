@@ -132,9 +132,8 @@ public class AuthSuccessHandler extends SavedRequestAwareAuthenticationSuccessHa
     String resolverVistaInicial(HttpServletRequest request, Authentication authentication) {
         try {
             String valor = parametroSistemaService.obtenerParametro(VistaInicialLogin.PARAMETRO);
-            String ruta = valor == null ? null : valor.trim();
-            if (!VistaInicialLogin.existeRuta(ruta, request.getServletContext())
-                    || VistaInicialLogin.TABLERO.getRuta().equals(ruta)) {
+            String ruta = VistaInicialLogin.resolverRuta(valor, request);
+            if (ruta == null || VistaInicialLogin.TABLERO.getRuta().equals(ruta)) {
                 return VistaInicialLogin.TABLERO.getRuta();
             }
             VistaInicialLogin vista = VistaInicialLogin.desdeRuta(ruta);

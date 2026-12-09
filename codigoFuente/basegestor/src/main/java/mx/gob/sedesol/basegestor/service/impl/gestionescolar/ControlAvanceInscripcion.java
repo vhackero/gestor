@@ -23,6 +23,7 @@ final class ControlAvanceInscripcion {
         requeridas.clear();
         List<InscripcionMateriasDTO> habilitadas = new ArrayList<>();
         List<Map<String, Object>> decisiones = new ArrayList<>();
+        Map<InscripcionMateriasDTO, Map<String, Object>> condicionadas = new LinkedHashMap<>();
         Map<Integer, List<JsonNode>> bases = new HashMap<>();
         Map<Long, InscripcionMateriasDTO> opciones = oferta.stream().collect(Collectors.toMap(
             InscripcionMateriasDTO::getIdPrograma, ud -> ud, (primera, otra) -> primera));
@@ -74,7 +75,8 @@ final class ControlAvanceInscripcion {
                 decision = "REQUIERE_REVISION";
             } else if (!impedimentos.isEmpty()) {
                 decision = "IMPEDIMENTO_INSTITUCIONAL_O_VIGENCIA_POR_CONFIRMAR";
-            } else if (!Objects.equals(ud.getIdPlan(), contexto.getInscripcionPersona().getIdPlan()) || !prerrequisito.test(ud)) {
+            } else if (!Objects.equals(ud.getIdPlan(), contexto.getInscripcionPersona().getIdPlan())
+                    || (ud.getIdAntecedenteCondicionado() == null && !prerrequisito.test(ud))) {
                 decision = "REQUISITOS_DE_LA_UD";
             } else if (incorporar.size() + 1 > Integer.parseInt(contexto.getCargaMaximaActual())) {
                 decision = "PRIORIDADES_EXCEDEN_CARGA_MAXIMA";
@@ -94,7 +96,22 @@ final class ControlAvanceInscripcion {
             dato.put("adeudosVigentes", contexto.getEstadoAcademico().getMateriasReprobadas().size());
             dato.put("impedimentos", impedimentos);
             decisiones.add(dato);
+            if (requeridas.containsKey(ud.getIdPrograma())
+                    && ud.getIdAntecedenteCondicionado() != null && !prerrequisito.test(ud)) {
+                condicionadas.put(ud, dato);
+            }
         }
+        Set<Long> antecedentesSeleccionados = habilitadas.stream()
+            .filter(ud -> Boolean.TRUE.equals(ud.getCheck()) && utilizable(ud))
+            .map(InscripcionMateriasDTO::getIdPrograma)
+            .collect(Collectors.toSet());
+        condicionadas.forEach((ud, dato) -> {
+            if (!antecedentesSeleccionados.contains(ud.getIdAntecedenteCondicionado())) {
+                habilitadas.remove(ud);
+                requeridas.remove(ud.getIdPrograma());
+                dato.put("decision", "REQUISITOS_DE_LA_UD");
+            }
+        });
         if (!decisiones.isEmpty()) {
             evidencia.set("controlAvanceInscripcion",
                 new com.fasterxml.jackson.databind.ObjectMapper().valueToTree(decisiones));

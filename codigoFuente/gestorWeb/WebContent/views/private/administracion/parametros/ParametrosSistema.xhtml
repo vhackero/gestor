@@ -123,7 +123,7 @@
                                 <p:inputText id="vistaInicial" styleClass="form-control" required="true"
                                     maxlength="255" value="#{parametroSistemaBean.parametro.valor}" />
                                 <p:message for="vistaInicial" />
-                                <h:outputText value="Usa /tablero o una ruta interna .xhtml bajo /views/private/. Si el usuario carece de acceso, se abrirá el tablero."
+                                <h:outputText value="Usa la ruta relativa o la URL completa de Gestor para /tablero o una vista privada .xhtml. Si el usuario carece de acceso, se abrirá el tablero."
                                     styleClass="help-block" />
                             </h:panelGroup>
                             <h:panelGroup layout="block" rendered="#{parametroSistemaBean.parametroColumnasHistorial}">
