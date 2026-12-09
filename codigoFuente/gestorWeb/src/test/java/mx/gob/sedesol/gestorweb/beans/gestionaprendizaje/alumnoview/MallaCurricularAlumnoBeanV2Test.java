@@ -36,7 +36,7 @@ public class MallaCurricularAlumnoBeanV2Test {
 
 	@Test
 	public void usaElTotalInstitucionalCorregidoParaElDenominadorDeCreditos() {
-		assertEquals(MallaCurricularAlumnoBean.resolverCreditosPlanTotal(Integer.valueOf(360), 360), 360);
+		assertEquals(MallaCurricularAlumnoBean.resolverCreditosPlanTotal(Integer.valueOf(360), 366), 360);
 	}
 
 	@Test
