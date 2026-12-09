@@ -31,7 +31,7 @@ public class AsistenteVirtualGestorBloque11ETest {
 
         bean.seleccionarAccionPanel("Regla aplicada");
         assertEquals(bean.getRespuestaAccionPanel(),
-                "Regla principal: Prioriza las UD pendientes ofertadas antes de completar la carga con UD disponibles. Durante la inscripción, valida este orden de prioridad, la seriación y la carga máxima de 8 UD. No se detectan bloqueos de seriación en la recomendación actual.");
+                "Reglas aplicadas RN-6.3 y RN-4.2 d: prioriza las UD pendientes ofertadas antes de completar la carga con UD disponibles. Durante la inscripción, valida este orden de prioridad, la seriación y la carga máxima de 8 UD. No se detectan bloqueos de seriación en la recomendación actual.");
     }
 
     @Test

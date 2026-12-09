@@ -380,6 +380,7 @@ public class ContextoEvaluacionCurricularV2AdapterImpl implements ContextoEvalua
         parametros.setTratamientoOptativasFaltantesQuintoAOcho(configuracion.getParametrosCurriculares().getTratamientoOptativasFaltantesQuintoAOcho());
         parametros.setTratamientoBloqueOptativaBajaOSustituta(configuracion.getParametrosCurriculares().getTratamientoBloqueOptativaBajaOSustituta());
         parametros.setTratamientoUdB2SeriadaCarga(configuracion.getParametrosCurriculares().getTratamientoUdB2SeriadaCarga());
+        parametros.setSemestreAInscribir(configuracion.getParametrosCurriculares().getSemestreAInscribir());
         parametros.setDocumentoRespaldoDecisionesPendientes(configuracion.getParametrosCurriculares().getDocumentoRespaldoDecisionesPendientes());
         parametros.setVigenciaDecisionesPendientes(configuracion.getParametrosCurriculares().getVigenciaDecisionesPendientes());
         parametros.setPeriodoComunicadoInstitucional(configuracion.getParametrosCurriculares().getPeriodoComunicadoInstitucional());

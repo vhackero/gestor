@@ -40,6 +40,7 @@ import mx.gob.sedesol.basegestor.service.gestionescolar.v2.ContextoEvaluacionCur
 import mx.gob.sedesol.basegestor.service.gestionescolar.v2.EvaluacionCurricularV2Service;
 import mx.gob.sedesol.basegestor.service.gestionescolar.InscripcionService;
 import mx.gob.sedesol.basegestor.service.impl.gestionescolar.v2.ContextoEvaluacionCurricularV2AdapterImpl;
+import mx.gob.sedesol.basegestor.service.impl.gestionescolar.v2.ConfiguracionEvaluacionCurricularV2ServiceImpl;
 import mx.gob.sedesol.basegestor.service.impl.gestionescolar.v2.EvaluacionCurricularV2ServiceImpl;
 
 public class AsistenteInscripcionPrioridadesTest {
@@ -446,6 +447,175 @@ public class AsistenteInscripcionPrioridadesTest {
         Method metodo = AsistenteInscripcionServiceImpl.class.getDeclaredMethod("construirProyeccionSiguientePeriodoV2", AsistenteInscripcionContextoDTO.class, List.class);
         metodo.setAccessible(true);
         return (ProyeccionSiguientePeriodoDTO) metodo.invoke(servicio, new AsistenteInscripcionContextoDTO(), Collections.emptyList());
+    }
+
+    @Test
+    public void bloque13PreseleccionaAdeudoYObligatoriasDelSemestreSinTomarPosterioresNiOptativas()
+            throws Exception {
+        AsistenteInscripcionServiceImpl servicio = new AsistenteInscripcionServiceImpl();
+        UnidadDecisionInscripcionDTO ebid = unidadPreseleccion(1L, "EBID", "OBLIGATORIA", 3, 1, "REPROBADA");
+        UnidadDecisionInscripcionDTO eaa = unidadPreseleccion(2L, "EAA", "OBLIGATORIA", 5, 1, "POR_CURSAR");
+        UnidadDecisionInscripcionDTO eaar = unidadPreseleccion(3L, "EAAR", "OBLIGATORIA", 5, 1, "POR_CURSAR");
+        UnidadDecisionInscripcionDTO eneb = unidadPreseleccion(4L, "ENEB", "OBLIGATORIA", 5, 1, "POR_CURSAR");
+        UnidadDecisionInscripcionDTO ec = unidadPreseleccion(5L, "EC", "OBLIGATORIA", 5, 2, "POR_CURSAR");
+        UnidadDecisionInscripcionDTO eg = unidadPreseleccion(6L, "EG", "OBLIGATORIA", 5, 2, "POR_CURSAR");
+        UnidadDecisionInscripcionDTO s7 = unidadPreseleccion(7L, "S7", "OBLIGATORIA", 7, 1, "POR_CURSAR");
+        UnidadDecisionInscripcionDTO optativa = unidadPreseleccion(8L, "OPT", "OPTATIVA", 5, 1, "POR_CURSAR");
+        List<UnidadDecisionInscripcionDTO> unidades = Arrays.asList(ebid, eaa, eaar, eneb, ec, eg, s7, optativa);
+
+        Method reprobadas = AsistenteInscripcionServiceImpl.class.getDeclaredMethod(
+                "preseleccionarReprobadasOfertadas", List.class, Integer.TYPE, Integer.TYPE, Boolean.TYPE,
+                Map.class);
+        Method obligatorias = AsistenteInscripcionServiceImpl.class.getDeclaredMethod(
+                "preseleccionarObligatoriasDelSemestre", List.class, Integer.TYPE, Integer.TYPE, Integer.TYPE);
+        reprobadas.setAccessible(true); obligatorias.setAccessible(true);
+        int siguienteOrden = ((Integer) reprobadas.invoke(servicio, unidades, 6, 1, false,
+                Collections.singletonMap(Long.valueOf(1L), Long.valueOf(2L)))).intValue();
+        obligatorias.invoke(servicio, unidades, 5, 6, siguienteOrden);
+
+        assertTrue(Boolean.TRUE.equals(ebid.getPreseleccionada()));
+        assertEquals(ebid.getOrdenPreseleccion(), Integer.valueOf(1));
+        assertEquals(ebid.getPrioridad(), "Regularización");
+        assertTrue(Boolean.TRUE.equals(eaa.getPreseleccionada()));
+        assertTrue(Boolean.TRUE.equals(eg.getPreseleccionada()));
+        assertEquals(eaa.getPrioridad(), "Semestre a inscribir");
+        assertTrue(!Boolean.TRUE.equals(s7.getPreseleccionada()));
+        assertTrue(!Boolean.TRUE.equals(optativa.getPreseleccionada()));
+    }
+
+    @Test
+    public void bloque13ConRezagoSeveroMantieneSoloAdeudosYLosHaceNoDesmarcables() throws Exception {
+        AsistenteInscripcionServiceImpl servicio = new AsistenteInscripcionServiceImpl();
+        UnidadDecisionInscripcionDTO adeudo = unidadPreseleccion(1L, "R1", "OBLIGATORIA", 3, 1, "REPROBADA");
+        UnidadDecisionInscripcionDTO nueva = unidadPreseleccion(2L, "N5", "OBLIGATORIA", 5, 1, "POR_CURSAR");
+        Method reprobadas = AsistenteInscripcionServiceImpl.class.getDeclaredMethod(
+                "preseleccionarReprobadasOfertadas", List.class, Integer.TYPE, Integer.TYPE, Boolean.TYPE,
+                Map.class);
+        reprobadas.setAccessible(true);
+        reprobadas.invoke(servicio, Arrays.asList(adeudo, nueva), 6, 1, true, Collections.emptyMap());
+
+        assertTrue(Boolean.TRUE.equals(adeudo.getPreseleccionada()));
+        assertTrue(Boolean.FALSE.equals(adeudo.getDesmarcable()));
+        assertTrue(!Boolean.TRUE.equals(nueva.getPreseleccionada()));
+    }
+
+    @Test
+    public void bloque13CalculaMenorSemestreObligatorioPendienteOfertadoYConservaAlternativaReferencia() throws Exception {
+        AsistenteInscripcionServiceImpl servicio = new AsistenteInscripcionServiceImpl();
+        UnidadDecisionInscripcionDTO s5 = unidadPreseleccion(1L, "S5", "OBLIGATORIA", 5, 1, "POR_CURSAR");
+        UnidadDecisionInscripcionDTO s3 = unidadPreseleccion(2L, "S3", "OBLIGATORIA", 3, 1, "POR_CURSAR");
+        Method menor = AsistenteInscripcionServiceImpl.class.getDeclaredMethod(
+                "menorSemestreObligatoriaPendienteOfertada", List.class, Integer.TYPE);
+        menor.setAccessible(true);
+        assertEquals(((Integer) menor.invoke(servicio, Arrays.asList(s5, s3), 6)).intValue(), 3);
+        assertEquals(((Integer) menor.invoke(servicio, Collections.singletonList(unidadPreseleccion(
+                3L, "OPT", "OPTATIVA", 1, 1, "POR_CURSAR")), 6)).intValue(), 6);
+    }
+
+    @Test
+    public void bloque13OrdenaRegularizacionPorIntentosYDespuesPorBloqueYMapa() throws Exception {
+        AsistenteInscripcionServiceImpl servicio = new AsistenteInscripcionServiceImpl();
+        UnidadDecisionInscripcionDTO conUnIntento = unidadPreseleccion(1L, "Z1", "OBLIGATORIA", 3, 2, "REPROBADA");
+        UnidadDecisionInscripcionDTO conDosIntentos = unidadPreseleccion(2L, "A2", "OBLIGATORIA", 3, 1, "REPROBADA");
+        Method reprobadas = AsistenteInscripcionServiceImpl.class.getDeclaredMethod(
+                "preseleccionarReprobadasOfertadas", List.class, Integer.TYPE, Integer.TYPE, Boolean.TYPE,
+                Map.class);
+        reprobadas.setAccessible(true);
+        Map<Long, Long> intentos = new java.util.HashMap<Long, Long>();
+        intentos.put(Long.valueOf(1L), Long.valueOf(1L));
+        intentos.put(Long.valueOf(2L), Long.valueOf(2L));
+        reprobadas.invoke(servicio, Arrays.asList(conUnIntento, conDosIntentos), 6, 1, false, intentos);
+
+        assertEquals(conDosIntentos.getOrdenPreseleccion(), Integer.valueOf(1));
+        assertEquals(conUnIntento.getOrdenPreseleccion(), Integer.valueOf(2));
+    }
+
+    @Test
+    public void bloque13NoPreseleccionaObligatoriasFueraDelPeriodoOperativo() throws Exception {
+        AsistenteInscripcionServiceImpl servicio = new AsistenteInscripcionServiceImpl();
+        AsistenteInscripcionContextoDTO contexto = new AsistenteInscripcionContextoDTO();
+        contexto.setEstadoOperativoSimulador("SIMULACION_HIPOTETICA");
+        contexto.setCargaMaxima(Integer.valueOf(6));
+        UnidadDecisionInscripcionDTO s5 = unidadPreseleccion(1L, "S5", "OBLIGATORIA", 5, 1, "POR_CURSAR");
+        Method aplicar = AsistenteInscripcionServiceImpl.class.getDeclaredMethod(
+                "aplicarPreseleccionPeriodoInscripcion", AsistenteInscripcionContextoDTO.class, List.class, Map.class);
+        aplicar.setAccessible(true);
+        aplicar.invoke(servicio, contexto, Collections.singletonList(s5), Collections.emptyMap());
+
+        assertTrue(!Boolean.TRUE.equals(s5.getPreseleccionada()));
+        assertEquals(contexto.getSemestreAInscribir(), null);
+    }
+
+    @Test
+    public void bloque13ParametroConservaDefectoYAlternativaDeSemestreReferencia() {
+        String anterior = System.getProperty("V2_SEMESTRE_A_INSCRIBIR");
+        try {
+            System.clearProperty("V2_SEMESTRE_A_INSCRIBIR");
+            assertEquals(new ConfiguracionEvaluacionCurricularV2ServiceImpl().obtenerConfiguracion()
+                    .getParametrosCurriculares().getSemestreAInscribir(),
+                    "MENOR_SEMESTRE_OBLIGATORIAS_PENDIENTES_OFERTADAS");
+            System.setProperty("V2_SEMESTRE_A_INSCRIBIR", "REFERENCIA_6_9");
+            assertEquals(new ConfiguracionEvaluacionCurricularV2ServiceImpl().obtenerConfiguracion()
+                    .getParametrosCurriculares().getSemestreAInscribir(), "REFERENCIA_6_9");
+        } finally {
+            if (anterior == null) System.clearProperty("V2_SEMESTRE_A_INSCRIBIR");
+            else System.setProperty("V2_SEMESTRE_A_INSCRIBIR", anterior);
+        }
+    }
+
+    @Test
+    public void bloque13CentralizaSemestreAInscribirYPermiteCompararAmbosCriterios() throws Exception {
+        String anterior = System.getProperty("V2_SEMESTRE_A_INSCRIBIR");
+        try {
+            AsistenteInscripcionServiceImpl servicio = new AsistenteInscripcionServiceImpl();
+            inyectar(servicio, "configuracionEvaluacionCurricularV2Service",
+                    new ConfiguracionEvaluacionCurricularV2ServiceImpl());
+            AsistenteInscripcionContextoDTO contexto = contextoPeriodoOperativoConCincoPeriodosPrevios();
+            UnidadDecisionInscripcionDTO s5 = unidadPreseleccion(1L, "EAA", "OBLIGATORIA", 5, 1, "POR_CURSAR");
+            Method aplicar = AsistenteInscripcionServiceImpl.class.getDeclaredMethod(
+                    "aplicarPreseleccionPeriodoInscripcion", AsistenteInscripcionContextoDTO.class, List.class, Map.class);
+            aplicar.setAccessible(true);
+
+            System.clearProperty("V2_SEMESTRE_A_INSCRIBIR");
+            aplicar.invoke(servicio, contexto, Collections.singletonList(s5), Collections.emptyMap());
+            assertEquals(contexto.getSemestreReferenciaRn69(), Integer.valueOf(6));
+            assertEquals(contexto.getSemestreAInscribir(), Integer.valueOf(5));
+            assertTrue(Boolean.TRUE.equals(s5.getPreseleccionada()));
+            assertTrue(contexto.getReglasActivas().get(0).contains("RN-4.2 d"));
+
+            contexto = contextoPeriodoOperativoConCincoPeriodosPrevios();
+            s5 = unidadPreseleccion(1L, "EAA", "OBLIGATORIA", 5, 1, "POR_CURSAR");
+            System.setProperty("V2_SEMESTRE_A_INSCRIBIR", "REFERENCIA_6_9");
+            aplicar.invoke(servicio, contexto, Collections.singletonList(s5), Collections.emptyMap());
+            assertEquals(contexto.getSemestreAInscribir(), Integer.valueOf(6));
+            assertTrue(!Boolean.TRUE.equals(s5.getPreseleccionada()));
+        } finally {
+            if (anterior == null) System.clearProperty("V2_SEMESTRE_A_INSCRIBIR");
+            else System.setProperty("V2_SEMESTRE_A_INSCRIBIR", anterior);
+        }
+    }
+
+    private AsistenteInscripcionContextoDTO contextoPeriodoOperativoConCincoPeriodosPrevios() {
+        AsistenteInscripcionContextoDTO contexto = new AsistenteInscripcionContextoDTO();
+        contexto.setEstadoOperativoSimulador("INSCRIPCION_REINSCRIPCION_OPERATIVA");
+        contexto.setPeriodoActivo("2027-1");
+        contexto.setCargaMaxima(Integer.valueOf(6));
+        for (String periodo : Arrays.asList("2024-1", "2024-2", "2025-1", "2025-2", "2026-1")) {
+            PeriodoTrayectoriaV2DTO trayectoria = new PeriodoTrayectoriaV2DTO();
+            trayectoria.setPeriodo(periodo); trayectoria.setInscripcionFormal(Boolean.TRUE);
+            contexto.getPeriodosTrayectoriaV2().add(trayectoria);
+        }
+        return contexto;
+    }
+
+    private UnidadDecisionInscripcionDTO unidadPreseleccion(Long id, String clave, String tipo, int semestre,
+            int bloque, String estatus) {
+        UnidadDecisionInscripcionDTO unidad = new UnidadDecisionInscripcionDTO();
+        unidad.setUdId(id); unidad.setClave(clave); unidad.setTipoUd(tipo);
+        unidad.setSemestre(Integer.valueOf(semestre)); unidad.setBloque(Integer.valueOf(bloque));
+        unidad.setEstatusHistorico(estatus); unidad.setOfertada(Boolean.TRUE);
+        unidad.setSeleccionable(Boolean.TRUE); unidad.setBloqueada(Boolean.FALSE);
+        return unidad;
     }
 
     private ProyeccionSiguientePeriodoDTO invocarExpectativaReal(AsistenteInscripcionContextoDTO contexto,

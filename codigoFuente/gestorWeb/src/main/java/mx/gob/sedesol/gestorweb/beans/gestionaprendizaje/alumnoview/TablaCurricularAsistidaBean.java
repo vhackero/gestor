@@ -262,6 +262,9 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         fila.setSeleccionable(Boolean.TRUE.equals(unidad.getSeleccionable()));
         fila.setPrioritaria(Boolean.TRUE.equals(unidad.getPrioritaria()));
         fila.setRecomendada(Boolean.TRUE.equals(unidad.getRecomendada()));
+        fila.setPreseleccionada(Boolean.TRUE.equals(unidad.getPreseleccionada()));
+        fila.setOrdenPreseleccion(unidad.getOrdenPreseleccion());
+        fila.setDesmarcable(!Boolean.FALSE.equals(unidad.getDesmarcable()));
         fila.setMotivoPrincipal(obtenerMotivoPrincipal(unidad));
         fila.setMotivos(obtenerMotivos(unidad));
         fila.setEstadoSeriacion(unidad.getEstadoSeriacion());
@@ -670,9 +673,10 @@ public class TablaCurricularAsistidaBean extends BaseBean {
             return;
         }
         for (FilaAsistidaDTO fila : obtenerFilasPlanas()) {
-            boolean forzada = esSeleccionObligatoria(fila);
+            boolean preseleccionada = Boolean.TRUE.equals(fila.getPreseleccionada());
+            boolean forzada = preseleccionada && !Boolean.TRUE.equals(fila.getDesmarcable());
             fila.setSeleccionBloqueada(Boolean.valueOf(forzada));
-            if (forzada) {
+            if (preseleccionada) {
                 fila.setSeleccionada(Boolean.TRUE);
             }
         }
@@ -690,16 +694,6 @@ public class TablaCurricularAsistidaBean extends BaseBean {
             filas.addAll(semestre.getFilas());
         }
         return filas;
-    }
-
-    private boolean esSeleccionObligatoria(FilaAsistidaDTO fila) {
-        if (fila == null) {
-            return false;
-        }
-        if (fila.getTipo() != null && fila.getTipo().toUpperCase().contains("OBLIG")) {
-            return true;
-        }
-        return fila.getPrioridad() != null && fila.getPrioridad().toUpperCase().contains("PRIOR");
     }
 
     private String obtenerMotivoPrincipal(UnidadDecisionInscripcionDTO unidad) {
@@ -872,6 +866,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         if (fila == null || isSimuladorSoloConsulta()) return false;
         String estado = fila.getEstatusPeriodo();
         return !Boolean.FALSE.equals(fila.getSeleccionable())
+                && !Boolean.TRUE.equals(fila.getSeleccionBloqueada())
                 && !("EN_CURSO".equalsIgnoreCase(estado) || "EN CURSO".equalsIgnoreCase(estado));
     }
 
@@ -891,6 +886,8 @@ public class TablaCurricularAsistidaBean extends BaseBean {
             FilaAsistidaDTO antecedente = buscarFila(fila.getAntecedenteUdId());
             if (antecedente != null && Boolean.TRUE.equals(antecedente.getSeleccionada())) {
                 aplicarPendientePorSeriacion(fila);
+                fila.setSeleccionada(Boolean.TRUE);
+                fila.setSeleccionBloqueada(Boolean.TRUE);
             } else {
                 if (Boolean.TRUE.equals(fila.getSeleccionada())) {
                     fila.setSeleccionada(Boolean.FALSE);
@@ -899,6 +896,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
                             + valorTexto(fila.getAntecedenteClave(), "la UD antecedente") + " en el bloque 1.";
                 }
                 restaurarCondicionadaPorSeriacion(fila);
+                fila.setSeleccionBloqueada(Boolean.FALSE);
             }
         }
     }
@@ -3216,14 +3214,20 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     private String construirRespuestaReglaAplicada() {
         StringBuilder texto = new StringBuilder();
         if (vistaGestor) {
-            texto.append("Regla principal: Prioriza las UD pendientes ofertadas antes de completar la carga con UD disponibles. ");
+            texto.append("Reglas aplicadas RN-6.3 y RN-4.2 d: prioriza las UD pendientes ofertadas antes de completar la carga con UD disponibles. ");
             texto.append("Durante la inscripción, valida este orden de prioridad, la seriación y la carga máxima de ");
         } else {
-            texto.append("Se priorizan las UD pendientes ofertadas antes de completar tu carga con UD disponibles. ");
+            texto.append("Se aplican las reglas de prioridad de tus UD pendientes y de tu semestre a inscribir antes de completar la carga con UD disponibles. ");
             texto.append("Durante la inscripción se verifica este orden de prioridad, el cumplimiento de seriación y el límite máximo de ");
         }
         texto
                 .append(getCargaMaximaPanel()).append(" UD. ");
+        if (isEstadoOperativoInscripcion() && contexto != null && contexto.getSemestreAInscribir() != null) {
+            texto.append(vistaGestor
+                    ? "La preselección propone las obligatorias ofertadas del semestre "
+                    : "La selección inicial propone las obligatorias ofertadas del semestre ")
+                    .append(contexto.getSemestreAInscribir()).append("; puedes ajustarla conforme a las restricciones aplicables. ");
+        }
         int pendientesInterbloque = getConteoPendientesPorSeriacion();
         if (pendientesInterbloque > 0) {
             texto.append(vistaGestor ? "Hay " + pendientesInterbloque + " UD pendiente por seriación interbloque: "
@@ -3241,6 +3245,17 @@ public class TablaCurricularAsistidaBean extends BaseBean {
                     : "No se detectan bloqueos de seriación en tu selección actual.");
         }
         return texto.toString().trim();
+    }
+
+    private List<String> clavesPreseleccionadas(String prioridad) {
+        List<String> claves = new ArrayList<String>();
+        for (FilaAsistidaDTO fila : obtenerFilasPlanas()) {
+            if (fila != null && Boolean.TRUE.equals(fila.getPreseleccionada())
+                    && prioridad.equalsIgnoreCase(fila.getPrioridad()) && !StringUtils.isBlank(fila.getClave())) {
+                claves.add(fila.getClave());
+            }
+        }
+        return claves;
     }
 
     private String clavesBloqueadasSeriacion() {
@@ -3441,6 +3456,23 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     }
 
     private String construirRespuestaProgresoEstudiante() {
+        if (isEstadoOperativoInscripcion() && contexto != null && contexto.getSemestreAInscribir() != null) {
+            List<String> regularizacion = clavesPreseleccionadas("Regularización");
+            StringBuilder respuesta = new StringBuilder();
+            if (!regularizacion.isEmpty()) {
+                respuesta.append(vistaGestor ? "Primero se preseleccionan las UD del estudiante por regularizar ("
+                        : "Primero se preseleccionan tus UD por regularizar (")
+                        .append(StringUtils.join(regularizacion, ", ")).append(") y después ");
+            } else {
+                respuesta.append(vistaGestor ? "Se preseleccionan primero " : "Primero se preseleccionan ");
+            }
+            respuesta.append(vistaGestor ? "las obligatorias ofertadas del semestre " : "las obligatorias de ")
+                    .append(contexto.getSemestreAInscribir()).append(vistaGestor ? ", hasta " : ".º semestre ofertadas, hasta ")
+                    .append(getCargaMaximaPanel()).append(" UD. ")
+                    .append(vistaGestor ? "La selección puede ajustarse; también puede incluir UD posteriores si cumple sus requisitos y hay espacio."
+                            : "Puedes cambiar la selección; también puedes elegir UD posteriores si cumples sus requisitos y tienes espacio.");
+            return respuesta.toString();
+        }
         switch (resolverEscenarioRiesgoPanel()) {
         case "REGULAR":
             return "Presentas una situación académica regular sin unidades didácticas pendientes. Tu atención prioritaria es acreditar la totalidad de las unidades didácticas de tu semestre vigente para seleccionar la totalidad de tus unidades didácticas del próximo semestre.";
@@ -4347,7 +4379,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     public int getTotalObligatoriasSeleccionadas() {
         Set<String> claves = new HashSet<String>();
         for (FilaAsistidaDTO fila : getFilasValidacion()) {
-            if (esSeleccionObligatoria(fila) && Boolean.TRUE.equals(fila.getSeleccionada())) {
+            if (esTipoObligatorio(fila) && Boolean.TRUE.equals(fila.getSeleccionada())) {
                 claves.add(claveUnicaFila(fila));
             }
         }
@@ -6742,6 +6774,9 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         private Boolean prioritaria;
         private Boolean recomendada;
         private Boolean seleccionBloqueada;
+        private Boolean preseleccionada;
+        private Integer ordenPreseleccion;
+        private Boolean desmarcable;
         private List<MotivoVisualDTO> motivos;
         private Boolean seleccionada;
         private Boolean detalleVisible;
@@ -6754,6 +6789,8 @@ public class TablaCurricularAsistidaBean extends BaseBean {
             this.motivos = new ArrayList<MotivoVisualDTO>();
             this.seleccionada = Boolean.FALSE;
             this.seleccionBloqueada = Boolean.FALSE;
+            this.preseleccionada = Boolean.FALSE;
+            this.desmarcable = Boolean.TRUE;
             this.detalleVisible = Boolean.FALSE;
         }
 
@@ -6956,6 +6993,13 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         public void setSeleccionBloqueada(Boolean seleccionBloqueada) {
             this.seleccionBloqueada = seleccionBloqueada;
         }
+
+        public Boolean getPreseleccionada() { return preseleccionada; }
+        public void setPreseleccionada(Boolean valor) { preseleccionada = valor; }
+        public Integer getOrdenPreseleccion() { return ordenPreseleccion; }
+        public void setOrdenPreseleccion(Integer valor) { ordenPreseleccion = valor; }
+        public Boolean getDesmarcable() { return desmarcable; }
+        public void setDesmarcable(Boolean valor) { desmarcable = valor; }
 
         public List<MotivoVisualDTO> getMotivos() {
             return motivos;

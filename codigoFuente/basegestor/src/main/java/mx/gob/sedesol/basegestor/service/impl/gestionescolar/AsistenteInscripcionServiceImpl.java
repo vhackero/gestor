@@ -562,6 +562,161 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
         // plan y el estado del expediente, no por banderas de cada pantalla.
         resolverEstadosSeriacion(universoMapa);
         dto.setUnidadesMapaPlan(universoMapa);
+        aplicarPreseleccionPeriodoInscripcion(dto, unidades, ubicacionesPlan);
+    }
+
+    /**
+     * RN 20261208, 4.2 d. La propuesta inicial se calcula una sola vez en el
+     * contexto del periodo de inscripción; durante cursamiento no se toca.
+     */
+    private void aplicarPreseleccionPeriodoInscripcion(AsistenteInscripcionContextoDTO contexto,
+            List<UnidadDecisionInscripcionDTO> unidades, Map<Long, UbicacionCurricular> ubicacionesPlan) {
+        if (contexto == null || unidades == null
+                || !"INSCRIPCION_REINSCRIPCION_OPERATIVA".equals(contexto.getEstadoOperativoSimulador())) {
+            return;
+        }
+        int referenciaRn69 = calcularSemestreReferenciaRn69(contexto, ubicacionesPlan);
+        contexto.setSemestreReferenciaRn69(Integer.valueOf(referenciaRn69));
+        String criterio = obtenerCriterioSemestreAInscribir();
+        contexto.setCriterioSemestreAInscribir(criterio);
+        int semestreAInscribir = "REFERENCIA_6_9".equals(criterio)
+                ? referenciaRn69 : menorSemestreObligatoriaPendienteOfertada(unidades, referenciaRn69);
+        contexto.setSemestreAInscribir(Integer.valueOf(semestreAInscribir));
+        contexto.getReglasActivas().add("RN-4.2 d: semestre a inscribir=" + semestreAInscribir
+                + " (criterio=" + criterio + ")");
+
+        for (UnidadDecisionInscripcionDTO unidad : unidades) {
+            if (unidad == null) continue;
+            unidad.setPreseleccionada(Boolean.FALSE);
+            unidad.setOrdenPreseleccion(null);
+            unidad.setDesmarcable(Boolean.TRUE);
+        }
+        int limite = contexto.getCargaMaxima() == null ? Integer.MAX_VALUE : contexto.getCargaMaxima().intValue();
+        int orden = preseleccionarReprobadasOfertadas(unidades, limite, 1,
+                Boolean.TRUE.equals(contexto.getRestriccionCuatroOMasReprobadas()),
+                contexto.getIntentosReprobadosPorUd());
+        if (!Boolean.TRUE.equals(contexto.getRestriccionCuatroOMasReprobadas())) {
+            preseleccionarObligatoriasDelSemestre(unidades, semestreAInscribir, limite, orden);
+        }
+    }
+
+    private int calcularSemestreReferenciaRn69(AsistenteInscripcionContextoDTO contexto,
+            Map<Long, UbicacionCurricular> ubicacionesPlan) {
+        int ultimoSemestreMapa = 0;
+        if (ubicacionesPlan != null) {
+            for (UbicacionCurricular ubicacion : ubicacionesPlan.values()) {
+                Integer semestre = ubicacion == null ? null : ubicacion.getSemestre();
+                if (semestre != null) ultimoSemestreMapa = Math.max(ultimoSemestreMapa, semestre.intValue());
+            }
+        }
+        if (ultimoSemestreMapa < 1) ultimoSemestreMapa = DURACION_NOMINAL_LICENCIATURA_SEMESTRES;
+        mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.SemestreReferenciaV2DTO referencia =
+                new mx.gob.sedesol.basegestor.service.impl.gestionescolar.v2.SemestreReferenciaV2ServiceImpl()
+                        .calcular(contexto.getPeriodoActivo(), Integer.valueOf(ultimoSemestreMapa),
+                                contexto.getPeriodosTrayectoriaV2(), null);
+        return referencia.getValor() == null ? 1 : referencia.getValor().intValue();
+    }
+
+    private String obtenerCriterioSemestreAInscribir() {
+        ConfiguracionEvaluacionCurricularV2DTO configuracion = configuracionEvaluacionCurricularV2Service
+                .obtenerConfiguracion();
+        String criterio = configuracion == null || configuracion.getParametrosCurriculares() == null
+                ? null : configuracion.getParametrosCurriculares().getSemestreAInscribir();
+        return "REFERENCIA_6_9".equals(criterio) ? criterio
+                : "MENOR_SEMESTRE_OBLIGATORIAS_PENDIENTES_OFERTADAS";
+    }
+
+    private int menorSemestreObligatoriaPendienteOfertada(List<UnidadDecisionInscripcionDTO> unidades,
+            int referenciaRn69) {
+        int menor = Integer.MAX_VALUE;
+        for (UnidadDecisionInscripcionDTO unidad : unidades) {
+            if (!esObligatoriaPendienteOfertadaElegible(unidad) || unidad.getSemestre() == null) continue;
+            menor = Math.min(menor, unidad.getSemestre().intValue());
+        }
+        return menor == Integer.MAX_VALUE ? referenciaRn69 : menor;
+    }
+
+    private int preseleccionarReprobadasOfertadas(List<UnidadDecisionInscripcionDTO> unidades, int limite, int orden,
+            boolean bloquearSeleccionPor64, final Map<Long, Long> intentosReprobadosPorUd) {
+        List<UnidadDecisionInscripcionDTO> candidatas = new ArrayList<UnidadDecisionInscripcionDTO>();
+        for (UnidadDecisionInscripcionDTO unidad : unidades) {
+            if (esReprobadaConAdeudoOfertada(unidad) && esElegibleParaPreseleccion(unidad)) candidatas.add(unidad);
+        }
+        Collections.sort(candidatas, new Comparator<UnidadDecisionInscripcionDTO>() {
+            @Override public int compare(UnidadDecisionInscripcionDTO izquierda, UnidadDecisionInscripcionDTO derecha) {
+                long intentosIzquierda = intentosReprobadosPorUd == null || izquierda.getUdId() == null
+                        || intentosReprobadosPorUd.get(izquierda.getUdId()) == null ? 0L
+                                : intentosReprobadosPorUd.get(izquierda.getUdId()).longValue();
+                long intentosDerecha = intentosReprobadosPorUd == null || derecha.getUdId() == null
+                        || intentosReprobadosPorUd.get(derecha.getUdId()) == null ? 0L
+                                : intentosReprobadosPorUd.get(derecha.getUdId()).longValue();
+                if (intentosIzquierda != intentosDerecha) {
+                    return intentosIzquierda > intentosDerecha ? -1 : 1;
+                }
+                return compararUbicacionYClave(izquierda, derecha);
+            }
+        });
+        for (UnidadDecisionInscripcionDTO unidad : candidatas) {
+            if (orden > limite) break;
+            unidad.setPreseleccionada(Boolean.TRUE);
+            unidad.setOrdenPreseleccion(Integer.valueOf(orden++));
+            unidad.setDesmarcable(Boolean.valueOf(!bloquearSeleccionPor64));
+            unidad.setPrioridad("Regularización");
+        }
+        return orden;
+    }
+
+    private void preseleccionarObligatoriasDelSemestre(List<UnidadDecisionInscripcionDTO> unidades,
+            int semestreAInscribir, int limite, int ordenInicial) {
+        List<UnidadDecisionInscripcionDTO> candidatas = new ArrayList<UnidadDecisionInscripcionDTO>();
+        for (UnidadDecisionInscripcionDTO unidad : unidades) {
+            if (Boolean.TRUE.equals(unidad.getPreseleccionada()) || unidad.getSemestre() == null
+                    || unidad.getSemestre().intValue() != semestreAInscribir) continue;
+            if (esObligatoriaPendienteOfertadaElegible(unidad)) candidatas.add(unidad);
+        }
+        ordenarParaPreseleccion(candidatas);
+        int orden = ordenInicial;
+        for (UnidadDecisionInscripcionDTO unidad : candidatas) {
+            if (orden > limite) break;
+            unidad.setPreseleccionada(Boolean.TRUE);
+            unidad.setOrdenPreseleccion(Integer.valueOf(orden++));
+            unidad.setPrioridad("Semestre a inscribir");
+        }
+    }
+
+    private void ordenarParaPreseleccion(List<UnidadDecisionInscripcionDTO> unidades) {
+        Collections.sort(unidades, new Comparator<UnidadDecisionInscripcionDTO>() {
+            @Override public int compare(UnidadDecisionInscripcionDTO izquierda, UnidadDecisionInscripcionDTO derecha) {
+                return compararUbicacionYClave(izquierda, derecha);
+            }
+        });
+    }
+
+    private int compararUbicacionYClave(UnidadDecisionInscripcionDTO izquierda, UnidadDecisionInscripcionDTO derecha) {
+        int bloqueIzquierda = izquierda.getBloque() == null ? Integer.MAX_VALUE : izquierda.getBloque().intValue();
+        int bloqueDerecha = derecha.getBloque() == null ? Integer.MAX_VALUE : derecha.getBloque().intValue();
+        if (bloqueIzquierda != bloqueDerecha) return bloqueIzquierda - bloqueDerecha;
+        String claveIzquierda = normalizarTexto(izquierda.getClave());
+        String claveDerecha = normalizarTexto(derecha.getClave());
+        return claveIzquierda.compareTo(claveDerecha);
+    }
+
+    private boolean esObligatoriaPendienteOfertadaElegible(UnidadDecisionInscripcionDTO unidad) {
+        return unidad != null && InscripcionUtils.esMateriaObligatoria(unidad.getTipoUd())
+                && Boolean.TRUE.equals(unidad.getOfertada()) && !esUnidadAcreditada(unidad)
+                && !esUnidadEnCurso(unidad) && esElegibleParaPreseleccion(unidad);
+    }
+
+    private boolean esReprobadaConAdeudoOfertada(UnidadDecisionInscripcionDTO unidad) {
+        String estado = normalizarTexto(unidad == null ? null : unidad.getEstatusHistorico());
+        return unidad != null && Boolean.TRUE.equals(unidad.getOfertada())
+                && ("REPROBADA".equals(estado) || "NO ACREDITADA".equals(estado)
+                        || "NO_ACREDITADA".equals(estado));
+    }
+
+    private boolean esElegibleParaPreseleccion(UnidadDecisionInscripcionDTO unidad) {
+        return unidad != null && !Boolean.TRUE.equals(unidad.getBloqueada())
+                && !Boolean.FALSE.equals(unidad.getSeleccionable());
     }
 
     private List<UnidadDecisionInscripcionDTO> construirUniversoMapaPlan(
