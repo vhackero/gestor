@@ -470,13 +470,6 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
                     + " UD reprobadas; no deben habilitarse UD obligatorias nuevas mientras persista esa condición.");
         }
 
-        if (Boolean.FALSE.equals(dto.getCierreAnualCumplido()) && dto.getAnioObligatorioPendiente() != null) {
-            dto.getReglasActivas().add("Cierre anual pendiente");
-            dto.getPendientesCriticos().add("Mantienes UD obligatorias pendientes del año "
-                    + dto.getAnioObligatorioPendiente()
-                    + "; no debes avanzar a UD obligatorias de años posteriores hasta cerrar ese año.");
-        }
-
         if (Boolean.TRUE.equals(dto.getReglaCargaFijaNuevoIngreso())) {
             dto.getReglasActivas().add("Carga fija de nuevo ingreso");
             ConfiguracionCargaNuevoIngresoDTO configuracion = obtenerCargaNuevoIngreso(contextoBase);
@@ -2409,16 +2402,12 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
             actualizada = true;
         }
 
-        if (debeBloquearPorCierreAnual(unidad, contextoBase)) {
-            Integer anioPendiente = obtenerAnioObligatorioPendienteMasAntiguo(contextoBase.getEstadoAcademico());
-            bloquearUnidadPorNormativa(unidad,
-                    "CIERRE_ANUAL_PENDIENTE",
-                    "Bloqueada por cierre anual",
-                    "Mantienes UD obligatorias pendientes del año " + anioPendiente
-                            + "; no puedes avanzar a UD obligatorias de años posteriores hasta cerrar ese año.",
-                    "Acredita primero las UD obligatorias pendientes del año académico previo.");
-            actualizada = true;
-        }
+        // La antigua regla local de "cierre anual" bloqueaba cualquier UD de
+        // semestres posteriores por una reprobación previa, aun sin una relación
+        // directa de seriación. RN-6.1 sólo evalúa candidatas de quinto y sus
+        // condiciones se resuelven por el motor V2 contra la selección actual.
+        // No se replica aquí para no convertir una condición de avance en un
+        // prerrequisito inexistente ni bloquear UD de séptimo.
 
         if (actualizada) {
             unidad.setMensajeCorto(construirMensajeCorto(unidad));
@@ -3704,6 +3693,8 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
             endurecerValidacionFinal(contexto, idsSeleccionados, resultado);
         }
 
+        adjuntarEvaluacionV2DeSeleccion(contexto, idsSeleccionados, resultado);
+
         boolean valida = resultado.getMotivos().isEmpty();
         resultado.setValida(Boolean.valueOf(valida));
 
@@ -3718,6 +3709,36 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
         }
 
         return resultado;
+    }
+
+    /**
+     * Conserva en el resultado de la validacion la misma evaluacion curricular
+     * de consulta que alimenta al Simulador. No sustituye la validacion del
+     * modulo de Inscripcion ni realiza ningun cambio de registro.
+     */
+    private void adjuntarEvaluacionV2DeSeleccion(AsistenteInscripcionContextoDTO contexto,
+            List<Long> idsSeleccionados, ResultadoSimulacionDTO resultado) {
+        if (contexto == null || resultado == null || contextoEvaluacionCurricularV2Adapter == null
+                || evaluacionCurricularV2Service == null) {
+            return;
+        }
+        try {
+            ContextoEvaluacionCurricularV2DTO contextoV2 = contextoEvaluacionCurricularV2Adapter
+                    .construirDesdeAsistente(contexto);
+            contextoV2.getIdsUnidadesPretendidas().clear();
+            if (idsSeleccionados != null) {
+                contextoV2.getIdsUnidadesPretendidas().addAll(idsSeleccionados);
+            }
+            if (configuracionEvaluacionCurricularV2Service != null) {
+                contextoV2.setVersionReglas(configuracionEvaluacionCurricularV2Service
+                        .obtenerConfiguracion().getVersionReglas());
+            }
+            resultado.setEvaluacionCurricularV2(evaluacionCurricularV2Service.evaluarSombra(contextoV2));
+        } catch (RuntimeException ex) {
+            // La consulta V2 es evidencia adicional: una falla no debe alterar
+            // la validacion vigente de Inscripcion.
+            resultado.setEvaluacionCurricularV2(null);
+        }
     }
 
     private void validarSeleccionConModuloInscripcion(AsistenteInscripcionContextoDTO contexto,

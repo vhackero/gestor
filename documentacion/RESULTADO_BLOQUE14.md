@@ -92,3 +92,42 @@ El bisect de cambios de este bloque confirma además que `basegestor` no tuvo ca
 `pom.xml`; el único cambio de `gestorWeb/pom.xml` agrega entradas de manifiesto del WAR y
 no altera Surefire, JUnit ni TestNG. La hipótesis sobre `414c52db` queda descartada: ese
 commit solo corrige un comentario XML inválido.
+
+## Anexo 14-2.1 - seriacion y bloqueo falso de quinto/septimo
+
+Diagnostico en modo lectura del expediente QA-C, identificado solo por su alias: el plan
+tiene diez relaciones directas de seriacion. La relacion directa relevante es `EFDC -> EFDP`.
+`EAA` y `EC` no tienen antecedente directo configurado. El historial consolidado confirma dos
+resultados no acreditados para `EFDC` y una acreditacion historica de `EFDP`; esta ultima se
+presenta como dato historico y no se modifica.
+
+La causa del bloqueo falso era una regla heredada de "cierre anual": con cualquier
+obligatoria reprobada calculaba el ano mas antiguo y bloqueaba todas las obligatorias de anos
+posteriores. Esa inferencia no procede como seriacion ni como control de avance. Se retiro de
+la construccion de unidades del Simulador y de los mensajes de reglas activas. La seriacion
+permanece basada exclusivamente en `id_programa_antecedente`; el control de avance de quinto
+lo decide V2 contra la seleccion actual. Por tanto, una UD de septimo ya no se bloquea por una
+reprobacion previa sin relacion directa.
+
+La validacion del Simulador ahora adjunta el resultado V2 calculado con las UD seleccionadas.
+Es evidencia de consulta en modo sombra y no sustituye ni modifica la validacion efectiva del
+modulo de Inscripcion.
+
+| Prueba | Criterio | Resultado |
+|---|---|---|
+| `AsistenteInscripcionPrioridadesTest#bloque14NoBloqueaSeptimoPorCierreAnualHeredadoSinSeriacionDirecta` | Una reprobacion de tercero no bloquea una UD de septimo sin seriacion directa. | Conforme |
+| `AsistenteInscripcionPrioridadesTest#bloque14NoExponeCierreAnualComoPrerrequisitoGenerico` | La ruta que alimenta reglas activas no publica el cierre anual como prerrequisito generico. | Conforme |
+| `AsistenteInscripcionPrioridadesTest#bloque14ValidacionDelSimuladorAdjuntaLaDecisionV2DeLaSeleccionActual` | La ruta de validacion conserva la evaluacion V2 construida con la seleccion actual. | Conforme |
+| `EvaluacionCurricularV2Fase9DTest#f9DU05Rn61AplicaSoloS5YNoAplicaS7S8` | RN 6.1 se limita a quinto; no se propaga a septimo u octavo. | Conforme |
+
+Regresion posterior al cambio:
+
+```bash
+cd codigoFuente/basegestor && mvn -q clean test
+cd codigoFuente/gestorWeb && mvn -q clean test
+```
+
+| Modulo | Pruebas | Fallas | Errores | Omitidas |
+|---|---:|---:|---:|---:|
+| `basegestor` | 898 | 0 | 0 | 0 |
+| `gestorWeb` | 131 | 0 | 0 | 0 |

@@ -1,6 +1,7 @@
 package mx.gob.sedesol.basegestor.service.impl.gestionescolar;
 
 import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertTrue;
 
 import java.lang.reflect.Field;
@@ -18,6 +19,7 @@ import org.testng.annotations.Test;
 
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.IntentosAsignaturasDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.AsistenteInscripcionContextoDTO;
+import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.ConfiguracionCargaIrregularDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.EscenarioProyeccionDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.EscenarioCargaDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.EstadoAcademicoDTO;
@@ -27,6 +29,7 @@ import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionMateriasR
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionMateriasCursadasDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionPersonaDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.ProyeccionSiguientePeriodoDTO;
+import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.ResultadoSimulacionDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.UnidadDecisionInscripcionDTO;
 import mx.gob.sedesol.basegestor.commons.dto.inscripcion.InscripcionPreviaMateriasDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.ContextoEvaluacionCurricularV2DTO;
@@ -631,6 +634,87 @@ public class AsistenteInscripcionPrioridadesTest {
         assertEquals(nuncaInscrita.getOrdenPreseleccion(), Integer.valueOf(2));
         assertEquals(nuncaInscrita.getPrioridad(), "Regularización");
         assertTrue(!Boolean.TRUE.equals(referencia.getPreseleccionada()));
+    }
+
+    /**
+     * Ruta usada para armar la tabla del Simulador: una reprobación previa no
+     * crea por sí misma un prerrequisito para una UD de séptimo. La condición
+     * de avance de quinto la resuelve el motor V2 contra la selección.
+     */
+    @Test
+    public void bloque14NoBloqueaSeptimoPorCierreAnualHeredadoSinSeriacionDirecta() throws Exception {
+        AsistenteInscripcionServiceImpl servicio = new AsistenteInscripcionServiceImpl();
+        InscripcionService inscripcion = Mockito.mock(InscripcionService.class);
+        ConfiguracionCargaIrregularDTO configuracion = new ConfiguracionCargaIrregularDTO();
+        configuracion.setMinReprobadasPriorizarAsistente(Integer.valueOf(4));
+        Mockito.when(inscripcion.obtenerConfiguracionCargaIrregular(Mockito.anyLong())).thenReturn(configuracion);
+        inyectar(servicio, "inscripcionService", inscripcion);
+        InscripcionContextoDTO contexto = new InscripcionContextoDTO();
+        InscripcionPersonaDTO persona = new InscripcionPersonaDTO();
+        persona.setIdPlan(Long.valueOf(1L));
+        contexto.setInscripcionPersona(persona);
+        EstadoAcademicoDTO estado = new EstadoAcademicoDTO();
+        InscripcionMateriasReprobadasDTO pendiente = new InscripcionMateriasReprobadasDTO();
+        pendiente.setClavePrograma("EFDC");
+        pendiente.setTipoPrograma("Obligatoria");
+        pendiente.setEstructura("Semestre 3");
+        estado.setMateriasReprobadas(Collections.singletonList(pendiente));
+        contexto.setEstadoAcademico(estado);
+
+        UnidadDecisionInscripcionDTO septimo = unidadPreseleccion(77L, "S7", "Obligatoria", 7, 1, "POR_CURSAR");
+        Method aplicar = AsistenteInscripcionServiceImpl.class.getDeclaredMethod(
+                "aplicarRestriccionesNormativas", UnidadDecisionInscripcionDTO.class, InscripcionContextoDTO.class);
+        aplicar.setAccessible(true);
+        aplicar.invoke(servicio, septimo, contexto);
+
+        assertFalse(Boolean.TRUE.equals(septimo.getBloqueada()));
+        assertTrue(Boolean.TRUE.equals(septimo.getSeleccionable()));
+    }
+
+    @Test
+    public void bloque14ValidacionDelSimuladorAdjuntaLaDecisionV2DeLaSeleccionActual() throws Exception {
+        AsistenteInscripcionServiceImpl servicio = new AsistenteInscripcionServiceImpl();
+        AsistenteInscripcionContextoDTO contexto = new AsistenteInscripcionContextoDTO();
+        contexto.setCargaMinima(Integer.valueOf(1));
+        contexto.setCargaMaxima(Integer.valueOf(6));
+        UnidadDecisionInscripcionDTO quinto = unidadPreseleccion(5L, "EAA", "OBLIGATORIA", 5, 1, "POR_CURSAR");
+        contexto.getUnidades().add(quinto);
+
+        ContextoEvaluacionCurricularV2Adapter adaptador = Mockito.mock(ContextoEvaluacionCurricularV2Adapter.class);
+        ContextoEvaluacionCurricularV2DTO contextoV2 = new ContextoEvaluacionCurricularV2DTO();
+        ResultadoEvaluacionCurricularV2DTO resultadoV2 = new ResultadoEvaluacionCurricularV2DTO();
+        EvaluacionCurricularV2Service evaluador = Mockito.mock(EvaluacionCurricularV2Service.class);
+        Mockito.when(adaptador.construirDesdeAsistente(contexto)).thenReturn(contextoV2);
+        Mockito.when(evaluador.evaluarSombra(contextoV2)).thenReturn(resultadoV2);
+        inyectar(servicio, "contextoEvaluacionCurricularV2Adapter", adaptador);
+        inyectar(servicio, "evaluacionCurricularV2Service", evaluador);
+
+        Method evaluar = AsistenteInscripcionServiceImpl.class.getDeclaredMethod(
+                "evaluarSeleccion", AsistenteInscripcionContextoDTO.class, List.class, Boolean.TYPE);
+        evaluar.setAccessible(true);
+        ResultadoSimulacionDTO resultado = (ResultadoSimulacionDTO) evaluar.invoke(servicio, contexto,
+                Collections.singletonList(Long.valueOf(5L)), Boolean.FALSE);
+
+        assertEquals(resultado.getEvaluacionCurricularV2(), resultadoV2);
+        assertEquals(contextoV2.getIdsUnidadesPretendidas(), Collections.singletonList(Long.valueOf(5L)));
+    }
+
+    @Test
+    public void bloque14NoExponeCierreAnualComoPrerrequisitoGenerico() throws Exception {
+        AsistenteInscripcionServiceImpl servicio = new AsistenteInscripcionServiceImpl();
+        AsistenteInscripcionContextoDTO asistente = new AsistenteInscripcionContextoDTO();
+        asistente.setCierreAnualCumplido(Boolean.FALSE);
+        asistente.setAnioObligatorioPendiente(Integer.valueOf(2));
+        InscripcionContextoDTO contexto = new InscripcionContextoDTO();
+        contexto.setEstadoAcademico(new EstadoAcademicoDTO());
+
+        Method mapear = AsistenteInscripcionServiceImpl.class.getDeclaredMethod(
+                "mapearPendientesYReglas", AsistenteInscripcionContextoDTO.class, InscripcionContextoDTO.class);
+        mapear.setAccessible(true);
+        mapear.invoke(servicio, asistente, contexto);
+
+        assertFalse(asistente.getReglasActivas().contains("Cierre anual pendiente"));
+        assertTrue(asistente.getPendientesCriticos().isEmpty());
     }
 
     private AsistenteInscripcionContextoDTO contextoPeriodoOperativoConCincoPeriodosPrevios() {
