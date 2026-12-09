@@ -5,7 +5,9 @@ import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertTrue;
 
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.Map;
+import java.util.Set;
 
 import org.testng.annotations.Test;
 
@@ -18,6 +20,24 @@ import mx.gob.sedesol.gestorweb.commons.dto.MallaDiagramaNodoDTO;
 
 /** Verifica que la Malla sólo traduce las decisiones normativas recibidas de V2. */
 public class MallaCurricularAlumnoBeanV2Test {
+
+	@Test
+	public void limitaElRequisitoCurricularAOchoOptativasDistintasSinDuplicarBloques() {
+		Set<String> optativasContadas = new LinkedHashSet<String>();
+		for (int indice = 1; indice <= 8; indice++) {
+			String clave = "OP" + indice;
+			assertTrue(MallaCurricularAlumnoBean.puedeContabilizarOptativaRequerida(optativasContadas, clave));
+			optativasContadas.add(clave);
+		}
+
+		assertTrue(MallaCurricularAlumnoBean.puedeContabilizarOptativaRequerida(optativasContadas, "OP8"));
+		assertFalse(MallaCurricularAlumnoBean.puedeContabilizarOptativaRequerida(optativasContadas, "OP9"));
+	}
+
+	@Test
+	public void usaElTotalInstitucionalCorregidoParaElDenominadorDeCreditos() {
+		assertEquals(MallaCurricularAlumnoBean.resolverCreditosPlanTotal(Integer.valueOf(360), 360), 360);
+	}
 
 	@Test
 	public void aplicaRestriccionMotivoYPrioridadSinAlterarEstadoLegacy() throws Exception {

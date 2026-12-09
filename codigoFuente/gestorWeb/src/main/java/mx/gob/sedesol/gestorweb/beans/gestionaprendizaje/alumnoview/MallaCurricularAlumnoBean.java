@@ -154,6 +154,7 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 	private int creditosPlanTotal;
 	private Set<String> clavesProgramasResumenTotal;
 	private Set<String> clavesProgramasResumenAcumulado;
+	private Set<String> clavesOptativasRequeridasResumen;
 	private double sumaCalificaciones;
 	private int totalCalificaciones;
 	private Set<String> asignaturasEnCurso;
@@ -191,6 +192,7 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 		creditosPlanTotal = 0;
 		clavesProgramasResumenTotal = new HashSet<>();
 		clavesProgramasResumenAcumulado = new HashSet<>();
+		clavesOptativasRequeridasResumen = new LinkedHashSet<>();
 		sumaCalificaciones = 0d;
 		totalCalificaciones = 0;
 		asignaturasEnCurso = new HashSet<>();
@@ -992,8 +994,15 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 			return;
 		}
 		String claveContable = resolverClaveContableResumen(programa);
+		if (esProgramaOpcional(tipo)
+				&& !puedeContabilizarOptativaRequerida(clavesOptativasRequeridasResumen, claveContable)) {
+			return;
+		}
 		String tipoNormalizado = StringUtils.isBlank(tipo) ? "Sin tipo" : tipo.trim();
 		if (clavesProgramasResumenTotal.add(claveContable)) {
+			if (esProgramaOpcional(tipo)) {
+				clavesOptativasRequeridasResumen.add(claveContable);
+			}
 			creditosPlanTotal += creditos;
 			Integer totalActual = creditosPlanPorTipo.get(tipoNormalizado);
 			creditosPlanPorTipo.put(tipoNormalizado, totalActual == null ? creditos : totalActual + creditos);
@@ -1009,6 +1018,18 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 			creditosAprobadosPorTipo.put(tipoNormalizado, actual + creditos);
 		}
 		creditosAprobadosTotal += creditos;
+	}
+
+	/**
+	 * El requisito curricular considera ocho optativas distintas. Las variantes
+	 * B1/B2 de una misma clave reutilizan el mismo lugar del requisito.
+	 */
+	static boolean puedeContabilizarOptativaRequerida(Set<String> clavesContadas, String claveContable) {
+		if (clavesContadas == null || StringUtils.isBlank(claveContable)) {
+			return false;
+		}
+		return clavesContadas.contains(claveContable)
+				|| clavesContadas.size() < MINIMO_OPTATIVAS_REQUERIDAS_PROGRAMA;
 	}
 
 	private boolean esProgramaAcumulado(MallaAlumnoProgramaDTO estatusDto) {
@@ -1791,7 +1812,13 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 	}
 
 	public int getCreditosPlanTotal() {
-		return creditosPlanTotal;
+		return resolverCreditosPlanTotal(
+				contextoAsistente == null ? null : contextoAsistente.getCreditosTotalesPlan(), creditosPlanTotal);
+	}
+
+	static int resolverCreditosPlanTotal(Integer creditosInstitucionales, int creditosCalculadosMalla) {
+		return creditosInstitucionales != null && creditosInstitucionales.intValue() > 0
+				? creditosInstitucionales.intValue() : creditosCalculadosMalla;
 	}
 
 	public double getPromedioActual() {

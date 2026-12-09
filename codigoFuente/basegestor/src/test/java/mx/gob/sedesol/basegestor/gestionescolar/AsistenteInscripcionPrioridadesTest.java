@@ -5,6 +5,7 @@ import static org.testng.Assert.assertTrue;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Date;
@@ -44,6 +45,27 @@ import mx.gob.sedesol.basegestor.service.impl.gestionescolar.v2.EvaluacionCurric
 public class AsistenteInscripcionPrioridadesTest {
 
     @Test
+	public void creditosAcumuladosConsideranSoloOchoOptativasRequeridas() throws Exception {
+		AsistenteInscripcionServiceImpl servicio = new AsistenteInscripcionServiceImpl();
+		EstadoAcademicoDTO estado = new EstadoAcademicoDTO();
+		List<InscripcionMateriasCursadasDTO> cursadas = new ArrayList<InscripcionMateriasCursadasDTO>();
+		for (int indice = 1; indice <= 9; indice++) {
+			InscripcionMateriasCursadasDTO optativa = new InscripcionMateriasCursadasDTO();
+			optativa.setClavePrograma("OPT-" + indice);
+			optativa.setTipoPrograma("Optativa");
+			optativa.setCreditos(Integer.valueOf(6));
+			optativa.setEstatusAprobacion(Integer.valueOf(1));
+			cursadas.add(optativa);
+		}
+		estado.setMateriasCursadas(cursadas);
+
+		Method metodo = AsistenteInscripcionServiceImpl.class.getDeclaredMethod(
+				"calcularCreditosAcumulados", EstadoAcademicoDTO.class, Integer.TYPE);
+		metodo.setAccessible(true);
+		assertEquals(((Integer) metodo.invoke(servicio, estado, Integer.valueOf(8))).intValue(), 48);
+	}
+
+	@Test
     public void usaFechaInyectableParaLaMismaVentanaOperativaDelSimuladorYSituacion() throws Exception {
         final Date fechaVentana = new Date(1770000000000L);
         ServicioConFechaFija servicio = new ServicioConFechaFija(fechaVentana);

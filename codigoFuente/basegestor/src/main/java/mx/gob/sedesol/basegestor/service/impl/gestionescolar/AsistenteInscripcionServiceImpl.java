@@ -432,7 +432,11 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
             dto.setCreditosTotalesPlan(creditosPlan.getTotalCreditos().intValue());
         }
 
-        dto.setCreditosAcumulados(calcularCreditosAcumulados(estado));
+        dto.setCreditosAcumulados(calcularCreditosAcumulados(estado, obtenerOptativasRequeridas()));
+        if (dto.getCreditosTotalesPlan() != null && dto.getCreditosTotalesPlan().intValue() > 0) {
+            dto.setPorcentajeCreditosCompletados(Double.valueOf(
+                    (dto.getCreditosAcumulados().doubleValue() * 100D) / dto.getCreditosTotalesPlan().doubleValue()));
+        }
         dto.setPeriodoActivo(obtenerPeriodoActivo(contextoBase));
         Integer anioObligatorioPendiente = obtenerAnioObligatorioPendienteMasAntiguo(estado);
         dto.setAnioObligatorioPendiente(anioObligatorioPendiente);
@@ -2043,18 +2047,47 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
         return creditosPorPrograma;
     }
 
-    private Integer calcularCreditosAcumulados(EstadoAcademicoDTO estado) {
+    private Integer calcularCreditosAcumulados(EstadoAcademicoDTO estado, int optativasRequeridas) {
         if (estado == null || estado.getMateriasCursadas() == null) {
             return 0;
         }
 
         int suma = 0;
+        Set<String> optativasContadas = new LinkedHashSet<String>();
         for (InscripcionMateriasCursadasDTO cursada : estado.getMateriasCursadas()) {
-            if (cursada.getCreditos() != null && materiaCursadaAprobada(cursada)) {
-                suma += cursada.getCreditos();
+            if (cursada == null || cursada.getCreditos() == null || !materiaCursadaAprobada(cursada)) {
+                continue;
             }
+            if (InscripcionUtils.esMateriaOptativa(cursada.getTipoPrograma())) {
+                if (cursada.isOptativaAdicional()) {
+                    continue;
+                }
+                String clave = claveContableOptativa(cursada);
+                if (!optativasContadas.contains(clave) && optativasContadas.size() >= optativasRequeridas) {
+                    continue;
+                }
+                optativasContadas.add(clave);
+            }
+            suma += cursada.getCreditos();
         }
         return suma;
+    }
+
+    private int obtenerOptativasRequeridas() {
+        ConfiguracionEvaluacionCurricularV2DTO configuracion = configuracionEvaluacionCurricularV2Service
+                .obtenerConfiguracion();
+        if (configuracion == null || configuracion.getParametrosCurriculares() == null
+                || configuracion.getParametrosCurriculares().getOptativasRequeridas() == null) {
+            return 8;
+        }
+        return configuracion.getParametrosCurriculares().getOptativasRequeridas().intValue();
+    }
+
+    private String claveContableOptativa(InscripcionMateriasCursadasDTO cursada) {
+        if (cursada.getClavePrograma() != null && !cursada.getClavePrograma().trim().isEmpty()) {
+            return cursada.getClavePrograma().trim().toUpperCase();
+        }
+        return cursada.getIdPrograma() == null ? "SIN_CLAVE" : String.valueOf(cursada.getIdPrograma());
     }
 
     private int calcularTotalReprobadasAcumuladas(EstadoAcademicoDTO estado) {
