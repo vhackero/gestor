@@ -87,10 +87,16 @@ public class HubTrayectoriaOrientacionV2Test {
 	public void busquedaConservaIconoDeSituacionYRetiraBotonGlobal() throws Exception {
 		String vista = new String(Files.readAllBytes(Paths.get(
 				"WebContent/views/private/gestionAprendizaje/ExpedienteAlumnoBuscar.xhtml")), StandardCharsets.UTF_8);
+		String bean = new String(Files.readAllBytes(Paths.get(
+				"src/main/java/mx/gob/sedesol/gestorweb/beans/gestionaprendizaje/ExpedienteAcademicoBean.java")),
+				StandardCharsets.UTF_8);
 
 		assertFalse(vista.contains("buscarMatriculaYAbrirHub"));
 		assertTrue(vista.contains("id=\"btnAbrirHub\""));
 		assertTrue(vista.contains("action=\"#{expedienteAcademicoBean.abrirHubEstudiante(persona)}\""));
+		assertTrue(vista.contains("id=\"btnAbrirHub\" ajax=\"false\""));
+		assertTrue(bean.contains("expedienteAlumnoBean.prepararHubEstudianteGestor(persona);"));
+		assertTrue(bean.contains("NavegacionCurricularUtil.redirigirRelativo("));
 		assertTrue(vista.contains("Ver situación del estudiante"));
 	}
 
