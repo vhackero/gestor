@@ -588,8 +588,8 @@ public class AsistenteCurricularV2ResultadoAdapterTest {
 				EstadoFuenteConsultaAsistente.DISPONIBLE, Calendar.getInstance().getTime());
 
 		assertTrue(TablaCurricularAsistidaBean.sonIndicadoresParciales(metadatos));
-		assertTrue(TablaCurricularAsistidaBean.construirNotaIndicadoresParciales(metadatos)
-				.contains("Indicadores parciales"));
+		assertEquals(TablaCurricularAsistidaBean.construirNotaIndicadoresParciales(metadatos),
+				"Parte de esta información está en actualización.");
 	}
 
 	@Test

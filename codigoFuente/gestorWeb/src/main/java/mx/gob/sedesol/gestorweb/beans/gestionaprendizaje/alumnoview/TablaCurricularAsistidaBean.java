@@ -400,9 +400,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
 
     static String construirNotaIndicadoresParciales(MetadatosConsultaAsistenteDTO metadatos) {
         if (!sonIndicadoresParciales(metadatos)) return null;
-        String pendientes = metadatos == null || metadatos.getCamposPendientes().isEmpty() ? "fuentes pendientes de validar"
-                : StringUtils.join(metadatos.getCamposPendientes(), ", ");
-        return "Indicadores parciales: " + pendientes + ". Los totales pueden requerir actualización.";
+		return "Parte de esta información está en actualización.";
 	}
 
 	private static boolean esEstadoFuenteLimitante(EstadoFuenteConsultaAsistente estado) {
@@ -5962,7 +5960,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         if (registros == 0) {
             return "No se identifican registros de baja temporal en el contexto académico disponible.";
         }
-        return "Bajas temporales autorizadas y aplicadas, agrupadas por inicio y fin del evento. La reincorporacion y su vigencia requieren una fuente institucional adicional.";
+        return "Periodos de baja temporal autorizados.";
     }
 
     public String getResumenSustitucionesOptativasPrioritarias() {

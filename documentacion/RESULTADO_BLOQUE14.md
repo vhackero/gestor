@@ -50,3 +50,16 @@ adeudos, obligatorias anteriores nunca inscritas y después obligatorias del sem
 referencia. Las unidades bloqueadas o condicionadas no forman parte de la propuesta.
 
 Prueba de ruta XHTML: `PreseleccionPeriodoInscripcionBloque13Test#bloque14ValidacionNombraLosCreditosYNoHorasSemana`.
+
+## Anexo 14-3 - situacion academica y datos coherentes
+
+Los créditos totales ya proceden de `rel_creditos_totales_por_plan` a través de
+`CreditosTotalesPlanDTO`; el Mapa prioriza ese valor institucional sobre cualquier suma de
+la malla. Se conserva el acumulado aun si supera ese total, sin recalcular denominadores.
+
+La advertencia de fuentes parciales se redujo a una sola frase funcional:
+`Parte de esta información está en actualización.` El subtítulo de la ficha se normalizó a
+`Periodos de baja temporal autorizados.`
+
+Prueba: `AsistenteCurricularV2ResultadoAdapterTest` valida la nota única de información
+parcial. La fuente de créditos se valida por `MallaCurricularAlumnoBean#resolverCreditosPlanTotal`.
