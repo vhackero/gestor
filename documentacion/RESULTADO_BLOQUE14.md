@@ -371,3 +371,15 @@ en UD prioritarias con la indicacion de que falta oferta para el periodo.
 | Prueba | Criterio |
 |---|---|
 | `TablaCurricularAsistidaBloque11BTest#rutaRealDelSimuladorNoPresentaNiRecomiendaPrioritariasSinOferta` | Dos UD prioritarias sin oferta no se convierten en filas del Simulador; una UD ofertada si se presenta. |
+
+## Anexo 14-2.7 - totales verificables de Proyeccion
+
+La Proyeccion conserva solo alternativas construidas desde la evaluacion vigente,
+pero su encabezado ya no usa el total persistido del escenario. Ahora calcula UD,
+creditos y distribucion por bloque desde las mismas filas que se imprimen en cada
+tarjeta. Cuando una alternativa no puede diferenciarse, la nota comun conserva el
+aviso de que solo existe una alternativa compatible.
+
+| Prueba | Criterio |
+|---|---|
+| `TablaCurricularAsistidaBloque11BTest#proyeccionCalculaTotalesConLasFilasQueRealmenteMuestra` | Un escenario almacenado con 2 UD y 16 creditos, del que solo se muestra una fila de 8 creditos, presenta 1 UD y 8 creditos. |

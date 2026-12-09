@@ -1053,6 +1053,20 @@ public class TablaCurricularAsistidaBean extends BaseBean {
                 .filter(fila -> Integer.valueOf(bloque).equals(fila.getBloque())).count();
     }
 
+    /** Los indicadores de cada alternativa se calculan sobre las mismas filas que se muestran. */
+    public int getTotalMateriasProyeccion(EscenarioCargaDTO escenario) {
+        return getFilasProyeccion(escenario).size();
+    }
+
+    /** Evita anunciar créditos de UD que no llegaron a la tabla de la alternativa. */
+    public int getTotalCreditosProyeccion(EscenarioCargaDTO escenario) {
+        int total = 0;
+        for (FilaAsistidaDTO fila : getFilasProyeccion(escenario)) {
+            if (fila != null && fila.getCreditos() != null) total += fila.getCreditos().intValue();
+        }
+        return total;
+    }
+
     public String getTituloProyeccion(EscenarioCargaDTO escenario) {
         if (escenario == null) return "Alternativa de carga";
         if ("MINIMO".equals(escenario.getTipoEscenario())) return "Carga reducida";
@@ -1090,7 +1104,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         int cantidad = contexto == null || contexto.getEscenarios() == null ? 0 : contexto.getEscenarios().size();
         if (cantidad == 1) {
             EscenarioCargaDTO escenario = contexto.getEscenarios().get(0);
-            int uds = escenario == null || escenario.getTotalMaterias() == null ? 0 : escenario.getTotalMaterias().intValue();
+            int uds = getTotalMateriasProyeccion(escenario);
             return "Solo hay " + describirUnidades(uds)
                     + " compatibles con oferta y seriación; no se pueden formar alternativas distintas.";
         }

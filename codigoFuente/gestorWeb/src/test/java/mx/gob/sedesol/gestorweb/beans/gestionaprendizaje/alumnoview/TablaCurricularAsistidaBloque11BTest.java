@@ -81,6 +81,23 @@ public class TablaCurricularAsistidaBloque11BTest {
     }
 
     @Test
+    public void proyeccionCalculaTotalesConLasFilasQueRealmenteMuestra() throws Exception {
+        TablaCurricularAsistidaBean bean = Mockito.mock(TablaCurricularAsistidaBean.class, Mockito.CALLS_REAL_METHODS);
+        TablaCurricularAsistidaBean.FilaAsistidaDTO visible = fila("Obligatoria", "UD-01", false);
+        visible.setUdId(Long.valueOf(1L));
+        visible.setCreditos(Integer.valueOf(8));
+        establecerSemestres(bean, Arrays.asList(visible));
+
+        mx.gob.sedesol.basegestor.commons.dto.gestionescolar.EscenarioCargaDTO escenario = escenario("MINIMO");
+        escenario.setUnidadesIds(Arrays.asList(Long.valueOf(1L), Long.valueOf(99L)));
+        escenario.setTotalMaterias(Integer.valueOf(2));
+        escenario.setTotalCreditos(Integer.valueOf(16));
+
+        assertEquals(bean.getTotalMateriasProyeccion(escenario), 1);
+        assertEquals(bean.getTotalCreditosProyeccion(escenario), 8);
+    }
+
+    @Test
     public void validacionUsaTextoComunLimiteIndividualYNotasSoloConOptativaAdicional() throws Exception {
         TablaCurricularAsistidaBean bean = Mockito.mock(TablaCurricularAsistidaBean.class, Mockito.CALLS_REAL_METHODS);
         AsistenteInscripcionContextoDTO contexto = new AsistenteInscripcionContextoDTO();

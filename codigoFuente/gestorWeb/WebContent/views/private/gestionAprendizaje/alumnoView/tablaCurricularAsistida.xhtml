@@ -2524,7 +2524,7 @@
                                             <div class="proyeccion-card">
                                                 <div class="proyeccion-card-head"><h3>#{tablaCurricularAsistidaBean.getTituloProyeccion(escenario)}</h3></div>
                                                 <div class="proyeccion-card-body">
-                                                    <div class="proyeccion-total">#{escenario.totalMaterias} UD <span>|</span> #{escenario.totalCreditos} créditos</div>
+                                                    <div class="proyeccion-total">#{tablaCurricularAsistidaBean.getTotalMateriasProyeccion(escenario)} UD <span>|</span> #{tablaCurricularAsistidaBean.getTotalCreditosProyeccion(escenario)} créditos</div>
                                                     <div class="proyeccion-referencia">#{tablaCurricularAsistidaBean.getReferenciaProyeccion(escenario)}</div>
                                                     <div class="proyeccion-bloques"><span>B1: #{tablaCurricularAsistidaBean.getCantidadBloqueProyeccion(escenario, 1)} UD</span><span>B2: #{tablaCurricularAsistidaBean.getCantidadBloqueProyeccion(escenario, 2)} UD</span></div>
                                                     <table class="proyeccion-tabla"><thead><tr><th>Unidad didáctica</th><th>Créditos</th><th>Bloque</th><th>Finalidad</th></tr></thead><tbody>
