@@ -220,12 +220,20 @@ public class AsistenteCurricularV2ResultadoAdapterTest {
 		mx.gob.sedesol.basegestor.commons.dto.gestionescolar.EscenarioCargaDTO unica =
 				new mx.gob.sedesol.basegestor.commons.dto.gestionescolar.EscenarioCargaDTO();
 		unica.setTotalMaterias(Integer.valueOf(2));
+		unica.setUnidadesIds(Arrays.asList(Long.valueOf(1L), Long.valueOf(2L)));
 		unica.setBeneficioPrincipal("Atiende la regularización prioritaria.");
 		unica.setRiesgoGeneral("Incluye menos UD simultáneas.");
 		contexto.getEscenarios().add(unica);
 		Field campo = TablaCurricularAsistidaBean.class.getDeclaredField("contexto");
 		campo.setAccessible(true);
 		campo.set(bean, contexto);
+		TablaCurricularAsistidaBean.FilaAsistidaDTO primera = new TablaCurricularAsistidaBean.FilaAsistidaDTO();
+		primera.setUdId(Long.valueOf(1L));
+		TablaCurricularAsistidaBean.FilaAsistidaDTO segunda = new TablaCurricularAsistidaBean.FilaAsistidaDTO();
+		segunda.setUdId(Long.valueOf(2L));
+		TablaCurricularAsistidaBean.SemestreAsistidoDTO semestre = new TablaCurricularAsistidaBean.SemestreAsistidoDTO();
+		semestre.setFilas(Arrays.asList(primera, segunda));
+		inyectar(bean, "semestres", Arrays.asList(semestre));
 		assertTrue(bean.getNotaAlternativasProyeccion().contains("Solo hay 2 unidades didácticas"));
 		assertFalse(unica.getBeneficioPrincipal().equals(unica.getRiesgoGeneral()));
 	}
