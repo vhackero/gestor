@@ -243,3 +243,42 @@ cd codigoFuente/gestorWeb && mvn -q clean test
 
 Surefire concluyo en ambos modulos. Los mensajes de descubrimiento JUnit/TestNG ya
 conocidos no generan fallas, errores ni omisiones en los XML de Surefire.
+
+## Anexo 14-7 complementario - cierre de redirecciones del servidor
+
+Se sustituyeron los controles de navegacion pura por enlaces GET con `outcome` relativo.
+Los controles que deben preparar el contexto de una fila o preservar la seleccion actual
+usan `NavegacionCurricularUtil.redirigirRelativo`: responde `303` con una cabecera
+`Location` relativa al contexto, sin delegar la construccion de una URL absoluta al
+contenedor. No se modifico el proceso efectivo de Inscripcion.
+
+| Archivo / componente | Control | Estado final |
+|---|---|---|
+| `HubTrayectoriaEstudiante.xhtml` | Abrir historial, mapa, asistente, accesos de orientacion y Cambiar estudiante | GET con `p:button` y `outcome` relativo. |
+| `ExpedienteAlumnoBuscar.xhtml` | Iconos Hub, Historial, Mapa y Asistente | POST de contexto + `303 Location` relativo. |
+| `constancias.xhtml` | Aviso al Asistente, volver al Hub, Mapa y Asistente | GET con `p:link` o `p:button`. |
+| `constanciasAdmin.xhtml` | Aviso al Asistente, volver al Hub, Mapa y Asistente | GET con `p:link` o `p:button`. |
+| `ExpedienteAlumno.xhtml` | Mapa, Asistente y Regresar | GET con `p:button`. |
+| `mallaCurricularAlumno.xhtml` | Volver al Hub | GET con `p:button`. |
+| `mallaCurricularAlumno.xhtml` | Abrir Asistente desde el panel contextual | POST para conservar la UD contextual + `303 Location` relativo. |
+| `tablaCurricularAsistida.xhtml` | Volver al Hub | GET con `p:button`. |
+| `tablaCurricularAsistida.xhtml` | Regresar y acciones del asistente virtual | AJAX; no hay redireccion del contenedor. |
+| `tablaCurricularAsistida.xhtml` | Continuar inscripcion | POST necesario + `303 Location` relativo. |
+| `templates/private/sidebar.xhtml` | Consulta de expediente, Mapa y Asistente | GET con `h:link` y `outcome` relativo. |
+
+La lista blanca de POST no AJAX queda limitada a `abrirHubEstudiante`,
+`abrirHistorialEstudiante`, `abrirMallaEstudiante`, `abrirAsistenteEstudiante`,
+`irAsistenteCurricular` y `continuarInscripcion`. Todos preparan estado antes de invocar
+la utilidad comun; no retornan outcomes de JSF. La carga de archivos de evidencia del Hub
+permanece fuera de esa lista porque no navega.
+
+| Prueba | Criterio |
+|---|---|
+| `NavegacionCurricularBloque14Test#botonesNoAjaxDeNavegacionUsanGetOLaListaBlancaDe303Relativo` | Falla ante cualquier boton no AJAX con `action` de navegacion fuera de la lista blanca. |
+| `NavegacionCurricularBloque14Test#hubYRetornosDeGestorUsanGetRelativo` | Verifica los accesos GET del Hub y los retornos de Historial, Mapa y Asistente. |
+| `NavegacionCurricularBloque14Test#menuYLecturaHistoricaNoConservanAccionesDeNavegacionDelAsistente` | Verifica menu lateral y lectura historica sin las acciones heredadas de navegacion. |
+| `NavegacionCurricularBloque14Test#redireccionPostConservaLocationRelativoAunqueElServidorVeaHttp` | Comprueba `303 Location` relativo aun cuando el servidor interno se atienda por HTTP. |
+
+Como complemento de infraestructura, WildFly debe operar con
+`proxy-address-forwarding="true"` o el balanceador debe propagar correctamente
+`X-Forwarded-Proto`; esto cubre redirecciones del contenedor externas a estos componentes.

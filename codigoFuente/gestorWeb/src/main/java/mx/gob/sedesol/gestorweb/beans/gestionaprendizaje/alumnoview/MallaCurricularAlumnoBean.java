@@ -44,6 +44,7 @@ import mx.gob.sedesol.basegestor.commons.dto.planesyprogramas.MallaCurricularDTO
 import mx.gob.sedesol.basegestor.commons.utils.InscripcionException;
 import mx.gob.sedesol.basegestor.commons.utils.ObjectUtils;
 import mx.gob.sedesol.basegestor.commons.utils.ObjetoCurricularEnum;
+import mx.gob.sedesol.gestorweb.commons.utils.NavegacionCurricularUtil;
 import mx.gob.sedesol.basegestor.service.gestionescolar.AsistenteInscripcionService;
 import mx.gob.sedesol.basegestor.service.gestionescolar.GrupoParticipanteService;
 import mx.gob.sedesol.basegestor.service.gestionescolar.InscripcionService;
@@ -1958,7 +1959,9 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 					StringUtils.trimToNull(asistenteTipoSeleccionado),
 					StringUtils.trimToNull(asistenteMotivoSeleccionado));
 		}
-		return "TABLA_CURRICULAR_ASISTIDA";
+		NavegacionCurricularUtil.redirigirRelativo(
+				"/views/private/gestionAprendizaje/alumnoView/tablaCurricularAsistida.xhtml");
+		return null;
 	}
 
 	private String asistenteClaveSeleccionada;

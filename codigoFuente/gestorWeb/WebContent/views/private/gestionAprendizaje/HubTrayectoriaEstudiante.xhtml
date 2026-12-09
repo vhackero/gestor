@@ -324,9 +324,9 @@
 					<h3>Historial académico</h3>
 					<p>Consulta el historial académico del estudiante.</p>
 					<div class="hub-action">
-						<p:commandButton value="Abrir historial académico"
-							action="#{expedienteAlumnoBean.navegaExpedienteAlumno}"
-							ajax="false" styleClass="btn btn-primary btn-block" />
+						<p:button value="Abrir historial académico"
+							outcome="/views/private/gestionAprendizaje/alumnoView/constanciasAdmin.xhtml"
+							styleClass="btn btn-primary btn-block" />
 					</div>
 				</div>
 
@@ -334,9 +334,9 @@
 					<h3>Mapa curricular dinámico</h3>
 					<p>Revisa la situación curricular del estudiante y la trayectoria del Programa educativo.</p>
 					<div class="hub-action">
-						<p:commandButton value="Abrir mapa curricular dinámico"
-							action="#{expedienteAlumnoBean.navegaMallaCurricularAlumno}"
-							ajax="false" styleClass="btn btn-primary btn-block" />
+						<p:button value="Abrir mapa curricular dinámico"
+							outcome="/views/private/gestionAprendizaje/alumnoView/mallaCurricularAlumno.xhtml"
+							styleClass="btn btn-primary btn-block" />
 					</div>
 				</div>
 
@@ -344,17 +344,17 @@
 					<h3>Asistente de inscripción y orientación educativa</h3>
 					<p>Identifica riesgos, reglas de operación aplicadas y recomendaciones para sugerir al estudiante en su próximo periodo de inscripción.</p>
 					<div class="hub-action">
-						<p:commandButton value="Abrir asistente de inscripción y orientación educativa"
-							action="#{expedienteAlumnoBean.navegaAsistenteCurricular}"
-							ajax="false" styleClass="btn btn-primary btn-block" />
+						<p:button value="Abrir asistente de inscripción y orientación educativa"
+							outcome="/views/private/gestionAprendizaje/alumnoView/tablaCurricularAsistida.xhtml"
+							styleClass="btn btn-primary btn-block" />
 					</div>
 				</div>
 			</div>
 
 			<div class="hub-back">
-				<p:commandButton value="Cambiar estudiante"
-					action="#{expedienteAlumnoBean.cancelar}"
-					ajax="false" styleClass="btn btn-default" />
+				<p:button value="Cambiar estudiante"
+					outcome="/views/private/gestionAprendizaje/ExpedienteAlumnoBuscar.xhtml"
+					styleClass="btn btn-default" />
 			</div>
 
 			<div class="hub-section" id="orientacionCurricularRapida">
@@ -401,15 +401,15 @@
 						<div class="hub-empty">No se identifican restricciones curriculares activas en la evaluación disponible.</div>
 					</h:panelGroup>
 					<div class="hub-orientation-actions">
-						<p:commandButton value="Abrir asistente curricular"
-							action="#{expedienteAlumnoBean.navegaAsistenteCurricular}"
-							ajax="false" styleClass="btn btn-primary" />
-						<p:commandButton value="Consultar mapa curricular"
-							action="#{expedienteAlumnoBean.navegaMallaCurricularAlumno}"
-							ajax="false" styleClass="btn btn-default" />
-						<p:commandButton value="Consultar historial académico"
-							action="#{expedienteAlumnoBean.navegaExpedienteAlumno}"
-							ajax="false" styleClass="btn btn-default" />
+						<p:button value="Abrir asistente curricular"
+							outcome="/views/private/gestionAprendizaje/alumnoView/tablaCurricularAsistida.xhtml"
+							styleClass="btn btn-primary" />
+						<p:button value="Consultar mapa curricular"
+							outcome="/views/private/gestionAprendizaje/alumnoView/mallaCurricularAlumno.xhtml"
+							styleClass="btn btn-default" />
+						<p:button value="Consultar historial académico"
+							outcome="/views/private/gestionAprendizaje/alumnoView/constanciasAdmin.xhtml"
+							styleClass="btn btn-default" />
 					</div>
 				</h:panelGroup>
 				<h:panelGroup rendered="#{not expedienteAlumnoBean.resumenOrientacionCurricularV2Disponible}">

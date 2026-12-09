@@ -1017,9 +1017,9 @@
 			<h1 class="malla-page-title">#{mallaCurricularAlumnoBean.tituloVistaMalla}</h1>
 			<ui:fragment rendered="#{mallaCurricularAlumnoBean.vistaGestor}">
 				<div class="hub-return-actions">
-					<p:commandButton value="Volver a situación del estudiante"
-						action="#{expedienteAlumnoBean.navegaHubTrayectoriaEstudiante}"
-						ajax="false" styleClass="btn btn-default hub-return-button" />
+					<p:button value="Volver a situación del estudiante"
+						outcome="/views/private/gestionAprendizaje/HubTrayectoriaEstudiante.xhtml"
+						styleClass="btn btn-default hub-return-button" />
 				</div>
 			</ui:fragment>
 			<div class="malla-context-copy">#{mallaCurricularAlumnoBean.subtituloContextual}</div>

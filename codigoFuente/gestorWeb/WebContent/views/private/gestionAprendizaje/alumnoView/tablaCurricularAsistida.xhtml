@@ -2080,9 +2080,9 @@
 			<h1 class="asistente-title">#{tablaCurricularAsistidaBean.vistaGestor ? 'Asistente de inscripción y orientación educativa | Vista gestor' : 'Asistente de inscripción y orientación educativa'}</h1>
 			<ui:fragment rendered="#{tablaCurricularAsistidaBean.vistaGestor}">
 				<div class="hub-return-actions">
-					<p:commandButton value="Volver a situación del estudiante"
-						action="#{expedienteAlumnoBean.navegaHubTrayectoriaEstudiante}"
-						ajax="false" styleClass="btn btn-default hub-return-button" />
+					<p:button value="Volver a situación del estudiante"
+						outcome="/views/private/gestionAprendizaje/HubTrayectoriaEstudiante.xhtml"
+						styleClass="btn btn-default hub-return-button" />
 				</div>
 			</ui:fragment>
             <div class="asistente-context-strip">

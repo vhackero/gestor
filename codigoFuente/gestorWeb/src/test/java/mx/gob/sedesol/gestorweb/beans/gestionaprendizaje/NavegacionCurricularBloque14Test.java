@@ -8,7 +8,11 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import javax.faces.context.ExternalContext;
 import javax.faces.context.FacesContext;
@@ -24,6 +28,7 @@ public class NavegacionCurricularBloque14Test {
     private static final List<String> VISTAS = Arrays.asList(
             "WebContent/views/private/gestionAprendizaje/HubTrayectoriaEstudiante.xhtml",
             "WebContent/views/private/gestionAprendizaje/ExpedienteAlumnoBuscar.xhtml",
+            "WebContent/views/private/gestionAprendizaje/ExpedienteAlumno.xhtml",
             "WebContent/views/private/gestionAprendizaje/alumnoView/constancias.xhtml",
             "WebContent/views/private/gestionAprendizaje/alumnoView/constanciasAdmin.xhtml",
             "WebContent/views/private/gestionAprendizaje/alumnoView/mallaCurricularAlumno.xhtml",
@@ -31,9 +36,19 @@ public class NavegacionCurricularBloque14Test {
 
     private static final List<String> BEANS = Arrays.asList(
             "src/main/java/mx/gob/sedesol/gestorweb/beans/gestionaprendizaje/ExpedienteAlumnoBean.java",
+            "src/main/java/mx/gob/sedesol/gestorweb/beans/gestionaprendizaje/ExpedienteAcademicoBean.java",
             "src/main/java/mx/gob/sedesol/gestorweb/beans/gestionaprendizaje/alumnoview/ConstanciasBean.java",
             "src/main/java/mx/gob/sedesol/gestorweb/beans/gestionaprendizaje/alumnoview/MallaCurricularAlumnoBean.java",
             "src/main/java/mx/gob/sedesol/gestorweb/beans/gestionaprendizaje/alumnoview/TablaCurricularAsistidaBean.java");
+
+    /* Acciones POST que conservan estado antes de responder con Location 303 relativo. */
+    private static final Set<String> ACCIONES_POST_RELATIVAS = new HashSet<String>(Arrays.asList(
+            "#{expedienteAcademicoBean.abrirHubEstudiante(persona)}",
+            "#{expedienteAcademicoBean.abrirHistorialEstudiante(persona)}",
+            "#{expedienteAcademicoBean.abrirMallaEstudiante(persona)}",
+            "#{expedienteAcademicoBean.abrirAsistenteEstudiante(persona)}",
+            "#{mallaCurricularAlumnoBean.irAsistenteCurricular}",
+            "#{tablaCurricularAsistidaBean.continuarInscripcion}"));
 
     @Test
     public void componentesCurricularesNoConstruyenNavegacionConEsquemaOHost() throws Exception {
@@ -78,6 +93,57 @@ public class NavegacionCurricularBloque14Test {
             assertFalse(contenido.contains("action=\"#{constanciasBean.navegaMallaCurricularAlumno}"), vista);
             assertFalse(contenido.contains("action=\"#{expedienteAlumnoBean.navegaMallaCurricularAlumno}"), vista);
         }
+    }
+
+    @Test
+    public void botonesNoAjaxDeNavegacionUsanGetOLaListaBlancaDe303Relativo() throws Exception {
+        Pattern boton = Pattern.compile("(?s)<p:command(?:Button|Link)\\b.*?(?:/>|</p:command(?:Button|Link)>)");
+        Pattern action = Pattern.compile("action=\\\"([^\\\"]+)\\\"");
+        for (String vista : VISTAS) {
+            Matcher coincidencias = boton.matcher(leer(vista));
+            while (coincidencias.find()) {
+                String etiqueta = coincidencias.group();
+                if (!etiqueta.contains("ajax=\"false\"")) {
+                    continue;
+                }
+                Matcher accion = action.matcher(etiqueta);
+                if (!accion.find()) {
+                    continue;
+                }
+                assertTrue(ACCIONES_POST_RELATIVAS.contains(accion.group(1)),
+                        vista + " conserva una navegacion no AJAX fuera de la lista blanca: " + accion.group(1));
+            }
+        }
+    }
+
+    @Test
+    public void hubYRetornosDeGestorUsanGetRelativo() throws Exception {
+        String hub = leer("WebContent/views/private/gestionAprendizaje/HubTrayectoriaEstudiante.xhtml");
+        assertTrue(hub.contains("<p:button value=\"Abrir historial académico\""));
+        assertTrue(hub.contains("<p:button value=\"Cambiar estudiante\""));
+        for (String vista : Arrays.asList(
+                "WebContent/views/private/gestionAprendizaje/alumnoView/constancias.xhtml",
+                "WebContent/views/private/gestionAprendizaje/alumnoView/constanciasAdmin.xhtml",
+                "WebContent/views/private/gestionAprendizaje/alumnoView/mallaCurricularAlumno.xhtml",
+                "WebContent/views/private/gestionAprendizaje/alumnoView/tablaCurricularAsistida.xhtml")) {
+            String contenido = leer(vista);
+            assertFalse(contenido.contains("action=\"#{expedienteAlumnoBean.navegaHubTrayectoriaEstudiante}"), vista);
+            assertTrue(contenido.contains("outcome=\"/views/private/gestionAprendizaje/HubTrayectoriaEstudiante.xhtml\""), vista);
+        }
+    }
+
+    @Test
+    public void menuYLecturaHistoricaNoConservanAccionesDeNavegacionDelAsistente() throws Exception {
+        String menu = leer("WebContent/templates/private/sidebar.xhtml");
+        assertFalse(menu.contains("action=\"#{menuGestorBean.navegaExpedienteAlumoBuscar}"));
+        assertFalse(menu.contains("action=\"#{menuGestorBean.navegaMallaCurricularAlumno}"));
+        assertFalse(menu.contains("action=\"#{menuGestorBean.navegaTablaCurricularAsistida}"));
+        assertTrue(menu.contains("outcome=\"/views/private/gestionAprendizaje/ExpedienteAlumnoBuscar.xhtml\""));
+
+        String historial = leer("WebContent/views/private/gestionAprendizaje/ExpedienteAlumno.xhtml");
+        assertFalse(historial.contains("action=\"#{expedienteAlumnoBean.navegaMallaCurricularAlumno}"));
+        assertFalse(historial.contains("action=\"#{expedienteAlumnoBean.navegaAsistenteCurricular}"));
+        assertFalse(historial.contains("action=\"#{expedienteAlumnoBean.cancelar}"));
     }
 
     @Test

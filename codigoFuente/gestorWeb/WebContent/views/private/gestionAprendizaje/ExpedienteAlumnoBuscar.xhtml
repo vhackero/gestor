@@ -182,32 +182,26 @@
 								<p:tooltip for="btnAbrirHub"
 									value="Ver situación del estudiante"
 									position="top" />
-								<p:commandButton id="btnAbrirExpediente" ajax="true"
-									action="#{expedienteAlumnoBean.navegaExpedienteAlumno}"
+								<p:commandButton id="btnAbrirExpediente" ajax="false"
+									action="#{expedienteAcademicoBean.abrirHistorialEstudiante(persona)}"
 									styleClass="btn btn-default btn-icon icono_sisi fa fa-solid fa-book"
 									process="@this" style="margin-left:6px;">
-									<f:setPropertyActionListener value="#{persona}"
-										target="#{expedienteAlumnoBean.personaDTO}" />
 								</p:commandButton>
 								<p:tooltip for="btnAbrirExpediente"
 									value="#{sistema.obtenerTexto('gw.gestionaprendizaje.boton.expediente')}"
 									position="top" />
 								<p:commandButton id="btnAbrirMalla" ajax="false"
-									action="#{expedienteAlumnoBean.navegaMallaCurricularAlumno}"
+									action="#{expedienteAcademicoBean.abrirMallaEstudiante(persona)}"
 									styleClass="btn btn-default btn-icon icono_sisi fa fa-th"
 									process="@this" style="margin-left:6px;">
-									<f:setPropertyActionListener value="#{persona}"
-										target="#{expedienteAlumnoBean.personaDTO}" />
 								</p:commandButton>
 								<p:tooltip for="btnAbrirMalla"
 									value="Mapa curricular dinámico"
 									position="top" />
 								<p:commandButton id="btnAbrirAsistente" ajax="false"
-									action="#{expedienteAlumnoBean.navegaAsistenteCurricular}"
+									action="#{expedienteAcademicoBean.abrirAsistenteEstudiante(persona)}"
 									styleClass="btn btn-default btn-icon icono_sisi fa fa-compass"
 									process="@this" style="margin-left:6px;">
-									<f:setPropertyActionListener value="#{persona}"
-										target="#{expedienteAlumnoBean.personaDTO}" />
 								</p:commandButton>
 								<p:tooltip for="btnAbrirAsistente"
 									value="Asistente de inscripción y orientación educativa"

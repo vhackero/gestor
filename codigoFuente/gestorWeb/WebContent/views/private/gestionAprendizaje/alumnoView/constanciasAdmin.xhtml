@@ -125,9 +125,9 @@
 			</script>
 			<h1 class="historial-page-title">Historial académico estudiante | Vista gestor</h1>
 			<div class="historial-actions">
-				<p:commandButton value="Volver a situación del estudiante"
-					action="#{expedienteAlumnoBean.navegaHubTrayectoriaEstudiante}"
-					ajax="false" styleClass="btn btn-default historial-action-button" />
+				<p:button value="Volver a situación del estudiante"
+					outcome="/views/private/gestionAprendizaje/HubTrayectoriaEstudiante.xhtml"
+					styleClass="btn btn-default historial-action-button" />
 			</div>
 			<div class="historial-context-strip">
 				<span class="historial-context-chip main">#{constanciasBean.etiquetaPeriodoContextual}</span>
@@ -141,9 +141,9 @@
 				<span class="historial-role-title">#{constanciasBean.etiquetaRolHistorial}</span>
 				<div>
 					<h:outputText value="#{constanciasBean.mensajeTransicionAsistentePrevio}" />
-					<p:commandLink value="Asistente de inscripción y orientación educativa"
-						action="#{expedienteAlumnoBean.navegaAsistenteCurricular}"
-						ajax="false" style="font-weight:bold;text-decoration:underline;" />
+					<p:link value="Asistente de inscripción y orientación educativa"
+						outcome="/views/private/gestionAprendizaje/alumnoView/tablaCurricularAsistida.xhtml"
+						style="font-weight:bold;text-decoration:underline;" />
 					<h:outputText value="." />
 				</div>
 			</div>
