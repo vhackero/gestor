@@ -64,7 +64,7 @@ La advertencia de fuentes parciales se redujo a una sola frase funcional:
 Prueba: `AsistenteCurricularV2ResultadoAdapterTest` valida la nota única de información
 parcial. La fuente de créditos se valida por `MallaCurricularAlumnoBean#resolverCreditosPlanTotal`.
 
-## Regresión ejecutada
+## Anexo de regresión y bisect (continuación del Bloque 14)
 
 Se ejecutaron, sin filtros:
 
@@ -73,11 +73,22 @@ cd codigoFuente/basegestor && mvn -q clean test
 cd codigoFuente/gestorWeb && mvn -q clean test
 ```
 
-Ambas ejecuciones se detuvieron antes del resumen de Surefire por el proveedor TestNG al
-descubrir clases JUnit heredadas: en `basegestor`, `NotificacionServiceImplTest` y
-`CierreActaTest`; en `gestorWeb`, `ContratoAtributosV2PantallasTest`,
-`EstudianteSigieMapperTest`, `DispersionCargaDescargaTest` y `gestorweb.Test`.
-El error común es `could not create/run JUnit test suite: cannot retrieve JUnit method`.
-Las pruebas focalizadas del Bloque 14 sí concluyeron correctamente:
-`AsistenteInscripcionPrioridadesTest`, `TrayectoriaAcademicaContextoBeanBloque11DTest`,
-`PreseleccionPeriodoInscripcionBloque13Test` y `AsistenteCurricularV2ResultadoAdapterTest`.
+Se ejecutó el contraste en un `git worktree` temporal sobre `a9a02f80` y posteriormente
+en `HEAD`, con el mismo JDK, Maven y comandos anteriores. El resultado descarta una
+regresión introducida por los commits del Bloque 14:
+
+| Revisión | basegestor | gestorWeb | Resultado |
+|---|---:|---:|---|
+| `a9a02f80` | 894/0/0/0 | 129/0/0/0 | Conforme |
+| `HEAD` | 895/0/0/0 | 131/0/0/0 | Conforme |
+
+El proveedor TestNG escribe avisos `Failure in JUnit mode ... cannot retrieve JUnit method`
+al explorar clases heredadas cuyo nombre coincide con el patrón de pruebas. Los avisos ya
+se producen en `a9a02f80`: 119 en `basegestor` y 15 en `gestorWeb`, exactamente la misma
+cantidad observada en `HEAD`. Surefire registra una sola suite por módulo, sin fallas,
+errores u omisiones; por ello no se excluyeron clases ni se cambió el proveedor de pruebas.
+
+El bisect de cambios de este bloque confirma además que `basegestor` no tuvo cambios de
+`pom.xml`; el único cambio de `gestorWeb/pom.xml` agrega entradas de manifiesto del WAR y
+no altera Surefire, JUnit ni TestNG. La hipótesis sobre `414c52db` queda descartada: ese
+commit solo corrige un comentario XML inválido.
