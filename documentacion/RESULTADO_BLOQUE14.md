@@ -38,3 +38,15 @@ El cierre de sesion existente se realiza en
 `HttpLogoutSuccessHandler#onLogoutSuccess`, que invalida la `HttpSession`.
 
 Prueba: `TrayectoriaAcademicaContextoBeanBloque11DTest#bloque14CambioDeUsuarioLimpiaElObjetivoDeSesionAnterior`.
+
+## Anexo 14-2 - Simulador y preseleccion
+
+La etiqueta de la Validacion del Simulador expresa ahora `Créditos seleccionados`; se retiró
+la unidad inexistente `horas/semana`. El total ya se obtiene de `getFilasValidacion()`, que
+filtra la selección actual, por lo que no usa la oferta completa.
+
+La preseleccion operativa usa la misma propuesta de `AsistenteInscripcionServiceImpl`:
+adeudos, obligatorias anteriores nunca inscritas y después obligatorias del semestre de
+referencia. Las unidades bloqueadas o condicionadas no forman parte de la propuesta.
+
+Prueba de ruta XHTML: `PreseleccionPeriodoInscripcionBloque13Test#bloque14ValidacionNombraLosCreditosYNoHorasSemana`.

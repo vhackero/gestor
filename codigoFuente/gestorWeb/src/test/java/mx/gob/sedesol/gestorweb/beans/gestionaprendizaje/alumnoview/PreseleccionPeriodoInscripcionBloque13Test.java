@@ -122,6 +122,16 @@ public class PreseleccionPeriodoInscripcionBloque13Test {
     }
 
     @Test
+    public void bloque14ValidacionNombraLosCreditosYNoHorasSemana() throws Exception {
+        String xhtml = new String(Files.readAllBytes(Paths.get(
+                "WebContent/views/private/gestionAprendizaje/alumnoView/tablaCurricularAsistida.xhtml")),
+                StandardCharsets.UTF_8);
+        assertTrue(xhtml.contains("Créditos seleccionados"));
+        assertTrue(xhtml.contains("créditos</span>"));
+        assertFalse(xhtml.contains("horas/semana"));
+    }
+
+    @Test
     public void asistenteVirtualExplicaLaPreseleccionDelPeriodoOperativo() throws Exception {
         UnidadDecisionInscripcionDTO adeudo = unidad(1L, "EBID", "OBLIGATORIA", 3, 1, true, 1, true);
         adeudo.setPrioridad("Regularización");
