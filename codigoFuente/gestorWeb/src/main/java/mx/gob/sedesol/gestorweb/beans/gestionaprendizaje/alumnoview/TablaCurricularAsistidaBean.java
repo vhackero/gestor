@@ -867,6 +867,9 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         String estado = fila.getEstatusPeriodo();
         return !Boolean.FALSE.equals(fila.getSeleccionable())
                 && !Boolean.TRUE.equals(fila.getSeleccionBloqueada())
+                && !Boolean.TRUE.equals(fila.getBloqueadaPorQuinto())
+                && !(contexto != null && Boolean.TRUE.equals(contexto.getRestriccionCuatroOMasReprobadas())
+                        && !esFilaRegularizacion(fila))
                 && !("EN_CURSO".equalsIgnoreCase(estado) || "EN CURSO".equalsIgnoreCase(estado));
     }
 
@@ -899,6 +902,45 @@ public class TablaCurricularAsistidaBean extends BaseBean {
                 fila.setSeleccionBloqueada(Boolean.FALSE);
             }
         }
+        actualizarBloqueoPendientesPorQuinto();
+    }
+
+    /**
+     * RN-6.1.2 d: una pendiente ofertada de regularización no puede omitirse
+     * cuando la selección incluye quinto. Si se retiran todas las UD de quinto,
+     * la propuesta vuelve a poder modificarse.
+     */
+    private void actualizarBloqueoPendientesPorQuinto() {
+        boolean hayQuintoSeleccionado = false;
+        for (FilaAsistidaDTO fila : obtenerFilasPlanas()) {
+            if (fila != null && Integer.valueOf(5).equals(fila.getSemestre())
+                    && Boolean.TRUE.equals(fila.getSeleccionada())) {
+                hayQuintoSeleccionado = true;
+                break;
+            }
+        }
+        List<String> bloqueadas = new ArrayList<String>();
+        List<String> liberadas = new ArrayList<String>();
+        for (FilaAsistidaDTO fila : obtenerFilasPlanas()) {
+            if (fila == null || !Boolean.TRUE.equals(fila.getPreseleccionada())
+                    || !esFilaRegularizacion(fila)) continue;
+            boolean antes = Boolean.TRUE.equals(fila.getBloqueadaPorQuinto());
+            fila.setBloqueadaPorQuinto(Boolean.valueOf(hayQuintoSeleccionado));
+            if (hayQuintoSeleccionado && !antes) bloqueadas.add(valorTexto(fila.getClave(), "la UD pendiente"));
+            if (!hayQuintoSeleccionado && antes) liberadas.add(valorTexto(fila.getClave(), "la UD pendiente"));
+        }
+        if (!bloqueadas.isEmpty()) {
+            avisoSeleccionInterbloque = "Para incluir UD de quinto debes conservar "
+                    + unirNaturalmente(bloqueadas)
+                    + " en tu selección, porque es una UD pendiente de regularización ofertada.";
+        } else if (!liberadas.isEmpty()) {
+            avisoSeleccionInterbloque = "Ya puedes modificar " + unirNaturalmente(liberadas)
+                    + " porque no tienes UD de quinto seleccionadas.";
+        }
+    }
+
+    private boolean esFilaRegularizacion(FilaAsistidaDTO fila) {
+        return fila != null && "Regularización".equals(fila.getPrioridad());
     }
 
     private boolean esRelacionInterbloqueSeleccionable(FilaAsistidaDTO fila) {
@@ -6774,6 +6816,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         private Boolean prioritaria;
         private Boolean recomendada;
         private Boolean seleccionBloqueada;
+        private Boolean bloqueadaPorQuinto;
         private Boolean preseleccionada;
         private Integer ordenPreseleccion;
         private Boolean desmarcable;
@@ -6789,6 +6832,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
             this.motivos = new ArrayList<MotivoVisualDTO>();
             this.seleccionada = Boolean.FALSE;
             this.seleccionBloqueada = Boolean.FALSE;
+            this.bloqueadaPorQuinto = Boolean.FALSE;
             this.preseleccionada = Boolean.FALSE;
             this.desmarcable = Boolean.TRUE;
             this.detalleVisible = Boolean.FALSE;
@@ -6993,6 +7037,9 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         public void setSeleccionBloqueada(Boolean seleccionBloqueada) {
             this.seleccionBloqueada = seleccionBloqueada;
         }
+
+        public Boolean getBloqueadaPorQuinto() { return bloqueadaPorQuinto; }
+        public void setBloqueadaPorQuinto(Boolean valor) { bloqueadaPorQuinto = valor; }
 
         public Boolean getPreseleccionada() { return preseleccionada; }
         public void setPreseleccionada(Boolean valor) { preseleccionada = valor; }

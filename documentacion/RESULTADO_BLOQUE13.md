@@ -87,8 +87,8 @@ cd codigoFuente/gestorWeb && mvn -q clean test
 
 | Modulo | Resultado Surefire |
 |---|---|
-| `basegestor` | 893 ejecutadas, 0 fallas, 0 errores, 0 omitidas |
-| `gestorWeb` | 128 ejecutadas, 0 fallas, 0 errores, 0 omitidas |
+| `basegestor` | 894 ejecutadas, 0 fallas, 0 errores, 0 omitidas |
+| `gestorWeb` | 129 ejecutadas, 0 fallas, 0 errores, 0 omitidas |
 
 Durante ambas suites Surefire registra mensajes heredados de descubrimiento
 JUnit/TestNG para algunas clases antiguas; no producen fallas, errores ni
@@ -102,3 +102,38 @@ pruebas omitidas en los resumentes anteriores.
 - `gestorWeb/.../TablaCurricularAsistidaBean.java`
 - `gestorWeb/.../PreseleccionPeriodoInscripcionBloque13Test.java`
 
+## Anexo - Ajustes de revision
+
+### RN-6.1.2 d: pendientes al elegir quinto
+
+Cuando la seleccion contiene al menos una UD de quinto semestre, cada UD
+ofertada y preseleccionada por **Regularizacion** queda temporalmente bloqueada
+para evitar que se omita y se sustituya por una UD de quinto. El aviso identifica
+la clave de la pendiente en lenguaje de estudiante. Al desmarcar todas las UD de
+quinto, la pendiente vuelve a ser modificable y se muestra el aviso de liberacion.
+
+Cobertura de ruta real:
+`PreseleccionPeriodoInscripcionBloque13Test#rutaRealDelBeanBloqueaPendienteAlSeleccionarQuintoYLaLiberaAlRetirarlo`.
+
+### RN-6.4: preseleccion modificable
+
+Las reprobadas de regularizacion continúan preseleccionadas, pero pueden
+desmarcarse. RN-6.4 restringe exclusivamente que se agreguen UD ajenas a
+regularizacion; no convierte la propuesta en una seleccion obligatoria. La ruta
+real verifica ambas partes en
+`PreseleccionPeriodoInscripcionBloque13Test#rutaRealDelBeanEnRezagoSeveroPermiteDesmarcarRegularizacionPeroNoAgregarAjena`.
+
+### Orden de regularizacion
+
+El campo que se utilizaba es `intentosReprobadosPorUd`. Su origen es la consulta
+`InscripcionRepository#obtenerIntentosReprobadosPorPersona`, cuyo alias SQL es
+`intentos_reprobados`: cuenta participaciones distintas con acta cerrada,
+calificacion reprobatoria y sin baja autorizada. Por ello no cuenta una baja
+autorizada ni la inscripcion en curso. La variable de comparacion se renombro a
+`reprobacionesConAdeudoPorUd` para reflejar su significado.
+
+La prueba
+`AsistenteInscripcionPrioridadesTest#bloque13OrdenaPorReprobacionesConAdeudoSinContarBajaAutorizadaNiCursamiento`
+compara una UD con dos reprobaciones y una baja autorizada contra otra con dos
+reprobaciones; ambas empatan en el conteo de adeudo y se resuelven por bloque y
+clave.

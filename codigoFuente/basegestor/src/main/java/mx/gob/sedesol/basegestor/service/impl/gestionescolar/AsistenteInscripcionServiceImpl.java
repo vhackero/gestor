@@ -593,7 +593,6 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
         }
         int limite = contexto.getCargaMaxima() == null ? Integer.MAX_VALUE : contexto.getCargaMaxima().intValue();
         int orden = preseleccionarReprobadasOfertadas(unidades, limite, 1,
-                Boolean.TRUE.equals(contexto.getRestriccionCuatroOMasReprobadas()),
                 contexto.getIntentosReprobadosPorUd());
         if (!Boolean.TRUE.equals(contexto.getRestriccionCuatroOMasReprobadas())) {
             preseleccionarObligatoriasDelSemestre(unidades, semestreAInscribir, limite, orden);
@@ -636,20 +635,25 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
         return menor == Integer.MAX_VALUE ? referenciaRn69 : menor;
     }
 
+    /**
+     * RN-6.3 b. El repositorio entrega sólo reprobaciones con adeudo: acta
+     * cerrada, calificación menor a la aprobatoria y sin baja autorizada. La
+     * inscripción en curso no aparece en ese conteo.
+     */
     private int preseleccionarReprobadasOfertadas(List<UnidadDecisionInscripcionDTO> unidades, int limite, int orden,
-            boolean bloquearSeleccionPor64, final Map<Long, Long> intentosReprobadosPorUd) {
+            final Map<Long, Long> reprobacionesConAdeudoPorUd) {
         List<UnidadDecisionInscripcionDTO> candidatas = new ArrayList<UnidadDecisionInscripcionDTO>();
         for (UnidadDecisionInscripcionDTO unidad : unidades) {
             if (esReprobadaConAdeudoOfertada(unidad) && esElegibleParaPreseleccion(unidad)) candidatas.add(unidad);
         }
         Collections.sort(candidatas, new Comparator<UnidadDecisionInscripcionDTO>() {
             @Override public int compare(UnidadDecisionInscripcionDTO izquierda, UnidadDecisionInscripcionDTO derecha) {
-                long intentosIzquierda = intentosReprobadosPorUd == null || izquierda.getUdId() == null
-                        || intentosReprobadosPorUd.get(izquierda.getUdId()) == null ? 0L
-                                : intentosReprobadosPorUd.get(izquierda.getUdId()).longValue();
-                long intentosDerecha = intentosReprobadosPorUd == null || derecha.getUdId() == null
-                        || intentosReprobadosPorUd.get(derecha.getUdId()) == null ? 0L
-                                : intentosReprobadosPorUd.get(derecha.getUdId()).longValue();
+                long intentosIzquierda = reprobacionesConAdeudoPorUd == null || izquierda.getUdId() == null
+                        || reprobacionesConAdeudoPorUd.get(izquierda.getUdId()) == null ? 0L
+                                : reprobacionesConAdeudoPorUd.get(izquierda.getUdId()).longValue();
+                long intentosDerecha = reprobacionesConAdeudoPorUd == null || derecha.getUdId() == null
+                        || reprobacionesConAdeudoPorUd.get(derecha.getUdId()) == null ? 0L
+                                : reprobacionesConAdeudoPorUd.get(derecha.getUdId()).longValue();
                 if (intentosIzquierda != intentosDerecha) {
                     return intentosIzquierda > intentosDerecha ? -1 : 1;
                 }
@@ -660,7 +664,9 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
             if (orden > limite) break;
             unidad.setPreseleccionada(Boolean.TRUE);
             unidad.setOrdenPreseleccion(Integer.valueOf(orden++));
-            unidad.setDesmarcable(Boolean.valueOf(!bloquearSeleccionPor64));
+            // RN-5 y RN-6.3 b permiten modificar la propuesta incluso bajo
+            // RN-6.4; la restricción impide agregar UD ajenas a regularización.
+            unidad.setDesmarcable(Boolean.TRUE);
             unidad.setPrioridad("Regularización");
         }
         return orden;

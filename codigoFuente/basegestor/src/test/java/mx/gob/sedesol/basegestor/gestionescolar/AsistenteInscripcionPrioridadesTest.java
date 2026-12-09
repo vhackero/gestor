@@ -464,12 +464,11 @@ public class AsistenteInscripcionPrioridadesTest {
         List<UnidadDecisionInscripcionDTO> unidades = Arrays.asList(ebid, eaa, eaar, eneb, ec, eg, s7, optativa);
 
         Method reprobadas = AsistenteInscripcionServiceImpl.class.getDeclaredMethod(
-                "preseleccionarReprobadasOfertadas", List.class, Integer.TYPE, Integer.TYPE, Boolean.TYPE,
-                Map.class);
+                "preseleccionarReprobadasOfertadas", List.class, Integer.TYPE, Integer.TYPE, Map.class);
         Method obligatorias = AsistenteInscripcionServiceImpl.class.getDeclaredMethod(
                 "preseleccionarObligatoriasDelSemestre", List.class, Integer.TYPE, Integer.TYPE, Integer.TYPE);
         reprobadas.setAccessible(true); obligatorias.setAccessible(true);
-        int siguienteOrden = ((Integer) reprobadas.invoke(servicio, unidades, 6, 1, false,
+        int siguienteOrden = ((Integer) reprobadas.invoke(servicio, unidades, 6, 1,
                 Collections.singletonMap(Long.valueOf(1L), Long.valueOf(2L)))).intValue();
         obligatorias.invoke(servicio, unidades, 5, 6, siguienteOrden);
 
@@ -484,18 +483,17 @@ public class AsistenteInscripcionPrioridadesTest {
     }
 
     @Test
-    public void bloque13ConRezagoSeveroMantieneSoloAdeudosYLosHaceNoDesmarcables() throws Exception {
+    public void bloque13ConRezagoSeveroMantieneSoloAdeudosYPermiteAjustarLaPreseleccion() throws Exception {
         AsistenteInscripcionServiceImpl servicio = new AsistenteInscripcionServiceImpl();
         UnidadDecisionInscripcionDTO adeudo = unidadPreseleccion(1L, "R1", "OBLIGATORIA", 3, 1, "REPROBADA");
         UnidadDecisionInscripcionDTO nueva = unidadPreseleccion(2L, "N5", "OBLIGATORIA", 5, 1, "POR_CURSAR");
         Method reprobadas = AsistenteInscripcionServiceImpl.class.getDeclaredMethod(
-                "preseleccionarReprobadasOfertadas", List.class, Integer.TYPE, Integer.TYPE, Boolean.TYPE,
-                Map.class);
+                "preseleccionarReprobadasOfertadas", List.class, Integer.TYPE, Integer.TYPE, Map.class);
         reprobadas.setAccessible(true);
-        reprobadas.invoke(servicio, Arrays.asList(adeudo, nueva), 6, 1, true, Collections.emptyMap());
+        reprobadas.invoke(servicio, Arrays.asList(adeudo, nueva), 6, 1, Collections.emptyMap());
 
         assertTrue(Boolean.TRUE.equals(adeudo.getPreseleccionada()));
-        assertTrue(Boolean.FALSE.equals(adeudo.getDesmarcable()));
+        assertTrue(Boolean.TRUE.equals(adeudo.getDesmarcable()));
         assertTrue(!Boolean.TRUE.equals(nueva.getPreseleccionada()));
     }
 
@@ -518,16 +516,35 @@ public class AsistenteInscripcionPrioridadesTest {
         UnidadDecisionInscripcionDTO conUnIntento = unidadPreseleccion(1L, "Z1", "OBLIGATORIA", 3, 2, "REPROBADA");
         UnidadDecisionInscripcionDTO conDosIntentos = unidadPreseleccion(2L, "A2", "OBLIGATORIA", 3, 1, "REPROBADA");
         Method reprobadas = AsistenteInscripcionServiceImpl.class.getDeclaredMethod(
-                "preseleccionarReprobadasOfertadas", List.class, Integer.TYPE, Integer.TYPE, Boolean.TYPE,
-                Map.class);
+                "preseleccionarReprobadasOfertadas", List.class, Integer.TYPE, Integer.TYPE, Map.class);
         reprobadas.setAccessible(true);
         Map<Long, Long> intentos = new java.util.HashMap<Long, Long>();
         intentos.put(Long.valueOf(1L), Long.valueOf(1L));
         intentos.put(Long.valueOf(2L), Long.valueOf(2L));
-        reprobadas.invoke(servicio, Arrays.asList(conUnIntento, conDosIntentos), 6, 1, false, intentos);
+        reprobadas.invoke(servicio, Arrays.asList(conUnIntento, conDosIntentos), 6, 1, intentos);
 
         assertEquals(conDosIntentos.getOrdenPreseleccion(), Integer.valueOf(1));
         assertEquals(conUnIntento.getOrdenPreseleccion(), Integer.valueOf(2));
+    }
+
+    @Test
+    public void bloque13OrdenaPorReprobacionesConAdeudoSinContarBajaAutorizadaNiCursamiento() throws Exception {
+        AsistenteInscripcionServiceImpl servicio = new AsistenteInscripcionServiceImpl();
+        UnidadDecisionInscripcionDTO dosReprobadasYBaja = unidadPreseleccion(1L, "BAJA", "OBLIGATORIA", 3, 2, "REPROBADA");
+        UnidadDecisionInscripcionDTO dosReprobadas = unidadPreseleccion(2L, "LIMPIA", "OBLIGATORIA", 3, 1, "REPROBADA");
+        Method reprobadas = AsistenteInscripcionServiceImpl.class.getDeclaredMethod(
+                "preseleccionarReprobadasOfertadas", List.class, Integer.TYPE, Integer.TYPE, Map.class);
+        reprobadas.setAccessible(true);
+        Map<Long, Long> reprobacionesConAdeudo = new java.util.HashMap<Long, Long>();
+        // La primera tuvo además una baja autorizada y la segunda una inscripción
+        // en curso; ambas quedan en 2 porque esas participaciones no integran el mapa.
+        reprobacionesConAdeudo.put(Long.valueOf(1L), Long.valueOf(2L));
+        reprobacionesConAdeudo.put(Long.valueOf(2L), Long.valueOf(2L));
+        reprobadas.invoke(servicio, Arrays.asList(dosReprobadasYBaja, dosReprobadas), 6, 1,
+                reprobacionesConAdeudo);
+
+        assertEquals(dosReprobadas.getOrdenPreseleccion(), Integer.valueOf(1));
+        assertEquals(dosReprobadasYBaja.getOrdenPreseleccion(), Integer.valueOf(2));
     }
 
     @Test

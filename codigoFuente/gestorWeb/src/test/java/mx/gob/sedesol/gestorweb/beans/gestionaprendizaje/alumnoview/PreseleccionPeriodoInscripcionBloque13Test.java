@@ -33,13 +33,38 @@ public class PreseleccionPeriodoInscripcionBloque13Test {
     }
 
     @Test
-    public void rutaRealDelBeanBloqueaSoloLaPreseleccionDeRezagoSevero() throws Exception {
-        UnidadDecisionInscripcionDTO adeudo = unidad(1L, "EBID", "OBLIGATORIA", 3, 1, true, 1, false);
-        TablaCurricularAsistidaBean bean = construir(adeudo);
+    public void rutaRealDelBeanEnRezagoSeveroPermiteDesmarcarRegularizacionPeroNoAgregarAjena() throws Exception {
+        UnidadDecisionInscripcionDTO adeudo = unidad(1L, "EBID", "OBLIGATORIA", 3, 1, true, 1, true);
+        adeudo.setPrioridad("Regularización");
+        UnidadDecisionInscripcionDTO nueva = unidad(2L, "EAA", "OBLIGATORIA", 5, 1, false, null, true);
+        TablaCurricularAsistidaBean bean = construir(adeudo, nueva);
+        bean.getContexto().setRestriccionCuatroOMasReprobadas(Boolean.TRUE);
         TablaCurricularAsistidaBean.FilaAsistidaDTO fila = bean.getSemestres().get(0).getFilas().get(0);
+        TablaCurricularAsistidaBean.FilaAsistidaDTO ajena = bean.getSemestres().get(1).getFilas().get(0);
 
         assertTrue(fila.getSeleccionada());
-        assertFalse(bean.isSeleccionableEnSimulador(fila));
+        assertTrue(bean.isSeleccionableEnSimulador(fila));
+        assertFalse(bean.isSeleccionableEnSimulador(ajena));
+    }
+
+    @Test
+    public void rutaRealDelBeanBloqueaPendienteAlSeleccionarQuintoYLaLiberaAlRetirarlo() throws Exception {
+        UnidadDecisionInscripcionDTO adeudo = unidad(1L, "EBID", "OBLIGATORIA", 3, 1, true, 1, true);
+        adeudo.setPrioridad("Regularización");
+        UnidadDecisionInscripcionDTO quinto = unidad(2L, "EAA", "OBLIGATORIA", 5, 1, true, 2, true);
+        quinto.setPrioridad("Semestre a inscribir");
+        TablaCurricularAsistidaBean bean = construir(adeudo, quinto);
+        TablaCurricularAsistidaBean.FilaAsistidaDTO pendiente = bean.getSemestres().get(0).getFilas().get(0);
+        TablaCurricularAsistidaBean.FilaAsistidaDTO filaQuinto = bean.getSemestres().get(1).getFilas().get(0);
+
+        assertFalse(bean.isSeleccionableEnSimulador(pendiente));
+        assertTrue(bean.getAvisoSeleccionInterbloque().contains("EBID"));
+
+        filaQuinto.setSeleccionada(Boolean.FALSE);
+        bean.actualizarSeleccionInterbloque();
+
+        assertTrue(bean.isSeleccionableEnSimulador(pendiente));
+        assertTrue(bean.getAvisoSeleccionInterbloque().contains("Ya puedes modificar"));
     }
 
     @Test
