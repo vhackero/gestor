@@ -145,3 +145,31 @@ modificable. No se cambia el proceso efectivo de Inscripcion.
 |---|---|
 | `PreseleccionPeriodoInscripcionBloque13Test#rutaRealDelBeanBloqueaPendienteAlSeleccionarQuintoYLaLiberaAlRetirarlo` | Verifica quinto seleccionable con la pendiente incluida, bloqueo de `EFDC` mientras quinto permanece y liberacion al retirarlo. |
 | `PreseleccionPeriodoInscripcionBloque13Test#rutasRealesDelAsistenteYVirtualNoConservanElMensajeDeBloqueoMasivo` | Verifica que ni el XHTML del Asistente ni el bean que alimenta el Asistente virtual contienen `1 UD bloquea N UD`. |
+
+## Anexo 14-7 y 1.3 - navegacion relativa
+
+El inventario vigente de los componentes curriculares no contiene URL absoluta interna de
+plataforma. Los botones de Hub, Busqueda, Historial, Mapa y Asistente usan acciones que
+devuelven outcomes JSF; `faces-config.xml` los resuelve a rutas que comienzan en
+`/views/`, relativas al contexto de la aplicacion. `constanciasAdmin.xhtml` usa
+`expedienteAlumnoBean.navegaMallaCurricularAlumno`, no una URL literal.
+
+| Archivo/componente | Tipo | Forma vigente |
+|---|---|---|
+| `HubTrayectoriaEstudiante.xhtml` | `p:commandButton` | Action del bean; outcome JSF. |
+| `ExpedienteAlumnoBuscar.xhtml` | Iconos de acciones | Action del bean; conserva contexto de consulta. |
+| `constancias.xhtml`, `constanciasAdmin.xhtml` | Botones y enlace al Asistente | Actions `navegaMallaCurricularAlumno` / `navegaAsistenteCurricular`. |
+| `mallaCurricularAlumno.xhtml` | Boton contextual | `irAsistenteCurricular`, outcome JSF. |
+| `tablaCurricularAsistida.xhtml` | Navegacion interna | Pestañas AJAX; la unica ruta explicita usa `/views/...` relativa al contexto. |
+
+La busqueda estatica cubre tambien `getScheme`, `getRequestURL`, `getServerName`,
+`getServerPort` y `sendRedirect` en los beans que atienden estas vistas. Los valores de
+servicios externos en archivos de configuracion no se usan para navegar entre estas vistas
+y permanecen fuera de este inventario. Infraestructura debe conservar
+`proxy-address-forwarding=true` o su equivalente para redirecciones del contenedor ajenas
+a estos componentes.
+
+| Prueba | Criterio |
+|---|---|
+| `NavegacionCurricularBloque14Test#componentesCurricularesNoConstruyenNavegacionConEsquemaOHost` | Falla si una vista o bean curricular vuelve a forzar esquema, host, puerto o contexto `/plataforma`. |
+| `NavegacionCurricularBloque14Test#outcomesCurricularesSeResuelvenEnVistasRelativasAlContexto` | Verifica que Mapa, Asistente y Hub se resuelven a `to-view-id` relativos, sin esquema. |
