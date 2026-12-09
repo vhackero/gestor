@@ -1791,7 +1791,18 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 	}
 
 	public int getCreditosPlanTotal() {
-		return creditosPlanTotal;
+		/*
+		 * El avance debe conservar el mismo denominador institucional que usa el
+		 * asistente. La suma de nodos de la malla sirve para el desglose visual,
+		 * pero puede incluir rutas optativas que no integran el total curricular.
+		 */
+		return resolverCreditosPlanTotal(contextoAsistente == null ? null : contextoAsistente.getCreditosTotalesPlan(),
+				creditosPlanTotal);
+	}
+
+	static int resolverCreditosPlanTotal(Integer creditosInstitucionales, int creditosCalculadosMalla) {
+		return creditosInstitucionales != null && creditosInstitucionales.intValue() > 0
+				? creditosInstitucionales.intValue() : creditosCalculadosMalla;
 	}
 
 	public double getPromedioActual() {
@@ -1907,7 +1918,7 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 	}
 
 	public String getEtiquetaCreditosResumen() {
-		return "Créditos acumulados del programa (sin optativas opcionales)";
+		return "Créditos acumulados del programa";
 	}
 
 	private String formatearEtiquetaCreditosTipo(String tipo) {

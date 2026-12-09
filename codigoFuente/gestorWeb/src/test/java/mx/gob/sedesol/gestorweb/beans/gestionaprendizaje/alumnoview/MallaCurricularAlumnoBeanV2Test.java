@@ -204,6 +204,16 @@ public class MallaCurricularAlumnoBeanV2Test {
 		assertTrue(MallaCurricularAlumnoBean.esObligatoriaSeriada(nodo));
 	}
 
+	@Test
+	public void usaElTotalInstitucionalDelAsistenteParaElDenominadorDeCreditos() {
+		assertEquals(MallaCurricularAlumnoBean.resolverCreditosPlanTotal(Integer.valueOf(340), 366), 340);
+	}
+
+	@Test
+	public void conservaLaSumaDeMallaCuandoNoHayTotalInstitucional() {
+		assertEquals(MallaCurricularAlumnoBean.resolverCreditosPlanTotal(null, 366), 366);
+	}
+
 	private DecisionUnidadCurricularV2DTO decision(Long idPrograma, boolean habilitada) {
 		DecisionUnidadCurricularV2DTO decision = new DecisionUnidadCurricularV2DTO();
 		decision.setIdPrograma(idPrograma);
