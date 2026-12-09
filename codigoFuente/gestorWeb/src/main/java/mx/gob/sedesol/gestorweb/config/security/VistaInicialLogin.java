@@ -42,31 +42,27 @@ public enum VistaInicialLogin {
         if (valor == null) {
             return null;
         }
-        String ruta = valor.trim();
-        if (!ruta.startsWith("/")) {
-            try {
-                URI url = new URI(ruta);
-                String esquema = url.getScheme();
-                boolean https = "https".equalsIgnoreCase(esquema);
-                if ((!https && !"http".equalsIgnoreCase(esquema))
-                        || !esquema.equalsIgnoreCase(request.getScheme())
-                        || !request.getServerName().equalsIgnoreCase(url.getHost())
-                        || url.getRawUserInfo() != null || url.getRawQuery() != null
-                        || url.getRawFragment() != null) {
-                    return null;
-                }
-                int puerto = url.getPort() == -1 ? (https ? 443 : 80) : url.getPort();
-                String contexto = request.getContextPath();
-                String rutaCompleta = url.getRawPath();
-                if (puerto != request.getServerPort() || !rutaCompleta.startsWith(contexto + "/")) {
-                    return null;
-                }
-                ruta = rutaCompleta.substring(contexto.length());
-            } catch (URISyntaxException e) {
+        try {
+            String entrada = valor.trim();
+            URI url = new URI(entrada);
+            String ruta = url.getRawPath();
+            if (ruta == null || !ruta.startsWith("/") || entrada.startsWith("//")) {
                 return null;
             }
+            if (url.isAbsolute() && ((!"https".equalsIgnoreCase(url.getScheme())
+                    && !"http".equalsIgnoreCase(url.getScheme()))
+                    || url.getHost() == null || url.getRawUserInfo() != null)) {
+                return null;
+            }
+            // El destino se valida y se abre siempre dentro de esta aplicación.
+            String contexto = request.getContextPath();
+            if (!contexto.isEmpty() && ruta.startsWith(contexto + "/")) {
+                ruta = ruta.substring(contexto.length());
+            }
+            return existeRuta(ruta, request.getServletContext()) ? ruta : null;
+        } catch (URISyntaxException e) {
+            return null;
         }
-        return existeRuta(ruta, request.getServletContext()) ? ruta : null;
     }
 
     public static boolean existeRuta(String ruta, ServletContext contexto) {
