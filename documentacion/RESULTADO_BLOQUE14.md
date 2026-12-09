@@ -63,3 +63,21 @@ La advertencia de fuentes parciales se redujo a una sola frase funcional:
 
 Prueba: `AsistenteCurricularV2ResultadoAdapterTest` valida la nota única de información
 parcial. La fuente de créditos se valida por `MallaCurricularAlumnoBean#resolverCreditosPlanTotal`.
+
+## Regresión ejecutada
+
+Se ejecutaron, sin filtros:
+
+```bash
+cd codigoFuente/basegestor && mvn -q clean test
+cd codigoFuente/gestorWeb && mvn -q clean test
+```
+
+Ambas ejecuciones se detuvieron antes del resumen de Surefire por el proveedor TestNG al
+descubrir clases JUnit heredadas: en `basegestor`, `NotificacionServiceImplTest` y
+`CierreActaTest`; en `gestorWeb`, `ContratoAtributosV2PantallasTest`,
+`EstudianteSigieMapperTest`, `DispersionCargaDescargaTest` y `gestorweb.Test`.
+El error común es `could not create/run JUnit test suite: cannot retrieve JUnit method`.
+Las pruebas focalizadas del Bloque 14 sí concluyeron correctamente:
+`AsistenteInscripcionPrioridadesTest`, `TrayectoriaAcademicaContextoBeanBloque11DTest`,
+`PreseleccionPeriodoInscripcionBloque13Test` y `AsistenteCurricularV2ResultadoAdapterTest`.
