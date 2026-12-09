@@ -74,6 +74,7 @@ import mx.gob.sedesol.basegestor.service.gestionescolar.v2.SimuladorCurricularV2
 import mx.gob.sedesol.basegestor.service.impl.planesyprogramas.FECServiceFacade;
 import mx.gob.sedesol.basegestor.service.inscripcion.InscripcionPreviaMateriasService;
 import mx.gob.sedesol.gestorweb.beans.acceso.BaseBean;
+import mx.gob.sedesol.gestorweb.commons.utils.NavegacionCurricularUtil;
 import mx.gob.sedesol.gestorweb.beans.gestionaprendizaje.TrayectoriaAcademicaContextoBean;
 
 @ManagedBean
@@ -2143,7 +2144,8 @@ public class TablaCurricularAsistidaBean extends BaseBean {
                 return null;
             }
             getSessionMap().put(SESION_PRESELECCION_INSCRIPCION, seleccion);
-            return "/views/private/gestionAprendizaje/alumnoView/inscripcion.xhtml?faces-redirect=true";
+            NavegacionCurricularUtil.redirigirRelativo("/views/private/gestionAprendizaje/alumnoView/inscripcion.xhtml");
+            return null;
         } catch (InscripcionException e) {
             logger.error("Error al preparar la inscripción desde el asistente.", e);
             mensajeError = e.getMessage();

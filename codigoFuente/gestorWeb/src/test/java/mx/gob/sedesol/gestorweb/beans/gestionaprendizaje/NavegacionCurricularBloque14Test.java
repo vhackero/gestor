@@ -10,7 +10,13 @@ import java.nio.file.Paths;
 import java.util.Arrays;
 import java.util.List;
 
+import javax.faces.context.ExternalContext;
+import javax.faces.context.FacesContext;
+
+import org.mockito.Mockito;
 import org.testng.annotations.Test;
+
+import mx.gob.sedesol.gestorweb.commons.utils.NavegacionCurricularUtil;
 
 /** Impide que la navegacion del asistente fuerce http/https o un host interno. */
 public class NavegacionCurricularBloque14Test {
@@ -59,6 +65,39 @@ public class NavegacionCurricularBloque14Test {
         assertFalse(navegacion.contains("http://plataformaeducativa-desarrollo.unadmexico.mx"));
     }
 
+    @Test
+    public void historialUsaGetRelativoParaMapaYAsistenteEnAmbasPerspectivas() throws Exception {
+        for (String vista : Arrays.asList(
+                "WebContent/views/private/gestionAprendizaje/alumnoView/constancias.xhtml",
+                "WebContent/views/private/gestionAprendizaje/alumnoView/constanciasAdmin.xhtml")) {
+            String contenido = leer(vista);
+            assertTrue(contenido.contains("<p:button value=\"Mapa curricular dinámico\""), vista);
+            assertTrue(contenido.contains("outcome=\"/views/private/gestionAprendizaje/alumnoView/mallaCurricularAlumno.xhtml\""), vista);
+            assertTrue(contenido.contains("<p:button value=\"Asistente de inscripción y orientación educativa\""), vista);
+            assertTrue(contenido.contains("outcome=\"/views/private/gestionAprendizaje/alumnoView/tablaCurricularAsistida.xhtml\""), vista);
+            assertFalse(contenido.contains("action=\"#{constanciasBean.navegaMallaCurricularAlumno}"), vista);
+            assertFalse(contenido.contains("action=\"#{expedienteAlumnoBean.navegaMallaCurricularAlumno}"), vista);
+        }
+    }
+
+    @Test
+    public void redireccionPostConservaLocationRelativoAunqueElServidorVeaHttp() {
+        FacesContext faces = Mockito.mock(FacesContext.class);
+        ExternalContext external = Mockito.mock(ExternalContext.class);
+        Mockito.when(faces.getExternalContext()).thenReturn(external);
+        Mockito.when(external.getRequestContextPath()).thenReturn("/plataforma");
+        ContextoFaces.activar(faces);
+        try {
+            NavegacionCurricularUtil.redirigirRelativo("/views/private/gestionAprendizaje/alumnoView/inscripcion.xhtml");
+            Mockito.verify(external).setResponseStatus(303);
+            Mockito.verify(external).setResponseHeader("Location",
+                    "/plataforma/views/private/gestionAprendizaje/alumnoView/inscripcion.xhtml");
+            Mockito.verify(faces).responseComplete();
+        } finally {
+            ContextoFaces.activar(null);
+        }
+    }
+
     private String leer(String relativo) throws Exception {
         Path ruta = Paths.get(relativo);
         return new String(Files.readAllBytes(ruta), StandardCharsets.UTF_8);
@@ -66,5 +105,9 @@ public class NavegacionCurricularBloque14Test {
 
     private String sinNamespaces(String contenido) {
         return contenido.replaceAll("xmlns(?::[A-Za-z]+)?=\\\"https?://[^\\\"]+\\\"", "");
+    }
+
+    private abstract static class ContextoFaces extends FacesContext {
+        static void activar(FacesContext contexto) { setCurrentInstance(contexto); }
     }
 }

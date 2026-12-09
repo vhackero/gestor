@@ -174,6 +174,36 @@ a estos componentes.
 | `NavegacionCurricularBloque14Test#componentesCurricularesNoConstruyenNavegacionConEsquemaOHost` | Falla si una vista o bean curricular vuelve a forzar esquema, host, puerto o contexto `/plataforma`. |
 | `NavegacionCurricularBloque14Test#outcomesCurricularesSeResuelvenEnVistasRelativasAlContexto` | Verifica que Mapa, Asistente y Hub se resuelven a `to-view-id` relativos, sin esquema. |
 
+### Correccion posterior a la revision de 14-7
+
+El defecto no dependia de una URL literal: los `p:commandButton` no AJAX devolvian
+un outcome y JSF enviaba un `302`; detras del balanceador TLS, el contenedor construia la
+URL absoluta con el esquema `http` que observa internamente. Se reemplazaron las
+navegaciones puras de Historial a Mapa y Asistente, tanto de estudiante como de gestor,
+por `p:button` GET con `outcome` relativo. El contexto curricular ya existe antes de llegar
+al Historial, por lo que estas transiciones no requieren POST.
+
+| Componente | Navegacion | Antes | Ahora |
+|---|---|---|---|
+| `constancias.xhtml` | Mapa / Asistente | `p:commandButton ajax=false` con action | `p:button` GET con outcome relativo. |
+| `constanciasAdmin.xhtml` | Mapa / Asistente | `p:commandButton ajax=false` con action | `p:button` GET con outcome relativo. |
+| Hub, Mapa y regreso a Hub | Contexto ya resuelto | Outcome JSF de servidor | Inventariados; pendiente de la conversion integral de controles de retorno. |
+| Simulador, continuar inscripcion | POST que conserva seleccion | `faces-redirect=true` | `NavegacionCurricularUtil.redirigirRelativo`, 303 y `Location` relativo. |
+| Busqueda | Selecciona persona objetivo | POST con parametro de fila | Se mantiene como excepcion: necesita preparar contexto; su conversion usa `viewParam` en el subbloque 1.4. |
+
+`NavegacionCurricularUtil` no genera esquema, host ni puerto. Se probó con un contexto
+de solicitud que representa el servidor interno HTTP y la cabecera queda como
+`/plataforma/views/...`, nunca como `http://...`.
+
+| Prueba | Criterio |
+|---|---|
+| `NavegacionCurricularBloque14Test#historialUsaGetRelativoParaMapaYAsistenteEnAmbasPerspectivas` | Cubre explícitamente `constancias.xhtml` y `constanciasAdmin.xhtml`; falla si vuelven a usar action POST para Mapa o Asistente. |
+| `NavegacionCurricularBloque14Test#redireccionPostConservaLocationRelativoAunqueElServidorVeaHttp` | Verifica `303 Location` relativo con una respuesta simulada. |
+
+Infraestructura debe habilitar `proxy-address-forwarding=true` o propagar
+`X-Forwarded-Proto` correctamente. Esto sigue siendo necesario para redirecciones del
+contenedor que no pertenecen a estos componentes.
+
 ## Anexo 14-1.2 - identidad visible
 
 La causa del texto `Estudiante:` con una matricula era un fallback de
