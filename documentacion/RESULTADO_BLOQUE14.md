@@ -319,3 +319,13 @@ la Malla no calcula y muestra `Plan en revision`; no selecciona un plan alterno.
 | `MallaCurricularPlanVigenteBloque14Test#mallaUsaElPlanDelContextoQueCompartenAsistenteEHistorial` | La Malla recupera el mismo plan del contexto curricular. |
 | `MallaCurricularPlanVigenteBloque14Test#mallaNoEligeUnPlanAlternoCuandoElContextoNoPuedeResolverlo` | Sin contexto o plan no hay seleccion alternativa. |
 | `MallaCurricularPlanVigenteBloque14Test#rutaRealDeInicializacionNoHaceUnaSegundaConsultaDePlan` | La inicializacion real no conserva la consulta directa y deja la marca `Plan en revision`. |
+
+## Anexo 14-2.4 - oferta en Proyeccion
+
+La construccion de alternativas ahora descarta toda UD sin oferta en el periodo objetivo,
+incluso si conserva prioridad por adeudo. Esa prioridad sigue visible en UD prioritarias con
+la marca de falta de oferta, pero no se presenta como una alternativa seleccionable.
+
+| Prueba | Criterio |
+|---|---|
+| `AsistenteInscripcionPrioridadesTest#proyeccionNoIncluyeUnaUdPrioritariaSinOfertaDelPeriodo` | Una UD prioritaria sin oferta no integra ningun escenario; una UD ofertada y habilitada permanece. |

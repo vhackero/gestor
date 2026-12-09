@@ -4122,6 +4122,9 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
         List<UnidadDecisionInscripcionDTO> candidatas = new ArrayList<UnidadDecisionInscripcionDTO>();
         for (UnidadDecisionInscripcionDTO unidad : contexto.getUnidades()) {
             if (unidad == null || unidad.getUdId() == null || "ACREDITADA".equalsIgnoreCase(unidad.getEstatusHistorico())) continue;
+            // La proyeccion compara alternativas que pueden intentarse en el
+            // periodo objetivo; un adeudo sin oferta permanece en Prioritarias.
+            if (!Boolean.TRUE.equals(unidad.getOfertada())) continue;
             // La proyección usa el resultado registrado. Una UD en curso sólo puede
             // incorporarse después de que Expectativa haya construido una hipótesis.
             if (esUnidadEnCurso(unidad)) continue;

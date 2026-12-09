@@ -376,6 +376,38 @@ public class AsistenteInscripcionPrioridadesTest {
     }
 
     @Test
+    public void proyeccionNoIncluyeUnaUdPrioritariaSinOfertaDelPeriodo() throws Exception {
+        AsistenteInscripcionContextoDTO contexto = new AsistenteInscripcionContextoDTO();
+        UnidadDecisionInscripcionDTO sinOferta = unidadReal(81L, "SIN-OFERTA", "Reprobada", 4);
+        sinOferta.setOfertada(Boolean.FALSE);
+        UnidadDecisionInscripcionDTO ofertada = unidadReal(82L, "OFERTADA", "No inscrita", 5);
+        ofertada.setSeleccionable(Boolean.TRUE);
+        contexto.setUnidades(Arrays.asList(sinOferta, ofertada));
+
+        ResultadoEvaluacionCurricularV2DTO resultado = new ResultadoEvaluacionCurricularV2DTO();
+        EvaluacionCargaAcademicaV2DTO carga = new EvaluacionCargaAcademicaV2DTO();
+        carga.setCargaMinimaNormativa(Integer.valueOf(1));
+        carga.setCargaMaximaNormativa(Integer.valueOf(2));
+        resultado.setEvaluacionCargaAcademica(carga);
+        DecisionUnidadCurricularV2DTO prioritaria = new DecisionUnidadCurricularV2DTO();
+        prioritaria.setIdPrograma(Long.valueOf(81L)); prioritaria.setPrioritaria(Boolean.TRUE);
+        DecisionUnidadCurricularV2DTO habilitada = new DecisionUnidadCurricularV2DTO();
+        habilitada.setIdPrograma(Long.valueOf(82L)); habilitada.setHabilitada(Boolean.TRUE);
+        resultado.getDecisiones().add(prioritaria); resultado.getDecisiones().add(habilitada);
+
+        AsistenteInscripcionServiceImpl servicio = new AsistenteInscripcionServiceImpl();
+        Method metodo = AsistenteInscripcionServiceImpl.class.getDeclaredMethod("construirEscenariosDesdeV2",
+                AsistenteInscripcionContextoDTO.class, ResultadoEvaluacionCurricularV2DTO.class);
+        metodo.setAccessible(true);
+        @SuppressWarnings("unchecked")
+        List<EscenarioCargaDTO> escenarios = (List<EscenarioCargaDTO>) metodo.invoke(servicio, contexto, resultado);
+
+        assertEquals(escenarios.size(), 1);
+        assertTrue(escenarios.get(0).getUnidadesIds().contains(Long.valueOf(82L)));
+        assertFalse(escenarios.get(0).getUnidadesIds().contains(Long.valueOf(81L)));
+    }
+
+    @Test
     public void expectativaCuentaUdsDistintasYConservaElMismoUniversoEnAmbosEscenarios() throws Exception {
         ContextoEvaluacionCurricularV2DTO base = base();
         ResultadoEvaluacionCurricularV2DTO resultado = resultado("IRREGULAR");
