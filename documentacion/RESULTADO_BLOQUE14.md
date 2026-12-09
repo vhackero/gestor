@@ -282,3 +282,14 @@ permanece fuera de esa lista porque no navega.
 Como complemento de infraestructura, WildFly debe operar con
 `proxy-address-forwarding="true"` o el balanceador debe propagar correctamente
 `X-Forwarded-Proto`; esto cubre redirecciones del contenedor externas a estos componentes.
+
+## Anexo 14-1.4 - icono de situacion del gestor
+
+El icono `btnAbrirHub` de la fila de resultados conserva la persona de la fila, prepara la
+consulta de gestor mediante `prepararHubEstudianteGestor(persona)` y responde con un `303`
+relativo al Hub. La correccion evita el antiguo outcome de servidor y mantiene la apertura
+de la situacion del estudiante desde la misma fila consultada.
+
+| Prueba | Resultado |
+|---|---|
+| `HubTrayectoriaOrientacionV2Test#busquedaConservaIconoDeSituacionYRetiraBotonGlobal` | Verifica el control real del XHTML, la preparacion de contexto de la persona de la fila y el uso de `NavegacionCurricularUtil`. |
