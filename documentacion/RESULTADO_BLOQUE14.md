@@ -380,6 +380,23 @@ creditos y distribucion por bloque desde las mismas filas que se imprimen en cad
 tarjeta. Cuando una alternativa no puede diferenciarse, la nota comun conserva el
 aviso de que solo existe una alternativa compatible.
 
+La leyenda de alternativa unica usa el mismo conteo de filas visibles y se presenta
+como `Solo hay {k} UD disponibles para esta alternativa; no se pueden formar
+alternativas distintas.` Las alternativas se deduplican por el conjunto de UD antes
+de llegar a la vista: si reducida, intermedia e intensiva contienen las mismas UD,
+se muestra una sola tarjeta con esa nota. Las candidatas deben estar ofertadas y
+habilitadas por V2; una UD prioritaria pero bloqueada se conserva para orientacion,
+no como propuesta de carga.
+
+El ajuste `bcb1318f` no redujo la cobertura. Antes, la prueba de alternativa unica
+afirmaba el total almacenado aun sin filas que la vista pudiera imprimir. Ahora crea
+las dos filas que representan los dos identificadores del escenario y verifica la
+leyenda exacta; la prueba de totales crea deliberadamente un escenario persistido
+con `2/16` y una sola fila visible de `1/8`, por lo que falla si el encabezado vuelve
+a leer los totales persistidos en vez de las filas.
+
 | Prueba | Criterio |
 |---|---|
 | `TablaCurricularAsistidaBloque11BTest#proyeccionCalculaTotalesConLasFilasQueRealmenteMuestra` | Un escenario almacenado con 2 UD y 16 creditos, del que solo se muestra una fila de 8 creditos, presenta 1 UD y 8 creditos. |
+| `AsistenteCurricularV2ResultadoAdapterTest#d05ExplicaAlternativaUnicaYMantieneAporteDistintoDeConsideracion` | Dos filas visibles producen la leyenda exacta de alternativa unica; aporte y consideracion siguen siendo distintos. |
+| `AsistenteInscripcionPrioridadesTest#proyeccionNoConvierteUnaPrioridadBloqueadaEnAlternativa` | Una UD ofertada pero bloqueada no integra una alternativa solo por ser prioritaria. |

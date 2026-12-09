@@ -4132,7 +4132,9 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
             boolean prioritaria = decision != null && Boolean.TRUE.equals(decision.getPrioritaria());
             boolean habilitada = decision != null && Boolean.TRUE.equals(decision.getHabilitada());
             boolean reprobada = esUnidadReprobada(unidad);
-            if ((soloRegularizacion && reprobada) || (!soloRegularizacion && (prioritaria || habilitada))) candidatas.add(unidad);
+            // Una prioridad identifica atencion, pero no convierte una decision bloqueada
+            // en alternativa de carga. Las propuestas solo contienen UD habilitadas por V2.
+            if (habilitada && (!soloRegularizacion || reprobada)) candidatas.add(unidad);
         }
         Collections.sort(candidatas, (a, b) -> {
             int categoriaA = prioridadProyeccionV2(a, contexto, optativasAdicionales);

@@ -1105,8 +1105,8 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         if (cantidad == 1) {
             EscenarioCargaDTO escenario = contexto.getEscenarios().get(0);
             int uds = getTotalMateriasProyeccion(escenario);
-            return "Solo hay " + describirUnidades(uds)
-                    + " compatibles con oferta y seriación; no se pueden formar alternativas distintas.";
+            return "Solo hay " + uds
+                    + " UD disponibles para esta alternativa; no se pueden formar alternativas distintas.";
         }
         return null;
     }

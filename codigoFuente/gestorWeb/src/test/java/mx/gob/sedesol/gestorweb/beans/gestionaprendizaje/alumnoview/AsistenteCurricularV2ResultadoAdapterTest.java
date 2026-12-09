@@ -234,7 +234,8 @@ public class AsistenteCurricularV2ResultadoAdapterTest {
 		TablaCurricularAsistidaBean.SemestreAsistidoDTO semestre = new TablaCurricularAsistidaBean.SemestreAsistidoDTO();
 		semestre.setFilas(Arrays.asList(primera, segunda));
 		inyectar(bean, "semestres", Arrays.asList(semestre));
-		assertTrue(bean.getNotaAlternativasProyeccion().contains("Solo hay 2 unidades didácticas"));
+		assertEquals(bean.getNotaAlternativasProyeccion(),
+				"Solo hay 2 UD disponibles para esta alternativa; no se pueden formar alternativas distintas.");
 		assertFalse(unica.getBeneficioPrincipal().equals(unica.getRiesgoGeneral()));
 	}
 

@@ -95,6 +95,12 @@ public class TablaCurricularAsistidaBloque11BTest {
 
         assertEquals(bean.getTotalMateriasProyeccion(escenario), 1);
         assertEquals(bean.getTotalCreditosProyeccion(escenario), 8);
+
+        AsistenteInscripcionContextoDTO contexto = new AsistenteInscripcionContextoDTO();
+        contexto.setEscenarios(Arrays.asList(escenario));
+        bean.setContexto(contexto);
+        assertEquals(bean.getNotaAlternativasProyeccion(),
+                "Solo hay 1 UD disponibles para esta alternativa; no se pueden formar alternativas distintas.");
     }
 
     @Test
