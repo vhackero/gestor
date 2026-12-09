@@ -11,6 +11,8 @@
 		<li class="active">#{sistema.obtenerTexto('gw.alumno.constancias.historial')}</li>
 	</ui:define>
 	<ui:define name="content">
+		<!-- build: #{constanciasBean.dataBuild} -->
+		<span style="display:none" data-build="#{constanciasBean.dataBuild}"></span>
 		<f:event type="preRenderView" listener="#{constanciasBean.init}" />
 		<h:form>
             <p:ajaxStatus onstart="PF('dialogLayout').show()" onsuccess="PF('dialogLayout').hide()" onerror="PF('dialogLayout').hide()" />

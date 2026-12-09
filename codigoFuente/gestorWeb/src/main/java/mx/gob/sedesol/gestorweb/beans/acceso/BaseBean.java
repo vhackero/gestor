@@ -62,6 +62,20 @@ public abstract class BaseBean implements Serializable {
 	 */
 	private static final long serialVersionUID = -5530415700940770667L;
 
+	/** Metadato no visible del WAR para comprobar el despliegue de vistas curriculares. */
+	public String getDataBuild() {
+		Package paquete = getClass().getPackage();
+		String commit = paquete == null ? null : paquete.getImplementationVersion();
+		String fecha = paquete == null ? null : paquete.getImplementationTitle();
+		if (commit == null || commit.trim().isEmpty()) {
+			commit = System.getProperty("gestor.build.commit", "sin-identificar");
+		}
+		if (fecha == null || fecha.trim().isEmpty()) {
+			fecha = System.getProperty("gestor.build.date", "sin-fecha");
+		}
+		return commit + "-" + fecha;
+	}
+
 	public UsuarioSessionDTO getUsuarioEnSession() {
 		return (UsuarioSessionDTO) getSession().getAttribute(ConstantesGestorWeb.PARAM_USUARIO_SESSION);
 	}

@@ -477,7 +477,7 @@ public class AsistenteInscripcionPrioridadesTest {
         assertEquals(ebid.getPrioridad(), "Regularización");
         assertTrue(Boolean.TRUE.equals(eaa.getPreseleccionada()));
         assertTrue(Boolean.TRUE.equals(eg.getPreseleccionada()));
-        assertEquals(eaa.getPrioridad(), "Semestre a inscribir");
+        assertEquals(eaa.getPrioridad(), "Semestre de referencia");
         assertTrue(!Boolean.TRUE.equals(s7.getPreseleccionada()));
         assertTrue(!Boolean.TRUE.equals(optativa.getPreseleccionada()));
     }
@@ -564,16 +564,16 @@ public class AsistenteInscripcionPrioridadesTest {
     }
 
     @Test
-    public void bloque13ParametroConservaDefectoYAlternativaDeSemestreReferencia() {
+    public void bloque14ParametroUsaReferenciaRn69PorDefectoYConservaAlternativa() {
         String anterior = System.getProperty("V2_SEMESTRE_A_INSCRIBIR");
         try {
             System.clearProperty("V2_SEMESTRE_A_INSCRIBIR");
             assertEquals(new ConfiguracionEvaluacionCurricularV2ServiceImpl().obtenerConfiguracion()
                     .getParametrosCurriculares().getSemestreAInscribir(),
-                    "MENOR_SEMESTRE_OBLIGATORIAS_PENDIENTES_OFERTADAS");
-            System.setProperty("V2_SEMESTRE_A_INSCRIBIR", "REFERENCIA_6_9");
+                    "REFERENCIA_6_9");
+            System.setProperty("V2_SEMESTRE_A_INSCRIBIR", "MENOR_SEMESTRE_OBLIGATORIAS_PENDIENTES_OFERTADAS");
             assertEquals(new ConfiguracionEvaluacionCurricularV2ServiceImpl().obtenerConfiguracion()
-                    .getParametrosCurriculares().getSemestreAInscribir(), "REFERENCIA_6_9");
+                    .getParametrosCurriculares().getSemestreAInscribir(), "MENOR_SEMESTRE_OBLIGATORIAS_PENDIENTES_OFERTADAS");
         } finally {
             if (anterior == null) System.clearProperty("V2_SEMESTRE_A_INSCRIBIR");
             else System.setProperty("V2_SEMESTRE_A_INSCRIBIR", anterior);
@@ -596,20 +596,41 @@ public class AsistenteInscripcionPrioridadesTest {
             System.clearProperty("V2_SEMESTRE_A_INSCRIBIR");
             aplicar.invoke(servicio, contexto, Collections.singletonList(s5), Collections.emptyMap());
             assertEquals(contexto.getSemestreReferenciaRn69(), Integer.valueOf(6));
-            assertEquals(contexto.getSemestreAInscribir(), Integer.valueOf(5));
+            assertEquals(contexto.getSemestreAInscribir(), Integer.valueOf(6));
             assertTrue(Boolean.TRUE.equals(s5.getPreseleccionada()));
+            assertEquals(s5.getPrioridad(), "Regularización");
             assertTrue(contexto.getReglasActivas().get(0).contains("RN-4.2 d"));
 
             contexto = contextoPeriodoOperativoConCincoPeriodosPrevios();
             s5 = unidadPreseleccion(1L, "EAA", "OBLIGATORIA", 5, 1, "POR_CURSAR");
-            System.setProperty("V2_SEMESTRE_A_INSCRIBIR", "REFERENCIA_6_9");
+            System.setProperty("V2_SEMESTRE_A_INSCRIBIR", "MENOR_SEMESTRE_OBLIGATORIAS_PENDIENTES_OFERTADAS");
             aplicar.invoke(servicio, contexto, Collections.singletonList(s5), Collections.emptyMap());
-            assertEquals(contexto.getSemestreAInscribir(), Integer.valueOf(6));
-            assertTrue(!Boolean.TRUE.equals(s5.getPreseleccionada()));
+            assertEquals(contexto.getSemestreAInscribir(), Integer.valueOf(5));
+            assertTrue(Boolean.TRUE.equals(s5.getPreseleccionada()));
         } finally {
             if (anterior == null) System.clearProperty("V2_SEMESTRE_A_INSCRIBIR");
             else System.setProperty("V2_SEMESTRE_A_INSCRIBIR", anterior);
         }
+    }
+
+    @Test
+    public void bloque14PreseleccionaObligatoriaAnteriorNuncaInscritaDespuesDeAdeudo() throws Exception {
+        AsistenteInscripcionServiceImpl servicio = new AsistenteInscripcionServiceImpl();
+        UnidadDecisionInscripcionDTO adeudo = unidadPreseleccion(1L, "R3", "OBLIGATORIA", 3, 1, "REPROBADA");
+        UnidadDecisionInscripcionDTO nuncaInscrita = unidadPreseleccion(2L, "N4", "OBLIGATORIA", 4, 2, "POR_CURSAR");
+        UnidadDecisionInscripcionDTO referencia = unidadPreseleccion(3L, "S6", "OBLIGATORIA", 6, 1, "POR_CURSAR");
+        Method reprobadas = AsistenteInscripcionServiceImpl.class.getDeclaredMethod(
+                "preseleccionarReprobadasOfertadas", List.class, Integer.TYPE, Integer.TYPE, Map.class);
+        Method anteriores = AsistenteInscripcionServiceImpl.class.getDeclaredMethod(
+                "preseleccionarObligatoriasAnterioresNuncaInscritas", List.class, Integer.TYPE, Integer.TYPE, Integer.TYPE);
+        reprobadas.setAccessible(true); anteriores.setAccessible(true);
+        int orden = ((Integer) reprobadas.invoke(servicio, Arrays.asList(adeudo, nuncaInscrita, referencia), 6, 1,
+                Collections.singletonMap(Long.valueOf(1L), Long.valueOf(1L)))).intValue();
+        anteriores.invoke(servicio, Arrays.asList(adeudo, nuncaInscrita, referencia), 6, 6, orden);
+        assertEquals(adeudo.getOrdenPreseleccion(), Integer.valueOf(1));
+        assertEquals(nuncaInscrita.getOrdenPreseleccion(), Integer.valueOf(2));
+        assertEquals(nuncaInscrita.getPrioridad(), "Regularización");
+        assertTrue(!Boolean.TRUE.equals(referencia.getPreseleccionada()));
     }
 
     private AsistenteInscripcionContextoDTO contextoPeriodoOperativoConCincoPeriodosPrevios() {

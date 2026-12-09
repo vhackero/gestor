@@ -1006,6 +1006,8 @@
 	</ui:define>
 
 	<ui:define name="content">
+		<!-- build: #{mallaCurricularAlumnoBean.dataBuild} -->
+		<span style="display:none" data-build="#{mallaCurricularAlumnoBean.dataBuild}"></span>
 		<h:form>
 			<h:inputHidden id="ctxClave" value="#{mallaCurricularAlumnoBean.asistenteClaveSeleccionada}" />
 			<h:inputHidden id="ctxNombre" value="#{mallaCurricularAlumnoBean.asistenteNombreSeleccionado}" />

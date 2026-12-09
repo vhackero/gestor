@@ -1,0 +1,28 @@
+# Resultado Bloque 14 - verificacion QA 2026-12-09
+
+## Decision vigente: semestre de referencia
+
+`V2_SEMESTRE_A_INSCRIBIR` usa ahora `REFERENCIA_6_9` por omision. La alternativa
+`MENOR_SEMESTRE_OBLIGATORIAS_PENDIENTES_OFERTADAS` se conserva solo como configuracion.
+La traza se nombra **Semestre de referencia**. Las obligatorias ofertadas de un semestre
+anterior sin inscripcion se proponen despues de los adeudos reprobados, con prioridad de
+regularizacion; la interpretacion queda sujeta a confirmacion de las areas.
+
+## Anexo 14-0 - identificacion del build y contraste con HEAD
+
+Las cuatro vistas curriculares incluyen el atributo no visible `data-build` y un comentario
+HTML homonimo: Historial, Mapa, Asistente y Hub. El valor se obtiene de los metadatos del
+manifiesto del WAR y admite su inyeccion por el script de empaquetado mediante
+`gestor.build.commit` y `gestor.build.date`.
+
+| Elemento | Ruta | Evidencia |
+|---|---|---|
+| Mapa | `mallaCurricularAlumno.xhtml` | `data-build` y comentario del bean de la malla |
+| Asistente | `tablaCurricularAsistida.xhtml` | `data-build` y comentario del bean del asistente |
+| Historial | `constancias.xhtml` | `data-build` y comentario del bean de historial |
+| Hub | `HubTrayectoriaEstudiante.xhtml` | `data-build` y comentario del bean de expediente |
+
+Pruebas directas de la decision: `AsistenteInscripcionPrioridadesTest#bloque14ParametroUsaReferenciaRn69PorDefectoYConservaAlternativa` y `AsistenteInscripcionPrioridadesTest#bloque14PreseleccionaObligatoriaAnteriorNuncaInscritaDespuesDeAdeudo`.
+
+Los identificadores QA se consumieron exclusivamente como variables de entorno de la sesion;
+no se incluyen en este reporte ni en codigo o pruebas.

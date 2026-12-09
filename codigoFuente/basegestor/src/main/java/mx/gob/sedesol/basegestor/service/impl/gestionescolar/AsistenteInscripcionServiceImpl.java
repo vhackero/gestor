@@ -582,7 +582,7 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
         int semestreAInscribir = "REFERENCIA_6_9".equals(criterio)
                 ? referenciaRn69 : menorSemestreObligatoriaPendienteOfertada(unidades, referenciaRn69);
         contexto.setSemestreAInscribir(Integer.valueOf(semestreAInscribir));
-        contexto.getReglasActivas().add("RN-4.2 d: semestre a inscribir=" + semestreAInscribir
+        contexto.getReglasActivas().add("RN-4.2 d: semestre de referencia=" + semestreAInscribir
                 + " (criterio=" + criterio + ")");
 
         for (UnidadDecisionInscripcionDTO unidad : unidades) {
@@ -594,6 +594,7 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
         int limite = contexto.getCargaMaxima() == null ? Integer.MAX_VALUE : contexto.getCargaMaxima().intValue();
         int orden = preseleccionarReprobadasOfertadas(unidades, limite, 1,
                 contexto.getIntentosReprobadosPorUd());
+        orden = preseleccionarObligatoriasAnterioresNuncaInscritas(unidades, referenciaRn69, limite, orden);
         if (!Boolean.TRUE.equals(contexto.getRestriccionCuatroOMasReprobadas())) {
             preseleccionarObligatoriasDelSemestre(unidades, semestreAInscribir, limite, orden);
         }
@@ -621,8 +622,8 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
                 .obtenerConfiguracion();
         String criterio = configuracion == null || configuracion.getParametrosCurriculares() == null
                 ? null : configuracion.getParametrosCurriculares().getSemestreAInscribir();
-        return "REFERENCIA_6_9".equals(criterio) ? criterio
-                : "MENOR_SEMESTRE_OBLIGATORIAS_PENDIENTES_OFERTADAS";
+        return "MENOR_SEMESTRE_OBLIGATORIAS_PENDIENTES_OFERTADAS".equals(criterio)
+                ? criterio : "REFERENCIA_6_9";
     }
 
     private int menorSemestreObligatoriaPendienteOfertada(List<UnidadDecisionInscripcionDTO> unidades,
@@ -686,8 +687,40 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
             if (orden > limite) break;
             unidad.setPreseleccionada(Boolean.TRUE);
             unidad.setOrdenPreseleccion(Integer.valueOf(orden++));
-            unidad.setPrioridad("Semestre a inscribir");
+            unidad.setPrioridad("Semestre de referencia");
         }
+    }
+
+    /**
+     * RN 20261209, 4.2 d y 6.1.2 d. Una obligatoria de semestre anterior sin
+     * inscripción registrada no es una UD nueva: se atiende después de los
+     * adeudos reprobados y antes del avance del semestre de referencia.
+     */
+    private int preseleccionarObligatoriasAnterioresNuncaInscritas(List<UnidadDecisionInscripcionDTO> unidades,
+            int semestreReferencia, int limite, int ordenInicial) {
+        List<UnidadDecisionInscripcionDTO> candidatas = new ArrayList<UnidadDecisionInscripcionDTO>();
+        for (UnidadDecisionInscripcionDTO unidad : unidades) {
+            if (unidad == null || unidad.getSemestre() == null
+                    || unidad.getSemestre().intValue() >= semestreReferencia
+                    || Boolean.TRUE.equals(unidad.getPreseleccionada())) continue;
+            if (esObligatoriaPendienteOfertadaElegible(unidad) && esNuncaInscrita(unidad)) candidatas.add(unidad);
+        }
+        ordenarParaPreseleccion(candidatas);
+        int orden = ordenInicial;
+        for (UnidadDecisionInscripcionDTO unidad : candidatas) {
+            if (orden > limite) break;
+            unidad.setPreseleccionada(Boolean.TRUE);
+            unidad.setOrdenPreseleccion(Integer.valueOf(orden++));
+            unidad.setPrioridad("Regularización");
+        }
+        return orden;
+    }
+
+    private boolean esNuncaInscrita(UnidadDecisionInscripcionDTO unidad) {
+        String estado = normalizarTexto(unidad == null ? null : unidad.getEstatusHistorico());
+        return "POR CURSAR".equals(estado) || "POR_CURSAR".equals(estado)
+                || "NO INSCRITA".equals(estado)
+                || "NO_INSCRITA".equals(estado);
     }
 
     private void ordenarParaPreseleccion(List<UnidadDecisionInscripcionDTO> unidades) {
