@@ -52,7 +52,7 @@ public class TrayectoriaAcademicaContextoBean implements Serializable {
                 ? persona.getUsuario().trim()
                 : (usuarioSession != null ? usuarioSession.getUsuario() : null);
         this.nombreObjetivo = persona != null ? construirNombre(persona)
-                : (usuarioSession != null ? usuarioSession.getUsuario() : null);
+                : null;
         this.vistaGestor = false;
         limpiarContextoAsistente();
     }
@@ -156,10 +156,7 @@ public class TrayectoriaAcademicaContextoBean implements Serializable {
             }
             nombre.append(persona.getApellidoMaterno().trim());
         }
-        if (nombre.length() == 0 && StringUtils.isNotBlank(persona.getUsuario())) {
-            return persona.getUsuario().trim();
-        }
-        return nombre.toString();
+        return nombre.length() == 0 ? null : nombre.toString();
     }
 
     public Long getIdPersonaObjetivo() {

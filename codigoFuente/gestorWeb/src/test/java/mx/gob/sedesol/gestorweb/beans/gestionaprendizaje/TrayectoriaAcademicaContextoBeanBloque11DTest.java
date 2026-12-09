@@ -44,4 +44,30 @@ public class TrayectoriaAcademicaContextoBeanBloque11DTest {
         assertEquals(contexto.getIdPersonaObjetivo(), Long.valueOf(20L));
         assertEquals(contexto.resolverNombreObjetivo("cuenta-b"), "Nombre no disponible");
     }
+
+    @Test
+    public void bloque14NoUsaLaMatriculaComoNombreEnLaRutaRealDeInicializacion() {
+        TrayectoriaAcademicaContextoBean contexto = new TrayectoriaAcademicaContextoBean();
+        UsuarioSessionDTO usuario = new UsuarioSessionDTO();
+        usuario.setIdPersona(30L);
+        usuario.setUsuario("cuenta-que-es-matricula");
+
+        contexto.configurarAlumnoSesion(null, usuario);
+
+        assertEquals(contexto.resolverMatriculaObjetivo(null), "cuenta-que-es-matricula");
+        assertEquals(contexto.resolverNombreObjetivo(usuario.getUsuario()), "Nombre no disponible");
+    }
+
+    @Test
+    public void bloque14ConsultaGestorSinNombreNoConvierteLaCuentaEnNombre() {
+        TrayectoriaAcademicaContextoBean contexto = new TrayectoriaAcademicaContextoBean();
+        PersonaDTO persona = new PersonaDTO();
+        persona.setIdPersona(31L);
+        persona.setUsuario("cuenta-consulta");
+
+        contexto.configurarConsultaGestor(persona);
+
+        assertEquals(contexto.resolverMatriculaObjetivo(null), "cuenta-consulta");
+        assertEquals(contexto.resolverNombreObjetivo(null), "Nombre no disponible");
+    }
 }

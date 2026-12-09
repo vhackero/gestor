@@ -173,3 +173,16 @@ a estos componentes.
 |---|---|
 | `NavegacionCurricularBloque14Test#componentesCurricularesNoConstruyenNavegacionConEsquemaOHost` | Falla si una vista o bean curricular vuelve a forzar esquema, host, puerto o contexto `/plataforma`. |
 | `NavegacionCurricularBloque14Test#outcomesCurricularesSeResuelvenEnVistasRelativasAlContexto` | Verifica que Mapa, Asistente y Hub se resuelven a `to-view-id` relativos, sin esquema. |
+
+## Anexo 14-1.2 - identidad visible
+
+La causa del texto `Estudiante:` con una matricula era un fallback de
+`TrayectoriaAcademicaContextoBean`: al faltar el nombre institucional reutilizaba la cuenta
+de acceso. La cuenta queda ahora exclusivamente como matricula. Cuando no existe un nombre
+disponible, Mapa y Asistente reciben `Nombre no disponible`; ambos elementos conservan sus
+atributos `data-pii`.
+
+| Prueba de ruta compartida | Resultado |
+|---|---|
+| `TrayectoriaAcademicaContextoBeanBloque11DTest#bloque14NoUsaLaMatriculaComoNombreEnLaRutaRealDeInicializacion` | La inicializacion de sesion conserva la cuenta como matricula y no como nombre. |
+| `TrayectoriaAcademicaContextoBeanBloque11DTest#bloque14ConsultaGestorSinNombreNoConvierteLaCuentaEnNombre` | La consulta de gestor sin nombre institucional presenta el marcador funcional y conserva la matricula separada. |
