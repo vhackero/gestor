@@ -243,7 +243,8 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 
 		cargarInscripcionesEnCurso(idPersona);
 		cargarUbicacionesHistoricasOptativas(idPersona);
-		ajustarSemestreReferenciaPorTrayectoria(idPersona);
+		// La marca visual de actividad procede exclusivamente de inscripciones
+		// vigentes; el historial no debe simular un semestre en curso.
 		construirModelo(raiz, idPersona);
 	}
 
@@ -357,7 +358,7 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 		}
 	}
 
-	private void ajustarSemestreReferenciaPorTrayectoria(Long idPersona) {
+	private void actualizarMarcaVisualSemestreConActividadHistorica(Long idPersona) {
 		List<InscripcionMateriasCursadasDTO> materiasCursadas = inscripcionService.obtenerMateriasCursadas(idPersona);
 		if (ObjectUtils.isNullOrEmpty(materiasCursadas)) {
 			return;

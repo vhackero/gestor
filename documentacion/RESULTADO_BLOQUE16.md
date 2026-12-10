@@ -48,18 +48,18 @@ No se registran identificadores personales.
 
 | Caso | Referencia anterior (1 + periodos) | Referencia nueva | UD obligatoria que fija el máximo (clave, semestre, periodo) | Esperado | ¿Coincide? |
 |---|---:|---:|---|---:|---|
-| QA-A | 5 | 5 | EMMAVCOT, S4, 2025-2 | No definido | Sí |
-| QA-B | 7 | 5 | SAADPUBL, S4, 2025-2 | No definido | Sí |
-| QA-C | 7 | 5 | EMMAVCOT, S4, 2025-2 | No definido | Sí |
+| QA-A | 5 | 5 | EMMAVCOT, S4, 2025-2 | N/A | N/A |
+| QA-B | 7 | 5 | SAADPUBL, S4, 2025-2 | N/A | N/A |
+| QA-C | 7 | 5 | EMMAVCOT, S4, 2025-2 | N/A | N/A |
 | QA-D / REG-04-02 | 7 | 5 | EMMAVCOT, S4, 2025-2 | 5 | Sí |
-| QA-E | 5 | 5 | DETEDTRS, S4, 2025-2 | No definido | Sí |
-| QA-F | 5 | 5 | CFDEPUBL, S4, 2026-2 | No definido | Sí |
+| QA-E | 5 | 5 | DETEDTRS, S4, 2025-2 | N/A | N/A |
+| QA-F | 5 | 5 | CFDEPUBL, S4, 2026-2 | N/A | N/A |
 | AV-01-01 | 7 | 5 | EMMAVCOT, S4, 2025-2 | 5 | Sí |
 | AV-03-02 | 7 | 5 | DETEDTRS, S4, 2025-2 | 5 | Sí |
 | REI-02-02 | 5 | 5 | CFDEPUBL, S4, 2026-2 | 5 | Sí |
 | REG-06-02 | 7 | 3 | DEDEPEME, S2, 2024-2 | 3 | Sí |
 | REG-06-03 | 5 | 3 | GIALLINE, S2, 2025-2 | 3 | Sí |
-| AV-04-02 | 7 | 5 | DETEDTRS, S4, 2026-2 | No definido | Sí |
+| AV-04-02 | 7 | 5 | DETEDTRS, S4, 2026-2 | N/A | N/A |
 | REG-09-01 | 5 | 3 | GIESTADI, S2, 2025-2 | 3 | Sí |
 | REG-09-02 | 5 | 3 | CFPLESTR, S2, 2025-2 | 3 | Sí |
 | REG-09-03 | 5 | 3 | DETEECON, S2, 2025-2 | 3 | Sí |
@@ -70,6 +70,14 @@ REG-06-02 y AV-04-02 se explican por periodos posteriores de reinscripción o
 regularización: el criterio anterior incrementaba un contador de periodos;
 la RN 6.9 mantiene la referencia en el semestre inmediatamente posterior a la
 obligatoria formal más alta.
+
+La columna de UD fijadora es ahora determinista para la traza RN 9.5: se ordena
+por semestre descendente, periodo más reciente y clave ascendente. Antes, el
+valor de referencia era estable pero la lista se construía a partir de una
+colección sin orden definido; por eso podía variar la primera clave informada
+entre ejecuciones equivalentes. La prueba
+`Bloque1FundamentosRn20261105Test#rn69V128OrdenaLaTrazaPorSemestrePeriodoYClave`
+cubre el desempate entre dos obligatorias del mismo semestre y periodo.
 
 ### Eliminación de la fórmula por periodos y consumidores
 
@@ -85,20 +93,21 @@ oferta con una estimación por periodos.
 `data-v2-semestre-referencia` del Mapa se publica desde
 `MallaCurricularAlumnoBean#getV2SemestreReferencia`, que lee directamente
 `resultadoEvaluacionV2.getSemestreReferencia()`. No usa
-`ajustarSemestreReferenciaPorTrayectoria`: ese método mantiene la marca visual
-de semestre con actividad histórica y no alimenta ningún atributo V2.
+`actualizarMarcaVisualSemestreConActividadHistorica`: el método ya no se
+invoca. Era una marca visual histórica, no el semestre de referencia RN 6.9;
+por ello no se muestra a estudiante ni a gestor como referencia, ni puede
+alterar el atributo V2 ni la preselección.
 
 El grep de `calcular(` en el código productivo deja solo las dos invocaciones
 del adaptador V2, ambas con las UD del plan y sus intentos. No quedan llamadas
 a una fórmula de `1 + periodos`, ni en el Mapa ni en el Asistente.
 
-La prueba anteriormente llamada
-`bloque13CentralizaSemestreAInscribirYPermiteCompararAmbosCriterios` se
-renombró a
-`bloque13UsaReferenciaRn69YPermiteCompararCriterioDePreseleccion`. Compara
-`REFERENCIA_6_9` contra
-`MENOR_SEMESTRE_OBLIGATORIAS_PENDIENTES_OFERTADAS`; no compara una fórmula por
-periodos.
+La alternativa de configuración de semestre a inscribir fue retirada. La
+prueba ahora llamada
+`AsistenteInscripcionPrioridadesTest#bloque13UsaReferenciaRn69ParaPreseleccionSinFormulaPorPeriodos`
+verifica que la preselección usa exclusivamente `REFERENCIA_6_9`; la prueba
+`bloque16ReferenciaRn69NoAdmiteAlternativaPorPropiedad` confirma que una
+propiedad externa no puede sustituirla.
 
 ### Texto N1
 

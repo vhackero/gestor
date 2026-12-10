@@ -60,8 +60,7 @@ public class ConfiguracionEvaluacionCurricularV2ServiceImpl implements Configura
         parametros.setTratamientoOptativasFaltantesQuintoAOcho("PERMITIR_TRAS_PENDIENTES");
         parametros.setTratamientoBloqueOptativaBajaOSustituta("OFERTA_AUTORIZADA");
         parametros.setTratamientoUdB2SeriadaCarga("CUENTA_MIN_Y_MAX");
-        parametros.setSemestreAInscribir(obtenerPropiedad("V2_SEMESTRE_A_INSCRIBIR",
-                "REFERENCIA_6_9"));
+        parametros.setSemestreAInscribir("REFERENCIA_6_9");
         parametros.setPreseleccionAnterioresNuncaInscritas(obtenerPropiedad(
                 "V2_PRESELECCION_ANTERIORES_NUNCA_INSCRITAS", "PRIORIDAD_REGULARIZACION"));
         parametros.setDocumentoRespaldoDecisionesPendientes(obtenerPropiedad("V2_DECISIONES_PENDIENTES_DOCUMENTO", DOCUMENTO_DECISIONES_PENDIENTES));

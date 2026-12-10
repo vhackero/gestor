@@ -729,16 +729,12 @@ public class AsistenteInscripcionPrioridadesTest {
     }
 
     @Test
-    public void bloque14ParametroUsaReferenciaRn69PorDefectoYConservaAlternativa() {
+    public void bloque16ReferenciaRn69NoAdmiteAlternativaPorPropiedad() {
         String anterior = System.getProperty("V2_SEMESTRE_A_INSCRIBIR");
         try {
-            System.clearProperty("V2_SEMESTRE_A_INSCRIBIR");
+            System.setProperty("V2_SEMESTRE_A_INSCRIBIR", "VALOR_RETIRO_PROBADO");
             assertEquals(new ConfiguracionEvaluacionCurricularV2ServiceImpl().obtenerConfiguracion()
-                    .getParametrosCurriculares().getSemestreAInscribir(),
-                    "REFERENCIA_6_9");
-            System.setProperty("V2_SEMESTRE_A_INSCRIBIR", "MENOR_SEMESTRE_OBLIGATORIAS_PENDIENTES_OFERTADAS");
-            assertEquals(new ConfiguracionEvaluacionCurricularV2ServiceImpl().obtenerConfiguracion()
-                    .getParametrosCurriculares().getSemestreAInscribir(), "MENOR_SEMESTRE_OBLIGATORIAS_PENDIENTES_OFERTADAS");
+                    .getParametrosCurriculares().getSemestreAInscribir(), "REFERENCIA_6_9");
         } finally {
             if (anterior == null) System.clearProperty("V2_SEMESTRE_A_INSCRIBIR");
             else System.setProperty("V2_SEMESTRE_A_INSCRIBIR", anterior);
@@ -746,9 +742,7 @@ public class AsistenteInscripcionPrioridadesTest {
     }
 
     @Test
-    public void bloque13UsaReferenciaRn69YPermiteCompararCriterioDePreseleccion() throws Exception {
-        String anterior = System.getProperty("V2_SEMESTRE_A_INSCRIBIR");
-        try {
+    public void bloque13UsaReferenciaRn69ParaPreseleccionSinFormulaPorPeriodos() throws Exception {
             AsistenteInscripcionServiceImpl servicio = new AsistenteInscripcionServiceImpl();
             inyectar(servicio, "configuracionEvaluacionCurricularV2Service",
                     new ConfiguracionEvaluacionCurricularV2ServiceImpl());
@@ -760,7 +754,6 @@ public class AsistenteInscripcionPrioridadesTest {
                     "aplicarPreseleccionPeriodoInscripcion", AsistenteInscripcionContextoDTO.class, List.class, Map.class);
             aplicar.setAccessible(true);
 
-            System.clearProperty("V2_SEMESTRE_A_INSCRIBIR");
             aplicar.invoke(servicio, contexto, Collections.singletonList(s5), Collections.emptyMap());
             assertEquals(contexto.getSemestreReferenciaRn69(), Integer.valueOf(5));
             assertEquals(contexto.getSemestreAInscribir(), Integer.valueOf(5));
@@ -768,18 +761,6 @@ public class AsistenteInscripcionPrioridadesTest {
             assertEquals(s5.getPrioridad(), "Semestre de referencia");
             assertTrue(contexto.getReglasActivas().get(0).contains("RN-4.2 d"));
 
-            contexto = contextoPeriodoOperativoConCincoPeriodosPrevios();
-            s5 = unidadPreseleccion(1L, "EAA", "OBLIGATORIA", 5, 1, "POR_CURSAR");
-            agregarInscripcionObligatoriaHistorica(contexto, 4L, "OB4", 4, "2026-2");
-            contexto.getUnidadesMapaPlan().add(unidadPreseleccion(8L, "OB8", "OBLIGATORIA", 8, 1, "POR_CURSAR"));
-            System.setProperty("V2_SEMESTRE_A_INSCRIBIR", "MENOR_SEMESTRE_OBLIGATORIAS_PENDIENTES_OFERTADAS");
-            aplicar.invoke(servicio, contexto, Collections.singletonList(s5), Collections.emptyMap());
-            assertEquals(contexto.getSemestreAInscribir(), Integer.valueOf(5));
-            assertTrue(Boolean.TRUE.equals(s5.getPreseleccionada()));
-        } finally {
-            if (anterior == null) System.clearProperty("V2_SEMESTRE_A_INSCRIBIR");
-            else System.setProperty("V2_SEMESTRE_A_INSCRIBIR", anterior);
-        }
     }
 
     @Test

@@ -579,10 +579,9 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
         }
         int referenciaRn69 = calcularSemestreReferenciaRn69(contexto, ubicacionesPlan);
         contexto.setSemestreReferenciaRn69(Integer.valueOf(referenciaRn69));
-        String criterio = obtenerCriterioSemestreAInscribir();
+        String criterio = "REFERENCIA_6_9";
         contexto.setCriterioSemestreAInscribir(criterio);
-        int semestreAInscribir = "REFERENCIA_6_9".equals(criterio)
-                ? referenciaRn69 : menorSemestreObligatoriaPendienteOfertada(unidades, referenciaRn69);
+        int semestreAInscribir = referenciaRn69;
         contexto.setSemestreAInscribir(Integer.valueOf(semestreAInscribir));
         contexto.getReglasActivas().add("RN-4.2 d: semestre de referencia=" + semestreAInscribir
                 + " (criterio=" + criterio + ")");
@@ -616,24 +615,6 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
         return referencia.getValor() == null ? 1 : referencia.getValor().intValue();
     }
 
-    private String obtenerCriterioSemestreAInscribir() {
-        ConfiguracionEvaluacionCurricularV2DTO configuracion = configuracionEvaluacionCurricularV2Service
-                .obtenerConfiguracion();
-        String criterio = configuracion == null || configuracion.getParametrosCurriculares() == null
-                ? null : configuracion.getParametrosCurriculares().getSemestreAInscribir();
-        return "MENOR_SEMESTRE_OBLIGATORIAS_PENDIENTES_OFERTADAS".equals(criterio)
-                ? criterio : "REFERENCIA_6_9";
-    }
-
-    private int menorSemestreObligatoriaPendienteOfertada(List<UnidadDecisionInscripcionDTO> unidades,
-            int referenciaRn69) {
-        int menor = Integer.MAX_VALUE;
-        for (UnidadDecisionInscripcionDTO unidad : unidades) {
-            if (!esObligatoriaPendienteOfertadaElegible(unidad) || unidad.getSemestre() == null) continue;
-            menor = Math.min(menor, unidad.getSemestre().intValue());
-        }
-        return menor == Integer.MAX_VALUE ? referenciaRn69 : menor;
-    }
 
     /**
      * RN-6.3 b. El repositorio entrega sólo reprobaciones con adeudo: acta

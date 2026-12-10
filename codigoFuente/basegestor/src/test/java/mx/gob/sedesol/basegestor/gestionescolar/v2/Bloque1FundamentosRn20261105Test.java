@@ -148,6 +148,21 @@ public class Bloque1FundamentosRn20261105Test {
         assertFalse(resultado.getPeriodosContados().contains("2026-1:OB2:S4"));
     }
 
+    @Test public void rn69V128OrdenaLaTrazaPorSemestrePeriodoYClave() {
+        UnidadEvaluacionCurricularV2DTO zeta = unidad(10L, 4, EstadoUnidadCurricularV2.ACREDITADA, false);
+        zeta.setClave("ZETA"); zeta.getIntentosAcreditacion().add(intento(10L, "2025-2", EstadoIntentoAcreditacionV2.ACREDITADO));
+        UnidadEvaluacionCurricularV2DTO alfa = unidad(11L, 4, EstadoUnidadCurricularV2.ACREDITADA, false);
+        alfa.setClave("ALFA"); alfa.getIntentosAcreditacion().add(intento(11L, "2025-2", EstadoIntentoAcreditacionV2.ACREDITADO));
+        UnidadEvaluacionCurricularV2DTO anterior = unidad(12L, 4, EstadoUnidadCurricularV2.ACREDITADA, false);
+        anterior.setClave("BETA"); anterior.getIntentosAcreditacion().add(intento(12L, "2025-1", EstadoIntentoAcreditacionV2.ACREDITADO));
+        SemestreReferenciaV2DTO resultado = new SemestreReferenciaV2ServiceImpl().calcular("2027-1", 8,
+                Collections.<PeriodoTrayectoriaV2DTO>emptyList(), Arrays.asList(zeta, anterior, alfa), "CORTE");
+        assertEquals(resultado.getValor(), Integer.valueOf(5));
+        assertEquals(resultado.getPeriodosContados().get(0), "2025-2:ALFA:S4");
+        assertEquals(resultado.getPeriodosContados().get(1), "2025-2:ZETA:S4");
+        assertEquals(resultado.getPeriodosContados().get(2), "2025-1:BETA:S4");
+    }
+
     @Test public void rn69V128ExcluyeBajaTemporalYPendienteSinInscripcion() {
         UnidadEvaluacionCurricularV2DTO obligatoriaCuarto = unidad(4L, 4, EstadoUnidadCurricularV2.BAJA_TEMPORAL, false);
         obligatoriaCuarto.getIntentosAcreditacion().add(intento(4L, "2026-1", EstadoIntentoAcreditacionV2.BAJA_TEMPORAL));

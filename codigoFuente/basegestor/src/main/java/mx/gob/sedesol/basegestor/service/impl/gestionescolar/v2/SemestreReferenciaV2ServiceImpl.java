@@ -1,6 +1,8 @@
 package mx.gob.sedesol.basegestor.service.impl.gestionescolar.v2;
 
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import org.springframework.stereotype.Service;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.PeriodoTrayectoriaV2DTO;
@@ -25,15 +27,27 @@ public class SemestreReferenciaV2ServiceImpl implements SemestreReferenciaV2Serv
             return resultado;
         }
         registrarPeriodosDeBajaTemporal(resultado, periodos, periodoEvaluado);
-        int maximo = 0;
+        List<DetalleComputable> computables = new ArrayList<DetalleComputable>();
         for (UnidadEvaluacionCurricularV2DTO unidad : unidades) {
             if (!esObligatoria(unidad) || unidad.getSemestre() == null) continue;
             IntentoAcreditacionUnidadV2DTO primero = primerIntentoComputable(unidad, periodoEvaluado, periodos);
             if (primero == null) continue;
-            maximo = Math.max(maximo, unidad.getSemestre().intValue());
-            resultado.getPeriodosContados().add(detalle(unidad, primero));
+            computables.add(new DetalleComputable(unidad, primero));
         }
-        Collections.sort(resultado.getPeriodosContados());
+        Collections.sort(computables, new Comparator<DetalleComputable>() {
+            @Override public int compare(DetalleComputable izquierda, DetalleComputable derecha) {
+                int semestre = derecha.unidad.getSemestre().compareTo(izquierda.unidad.getSemestre());
+                if (semestre != 0) return semestre;
+                int periodo = derecha.intento.getPeriodo().compareTo(izquierda.intento.getPeriodo());
+                if (periodo != 0) return periodo;
+                return clave(izquierda.unidad).compareTo(clave(derecha.unidad));
+            }
+        });
+        int maximo = 0;
+        for (DetalleComputable computable : computables) {
+            maximo = Math.max(maximo, computable.unidad.getSemestre().intValue());
+            resultado.getPeriodosContados().add(detalle(computable.unidad, computable.intento));
+        }
         if (maximo == 0) resultado.getPeriodosExcluidos().add("SIN_INSCRIPCION_OBLIGATORIA_COMPUTABLE");
         resultado.setValor(Integer.valueOf(Math.min(ultimoSemestreMapa.intValue(), maximo + 1)));
         resultado.setEstado("DISPONIBLE");
@@ -94,8 +108,18 @@ public class SemestreReferenciaV2ServiceImpl implements SemestreReferenciaV2Serv
     }
 
     private String detalle(UnidadEvaluacionCurricularV2DTO unidad, IntentoAcreditacionUnidadV2DTO intento) {
-        return intento.getPeriodo() + ":" + (unidad.getClave() == null ? unidad.getIdPrograma() : unidad.getClave())
+        return intento.getPeriodo() + ":" + clave(unidad)
                 + ":S" + unidad.getSemestre();
+    }
+    private static String clave(UnidadEvaluacionCurricularV2DTO unidad) {
+        return unidad.getClave() == null ? String.valueOf(unidad.getIdPrograma()) : unidad.getClave();
+    }
+    private static final class DetalleComputable {
+        private final UnidadEvaluacionCurricularV2DTO unidad;
+        private final IntentoAcreditacionUnidadV2DTO intento;
+        private DetalleComputable(UnidadEvaluacionCurricularV2DTO unidad, IntentoAcreditacionUnidadV2DTO intento) {
+            this.unidad = unidad; this.intento = intento;
+        }
     }
     private boolean esPeriodo(String valor) { return valor != null && valor.matches("\\d{4}-[12]"); }
 }
