@@ -109,6 +109,9 @@ public class ContextoEvaluacionCurricularV2AdapterImpl implements ContextoEvalua
         resultado.setTotalReprobadasOrigen(contextoAsistente.getTotalReprobadasAcumuladas());
         resultado.setCargaMinimaOrigen(contextoAsistente.getCargaMinima());
         resultado.setCargaMaximaOrigen(contextoAsistente.getCargaMaxima());
+        if (contextoAsistente.getCreditosTotalesPlan() != null) {
+            resultado.setCreditosTotalesPrograma(new java.math.BigDecimal(contextoAsistente.getCreditosTotalesPlan()));
+        }
         resultado.setBajaTemporalRegistrada(Boolean.valueOf(existeBajaTemporal(contextoAsistente.getContextoBase())));
         registrarEvidenciaActividad(resultado, contextoAsistente.getContextoBase());
         if (escenariosPruebaCurricularV2Service != null) escenariosPruebaCurricularV2Service.aplicar(resultado);
@@ -156,6 +159,10 @@ public class ContextoEvaluacionCurricularV2AdapterImpl implements ContextoEvalua
             unidad.setTipoUd(unidadOrigen.getTipoUd());
             unidad.setSemestre(unidadOrigen.getSemestre());
             unidad.setBloque(unidadOrigen.getBloque() == null ? null : unidadOrigen.getBloque().toString());
+            if (unidadOrigen.getCreditos() != null) {
+                unidad.setCreditosCurriculares(new java.math.BigDecimal(unidadOrigen.getCreditos()));
+                unidad.setCreditoCurricularValido(Boolean.TRUE);
+            }
             unidad.setOfertada(unidadOrigen.getOfertada());
             // El contrato de la oferta vigente no expone grupo y cupo por separado.
             // Una UD ofertada por Inscripción es evidencia suficiente de ambos para

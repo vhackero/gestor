@@ -4245,11 +4245,33 @@ public class TablaCurricularAsistidaBean extends BaseBean {
      * de la malla y no sustituyen decisiones del resultado V2.
      */
     public int getUnidadesAcreditadasResumen() {
+        if (resultadoEvaluacionV2 != null && resultadoEvaluacionV2.getUnidadesAcreditadas() != null) {
+            return resultadoEvaluacionV2.getUnidadesAcreditadas().intValue();
+        }
         return obtenerCreditosResumenMalla().getAcreditadas();
     }
 
     public int getTotalUnidadesPlanResumen() {
+        if (resultadoEvaluacionV2 != null && resultadoEvaluacionV2.getTotalUnidadesPlan() != null
+                && resultadoEvaluacionV2.getTotalUnidadesPlan().intValue() > 0) {
+            return resultadoEvaluacionV2.getTotalUnidadesPlan().intValue();
+        }
         return obtenerCreditosResumenMalla().getTotalUnidadesPlan();
+    }
+
+    public int getCreditosAcreditadosResumenV2() {
+        if (resultadoEvaluacionV2 != null && resultadoEvaluacionV2.getCreditosAcreditados() != null) {
+            return resultadoEvaluacionV2.getCreditosAcreditados().intValue();
+        }
+        return contexto == null || contexto.getCreditosAcumulados() == null ? 0 : contexto.getCreditosAcumulados().intValue();
+    }
+
+    public int getCreditosTotalesResumenV2() {
+        if (resultadoEvaluacionV2 != null && resultadoEvaluacionV2.getCreditosTotalesPlan() != null
+                && resultadoEvaluacionV2.getCreditosTotalesPlan().intValue() > 0) {
+            return resultadoEvaluacionV2.getCreditosTotalesPlan().intValue();
+        }
+        return contexto == null || contexto.getCreditosTotalesPlan() == null ? 0 : contexto.getCreditosTotalesPlan().intValue();
     }
 
     public int getUnidadesObligatoriasAcreditadasResumen() {

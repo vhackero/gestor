@@ -142,6 +142,7 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
         boolean datosInsuficientesSituacion = false;
         List<UnidadEvaluacionCurricularV2DTO> unidadesNormalizadas = normalizarUnidades(contexto.getUnidades());
         aplicarTratamientoCeroSinBaja(contexto, unidadesNormalizadas);
+        registrarResumenAvance(resultado, contexto, unidadesNormalizadas);
         for (UnidadEvaluacionCurricularV2DTO unidad : unidadesNormalizadas) {
             DecisionUnidadCurricularV2DTO decision = crearDecisionSombra(unidad);
             decision.setPrioritaria(Boolean.valueOf(unidad.getEstado() == EstadoUnidadCurricularV2.REPROBADA));
@@ -272,6 +273,31 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
         if (Boolean.FALSE.equals(contexto.getUniversoMapaCompleto()) || Boolean.FALSE.equals(contexto.getHistorialCompleto()))
             resultado.getMensajes().add("Evaluación parcial: falta integrar el mapa completo del plan o el historial completo; no equivale a ausencia de pendientes.");
         return resultado;
+    }
+
+    /**
+     * Fuente única de cifras para consumidores V2. El universo ya fue
+     * normalizado por identidad curricular, por lo que una UD no se cuenta dos
+     * veces aunque la oferta la publique en ambos bloques.
+     */
+    private void registrarResumenAvance(ResultadoEvaluacionCurricularV2DTO resultado,
+            ContextoEvaluacionCurricularV2DTO contexto, List<UnidadEvaluacionCurricularV2DTO> unidades) {
+        int acreditadas = 0;
+        int creditosAcreditados = 0;
+        for (UnidadEvaluacionCurricularV2DTO unidad : unidades) {
+            if (unidad == null) continue;
+            if (unidad.getEstado() == EstadoUnidadCurricularV2.ACREDITADA) {
+                acreditadas++;
+                if (unidad.getCreditosCurriculares() != null) {
+                    creditosAcreditados += unidad.getCreditosCurriculares().intValue();
+                }
+            }
+        }
+        resultado.setUnidadesAcreditadas(Integer.valueOf(acreditadas));
+        resultado.setTotalUnidadesPlan(Integer.valueOf(unidades == null ? 0 : unidades.size()));
+        resultado.setCreditosAcreditados(Integer.valueOf(creditosAcreditados));
+        resultado.setCreditosTotalesPlan(Integer.valueOf(contexto.getCreditosTotalesPrograma() == null ? 0
+                : contexto.getCreditosTotalesPrograma().intValue()));
     }
 
     /** El escenario sólo identifica una fuente sintética; no crea efectos escolares. */

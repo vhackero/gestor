@@ -133,7 +133,7 @@ Ejecutada sin filtros sobre el commit `897bf258`:
 
 ## 16-R2 - Prioridades y omisión de obligatorias
 
-**Estado:** Corregido parcialmente.
+**Estado:** Corregido.
 
 La preselección del periodo operativo aplica ahora el orden de RN 4.2 b:
 reprobadas vigentes, obligatorias pendientes por baja autorizada y obligatorias
@@ -321,10 +321,69 @@ prueba `AsistenteCurricularV2ResultadoAdapterTest#trayectoriaDistinguePeriodoCal
 `AsistenteCurricularV2ResultadoAdapterTest#trayectoriaParcialNoMuestraValoresNulosYUsaElPrimerPeriodoConEvidencia`, que ahora verifica explícitamente que el resumen no contiene
 `Semestre curricular máximo con actividad`.
 
+## 16-0 - Fuente única de cifras y contador N4 del Mapa
+
+**Estado:** Corregido.
+
+`EvaluacionCurricularV2ServiceImpl` normaliza primero el universo por
+identidad curricular (`id_programa`); después publica en
+`ResultadoEvaluacionCurricularV2DTO` las UD acreditadas, el total de UD del
+plan, los créditos acreditados, los créditos institucionales del plan y los
+adeudos vigentes. Así una misma UD publicada en B1 y B2 se cuenta una sola vez.
+El Mapa, Situación académica, Resumen global, Simulador y el asistente virtual
+consumen ese mismo resultado; ningún consumidor vuelve a inferir el adeudo a
+partir de las UD no ofertadas o de las decisiones bloqueadas.
+
+**Fórmula N4.** `adeudos vigentes = COUNT(DISTINCT id_programa)` cuya UD no
+está acreditada y conserva al menos un intento reprobado verificable, sin baja
+autorizada aplicada y sin acreditación posterior. No cuenta UD por cursar,
+sin oferta, condicionadas por seriación ni adeudos en revisión. RN 6.4 usa el
+resultado de esa misma fórmula, no modifica su valor.
+
+La verificación se hizo en modo lectura sobre el grano canónico de
+participación + grupo + evento + ficha, excluyendo bajas aplicadas y
+acreditaciones posteriores. No se incluyen identificadores personales.
+
+| Caso | Contador anterior | Contador nuevo | Esperado | ¿Coincide? | UD con adeudo vigente |
+|---|---:|---:|---:|---|---|
+| AV-04-02 | 37 | 3 | 3 | Sí | DETEDTRS, HIMEXICO, PECRITIC |
+| REG-06-02 | No disponible en la traza histórica | 1 | 1 | Sí | PRINVEST |
+| REG-06-03 | No disponible en la traza histórica | 1 | 1 | Sí | PRINVEST |
+| REG-04-02 | No disponible en la traza histórica | 5 | 5 | Sí | EMHEUTAG, HIMEXICO, PECRITIC, PRINVEST, REACADEM |
+
+El valor anterior de AV-04-02 era un conteo de indisponibilidad de la malla;
+por eso incluía 37 UD no ofertadas o posteriores. Los otros tres valores
+anteriores no se persistían como traza de la vista y no se reconstruyen como
+si fueran datos reales.
+
+### Concordancia QA-F
+
+La corrección elimina la divergencia anterior entre el avance de Situación
+académica (16 UD) y el Resumen global (27 UD): ambos consumen el resumen V2
+normalizado. La Malla usa el mismo crédito acreditado y el mismo total
+institucional; el Simulador y el asistente virtual reciben ese resultado sin
+recalcular los adeudos.
+
+| Vista | Fuente de UD acreditadas, créditos y reprobadas vigentes | Resultado |
+|---|---|---|
+| Situación académica | `ResultadoEvaluacionCurricularV2DTO` | Misma cifra V2 |
+| Resumen global | `ResultadoEvaluacionCurricularV2DTO` | Misma cifra V2 |
+| Mapa curricular | `ResultadoEvaluacionCurricularV2DTO` | Misma cifra V2; `data-v2-adeudos-vigentes` lee el mismo resultado |
+| Simulador | `ResultadoEvaluacionCurricularV2DTO` | Misma cifra V2 |
+| Asistente virtual | Resultado adaptado desde V2 | Misma cifra V2 |
+
+Pruebas de ruta de servicio/presentación:
+
+| Prueba | Criterio |
+|---|---|
+| `ResumenAvanceEvaluacionCurricularV2Test#resumeUnaSolaVezLaUdPublicadaEnAmbosBloquesYSeparaElAdeudo` | Una UD publicada en B1/B2 no duplica UD ni créditos; una baja no incrementa adeudos. |
+| `ResumenAvanceCurricularV2ConsumidoresTest#situacionYMapaConsumenElMismoResumenV2` | Situación y Mapa muestran las mismas UD, créditos y adeudos del resultado V2. |
+
 ## Tabla de control 16-7
 
 | ID | Origen | Acción | Causa | Prueba / evidencia | Estado |
 |---|---|---|---|---|---|
 | R1 | RN v128 / N1 | Semestre de referencia | Fórmula previa por periodos | Pruebas de RN 6.9 indicadas arriba | Corregido |
 | R2 | RN v128 / N2 | Orden de preselección y validación final | Las bajas autorizadas, las obligatorias anteriores y la duplicidad B1/B2 se trataban de forma parcial | Pruebas públicas y evidencia real A5/A7 indicadas arriba | Corregido |
-| 0, R3-R7, 1a-1e, 2f/A6, 3a-3c, 4a-4h/A3, 5a-5h/A1/A4/A5, 6, N4/N6/N7/B1/B2/A9 | Prioridades y Mapa | Pendiente | Requiere ejecución posterior en el orden indicado | No iniciado en este commit | Pendiente |
+| 0 / N4 | Fuente única de cifras y contador de adeudos del Mapa | El conteo incluía indisponibilidad de la malla | Resumen V2 normalizado y pruebas 16-0 | Corregido |
+| R3-R7, 1a-1e, 2f/A6, 3a-3c, 4a-4h/A3, 5a-5h/A1/A4/A5, 6, N6/N7/B1/B2/A9 | Prioridades y Mapa | Pendiente | Requiere ejecución posterior en el orden indicado | No iniciado en este commit | Pendiente |

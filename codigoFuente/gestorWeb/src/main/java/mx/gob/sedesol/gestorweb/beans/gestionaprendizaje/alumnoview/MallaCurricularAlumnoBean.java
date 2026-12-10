@@ -1821,6 +1821,9 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 	}
 
 	public int getCreditosAprobadosTotal() {
+		if (resultadoEvaluacionV2 != null && resultadoEvaluacionV2.getCreditosAcreditados() != null) {
+			return resultadoEvaluacionV2.getCreditosAcreditados().intValue();
+		}
 		return creditosAprobadosTotal;
 	}
 

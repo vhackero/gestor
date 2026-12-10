@@ -18,6 +18,11 @@ public class ResultadoEvaluacionCurricularV2DTO implements Serializable {
     private Integer adeudosEnRevision = Integer.valueOf(0);
     /** Agregado histórico informativo; no se usa para aplicar RN-6.4. */
     private Integer resultadosReprobatoriosInformativos = Integer.valueOf(0);
+    /** Agregados de avance calculados sobre el mismo universo normalizado V2. */
+    private Integer unidadesAcreditadas = Integer.valueOf(0);
+    private Integer totalUnidadesPlan = Integer.valueOf(0);
+    private Integer creditosAcreditados = Integer.valueOf(0);
+    private Integer creditosTotalesPlan = Integer.valueOf(0);
     /** Semestre de referencia que utilizó la evaluación; no se recalcula en consumidores. */
     private Integer semestreReferencia;
     private Integer cargaMaximaFuturaSombra;
@@ -67,6 +72,14 @@ public class ResultadoEvaluacionCurricularV2DTO implements Serializable {
     public void setAdeudosEnRevision(Integer valor) { adeudosEnRevision = valor; }
     public Integer getResultadosReprobatoriosInformativos() { return resultadosReprobatoriosInformativos; }
     public void setResultadosReprobatoriosInformativos(Integer valor) { resultadosReprobatoriosInformativos = valor; }
+    public Integer getUnidadesAcreditadas() { return unidadesAcreditadas; }
+    public void setUnidadesAcreditadas(Integer valor) { unidadesAcreditadas = valor; }
+    public Integer getTotalUnidadesPlan() { return totalUnidadesPlan; }
+    public void setTotalUnidadesPlan(Integer valor) { totalUnidadesPlan = valor; }
+    public Integer getCreditosAcreditados() { return creditosAcreditados; }
+    public void setCreditosAcreditados(Integer valor) { creditosAcreditados = valor; }
+    public Integer getCreditosTotalesPlan() { return creditosTotalesPlan; }
+    public void setCreditosTotalesPlan(Integer valor) { creditosTotalesPlan = valor; }
     public Integer getSemestreReferencia() { return semestreReferencia; }
     public void setSemestreReferencia(Integer valor) { semestreReferencia = valor; }
     public Integer getCargaMaximaFuturaSombra() { return cargaMaximaFuturaSombra; }
