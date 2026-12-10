@@ -73,10 +73,10 @@ cd codigoFuente/basegestor && mvn -q clean install
 cd codigoFuente/gestorWeb && mvn -q clean test
 ```
 
-| Modulo | Tests | Fallas | Errores | Omitidos |
-|---|---:|---:|---:|---:|
-| `basegestor` | 904 | 0 | 0 | 0 |
-| `gestorWeb` | 151 | 0 | 0 | 0 |
+| Commit | Modulo | Tests | Fallas | Errores | Omitidos |
+|---|---|---:|---:|---:|---:|
+| `08adc999` | `basegestor` | 904 | 0 | 0 | 0 |
+| `08adc999` | `gestorWeb` | 151 | 0 | 0 | 0 |
 
 ## Tabla de control
 
@@ -215,10 +215,9 @@ cd codigoFuente/basegestor && mvn -q clean install
 cd codigoFuente/gestorWeb && mvn -q clean test
 ```
 
-| Modulo | Surefire literal |
-|---|---|
-| `basegestor` | `Tests run: 908, Failures: 0, Errors: 0, Skipped: 0` |
-| `gestorWeb` | `Tests run: 152, Failures: 0, Errors: 0, Skipped: 0` |
-|---|---|
-| `basegestor` | `Tests run: 904, Failures: 0, Errors: 0, Skipped: 0` |
-| `gestorWeb` | `Tests run: 151, Failures: 0, Errors: 0, Skipped: 0` |
+| Commit | Modulo | Surefire literal |
+|---|---|---|
+| `d9b2edde` (validacion del ajuste 15-R7; previo al commit documental `f484b874`) | `basegestor` | `Tests run: 908, Failures: 0, Errors: 0, Skipped: 0` |
+| `d9b2edde` (validacion del ajuste 15-R7; previo al commit documental `f484b874`) | `gestorWeb` | `Tests run: 152, Failures: 0, Errors: 0, Skipped: 0` |
+| `08adc999` | `basegestor` | `Tests run: 904, Failures: 0, Errors: 0, Skipped: 0` |
+| `08adc999` | `gestorWeb` | `Tests run: 151, Failures: 0, Errors: 0, Skipped: 0` |
