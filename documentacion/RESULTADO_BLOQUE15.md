@@ -1,6 +1,7 @@
 # Resultado Bloque 15: retiro del motor historico
 
 Commit base: `20ab3d83` (`fix: recupera contexto curricular en modo sombra`).
+Commit de retiro: `af24481a` (`retiro(motor-historico): elimina modelo de casos legado`).
 
 ## Resultado
 
