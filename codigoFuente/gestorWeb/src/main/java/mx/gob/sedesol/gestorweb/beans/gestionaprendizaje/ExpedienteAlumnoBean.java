@@ -525,6 +525,15 @@ public class ExpedienteAlumnoBean extends BaseBean {
 		this.plantillaService = plantillaService;
 	}
 
+	/** JSF requiere el setter para inyectar la bitacora administrativa vigente. */
+	public BitacoraBean getBitacoraBean() {
+		return bitacoraBean;
+	}
+
+	public void setBitacoraBean(BitacoraBean bitacoraBean) {
+		this.bitacoraBean = bitacoraBean;
+	}
+
 	public StreamedContent getConstanciaPDF() {
 		return constanciaPDF;
 	}

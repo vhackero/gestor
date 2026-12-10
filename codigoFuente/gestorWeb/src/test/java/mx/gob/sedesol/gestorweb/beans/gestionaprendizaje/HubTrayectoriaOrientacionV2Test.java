@@ -20,12 +20,20 @@ import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.CodigoMotivoCurri
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.DecisionUnidadCurricularV2DTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.ResultadoEvaluacionCurricularV2DTO;
 import mx.gob.sedesol.basegestor.service.gestionescolar.AsistenteInscripcionService;
+import mx.gob.sedesol.gestorweb.beans.administracion.BitacoraBean;
 
 /** Verifica que el Hub orienta con el resultado V2 sin utilizar el flujo de casos histórico. */
 public class HubTrayectoriaOrientacionV2Test {
 
     private abstract static class ContextoFaces extends FacesContext {
         static void activar(FacesContext contexto) { setCurrentInstance(contexto); }
+    }
+
+    @Test
+    public void expedienteAlumnoConservaSetterParaLaBitacoraAdministrativaDeJsf() throws Exception {
+        assertEquals(ExpedienteAlumnoBean.class
+                .getMethod("setBitacoraBean", BitacoraBean.class)
+                .getReturnType(), Void.TYPE);
     }
 
     @Test
