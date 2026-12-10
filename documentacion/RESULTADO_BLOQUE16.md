@@ -240,6 +240,15 @@ misma ruta de regularización después de las reprobadas. REG-09-01 tiene
 semestre de referencia 3: las nunca inscritas de S3 no son admisibles y su
 propuesta queda limitada a reprobadas con oferta.
 
+### Regresión de la corrección RN 6.4
+
+Ejecutada sobre `4c99c130`, sin filtros:
+
+| Módulo | Comando | Surefire literal |
+|---|---|---|
+| `basegestor` | `mvn -q clean install` | `Tests run: 919, Failures: 0, Errors: 0, Skipped: 0` |
+| `gestorWeb` | `mvn -q clean test` | `Tests run: 151, Failures: 0, Errors: 0, Skipped: 0` |
+
 ### Regresión de cierre R2
 
 Ejecutada sin filtros sobre el commit de cierre de R2:
