@@ -217,5 +217,8 @@ cd codigoFuente/gestorWeb && mvn -q clean test
 
 | Modulo | Surefire literal |
 |---|---|
+| `basegestor` | `Tests run: 908, Failures: 0, Errors: 0, Skipped: 0` |
+| `gestorWeb` | `Tests run: 152, Failures: 0, Errors: 0, Skipped: 0` |
+|---|---|
 | `basegestor` | `Tests run: 904, Failures: 0, Errors: 0, Skipped: 0` |
 | `gestorWeb` | `Tests run: 151, Failures: 0, Errors: 0, Skipped: 0` |
