@@ -18,6 +18,13 @@ public class ContratoAtributosV2PantallasTest {
         assertTrue(asistente.contains("data-pii=\"nombre\"") && asistente.contains("data-pii=\"matricula\""));
         assertTrue(asistente.contains("data-v2-consumidor=\"asistente-virtual\""));
     }
+
+    @Test public void mallaYAsistenteMuestranSemestreReferenciaDesdeElResultadoV2() throws Exception {
+        String malla = leer("WebContent/views/private/gestionAprendizaje/alumnoView/mallaCurricularAlumno.xhtml");
+        String asistente = leer("WebContent/views/private/gestionAprendizaje/alumnoView/tablaCurricularAsistida.xhtml");
+        assertTrue(malla.contains("#{mallaCurricularAlumnoBean.textoSemestreReferenciaV2}"));
+        assertTrue(asistente.contains("#{tablaCurricularAsistidaBean.textoSemestreReferenciaV2}"));
+    }
     private void verificarContrato(String xhtml) {
         for (String atributo : new String[] { "data-v2-adeudos-vigentes", "data-v2-adeudos-en-revision",
                 "data-v2-resultados-reprobatorios", "data-v2-semestre-referencia", "data-v2-avisos",

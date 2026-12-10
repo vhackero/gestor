@@ -1143,6 +1143,9 @@
 					data-v2-semestre-referencia="#{mallaCurricularAlumnoBean.v2SemestreReferencia}"
 					data-v2-avisos="#{mallaCurricularAlumnoBean.v2Avisos}"
 					data-v2-supuestos-g1-g2="#{mallaCurricularAlumnoBean.v2SupuestosG1G2}">
+					<ui:fragment rendered="#{not empty mallaCurricularAlumnoBean.textoSemestreReferenciaV2}">
+						<div class="malla-referencia-v2">#{mallaCurricularAlumnoBean.textoSemestreReferenciaV2}</div>
+					</ui:fragment>
 					<ui:repeat value="#{mallaCurricularAlumnoBean.nodos}" var="nodo">
 						<div id="#{nodo.id}"
 							class="malla-elemento #{nodo.tipoCss} #{nodo.tipoProgramaCss} #{nodo.enCursoCss} #{nodo.bloqueadaCss}"

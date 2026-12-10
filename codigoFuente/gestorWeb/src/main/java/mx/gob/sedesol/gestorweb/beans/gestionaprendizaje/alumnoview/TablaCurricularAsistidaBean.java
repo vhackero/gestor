@@ -524,6 +524,15 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     public String getV2AdeudosEnRevision() { return atributoV2(resultadoEvaluacionV2 == null ? null : resultadoEvaluacionV2.getAdeudosEnRevision()); }
     public String getV2ResultadosReprobatorios() { return atributoV2(resultadoEvaluacionV2 == null ? null : resultadoEvaluacionV2.getResultadosReprobatoriosInformativos()); }
     public String getV2SemestreReferencia() { return atributoV2(resultadoEvaluacionV2 == null ? null : resultadoEvaluacionV2.getSemestreReferencia()); }
+    public String getTextoSemestreReferenciaV2() {
+        if (resultadoEvaluacionV2 == null || resultadoEvaluacionV2.getSemestreReferencia() == null) return "";
+        String semestre = resultadoEvaluacionV2.getSemestreReferencia().toString();
+        return vistaGestor
+                ? "El semestre de referencia del estudiante es " + semestre
+                        + ".º. Se calcula con el semestre más alto de obligatorias en el que se ha inscrito."
+                : "Tu semestre de referencia es " + semestre
+                        + ".º. Se calcula con el semestre más alto de obligatorias en el que te has inscrito.";
+    }
     public String getV2Avisos() {
         if (resultadoEvaluacionV2 == null || resultadoEvaluacionV2.getAvisos().isEmpty()) return "";
         List<String> codigos = new ArrayList<String>();

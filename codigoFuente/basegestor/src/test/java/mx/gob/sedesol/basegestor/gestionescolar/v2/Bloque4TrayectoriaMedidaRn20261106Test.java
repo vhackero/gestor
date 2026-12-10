@@ -15,7 +15,8 @@ public class Bloque4TrayectoriaMedidaRn20261106Test {
         ResultadoEvaluacionCurricularV2DTO r = servicio.evaluarSombra(c);
         assertEquals(r.getEvaluacionCargaAcademica().getEstadoReincorporacionRn66(), EstadoReincorporacionBajaTemporalV2.REINCORPORACION_PROCEDE_CON_RUTA_REGULARIZACION);
         assertFalse(Boolean.TRUE.equals(c.getReincorporacionRegistrada()));
-        SemestreReferenciaV2DTO referencia = new SemestreReferenciaV2ServiceImpl().calcular("2028-1", 8, periodos(), "2028-01-01");
+        SemestreReferenciaV2DTO referencia = new SemestreReferenciaV2ServiceImpl().calcular("2028-1", 8, periodos(),
+                unidadesConIntentosTemporales(), "2028-01-01");
         int bajasTemporales = 0;
         for (String excluido : referencia.getPeriodosExcluidos()) if (excluido.endsWith(":BAJA_TEMPORAL")) bajasTemporales++;
         assertEquals(bajasTemporales, 3);
@@ -98,4 +99,5 @@ public class Bloque4TrayectoriaMedidaRn20261106Test {
 
     private java.util.List<PeriodoTrayectoriaV2DTO> periodos() { java.util.List<PeriodoTrayectoriaV2DTO> r = new java.util.ArrayList<PeriodoTrayectoriaV2DTO>(); r.add(periodo("2025-1", false)); r.add(periodo("2025-2", true)); r.add(periodo("2026-1", false)); r.add(periodo("2026-2", true)); r.add(periodo("2027-1", false)); r.add(periodo("2027-2", true)); return r; }
     private PeriodoTrayectoriaV2DTO periodo(String valor, boolean temporal) { PeriodoTrayectoriaV2DTO p = new PeriodoTrayectoriaV2DTO(); p.setPeriodo(valor); p.setInscripcionFormal(Boolean.valueOf(!temporal)); p.setBajaTemporalCompleta(Boolean.valueOf(temporal)); return p; }
+    private java.util.List<UnidadEvaluacionCurricularV2DTO> unidadesConIntentosTemporales() { java.util.List<UnidadEvaluacionCurricularV2DTO> r = new java.util.ArrayList<UnidadEvaluacionCurricularV2DTO>(); for (int i = 0; i < 3; i++) { UnidadEvaluacionCurricularV2DTO u = unidad(Long.valueOf(i + 1L), i + 1, EstadoUnidadCurricularV2.BAJA_TEMPORAL); IntentoAcreditacionUnidadV2DTO intento = new IntentoAcreditacionUnidadV2DTO(); intento.setPeriodo(i == 0 ? "2025-2" : i == 1 ? "2026-2" : "2027-2"); intento.setEstado(EstadoIntentoAcreditacionV2.BAJA_TEMPORAL); u.getIntentosAcreditacion().add(intento); r.add(u); } return r; }
 }

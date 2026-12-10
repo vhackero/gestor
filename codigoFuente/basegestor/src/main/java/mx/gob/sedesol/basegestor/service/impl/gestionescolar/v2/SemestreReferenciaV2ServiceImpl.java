@@ -1,8 +1,6 @@
 package mx.gob.sedesol.basegestor.service.impl.gestionescolar.v2;
 
-import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.List;
 import org.springframework.stereotype.Service;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.PeriodoTrayectoriaV2DTO;
@@ -16,41 +14,6 @@ import mx.gob.sedesol.basegestor.service.gestionescolar.v2.SemestreReferenciaV2S
 public class SemestreReferenciaV2ServiceImpl implements SemestreReferenciaV2Service {
     @Override
     public SemestreReferenciaV2DTO calcular(String periodoEvaluado, Integer ultimoSemestreMapa,
-            List<PeriodoTrayectoriaV2DTO> periodos, String corte) {
-        SemestreReferenciaV2DTO resultado = new SemestreReferenciaV2DTO();
-        resultado.setFuente("INSCRIPCION_FORMAL_Y_EVENTOS");
-        resultado.setCorte(corte);
-        if (!esPeriodo(periodoEvaluado) || ultimoSemestreMapa == null || ultimoSemestreMapa.intValue() < 1 || periodos == null) {
-            resultado.getPeriodosExcluidos().add("CONTEXTO:INSUFICIENTE");
-            return resultado;
-        }
-        if (periodos.isEmpty()) {
-            resultado.getPeriodosExcluidos().add("SIN_INSCRIPCION");
-            resultado.setEstado("PARCIAL");
-            resultado.setCalidadDato("NO_DISPONIBLE");
-            return resultado;
-        }
-        List<PeriodoTrayectoriaV2DTO> ordenados = new ArrayList<PeriodoTrayectoriaV2DTO>(periodos);
-        Collections.sort(ordenados, new Comparator<PeriodoTrayectoriaV2DTO>() { public int compare(PeriodoTrayectoriaV2DTO a, PeriodoTrayectoriaV2DTO b) { return valor(a).compareTo(valor(b)); } private String valor(PeriodoTrayectoriaV2DTO p) { return p == null || p.getPeriodo() == null ? "" : p.getPeriodo(); } });
-        int contados = 0;
-        boolean inferida = false;
-        for (PeriodoTrayectoriaV2DTO periodo : ordenados) {
-            if (periodo == null || !esPeriodo(periodo.getPeriodo()) || periodo.getPeriodo().compareTo(periodoEvaluado) >= 0) continue;
-            if (Boolean.TRUE.equals(periodo.getBajaTemporalCompleta())) { resultado.getPeriodosExcluidos().add(periodo.getPeriodo() + ":BAJA_TEMPORAL"); continue; }
-            // RN-6.9 cuenta la inscripción formal; no exige resultado final.
-            if (Boolean.TRUE.equals(periodo.getParticipacionGrupo()) || Boolean.TRUE.equals(periodo.getInscripcionFormal())) {
-                resultado.getPeriodosContados().add(periodo.getPeriodo()); contados++; continue;
-            }
-            resultado.getPeriodosExcluidos().add(periodo.getPeriodo() + ":SIN_INSCRIPCION");
-        }
-        resultado.setValor(Integer.valueOf(Math.min(ultimoSemestreMapa.intValue(), 1 + contados)));
-        resultado.setEstado(inferida ? "PARCIAL" : "DISPONIBLE");
-        resultado.setCalidadDato(inferida ? "INFERIDA" : "VERIFICADA");
-        return resultado;
-    }
-
-    @Override
-    public SemestreReferenciaV2DTO calcular(String periodoEvaluado, Integer ultimoSemestreMapa,
             List<PeriodoTrayectoriaV2DTO> periodos, List<UnidadEvaluacionCurricularV2DTO> unidades,
             String corte) {
         SemestreReferenciaV2DTO resultado = new SemestreReferenciaV2DTO();
@@ -61,6 +24,7 @@ public class SemestreReferenciaV2ServiceImpl implements SemestreReferenciaV2Serv
             resultado.getPeriodosExcluidos().add("CONTEXTO:INSUFICIENTE");
             return resultado;
         }
+        registrarPeriodosDeBajaTemporal(resultado, periodos, periodoEvaluado);
         int maximo = 0;
         for (UnidadEvaluacionCurricularV2DTO unidad : unidades) {
             if (!esObligatoria(unidad) || unidad.getSemestre() == null) continue;
@@ -75,6 +39,18 @@ public class SemestreReferenciaV2ServiceImpl implements SemestreReferenciaV2Serv
         resultado.setEstado("DISPONIBLE");
         resultado.setCalidadDato("VERIFICADA");
         return resultado;
+    }
+
+    private void registrarPeriodosDeBajaTemporal(SemestreReferenciaV2DTO resultado,
+            List<PeriodoTrayectoriaV2DTO> periodos, String periodoEvaluado) {
+        if (periodos == null) return;
+        for (PeriodoTrayectoriaV2DTO periodo : periodos) {
+            if (periodo != null && esPeriodo(periodo.getPeriodo())
+                    && periodo.getPeriodo().compareTo(periodoEvaluado) < 0
+                    && Boolean.TRUE.equals(periodo.getBajaTemporalCompleta())) {
+                resultado.getPeriodosExcluidos().add(periodo.getPeriodo() + ":BAJA_TEMPORAL");
+            }
+        }
     }
 
     private IntentoAcreditacionUnidadV2DTO primerIntentoComputable(UnidadEvaluacionCurricularV2DTO unidad,

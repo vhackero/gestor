@@ -12,7 +12,7 @@
 
 ## 16-R1 - Semestre de referencia RN 6.9
 
-**Estado:** Corregido.
+**Estado:** Corregido; evidencia de datos de desarrollo incorporada.
 
 La fuente única es `SemestreReferenciaV2Service`. El valor se calcula como el
 semestre más alto del mapa con una inscripción formal computable de UD
@@ -34,11 +34,90 @@ periodos transcurridos.
 | `Bloque1FundamentosRn20261105Test#rn69V128UsaLaObligatoriaFormalMasAltaNoPeriodosNiOptativas` | Optativas y recursamientos no elevan la referencia. |
 | `Bloque1FundamentosRn20261105Test#rn69V128ExcluyeBajaTemporalYPendienteSinInscripcion` | Baja temporal completa y ausencia de inscripción dejan la referencia en 1. |
 | `Bloque1FundamentosRn20261105Test#rn69V128CuentaBajaParcialYCalificacionEnRevisionPeroNoElPeriodoActual` | Baja parcial y resultado en revisión cuentan; el periodo evaluado no. |
-| `AsistenteInscripcionPrioridadesTest#bloque13CentralizaSemestreAInscribirYPermiteCompararAmbosCriterios` | La ruta pública de preselección usa la referencia centralizada. |
+| `AsistenteInscripcionPrioridadesTest#bloque13UsaReferenciaRn69YPermiteCompararCriterioDePreseleccion` | La ruta pública de preselección usa la referencia centralizada y compara los dos criterios configurables de preselección. |
 
-La captura de valores reales de QA-A a QA-F y de los casos del Mapa queda
-pendiente de ejecutar mediante las vistas desplegadas con la nueva fuente. El
-anexo no contiene identificadores personales.
+### Evidencia de valores reales
+
+Se ejecutó en modo de solo lectura la consulta canónica que alimenta los
+intentos del `SemestreReferenciaV2Service`: participación formal por UD,
+evento, ficha y ubicación en la malla. La comparación usa `2027-1` como
+periodo evaluado, por lo que no incorpora inscripciones de ese periodo. La
+columna anterior reproduce el criterio retirado de `1 + periodos con
+participación`; la nueva aplica la RN 6.9 sobre la obligatoria formal más alta.
+No se registran identificadores personales.
+
+| Caso | Referencia anterior (1 + periodos) | Referencia nueva | UD obligatoria que fija el máximo (clave, semestre, periodo) | Esperado | ¿Coincide? |
+|---|---:|---:|---|---:|---|
+| QA-A | 5 | 5 | EMANDRAG, S4, 2025-2 | No definido | Sí |
+| QA-B | 7 | 5 | SAADPRIV, S4, 2025-2 | No definido | Sí |
+| QA-C | 7 | 5 | EMANDRAG, S4, 2025-2 | No definido | Sí |
+| QA-D / REG-04-02 | 7 | 5 | EMANDRAG, S4, 2025-2 | 5 | Sí |
+| QA-E | 5 | 5 | DEANCMEX, S4, 2026-2 | No definido | Sí |
+| QA-F | 5 | 5 | CFCOAPUB, S4, 2026-2 | No definido | Sí |
+| AV-01-01 | 7 | 5 | EMANDRAG, S4, 2025-2 | 5 | Sí |
+| AV-03-02 | 7 | 5 | DEANCMEX, S4, 2025-2 | 5 | Sí |
+| REI-02-02 | 5 | 5 | CFCOAPUB, S4, 2026-2 | 5 | Sí |
+| REG-06-02 | 7 | 3 | DEDEPEME, S2, 2024-2 | 3 | Sí |
+| REG-06-03 | 5 | 3 | GIALLINE, S2, 2025-2 | 3 | Sí |
+| AV-04-02 | 7 | 5 | DEANCMEX, S4, 2026-2 | No definido | Sí |
+
+Las diferencias del valor anterior de QA-B, QA-C, QA-D, AV-01-01, AV-03-02,
+REG-06-02 y AV-04-02 se explican por periodos posteriores de reinscripción o
+regularización: el criterio anterior incrementaba un contador de periodos;
+la RN 6.9 mantiene la referencia en el semestre inmediatamente posterior a la
+obligatoria formal más alta.
+
+### Eliminación de la fórmula por periodos y consumidores
+
+El grep deja una única firma de
+`SemestreReferenciaV2Service#calcular`: recibe las UD de la malla, sus
+intentos y los periodos necesarios para excluir bajas temporales completas. La
+sobrecarga histórica por `1 + periodos` fue retirada, y sus pruebas se
+migraron al contrato vigente. El ordenamiento
+de oferta de respaldo del Asistente ahora usa el valor ya calculado en
+`semestreReferenciaRn69`; si aún no existe contexto V2 completo no estrecha la
+oferta con una estimación por periodos.
+
+`data-v2-semestre-referencia` del Mapa se publica desde
+`MallaCurricularAlumnoBean#getV2SemestreReferencia`, que lee directamente
+`resultadoEvaluacionV2.getSemestreReferencia()`. No usa
+`ajustarSemestreReferenciaPorTrayectoria`: ese método mantiene la marca visual
+de semestre con actividad histórica y no alimenta ningún atributo V2.
+
+El grep de `calcular(` en el código productivo deja solo las dos invocaciones
+del adaptador V2, ambas con las UD del plan y sus intentos. No quedan llamadas
+a una fórmula de `1 + periodos`, ni en el Mapa ni en el Asistente.
+
+La prueba anteriormente llamada
+`bloque13CentralizaSemestreAInscribirYPermiteCompararAmbosCriterios` se
+renombró a
+`bloque13UsaReferenciaRn69YPermiteCompararCriterioDePreseleccion`. Compara
+`REFERENCIA_6_9` contra
+`MENOR_SEMESTRE_OBLIGATORIAS_PENDIENTES_OFERTADAS`; no compara una fórmula por
+periodos.
+
+### Texto N1
+
+Las rutas reales de la Malla y la pestaña Situación académica del Asistente
+presentan el texto N1 desde sus beans, sin recalcular el valor:
+
+- Estudiante: `Tu semestre de referencia es {N}.º. Se calcula con el semestre más alto de obligatorias en el que te has inscrito.`
+- Gestor: `El semestre de referencia del estudiante es {N}.º. Se calcula con el semestre más alto de obligatorias en el que se ha inscrito.`
+
+Las expresiones visibles son
+`#{mallaCurricularAlumnoBean.textoSemestreReferenciaV2}` y
+`#{tablaCurricularAsistidaBean.textoSemestreReferenciaV2}`.
+`ContratoAtributosV2PantallasTest#mallaYAsistenteMuestranSemestreReferenciaDesdeElResultadoV2`
+verifica esas dos rutas XHTML.
+
+### Regresión del cierre R1
+
+Ejecutada sin filtros sobre el árbol que cierra R1:
+
+| Módulo | Comando | Surefire literal |
+|---|---|---|
+| `basegestor` | `mvn -q clean install` | `Tests run: 913, Failures: 0, Errors: 0, Skipped: 0` |
+| `gestorWeb` | `mvn -q clean test` | `Tests run: 152, Failures: 0, Errors: 0, Skipped: 0` |
 
 ## 16-R2 - Prioridades y omisión de obligatorias
 

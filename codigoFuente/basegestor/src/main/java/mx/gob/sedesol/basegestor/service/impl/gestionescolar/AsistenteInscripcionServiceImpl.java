@@ -3268,25 +3268,11 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
 
     private int obtenerSemestreReferenciaOferta(AsistenteInscripcionContextoDTO contexto,
             List<InscripcionMateriasDTO> oferta) {
-        if (contexto == null || contexto.getPeriodosTrayectoriaV2() == null) return 0;
-        String periodoObjetivo = null;
-        int ultimoSemestreMapa = 0;
-        for (InscripcionMateriasDTO materia : oferta) {
-            if (materia == null) continue;
-            if (periodoObjetivo == null && materia.getPeriodoAcademico() != null
-                    && materia.getPeriodoAcademico().matches("\\d{4}-[12]")) {
-                periodoObjetivo = materia.getPeriodoAcademico();
-            }
-            Integer semestre = parseNumero(materia.getEstructura());
-            if (semestre != null) ultimoSemestreMapa = Math.max(ultimoSemestreMapa, semestre.intValue());
-        }
-        if (periodoObjetivo == null) periodoObjetivo = contexto.getPeriodoActivo();
-        if (ultimoSemestreMapa < 1) return 0;
-        mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.SemestreReferenciaV2DTO referencia =
-                new mx.gob.sedesol.basegestor.service.impl.gestionescolar.v2.SemestreReferenciaV2ServiceImpl()
-                        .calcular(periodoObjetivo, Integer.valueOf(ultimoSemestreMapa),
-                                contexto.getPeriodosTrayectoriaV2(), null);
-        return referencia.getValor() != null ? referencia.getValor().intValue() : 0;
+        // RN 6.9 se calcula en el adaptador V2 con el universo completo del
+        // plan. Esta ruta sólo ordena una oferta de respaldo y no debe crear
+        // una segunda referencia contando periodos.
+        if (contexto == null || contexto.getSemestreReferenciaRn69() == null) return 0;
+        return contexto.getSemestreReferenciaRn69().intValue();
     }
 
     private int distanciaSemestreReferencia(InscripcionMateriasDTO materia, int semestreReferencia) {

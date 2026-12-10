@@ -37,32 +37,37 @@ public class Bloque1FundamentosRn20261105Test {
         periodos.add(periodo("2026-1", true, true));
         periodos.add(periodo("2026-2", false, false));
         periodos.add(periodo("2027-1", true, false));
-        SemestreReferenciaV2DTO resultado = new SemestreReferenciaV2ServiceImpl().calcular("2027-2", Integer.valueOf(8), periodos, "2027-2");
+        List<UnidadEvaluacionCurricularV2DTO> unidades = Arrays.asList(
+                obligatoriaConIntento(1L, "OB1", 1, "2025-1", EstadoIntentoAcreditacionV2.ACREDITADO),
+                obligatoriaConIntento(2L, "OB2", 2, "2025-2", EstadoIntentoAcreditacionV2.ACREDITADO),
+                obligatoriaConIntento(3L, "OB3", 3, "2027-1", EstadoIntentoAcreditacionV2.REPROBADO),
+                obligatoriaConIntento(4L, "OB4", 4, "2026-1", EstadoIntentoAcreditacionV2.BAJA_TEMPORAL));
+        SemestreReferenciaV2DTO resultado = new SemestreReferenciaV2ServiceImpl().calcular("2027-2", Integer.valueOf(8), periodos, unidades, "2027-2");
         assertEquals(resultado.getValor(), Integer.valueOf(4));
-        assertTrue(resultado.getPeriodosContados().contains("2025-1"));
-        assertTrue(resultado.getPeriodosContados().contains("2025-2"));
-        assertTrue(resultado.getPeriodosContados().contains("2027-1"));
-        assertTrue(resultado.getPeriodosExcluidos().contains("2026-1:BAJA_TEMPORAL"));
-        assertTrue(resultado.getPeriodosExcluidos().contains("2026-2:SIN_INSCRIPCION"));
+        assertTrue(resultado.getPeriodosContados().contains("2025-1:OB1:S1"));
+        assertTrue(resultado.getPeriodosContados().contains("2025-2:OB2:S2"));
+        assertTrue(resultado.getPeriodosContados().contains("2027-1:OB3:S3"));
     }
 
-    @Test public void gc05InscribirUnaUdQuintoNoAlteraReferencia() {
+    @Test public void gc05InscribirUnaUdQuintoElevaLaReferenciaEnElPeriodoPosterior() {
         List<PeriodoTrayectoriaV2DTO> periodos = new ArrayList<PeriodoTrayectoriaV2DTO>();
         periodos.add(periodo("2025-1", true, false)); periodos.add(periodo("2025-2", true, false));
         periodos.add(periodo("2027-1", true, false));
-        SemestreReferenciaV2DTO resultado = new SemestreReferenciaV2ServiceImpl().calcular("2027-2", Integer.valueOf(8), periodos, null);
-        assertEquals(resultado.getValor(), Integer.valueOf(4));
+        SemestreReferenciaV2DTO resultado = new SemestreReferenciaV2ServiceImpl().calcular("2027-2", Integer.valueOf(8), periodos,
+                Arrays.asList(obligatoriaConIntento(5L, "OB5", 5, "2027-1", EstadoIntentoAcreditacionV2.EN_CURSO)), null);
+        assertEquals(resultado.getValor(), Integer.valueOf(6));
     }
 
     @Test public void c02DistingueAusenciaDeInscripcionYRegistroSinEvidencia() {
         SemestreReferenciaV2ServiceImpl servicio = new SemestreReferenciaV2ServiceImpl();
         SemestreReferenciaV2DTO sinInscripcion = servicio.calcular("2027-2", Integer.valueOf(8),
-                new ArrayList<PeriodoTrayectoriaV2DTO>(), null);
-        assertTrue(sinInscripcion.getPeriodosExcluidos().contains("SIN_INSCRIPCION"));
+                new ArrayList<PeriodoTrayectoriaV2DTO>(), Collections.<UnidadEvaluacionCurricularV2DTO>emptyList(), null);
+        assertTrue(sinInscripcion.getPeriodosExcluidos().contains("SIN_INSCRIPCION_OBLIGATORIA_COMPUTABLE"));
         List<PeriodoTrayectoriaV2DTO> incompleto = new ArrayList<PeriodoTrayectoriaV2DTO>();
         PeriodoTrayectoriaV2DTO registroSinEvidencia=periodo("2027-1", true, false); registroSinEvidencia.setParticipacionGrupo(Boolean.FALSE); registroSinEvidencia.setCalificacionFinal(Boolean.FALSE); incompleto.add(registroSinEvidencia);
-        SemestreReferenciaV2DTO sinEvidencia = servicio.calcular("2027-2", Integer.valueOf(8), incompleto, null);
-        assertTrue(sinEvidencia.getPeriodosContados().contains("2027-1"));
+        SemestreReferenciaV2DTO sinEvidencia = servicio.calcular("2027-2", Integer.valueOf(8), incompleto,
+                Arrays.asList(obligatoriaConIntento(1L, "OB1", 1, "2027-1", EstadoIntentoAcreditacionV2.NO_DETERMINADO)), null);
+        assertTrue(sinEvidencia.getPeriodosContados().contains("2027-1:OB1:S1"));
     }
 
     @Test public void c02NingunaReglaUsaSemestreHeredadoNiMaximoCandidatas() throws Exception {
@@ -122,9 +127,10 @@ public class Bloque1FundamentosRn20261105Test {
     @Test public void rn69CuentaParticipacionFormalAunqueElResultadoEstePendiente() {
         PeriodoTrayectoriaV2DTO conParticipacionSinResultado = periodo("2027-1", true, false);
         conParticipacionSinResultado.setCalificacionFinal(Boolean.FALSE);
-        SemestreReferenciaV2DTO resultado = new SemestreReferenciaV2ServiceImpl().calcular("2027-2", Integer.valueOf(8), java.util.Arrays.asList(conParticipacionSinResultado), null);
+        SemestreReferenciaV2DTO resultado = new SemestreReferenciaV2ServiceImpl().calcular("2027-2", Integer.valueOf(8), java.util.Arrays.asList(conParticipacionSinResultado),
+                Arrays.asList(obligatoriaConIntento(1L, "OB1", 1, "2027-1", EstadoIntentoAcreditacionV2.NO_DETERMINADO)), null);
         assertEquals(resultado.getValor(), Integer.valueOf(2));
-        assertTrue(resultado.getPeriodosContados().contains("2027-1"));
+        assertTrue(resultado.getPeriodosContados().contains("2027-1:OB1:S1"));
     }
 
     @Test public void rn69V128UsaLaObligatoriaFormalMasAltaNoPeriodosNiOptativas() {
@@ -170,6 +176,7 @@ public class Bloque1FundamentosRn20261105Test {
         assertFalse(resultado.getPeriodosContados().contains("2027-1:ACT7:S7"));
     }
     private IntentoAcreditacionUnidadV2DTO intento(Long id, String periodo, EstadoIntentoAcreditacionV2 estado) { IntentoAcreditacionUnidadV2DTO r = new IntentoAcreditacionUnidadV2DTO(); r.setIdPrograma(id); r.setPeriodo(periodo); r.setEstado(estado); return r; }
+    private UnidadEvaluacionCurricularV2DTO obligatoriaConIntento(Long id, String clave, int semestre, String periodo, EstadoIntentoAcreditacionV2 estado) { UnidadEvaluacionCurricularV2DTO unidad = unidad(id, semestre, EstadoUnidadCurricularV2.NO_INSCRITA, false); unidad.setClave(clave); unidad.getIntentosAcreditacion().add(intento(id, periodo, estado)); return unidad; }
     private PeriodoTrayectoriaV2DTO periodo(String valor, boolean formal, boolean bajaTemporal) { PeriodoTrayectoriaV2DTO p = new PeriodoTrayectoriaV2DTO(); p.setPeriodo(valor); p.setInscripcionFormal(Boolean.valueOf(formal)); p.setParticipacionGrupo(Boolean.valueOf(formal)); p.setCalificacionFinal(Boolean.valueOf(formal && !bajaTemporal)); p.setBajaTemporalCompleta(Boolean.valueOf(bajaTemporal)); return p; }
     private ContextoEvaluacionCurricularV2DTO base() { ContextoEvaluacionCurricularV2DTO c = new ContextoEvaluacionCurricularV2DTO(); c.setPeriodoNormativo("2027-2"); c.setSemestreReferencia(Integer.valueOf(5)); c.setAmbitoRnPe2024_2027("APLICA"); c.setFechaEvaluacion(new Date(0)); c.setActividadAcademicaComprobada(Boolean.TRUE); c.setPermanenciaDentroLimiteComprobada(Boolean.TRUE); c.setSeriacionComprobada(Boolean.TRUE); c.setEstructuraProgramaEducativoComprobada(Boolean.TRUE); c.setSancionImpedimentoConocida(Boolean.TRUE); c.setSancionImpedimentoRegistrada(Boolean.FALSE); return c; }
     private UnidadEvaluacionCurricularV2DTO unidad(Long id, int semestre, EstadoUnidadCurricularV2 estado, boolean oferta) { UnidadEvaluacionCurricularV2DTO u = new UnidadEvaluacionCurricularV2DTO(); u.setIdPrograma(id); u.setClave("OB" + id); u.setTipoUd("Obligatoria"); u.setSemestre(Integer.valueOf(semestre)); u.setEstado(estado); u.setOfertada(Boolean.valueOf(oferta)); u.setCupoDisponibleConocido(Boolean.TRUE); u.setSeleccionableOrigen(Boolean.valueOf(oferta)); return u; }

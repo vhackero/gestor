@@ -6,9 +6,6 @@ import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.SemestreReferenci
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.UnidadEvaluacionCurricularV2DTO;
 
 public interface SemestreReferenciaV2Service {
-    SemestreReferenciaV2DTO calcular(String periodoEvaluado, Integer ultimoSemestreMapa,
-            List<PeriodoTrayectoriaV2DTO> periodos, String corte);
-
     /** RN-6.9 vigente: la referencia deriva de la primera inscripción formal
      * computable de obligatorias ubicadas en la malla, no de periodos contados. */
     SemestreReferenciaV2DTO calcular(String periodoEvaluado, Integer ultimoSemestreMapa,

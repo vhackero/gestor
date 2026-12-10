@@ -2125,6 +2125,9 @@
                                         <ui:fragment rendered="#{tablaCurricularAsistidaBean.mostrarAvisoEscenarioPrueba}">
                                             <div class="alert-box alert-box-warning">#{tablaCurricularAsistidaBean.avisoEscenarioPrueba}</div>
                                         </ui:fragment>
+										<ui:fragment rendered="#{not empty tablaCurricularAsistidaBean.textoSemestreReferenciaV2}">
+											<div class="alert-box alert-box-info">#{tablaCurricularAsistidaBean.textoSemestreReferenciaV2}</div>
+										</ui:fragment>
                                         <div class="avance-grid">
                                             <div class="avance-panel avance-panel-creditos">
                                                 <h3>Avance curricular acreditado</h3>

@@ -221,3 +221,7 @@ cd codigoFuente/gestorWeb && mvn -q clean test
 | `d9b2edde` (validacion del ajuste 15-R7; previo al commit documental `f484b874`) | `gestorWeb` | `Tests run: 152, Failures: 0, Errors: 0, Skipped: 0` |
 | `08adc999` | `basegestor` | `Tests run: 904, Failures: 0, Errors: 0, Skipped: 0` |
 | `08adc999` | `gestorWeb` | `Tests run: 151, Failures: 0, Errors: 0, Skipped: 0` |
+
+Las cifras `908/152` corresponden exclusivamente al commit `d9b2edde` y las
+cifras `904/151` exclusivamente al commit `08adc999`; no describen una misma
+ejecución ni se deben combinar.

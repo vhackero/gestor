@@ -746,7 +746,7 @@ public class AsistenteInscripcionPrioridadesTest {
     }
 
     @Test
-    public void bloque13CentralizaSemestreAInscribirYPermiteCompararAmbosCriterios() throws Exception {
+    public void bloque13UsaReferenciaRn69YPermiteCompararCriterioDePreseleccion() throws Exception {
         String anterior = System.getProperty("V2_SEMESTRE_A_INSCRIBIR");
         try {
             AsistenteInscripcionServiceImpl servicio = new AsistenteInscripcionServiceImpl();
@@ -1077,6 +1077,9 @@ public class AsistenteInscripcionPrioridadesTest {
         periodos.add(periodoTrayectoria("2025-1"));
         periodos.add(periodoTrayectoria("2025-2"));
         contexto.setPeriodosTrayectoriaV2(periodos);
+        // La oferta de respaldo recibe la referencia ya resuelta por RN 6.9;
+        // no debe volver a derivarla del número de periodos de esta ayuda.
+        contexto.setSemestreReferenciaRn69(Integer.valueOf(5));
         return contexto;
     }
 
