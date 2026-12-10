@@ -52,7 +52,6 @@ se dejan vacios para que Infraestructura los complete con su evidencia.
 | 43 | `R098_aviso_seriacion_intersemestral_P806.sql` | Aviso de seriacion. | Datos | Revisar | Felipealcocers | Verificar P806. |  |  |  |  |
 | 44 | `R099_conclusion_curricular_P904.sql` | Conclusion curricular. | Datos | Revisar | Felipealcocers | Verificar P904. |  |  |  |  |
 | 45 | `R100_vista_inicial_login.sql` | Vista inicial. | Datos | Revisar | Felipealcocers | Verificar inicio de sesion. |  |  |  |  |
-| 46 | `R101_08122026_total_creditos_ensenanza_matematica.sql` | Total institucional de creditos. | Datos | No | onileba | **Pendiente de autorizacion: contiene UPDATE**; verificar `rel_creditos_totales_por_plan`. |  |  |  |  |
 | 47 | `90_respaldo_y_validacion_retiro_motor_historico.sql` | Inventario y respaldo de 18 tablas historicas. | Lectura | Si | onileba | Ejecutar antes de R102; registrar SHA-256 del dump. |  |  |  |  |
 | 48 | `R102_retiro_motor_historico.sql` | Retiro irreversible de 18 tablas historicas. | Destructivo | No | onileba | Solo tras WAR Bloque 15, respaldo autorizado y validacion; verificar 0 historicas y 4 trazas V2. |  |  |  |  |
 | 49 | `R102_rollback_motor_historico.md` | Restauracion documentada de R102. | Operativo | N/A | onileba | Requiere el dump verificado. |  |  |  |  |
