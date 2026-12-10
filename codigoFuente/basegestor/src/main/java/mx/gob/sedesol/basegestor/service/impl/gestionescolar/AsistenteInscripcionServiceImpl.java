@@ -571,7 +571,12 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
      * RN 20261208, 4.2 d. La propuesta inicial se calcula una sola vez en el
      * contexto del periodo de inscripción; durante cursamiento no se toca.
      */
-    private void aplicarPreseleccionPeriodoInscripcion(AsistenteInscripcionContextoDTO contexto,
+    /**
+     * Orquesta la propuesta inicial del periodo operativo. Se expone para que
+     * los consumidores y pruebas validen el orden completo, sin reproducir
+     * pasos privados de la preselección.
+     */
+    public void aplicarPreseleccionPeriodoInscripcion(AsistenteInscripcionContextoDTO contexto,
             List<UnidadDecisionInscripcionDTO> unidades, Map<Long, UbicacionCurricular> ubicacionesPlan) {
         if (contexto == null || unidades == null
                 || !"INSCRIPCION_REINSCRIPCION_OPERATIVA".equals(contexto.getEstadoOperativoSimulador())) {
@@ -709,13 +714,17 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
         if (contexto == null || contexto.getPendientesPlan() == null
                 || valor(contexto.getPendientesPlan().getOptativasFaltantes()) <= 0) return ordenInicial;
         List<UnidadDecisionInscripcionDTO> candidatas = new ArrayList<UnidadDecisionInscripcionDTO>();
+        Set<String> clavesPreseleccionadas = new HashSet<String>();
         for (UnidadDecisionInscripcionDTO unidad : unidades) {
             if (Boolean.TRUE.equals(unidad.getPreseleccionada()) || unidad.getTipoUd() == null
                     || !InscripcionUtils.esMateriaOptativa(unidad.getTipoUd())) continue;
             if (Boolean.TRUE.equals(unidad.getOfertada()) && !esUnidadAcreditada(unidad)
                     && !esUnidadEnCurso(unidad) && esElegibleParaPreseleccion(unidad)
                     && esUnidadPendientePorBajaAutorizada(unidad, contexto)) {
-                candidatas.add(unidad);
+                String clave = normalizarTexto(unidad.getClave());
+                // Una optativa puede aparecer en ambos bloques de oferta, pero
+                // representa la misma UD curricular y sólo se preselecciona una vez.
+                if (clavesPreseleccionadas.add(clave)) candidatas.add(unidad);
             }
         }
         ordenarParaPreseleccion(candidatas);

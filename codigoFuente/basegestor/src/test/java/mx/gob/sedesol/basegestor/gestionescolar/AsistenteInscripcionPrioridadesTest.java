@@ -848,6 +848,65 @@ public class AsistenteInscripcionPrioridadesTest {
     }
 
     @Test
+    public void bloque16Rn42OrquestaPublicamenteBajaYEvitaDuplicarOptativaEntreBloques() {
+        AsistenteInscripcionServiceImpl servicio = new AsistenteInscripcionServiceImpl();
+        AsistenteInscripcionContextoDTO contexto = new AsistenteInscripcionContextoDTO();
+        contexto.setEstadoOperativoSimulador("INSCRIPCION_REINSCRIPCION_OPERATIVA");
+        contexto.setCargaMaxima(Integer.valueOf(4));
+        contexto.setPendientesPlan(new mx.gob.sedesol.basegestor.commons.dto.gestionescolar.PendientesPlanDTO());
+        contexto.getPendientesPlan().setOptativasFaltantes(Integer.valueOf(1));
+        contexto.setContextoBase(new InscripcionContextoDTO());
+        EstadoAcademicoDTO estado = new EstadoAcademicoDTO();
+        InscripcionBajasDTO baja = new InscripcionBajasDTO();
+        baja.setIdPrograma(Long.valueOf(2L));
+        baja.setClavePrograma("OPT-BAJA");
+        baja.setTipoBaja("Baja parcial");
+        estado.setMateriasBajas(Collections.singletonList(baja));
+        contexto.getContextoBase().setEstadoAcademico(estado);
+
+        UnidadDecisionInscripcionDTO obligatoria = unidadPreseleccion(1L, "OBL-S1", "OBLIGATORIA", 1, 1, "POR_CURSAR");
+        UnidadDecisionInscripcionDTO optativaB1 = unidadPreseleccion(2L, "OPT-BAJA", "OPTATIVA", 1, 1, "POR_CURSAR");
+        UnidadDecisionInscripcionDTO optativaB2 = unidadPreseleccion(3L, "OPT-BAJA", "OPTATIVA", 1, 2, "POR_CURSAR");
+        List<UnidadDecisionInscripcionDTO> unidades = Arrays.asList(obligatoria, optativaB1, optativaB2);
+
+        servicio.aplicarPreseleccionPeriodoInscripcion(contexto, unidades, Collections.emptyMap());
+
+        assertTrue(Boolean.TRUE.equals(obligatoria.getPreseleccionada()));
+        assertTrue(Boolean.TRUE.equals(optativaB1.getPreseleccionada()));
+        assertFalse(Boolean.TRUE.equals(optativaB2.getPreseleccionada()));
+        assertEquals(optativaB1.getPrioridad(), "Recuperación (baja autorizada)");
+    }
+
+    @Test
+    public void bloque16Rn42OrquestaPublicamenteObligatoriaConBajaSinBloquearLaNoOfertada() {
+        AsistenteInscripcionServiceImpl servicio = new AsistenteInscripcionServiceImpl();
+        AsistenteInscripcionContextoDTO contexto = new AsistenteInscripcionContextoDTO();
+        contexto.setEstadoOperativoSimulador("INSCRIPCION_REINSCRIPCION_OPERATIVA");
+        contexto.setCargaMaxima(Integer.valueOf(4));
+        contexto.setContextoBase(new InscripcionContextoDTO());
+        EstadoAcademicoDTO estado = new EstadoAcademicoDTO();
+        InscripcionBajasDTO bajaOfertada = new InscripcionBajasDTO();
+        bajaOfertada.setIdPrograma(Long.valueOf(1L)); bajaOfertada.setClavePrograma("BAJA-OF");
+        bajaOfertada.setTipoBaja("Baja parcial");
+        InscripcionBajasDTO bajaSinOferta = new InscripcionBajasDTO();
+        bajaSinOferta.setIdPrograma(Long.valueOf(2L)); bajaSinOferta.setClavePrograma("BAJA-SIN-OF");
+        bajaSinOferta.setTipoBaja("Baja temporal");
+        estado.setMateriasBajas(Arrays.asList(bajaOfertada, bajaSinOferta));
+        contexto.getContextoBase().setEstadoAcademico(estado);
+
+        UnidadDecisionInscripcionDTO ofertada = unidadPreseleccion(1L, "BAJA-OF", "OBLIGATORIA", 1, 1, "POR_CURSAR");
+        UnidadDecisionInscripcionDTO sinOferta = unidadPreseleccion(2L, "BAJA-SIN-OF", "OBLIGATORIA", 1, 2, "POR_CURSAR");
+        sinOferta.setOfertada(Boolean.FALSE);
+
+        servicio.aplicarPreseleccionPeriodoInscripcion(contexto, Arrays.asList(ofertada, sinOferta), Collections.emptyMap());
+
+        assertTrue(Boolean.TRUE.equals(ofertada.getPreseleccionada()));
+        assertEquals(ofertada.getPrioridad(), "Recuperación (baja autorizada)");
+        assertFalse(Boolean.TRUE.equals(sinOferta.getPreseleccionada()));
+        assertFalse(Boolean.TRUE.equals(sinOferta.getBloqueada()));
+    }
+
+    @Test
     public void bloque16Rn42BloqueaConfirmacionSiOmiteAnteriorNuncaInscrita() throws Exception {
         AsistenteInscripcionServiceImpl servicio = new AsistenteInscripcionServiceImpl();
         AsistenteInscripcionContextoDTO contexto = new AsistenteInscripcionContextoDTO();

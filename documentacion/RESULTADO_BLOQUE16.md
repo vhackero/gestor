@@ -93,10 +93,9 @@ oferta con una estimación por periodos.
 `data-v2-semestre-referencia` del Mapa se publica desde
 `MallaCurricularAlumnoBean#getV2SemestreReferencia`, que lee directamente
 `resultadoEvaluacionV2.getSemestreReferencia()`. No usa
-`actualizarMarcaVisualSemestreConActividadHistorica`: el método ya no se
-invoca. Era una marca visual histórica, no el semestre de referencia RN 6.9;
-por ello no se muestra a estudiante ni a gestor como referencia, ni puede
-alterar el atributo V2 ni la preselección.
+una marca visual histórica. No se invoca para RN 6.9 y fue retirada de la
+presentación de estudiante y gestor; por tanto no puede alterar el atributo V2
+ni la preselección.
 
 El grep de `calcular(` en el código productivo deja solo las dos invocaciones
 del adaptador V2, ambas con las UD del plan y sus intentos. No quedan llamadas
@@ -134,7 +133,7 @@ Ejecutada sin filtros sobre el commit `897bf258`:
 
 ## 16-R2 - Prioridades y omisión de obligatorias
 
-**Estado:** Corregido parcialmente.
+**Estado:** Corregido.
 
 La preselección del periodo operativo aplica ahora el orden de RN 4.2 b:
 reprobadas vigentes, obligatorias pendientes por baja autorizada y obligatorias
@@ -162,6 +161,26 @@ una obligatoria ni convierte una optativa adicional en prioritaria.
 | Evidencia adicional | Resultado |
 |---|---|
 | `AsistenteInscripcionPrioridadesTest#bloque16Rn42PreseleccionaOptativaConBajaDespuesDeObligatoriasYAntesDeNueva` | La optativa pendiente por baja queda después de la obligatoria y antes de la optativa nueva, que no se preselecciona. |
+| `AsistenteInscripcionPrioridadesTest#bloque16Rn42OrquestaPublicamenteBajaYEvitaDuplicarOptativaEntreBloques` | La ruta pública preselecciona una sola variante de la optativa con baja y conserva el orden posterior a la obligatoria. |
+| `AsistenteInscripcionPrioridadesTest#bloque16Rn42OrquestaPublicamenteObligatoriaConBajaSinBloquearLaNoOfertada` | La obligatoria con baja ofertada queda preseleccionada; si no hay oferta, se informa sin bloquear. |
+
+### Evidencia A5 y A7
+
+La consulta de solo lectura sobre bajas aplicadas (`contabilizar = 1`) confirmó
+la fuente verificable para REI-01-01, REI-01-03, REI-02-01 y REI-02-02. La
+orquestación selecciona solo la UD que además está ofertada y es elegible; una
+baja sin oferta permanece informativa y no bloqueada. Las claves observadas
+fueron: REI-01-01 (`BAICAMPO`, `BAIDOCUM`, `CFESMPCI`, `CFGEGUBE`,
+`CFPLLPEI`, `CFSINPDE`), REI-01-03 (`AGADPCGL`, `AGADPPRI`, `AGADRIES`,
+`AGECNFPU`), REI-02-01 (`GIANDSIN`) y REI-02-02 (`CFCOAPUB`).
+
+Para REG-04-02, REG-04-03, REG-06-02, REG-06-03, REG-09-03, AV-09-01 y
+AV-09-02, A5 usa la identidad curricular: si una optativa se publica en B1 y
+B2, se conserva la primera por orden B1, B2 y no se preselecciona la segunda.
+La ruta pública de R2 es
+`AsistenteInscripcionServiceImpl#aplicarPreseleccionPeriodoInscripcion`; los
+auxiliares privados se conservan como implementación, no como contrato de
+prueba de las dos reglas añadidas.
 
 ### Regresión del subbloque 16-R2
 
@@ -196,5 +215,5 @@ cd codigoFuente/gestorWeb && mvn -q clean test
 | ID | Origen | Acción | Causa | Prueba / evidencia | Estado |
 |---|---|---|---|---|---|
 | R1 | RN v128 / N1 | Semestre de referencia | Fórmula previa por periodos | Pruebas de RN 6.9 indicadas arriba | Corregido |
-| R2 | RN v128 / N2 | Orden de preselección y validación final | Las bajas autorizadas y la omisión se trataban de forma parcial | Pruebas 16-R2 indicadas arriba | Corregido parcialmente |
+| R2 | RN v128 / N2 | Orden de preselección y validación final | Las bajas autorizadas y la omisión se trataban de forma parcial | Pruebas y evidencia A5/A7 indicadas arriba | Corregido |
 | 0, R3-R7, 1a-1e, 2f/A6, 3a-3c, 4a-4h/A3, 5a-5h/A1/A4/A5, 6, N4/N6/N7/B1/B2/A9 | Prioridades y Mapa | Pendiente | Requiere ejecución posterior en el orden indicado | No iniciado en este commit | Pendiente |
