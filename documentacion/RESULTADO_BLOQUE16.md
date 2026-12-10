@@ -170,7 +170,7 @@ cd codigoFuente/gestorWeb && mvn -q clean test
 
 ### Regresión de cierre de observaciones R1/R2
 
-Ejecutada sobre el commit `20c64fbf`:
+Ejecutada sobre el commit `8b29c5ce`:
 
 ```bash
 cd codigoFuente/basegestor && mvn -q clean install
@@ -179,7 +179,7 @@ cd codigoFuente/gestorWeb && mvn -q clean test
 
 | Módulo | Resumen Surefire |
 |---|---|
-| `basegestor` | Tests run: 913, Failures: 0, Errors: 0, Skipped: 0 |
+| `basegestor` | Tests run: 914, Failures: 0, Errors: 0, Skipped: 0 |
 | `gestorWeb` | Tests run: 152, Failures: 0, Errors: 0, Skipped: 0 |
 
 ## Tabla de control 16-7
