@@ -20,6 +20,7 @@ public class TrayectoriaAcademicaContextoBean implements Serializable {
     private String matriculaObjetivo;
     private String nombreObjetivo;
     private boolean vistaGestor;
+    private Long idUsuarioGestorContexto;
     private String origenContextoAsistente;
     private String claveUdContexto;
     private String nombreUdContexto;
@@ -37,6 +38,7 @@ public class TrayectoriaAcademicaContextoBean implements Serializable {
         // La cuenta de acceso es matrícula, no nombre de la persona.
         this.nombreObjetivo = null;
         this.vistaGestor = false;
+        this.idUsuarioGestorContexto = null;
         limpiarContextoAsistente();
     }
 
@@ -54,6 +56,7 @@ public class TrayectoriaAcademicaContextoBean implements Serializable {
         this.nombreObjetivo = persona != null ? construirNombre(persona)
                 : null;
         this.vistaGestor = false;
+        this.idUsuarioGestorContexto = null;
         limpiarContextoAsistente();
     }
 
@@ -66,6 +69,7 @@ public class TrayectoriaAcademicaContextoBean implements Serializable {
         this.matriculaObjetivo = persona.getUsuario();
         this.nombreObjetivo = construirNombre(persona);
         this.vistaGestor = true;
+        this.idUsuarioGestorContexto = null;
         limpiarContextoAsistente();
     }
 
@@ -74,6 +78,7 @@ public class TrayectoriaAcademicaContextoBean implements Serializable {
         this.matriculaObjetivo = null;
         this.nombreObjetivo = null;
         this.vistaGestor = false;
+        this.idUsuarioGestorContexto = null;
         limpiarContextoAsistente();
     }
 
@@ -124,6 +129,16 @@ public class TrayectoriaAcademicaContextoBean implements Serializable {
     public void validarUsuarioAutenticado(UsuarioSessionDTO usuarioSession) {
         if (usuarioSession == null || usuarioSession.getIdPersona() == null) {
             limpiar();
+            return;
+        }
+        if (vistaGestor) {
+            // El gestor y la persona consultada son identidades distintas. Solo
+            // se invalida el expediente cuando cambia quien opera la sesion.
+            if (idUsuarioGestorContexto == null) {
+                idUsuarioGestorContexto = usuarioSession.getIdPersona();
+            } else if (!idUsuarioGestorContexto.equals(usuarioSession.getIdPersona())) {
+                limpiar();
+            }
             return;
         }
         if (!vistaGestor && idPersonaObjetivo != null

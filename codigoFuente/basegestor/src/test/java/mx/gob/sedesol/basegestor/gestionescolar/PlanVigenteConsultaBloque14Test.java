@@ -23,6 +23,7 @@ public class PlanVigenteConsultaBloque14Test {
 
         assertTrue(metodo.contains("SELECT DISTINCT tp.id_persona"));
         assertFalse(metodo.contains("tbl_ficha_descriptiva_programa"));
-        assertTrue(metodo.contains("NULL, "));
+        assertTrue(metodo.contains("CAST(NULL AS CHAR) AS programa"));
+        assertFalse(metodo.contains("       NULL, "));
     }
 }

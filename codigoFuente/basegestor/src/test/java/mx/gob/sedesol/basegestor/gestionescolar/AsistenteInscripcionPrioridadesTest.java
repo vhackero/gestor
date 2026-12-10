@@ -39,14 +39,46 @@ import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.ResultadoEvaluaci
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.DecisionUnidadCurricularV2DTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.EvaluacionCargaAcademicaV2DTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.PeriodoTrayectoriaV2DTO;
+import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.ConfiguracionEvaluacionCurricularV2DTO;
 import mx.gob.sedesol.basegestor.service.gestionescolar.v2.ContextoEvaluacionCurricularV2Adapter;
 import mx.gob.sedesol.basegestor.service.gestionescolar.v2.EvaluacionCurricularV2Service;
+import mx.gob.sedesol.basegestor.service.gestionescolar.v2.ConfiguracionEvaluacionCurricularV2Service;
+import mx.gob.sedesol.basegestor.service.gestionescolar.v2.TrazabilidadEvaluacionCurricularV2Service;
 import mx.gob.sedesol.basegestor.service.gestionescolar.InscripcionService;
 import mx.gob.sedesol.basegestor.service.impl.gestionescolar.v2.ContextoEvaluacionCurricularV2AdapterImpl;
 import mx.gob.sedesol.basegestor.service.impl.gestionescolar.v2.ConfiguracionEvaluacionCurricularV2ServiceImpl;
 import mx.gob.sedesol.basegestor.service.impl.gestionescolar.v2.EvaluacionCurricularV2ServiceImpl;
 
 public class AsistenteInscripcionPrioridadesTest {
+
+    @Test
+    public void incidente0912ModoSombraNoEscribeTrazabilidadSinParametroExplicito() throws Exception {
+        AsistenteInscripcionServiceImpl servicio = Mockito.spy(new AsistenteInscripcionServiceImpl());
+        AsistenteInscripcionContextoDTO contexto = new AsistenteInscripcionContextoDTO();
+        ContextoEvaluacionCurricularV2DTO contextoSombra = new ContextoEvaluacionCurricularV2DTO();
+        ResultadoEvaluacionCurricularV2DTO resultado = new ResultadoEvaluacionCurricularV2DTO();
+        ConfiguracionEvaluacionCurricularV2DTO configuracion = new ConfiguracionEvaluacionCurricularV2DTO();
+        configuracion.setEvaluacionV2Habilitada(Boolean.TRUE);
+        configuracion.setModoSombra(Boolean.TRUE);
+        configuracion.setTrazabilidadSombraHabilitada(Boolean.FALSE);
+        configuracion.setVersionReglas("PRUEBA");
+        ConfiguracionEvaluacionCurricularV2Service configuraciones = Mockito.mock(ConfiguracionEvaluacionCurricularV2Service.class);
+        ContextoEvaluacionCurricularV2Adapter adaptador = Mockito.mock(ContextoEvaluacionCurricularV2Adapter.class);
+        EvaluacionCurricularV2Service evaluador = Mockito.mock(EvaluacionCurricularV2Service.class);
+        TrazabilidadEvaluacionCurricularV2Service trazabilidad = Mockito.mock(TrazabilidadEvaluacionCurricularV2Service.class);
+        Mockito.doReturn(contexto).when(servicio).obtenerContextoAsistido(Long.valueOf(91L));
+        Mockito.when(configuraciones.obtenerConfiguracion()).thenReturn(configuracion);
+        Mockito.when(adaptador.construirDesdeAsistente(contexto)).thenReturn(contextoSombra);
+        Mockito.when(evaluador.evaluarSombra(contextoSombra)).thenReturn(resultado);
+        inyectar(servicio, "configuracionEvaluacionCurricularV2Service", configuraciones);
+        inyectar(servicio, "contextoEvaluacionCurricularV2Adapter", adaptador);
+        inyectar(servicio, "evaluacionCurricularV2Service", evaluador);
+        inyectar(servicio, "trazabilidadEvaluacionCurricularV2Service", trazabilidad);
+
+        servicio.obtenerEvaluacionCurricularSombra(Long.valueOf(91L));
+
+        Mockito.verifyZeroInteractions(trazabilidad);
+    }
 
     @Test
 	public void creditosAcumuladosConsideranSoloOchoOptativasRequeridas() throws Exception {

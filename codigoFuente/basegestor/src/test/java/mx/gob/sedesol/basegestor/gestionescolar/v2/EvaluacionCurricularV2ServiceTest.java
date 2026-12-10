@@ -121,6 +121,7 @@ public class EvaluacionCurricularV2ServiceTest {
             assertEquals(Integer.valueOf(5), configuracion.getCtr01SemestreObjetivo());
             assertTrue(configuracion.getEvaluacionV2Habilitada());
             assertTrue(configuracion.getModoSombra());
+            assertFalse(configuracion.getTrazabilidadSombraHabilitada());
         } finally {
             if (versionAnterior == null) System.clearProperty("REGLAS_V2_VERSION");
             else System.setProperty("REGLAS_V2_VERSION", versionAnterior);

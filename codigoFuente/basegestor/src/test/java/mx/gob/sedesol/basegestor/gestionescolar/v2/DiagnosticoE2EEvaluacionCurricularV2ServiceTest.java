@@ -108,7 +108,7 @@ public class DiagnosticoE2EEvaluacionCurricularV2ServiceTest {
     private ConfiguracionEvaluacionCurricularV2Service configuracionSombra() {
         ConfiguracionEvaluacionCurricularV2Service configuracion = Mockito.mock(ConfiguracionEvaluacionCurricularV2Service.class);
         ConfiguracionEvaluacionCurricularV2DTO valor = new ConfiguracionEvaluacionCurricularV2DTO();
-        valor.setEvaluacionV2Habilitada(Boolean.TRUE); valor.setModoSombra(Boolean.TRUE); valor.setVersionReglas("PE2027-V1");
+        valor.setEvaluacionV2Habilitada(Boolean.TRUE); valor.setModoSombra(Boolean.TRUE); valor.setTrazabilidadSombraHabilitada(Boolean.TRUE); valor.setVersionReglas("PE2027-V1");
         Mockito.when(configuracion.obtenerConfiguracion()).thenReturn(valor);
         return configuracion;
     }

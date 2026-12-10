@@ -79,4 +79,28 @@ public class TrayectoriaAcademicaContextoBeanBloque11DTest {
         assertEquals(contexto.resolverMatriculaObjetivo(null), "cuenta-consulta");
         assertEquals(contexto.resolverNombreObjetivo(null), "Nombre no disponible");
     }
+
+    @Test
+    public void incidente0912GestorConservaExpedienteAjenoYSoloLoInvalidaAlCambiarGestor() {
+        TrayectoriaAcademicaContextoBean contexto = new TrayectoriaAcademicaContextoBean();
+        PersonaDTO expediente = new PersonaDTO();
+        expediente.setIdPersona(51L);
+        expediente.setUsuario("matricula-expediente");
+        expediente.setNombre("Persona");
+        contexto.configurarConsultaGestor(expediente);
+
+        UsuarioSessionDTO gestorUno = new UsuarioSessionDTO();
+        gestorUno.setIdPersona(91L);
+        gestorUno.setUsuario("cuenta-gestor");
+        contexto.validarUsuarioAutenticado(gestorUno);
+        assertEquals(contexto.getIdPersonaObjetivo(), Long.valueOf(51L));
+        assertEquals(contexto.resolverMatriculaObjetivo(gestorUno.getUsuario()), "matricula-expediente");
+        assertEquals(contexto.resolverNombreObjetivo(gestorUno.getUsuario()), "Persona");
+
+        UsuarioSessionDTO gestorDos = new UsuarioSessionDTO();
+        gestorDos.setIdPersona(92L);
+        gestorDos.setUsuario("otra-cuenta-gestor");
+        contexto.validarUsuarioAutenticado(gestorDos);
+        assertFalse(contexto.tienePersonaObjetivo());
+    }
 }

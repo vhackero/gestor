@@ -109,7 +109,7 @@ public class InscripcionRepository implements IinscripcionRepository {
 				+ "AND pi.nombre_periodo IS NOT NULL GROUP BY pi.nombre_periodo "
 				+ "UNION ALL "
 				// La inscripción vigente puede existir antes de que haya grupo o participación.
-				+ "SELECT pi.nombre_periodo AS periodo_v2, 1, 0, 0, 0, 0, NULL "
+				+ "SELECT pi.nombre_periodo AS periodo_v2, 1, 0, 0, 0, 0, CAST(NULL AS SIGNED) "
 				+ "FROM tbl_inscripciones ti "
 				+ "INNER JOIN tbl_procesos_inscripcion tpi ON tpi.proceso_inscripcion_id = ti.id_proceso_inscripcion "
 				+ "INNER JOIN tbl_periodos_inscripcion pi ON tpi.fecha_inicio BETWEEN pi.fecha_inicio AND pi.fecha_finalizacion "
@@ -568,7 +568,10 @@ public class InscripcionRepository implements IinscripcionRepository {
 		sql.append("       rpc.sso_correoElectronico, ");
 		sql.append("       tpa.id_plan, ");
 		sql.append("       tpl.nombre, ");
-		sql.append("       NULL, ");
+		// Hibernate no puede descubrir el tipo JDBC de un NULL literal en esta
+		// proyeccion nativa. El campo programa se conserva por compatibilidad,
+		// pero ya no depende de una ficha que multiplicaria el plan de la persona.
+		sql.append("       CAST(NULL AS CHAR) AS programa, ");
 		sql.append("       tpa.id_convocatoria ");
 		sql.append("FROM tbl_persona tp ");
 		sql.append("INNER JOIN rel_persona_correo rpc ON rpc.id_persona = tp.id_persona ");

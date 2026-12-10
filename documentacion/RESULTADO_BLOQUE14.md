@@ -1,5 +1,126 @@
 # Resultado Bloque 14 - verificacion QA 2026-12-09
 
+## Anexo Incidente 09-12 tarde - carga de contexto curricular
+
+### Causa y consulta afectada
+
+El fallo `No Dialect mapping for JDBC type: 0` provenía de
+`InscripcionRepository#obtenerInscripcionPorPersona`, invocado por
+`InscripcionFacadeImpl#obtenerInscripcionPersona` al construir el contexto de
+consulta de Historial, Mapa y Asistente. La consulta nativa proyectaba un
+literal `NULL` sin tipo para conservar la posición histórica de `programa`:
+
+```sql
+SELECT DISTINCT tp.id_persona,
+       tp.sso_idUsuario,
+       tp.sso_nombre,
+       tp.sso_apellidoPaterno,
+       tp.sso_apellidoMaterno,
+       rpc.sso_correoElectronico,
+       tpa.id_plan,
+       tpl.nombre,
+       CAST(NULL AS CHAR) AS programa,
+       tpa.id_convocatoria
+FROM tbl_persona tp
+INNER JOIN rel_persona_correo rpc ON rpc.id_persona = tp.id_persona
+INNER JOIN tbl_persona_aspirante tpa ON tpa.id_persona = rpc.id_persona
+INNER JOIN tbl_planes tpl ON tpl.id_plan = tpa.id_plan
+INNER JOIN tbl_convocatoria tc ON tc.convocatoria_id = tpa.id_convocatoria
+WHERE tp.id_persona = :idPersona
+  AND tc.activo = 1
+```
+
+El literal sin tipo fue introducido por el commit
+`399c64b211c2d3bd539e8241aacc32ad5e969de6`
+(`fix: unifica consulta de plan y oferta del simulador`). Ese cambio eliminó la
+unión a `tbl_ficha_descriptiva_programa`, correctamente, para que el plan no se
+multiplique por cada UD; el defecto fue dejar la columna de compatibilidad como
+`NULL` sin `CAST`.
+
+### Corrección aplicada
+
+- `programa` se proyecta como `CAST(NULL AS CHAR) AS programa`; Hibernate
+  recibe metadata JDBC de texto y conserva el mapeo posicional sin volver a unir
+  fichas curriculares.
+- El único `NULL` proyectado adicional de `InscripcionRepository` corresponde
+  a la columna numérica `acta_cerrada_v2` de un `UNION`; se tipó como
+  `CAST(NULL AS SIGNED)`. La revisión de los cambios entre `a9a02f80` y el
+  incidente encontró un único `NULL` nuevo sin tipo: el de `programa`.
+- La consulta se ejecutó en modo lectura contra la estructura local real, para
+  los dos expedientes QA definidos sólo en la sesión. Resultado agregado:
+  `2` expedientes consultados, `2` con una fila, `2` con un plan distinto y `2`
+  con nombre institucional disponible. No se registraron identificadores ni
+  datos personales en este documento.
+
+### Contexto de vista gestor
+
+`TrayectoriaAcademicaContextoBean#validarUsuarioAutenticado` ahora conserva la
+persona objetivo durante una consulta de gestor aunque sea distinta del usuario
+autenticado. Guarda la identidad del gestor que abrió el contexto y únicamente
+lo limpia si cambia ese gestor; la matrícula y el nombre continúan resolviéndose
+desde la persona objetivo.
+
+Prueba: `TrayectoriaAcademicaContextoBeanBloque11DTest#incidente0912GestorConservaExpedienteAjenoYSoloLoInvalidaAlCambiarGestor`.
+Verifica una vista gestor con expediente ajeno, matrícula/nombre del expediente,
+y la invalidación al cambiar la cuenta gestora.
+
+### Trazabilidad V2 sin tabla aditiva
+
+`TblEvaluacionCurricularV2` es la entidad de la tabla
+`tbl_evaluacion_curricular_v2`, introducida por
+`54123450a12485d41c2138358e74f2f2f0d22476`. La usa
+`TrazabilidadEvaluacionCurricularV2ServiceImpl`: lee con
+`findByIdPersonaAndIdPlanAndVersionReglasAndOrigenConsultaAndHashContexto` y
+`findOne`, y escribe con `save` el encabezado, las UD, reglas y excepciones.
+
+El modo sombra queda ahora sin escritura por omisión. La persistencia requiere
+que la propiedad JVM `V2_TRAZABILIDAD_SOMBRA_HABILITADA=true` esté configurada
+explícitamente y que las tablas aditivas existan. Tanto la consulta normal del
+Asistente como el diagnóstico E2E respetan el parámetro; con el valor por
+omisión no consultan ni escriben esa tabla y la ausencia no interrumpe las
+vistas.
+
+Pruebas: `EvaluacionCurricularV2ServiceTest#f0U07ConfiguracionSeparaVersionVigenciaYModoSombra` confirma el valor por omisión;
+`DiagnosticoE2EEvaluacionCurricularV2ServiceTest#f11AU02EjecutorUsaFuenteAdaptadorYMotorSinMutarOrigen`
+habilita expresamente la trazabilidad para cubrir la ruta técnica.
+
+### Estado inicial no mezclado
+
+Antes de esta corrección el árbol ya tenía cinco grupos no rastreados, que no
+se modificaron ni se incluirán en el commit del incidente:
+
+```text
+Codex_INSTRUCCIONES_bloque14_verificacion_QA_20261209.md
+documentacion/DIAGNOSTICO_SIMULADOR_Y_PROYECCION_QA.md
+documentacion/Diseno_pantallas_Asistente_curricular_VERSION_FINAL_20261130.docx
+documentacion/Diseno_pantallas_Asistente_curricular_VERSION_FINAL_20261130.html
+documentacion/recursos_diseno_asistente_curricular_final/
+```
+
+Las pruebas de la consulta y el contexto se agregaron a
+`PlanVigenteConsultaBloque14Test` y
+`TrayectoriaAcademicaContextoBeanBloque11DTest`, respectivamente.
+`AsistenteInscripcionPrioridadesTest#incidente0912ModoSombraNoEscribeTrazabilidadSinParametroExplicito`
+confirma que el flujo real del Asistente no invoca trazabilidad sin el parámetro
+explícito. La regresión completa se reporta al cierre de este anexo.
+
+### Regresión del incidente
+
+Se ejecutaron sobre el mismo árbol de trabajo, sin filtros:
+
+```bash
+cd codigoFuente/basegestor && mvn -q clean install
+cd codigoFuente/gestorWeb && mvn -q clean test
+```
+
+| Módulo | Pruebas | Fallas | Errores | Omitidas |
+|---|---:|---:|---:|---:|
+| `basegestor` | 903 | 0 | 0 | 0 |
+| `gestorWeb` | 151 | 0 | 0 | 0 |
+
+Surefire conserva avisos históricos del proveedor TestNG al inspeccionar algunas clases
+JUnit; no producen fallas, errores ni omisiones en los resúmenes anteriores.
+
 ## Decision vigente: semestre de referencia
 
 `V2_SEMESTRE_A_INSCRIBIR` usa ahora `REFERENCIA_6_9` por omision. La alternativa

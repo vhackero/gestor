@@ -400,11 +400,13 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
                 .construirDesdeAsistente(contextoVigente);
         contextoSombra.setVersionReglas(configuracion.getVersionReglas());
         resultado = evaluacionCurricularV2Service.evaluarSombra(contextoSombra);
-        try {
-            trazabilidadEvaluacionCurricularV2Service.registrarSombra(contextoSombra, resultado);
-        } catch (RuntimeException ex) {
-            // RN-9.5 en modo sombra jamás interrumpe el flujo vigente de inscripción/asistente.
-            resultado.getMensajes().add("No fue posible registrar la trazabilidad de la evaluación; la información vigente permanece sin cambios.");
+        if (Boolean.TRUE.equals(configuracion.getTrazabilidadSombraHabilitada())) {
+            try {
+                trazabilidadEvaluacionCurricularV2Service.registrarSombra(contextoSombra, resultado);
+            } catch (RuntimeException ex) {
+                // RN-9.5 en modo sombra jamás interrumpe el flujo vigente de inscripción/asistente.
+                resultado.getMensajes().add("No fue posible registrar la trazabilidad de la evaluación; la información vigente permanece sin cambios.");
+            }
         }
         return resultado;
     }
