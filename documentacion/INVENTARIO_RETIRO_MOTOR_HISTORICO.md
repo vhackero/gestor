@@ -23,7 +23,8 @@ Curricular V2.
 
 | Revision | Resultado | Accion |
 |---|---:|---|
-| Tablas historicas inventariadas | 18 | Incluidas en R102. |
+| Tablas historicas del inventario R102 | 18 | Incluidas en R102. |
+| Tablas historicas presentes en Desarrollo local | 0 | La BD local ya no conserva el modelo historico; R102 no debe ejecutarse alli. |
 | FK entrantes desde tablas no historicas | 0 | R102 aborta si cambia. |
 | Vistas que las referencian | 0 | R102 aborta si cambia. |
 | Rutinas que las referencian | 0 | R102 aborta si cambia. |
@@ -54,3 +55,20 @@ Se conservan `tbl_evaluacion_curricular_v2`,
 `tbl_evaluacion_curricular_excepcion_v2`, sus entidades, repositorios y
 `TrazabilidadEvaluacionCurricularV2ServiceImpl`. El verificador de inicio solo
 advierte cuando falte ese esquema; la evaluacion en modo sombra no se bloquea.
+
+## Hallazgos complementarios R3--R5
+
+`cat_viabilidad_tecnica` fue creada exclusivamente por
+`24_asistente_curricular_v2_sprint1_20260716.sql` y sembrada por
+`25_asistente_curricular_v2_catalogos_semilla_20260717.sql`; sus unicas FK de
+origen son `tbl_caso_academico_operativo` y `tbl_caso_dictamen`. No hay
+referencias Java, XHTML, XML ni propiedades productivas: permanece solamente
+en las migraciones historicas, el respaldo `90` y R102. Por ello se incluye en
+las 18 tablas y en el `mysqldump` obligatorio.
+
+La consulta de lectura en Desarrollo local (MySQL `5.7.42-0ubuntu0.18.04.1`)
+devolvio cero FK porque las 18 tablas ya no existen alli. El orden de R102 se
+justifica contra las FK declaradas en las migraciones 24 y 35: primero hijos
+de caso/patron, despues relaciones de patron, luego caso y patron padre y por
+ultimo catalogos. La prevalidacion aborta si otro ambiente tiene una FK
+entrante no historica.

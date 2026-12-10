@@ -93,3 +93,116 @@ cd codigoFuente/gestorWeb && mvn -q clean test
 Pendiente de infraestructura: aplicar 39 y 40 donde falten; despues de
 desplegar y validar este codigo, tomar respaldo autorizado y ejecutar R102 en
 una ventana posterior.
+
+## Revision posterior a `08adc999` (15-R1, R3--R8)
+
+### 15-R1. Diferencia de pruebas contra `20ab3d83`
+
+Se ejecuto la base de comparacion en un `git worktree` independiente. El
+resumen literal de Surefire fue:
+
+| Commit | Modulo | Surefire literal |
+|---|---|---|
+| `20ab3d83` | basegestor | `Tests run: 903, Failures: 0, Errors: 0, Skipped: 0` |
+| `20ab3d83` | gestorWeb | `Tests run: 151, Failures: 0, Errors: 0, Skipped: 0` |
+| `08adc999` | basegestor | `Tests run: 904, Failures: 0, Errors: 0, Skipped: 0` |
+| `08adc999` | gestorWeb | `Tests run: 151, Failures: 0, Errors: 0, Skipped: 0` |
+
+Por clase: `AsistenteCurricularV2FacadeTest` pasa de 2 a 1 prueba porque se
+retiro `respuestasDelAsistenteVirtualMantienenSingularYPluralDeUnidades`: el
+método privado `describirUnidades` desaparecio con la fachada historica.
+Se agregan `RetiroMotorHistoricoScriptTest` y
+`VerificadorEsquemaTrazabilidadCurricularV2Test`, una prueba cada una. El
+balance es `-1 +2 = +1`; no hay prueba perdida por descubrimiento. En
+gestorWeb solo cambio la asercion de Hub para el retiro autorizado de la
+bandeja, sin variar el total.
+
+### 15-R3. `cat_viabilidad_tecnica`, respaldo y R102
+
+La tabla es exclusiva del motor historico: fue creada en
+`24_asistente_curricular_v2_sprint1_20260716.sql` (origen: `onileba`, commit
+`467190f5ac18c45896c2ef5db681c084f23841a7`) y recibe FK solamente de
+`tbl_caso_academico_operativo` y `tbl_caso_dictamen`. El grep de fuentes
+productivas no encontro consumidores fuera de las migraciones historicas,
+`90` y R102. Se incorporo en el inventario y `mysqldump` de `90`; R102 enumera
+las 18 tablas en su encabezado.
+
+### 15-R4. Búsqueda completa
+
+El grep de los 18 nombres en `codigoFuente`, excluyendo `target`, deja solo
+las migraciones historicas `24`--`38`, su README, `90` y R102; no hay
+referencias en Java, XML, XHTML ni propiedades de runtime. La busqueda de
+`des_sisi_gestor` en aplicaciones encontro solo documentación, el destino de
+log y dos pruebas que crean tablas temporales; no hay una fuente productiva
+adicional que consuma el modelo historico. El datasource real se resuelve por
+la configuración del contenedor, fuera del repositorio.
+
+### 15-R5. FK, orden de DROP y MySQL
+
+Desarrollo local usa MySQL `5.7.42-0ubuntu0.18.04.1`. Tiene las cuatro tablas
+de trazabilidad V2 y cero de las 18 historicas, por lo que la inspeccion de
+`information_schema.key_column_usage` no devuelve FK locales. El orden R102
+se deriva de las FK de 24 y 35: `tbl_caso_*` y
+`tbl_caso_patron_aplicado` primero; relaciones `rel_patron_*` despues; luego
+`tbl_caso_academico_operativo` y `rel_patron_caso_academico`; al final los seis
+catalogos. La prevalidacion protege ambientes que aun tengan FK externas.
+
+| Padre | Hijos historicos directos |
+|---|---|
+| `tbl_caso_academico_operativo` | `tbl_caso_bitacora`, `tbl_caso_diagnostico`, `tbl_caso_dictamen`, `tbl_caso_evidencia`, `tbl_caso_similar`, `tbl_caso_ud_relacionada`, `tbl_caso_patron_aplicado` |
+| `rel_patron_caso_academico` | `rel_patron_accion_operativa`, `rel_patron_criterio_operativo`, `rel_patron_mensaje_contextual`, `tbl_caso_patron_aplicado` |
+| `cat_tipo_caso_academico` | `rel_patron_caso_academico`, `tbl_caso_academico_operativo` |
+| `cat_motivo_restriccion` | `tbl_caso_academico_operativo` |
+| `cat_viabilidad_tecnica` | `tbl_caso_academico_operativo`, `tbl_caso_dictamen` |
+| `cat_accion_operativa` | `rel_patron_accion_operativa`, `tbl_caso_dictamen` |
+| `cat_criterio_operativo` | `rel_patron_criterio_operativo` |
+| `cat_mensaje_institucional_contextual` | `rel_patron_mensaje_contextual` |
+
+### 15-R6. Manifiesto por archivo y responsable
+
+`MANIFIESTO_DESPLIEGUE_BD.md` ahora contiene una fila por cada archivo de BD
+desde `1d42da60`, con autor de origen, prerequisito, verificacion y columnas
+por ambiente. Incluye 39, 40, 90, R101, R102 y el rollback documental.
+
+### 15-R7. Ajuste de trazabilidad posterior a `20ab3d83`
+
+Los scripts 39 y 40 no se modificaron despues de `20ab3d83`: siguen siendo la
+fuente de las cuatro tablas RN 9.5. El cambio posterior es el verificador de
+arranque del Bloque 15, que advierte sin bloquear si falta alguna tabla y
+remite a 39/40. La persistencia sombra permanece aislada: se invoca solo con
+`trazabilidadSombraHabilitada`; en el Asistente una falla se captura y no
+interrumpe el flujo. No se confunde con las tablas retiradas.
+
+### 15-R8. Operación segura de R102
+
+R102 indica ahora: ejecutar exclusivamente con el cliente `mysql`, nunca con
+`--force`, y exigir `CREATE ROUTINE`, `DROP` y lectura de
+`information_schema`. No se ejecuto R102. La evidencia del ensayo del usuario
+no fue incluida en esta solicitud (solo se recibió el marcador de pegado); se
+documenta la correccion conocida de autocoincidencia: se excluye la rutina
+`validar_retiro_motor_historico` y se limpian sus dos rutas de salida.
+
+### Decisión sobre scripts 39 y 40 y limpieza de Desarrollo
+
+`39_fase0_evaluacion_curricular_v2_sombra_20261005.sql` y
+`40_fase1d_trazabilidad_evaluacion_curricular_v2_20261006.sql` **no son del
+motor historico**. Crean/completan la trazabilidad vigente RN 9.5 y no deben
+eliminarse. El paso a paso operativo para Desarrollo esta en
+`MANIFIESTO_DESPLIEGUE_BD.md`: preservar/aplicar 39 y 40, desplegar y validar
+el WAR, ejecutar 90 para respaldo verificable y solo entonces ejecutar R102
+en una ventana autorizada. Si Desarrollo ya reporta cero tablas historicas,
+como la inspeccion local actual, no se ejecuta R102.
+
+## Regresion de esta revision
+
+Ejecutada antes del commit documental, en el mismo arbol:
+
+```bash
+cd codigoFuente/basegestor && mvn -q clean install
+cd codigoFuente/gestorWeb && mvn -q clean test
+```
+
+| Modulo | Surefire literal |
+|---|---|
+| `basegestor` | `Tests run: 904, Failures: 0, Errors: 0, Skipped: 0` |
+| `gestorWeb` | `Tests run: 151, Failures: 0, Errors: 0, Skipped: 0` |

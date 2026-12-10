@@ -1,12 +1,26 @@
 -- R102 - Retiro definitivo e IRREVERSIBLE del motor historico de casos academicos.
 --
 -- NO EJECUTAR SIN VENTANA AUTORIZADA.
+-- Ejecucion: usar exclusivamente el cliente `mysql`, sin la opcion `--force`.
+-- El operador requiere, como minimo, privilegio CREATE ROUTINE para la
+-- prevalidacion temporal, ademas de DROP sobre estas tablas y SELECT sobre
+-- information_schema. No ejecutar desde herramientas que oculten SIGNAL.
 -- Prerrequisitos obligatorios:
 --   1. El codigo sin referencias al motor historico debe estar desplegado y estable.
 --   2. Debe existir un mysqldump consistente de estas 18 tablas, con SHA-256,
 --      fecha, ambiente y responsable registrados conforme a 90_respaldo_....sql.
 --   3. Debe existir autorizacion expresa de DBA/responsable de la base.
 -- Rollback: restaurar el respaldo verificado; ver R102_rollback_motor_historico.md.
+--
+-- Inventario exacto de 18 tablas historicas a retirar:
+-- cat_accion_operativa, cat_criterio_operativo,
+-- cat_mensaje_institucional_contextual, cat_motivo_restriccion,
+-- cat_tipo_caso_academico, cat_viabilidad_tecnica,
+-- rel_patron_accion_operativa, rel_patron_caso_academico,
+-- rel_patron_criterio_operativo, rel_patron_mensaje_contextual,
+-- tbl_caso_academico_operativo, tbl_caso_bitacora,
+-- tbl_caso_diagnostico, tbl_caso_dictamen, tbl_caso_evidencia,
+-- tbl_caso_patron_aplicado, tbl_caso_similar y tbl_caso_ud_relacionada.
 --
 -- Este script NO toca la trazabilidad RN 9.5:
 -- tbl_evaluacion_curricular_v2, tbl_evaluacion_curricular_ud_v2,
