@@ -30,6 +30,15 @@ public class TrayectoriaAcademicaContextoBeanBloque11DTest {
         persona.setUsuario("expediente-prueba");
         contexto.configurarConsultaGestor(persona);
         assertTrue(contexto.isVistaGestor());
+        assertFalse(contexto.requiereSeleccionEstudianteGestor());
+    }
+
+    @Test
+    public void gestorSinExpedienteDebeVolverABusquedaAntesDeAbrirMallaOAsistente() {
+        TrayectoriaAcademicaContextoBean contexto = new TrayectoriaAcademicaContextoBean();
+        contexto.setVistaGestor(true);
+
+        assertTrue(contexto.requiereSeleccionEstudianteGestor());
     }
 
     @Test

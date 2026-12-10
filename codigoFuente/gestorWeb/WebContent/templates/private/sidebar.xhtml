@@ -568,7 +568,7 @@
 												</sec:authorize>
 											</ui:fragment>
 											<li><h:link
-													outcome="/views/private/gestionAprendizaje/ExpedienteAlumnoBuscar.xhtml"
+													outcome="#{menuGestorBean.rutaMenuExpedienteAcademico}"
 													title="#{sistema.obtenerTexto('gw.gestionaprendizaje.expediente.titulo')}">
 													<i class="fa fa-solid fa-id-card"></i>
 													<span class="m-label">#{sistema.obtenerTexto('gw.gestionaprendizaje.expediente.titulo')}</span>
@@ -722,13 +722,13 @@
 													<span class="m-label">#{sistema.obtenerTexto('gw.sidebar.constancias')}</span>
 												</h:commandLink></li>
 											<li><h:link
-														outcome="/views/private/gestionAprendizaje/alumnoView/mallaCurricularAlumno.xhtml"
+														outcome="#{menuGestorBean.rutaMenuMallaCurricular}"
 													title="Mapa curricular dinámico">
 													<i class="fa fa-sitemap"></i>
 													<span class="m-label">Mapa curricular dinámico</span>
 												</h:link></li>
 											<li><h:link
-														outcome="/views/private/gestionAprendizaje/alumnoView/tablaCurricularAsistida.xhtml"
+														outcome="#{menuGestorBean.rutaMenuAsistenteCurricular}"
 													title="Asistente de inscripción y orientación educativa">
 													<i class="fa fa-table"></i>
 													<span class="m-label">Asistente de inscripción y orientación educativa</span>

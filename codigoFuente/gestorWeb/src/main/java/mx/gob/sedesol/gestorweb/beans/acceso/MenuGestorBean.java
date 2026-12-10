@@ -43,6 +43,10 @@ import mx.gob.sedesol.gestorweb.commons.utils.ObjectUtils;
 public class MenuGestorBean extends BaseBean {
 
 	private static final long serialVersionUID = 1L;
+	private static final String RUTA_BUSQUEDA_EXPEDIENTE = "/views/private/gestionAprendizaje/ExpedienteAlumnoBuscar.xhtml";
+	private static final String RUTA_EXPEDIENTE_ALUMNO = "/views/private/gestionAprendizaje/ExpedienteAlumno.xhtml";
+	private static final String RUTA_MALLA_CURRICULAR = "/views/private/gestionAprendizaje/alumnoView/mallaCurricularAlumno.xhtml";
+	private static final String RUTA_ASISTENTE_CURRICULAR = "/views/private/gestionAprendizaje/alumnoView/tablaCurricularAsistida.xhtml";
 
 	@ManagedProperty(value = "#{personaRolesService}")
 	private PersonaRolesService personaRolesService;
@@ -587,6 +591,35 @@ public class MenuGestorBean extends BaseBean {
 			}
 		}
 		return roles.get(0) != null && "Estudiante".equalsIgnoreCase(roles.get(0).getNombre());
+	}
+
+	/**
+	 * Los accesos del menu no llevan un expediente en la URL. El personal debe
+	 * seleccionar primero al estudiante, mientras que el estudiante abre su propio
+	 * expediente con un GET relativo al contexto de la aplicacion.
+	 */
+	public String getRutaMenuExpedienteAcademico() {
+		return rutaMenuExpedienteAcademico(esRolEstudianteActivo());
+	}
+
+	public String getRutaMenuMallaCurricular() {
+		return rutaMenuMallaCurricular(esRolEstudianteActivo());
+	}
+
+	public String getRutaMenuAsistenteCurricular() {
+		return rutaMenuAsistenteCurricular(esRolEstudianteActivo());
+	}
+
+	static String rutaMenuExpedienteAcademico(boolean estudiante) {
+		return estudiante ? RUTA_EXPEDIENTE_ALUMNO : RUTA_BUSQUEDA_EXPEDIENTE;
+	}
+
+	static String rutaMenuMallaCurricular(boolean estudiante) {
+		return estudiante ? RUTA_MALLA_CURRICULAR : RUTA_BUSQUEDA_EXPEDIENTE;
+	}
+
+	static String rutaMenuAsistenteCurricular(boolean estudiante) {
+		return estudiante ? RUTA_ASISTENTE_CURRICULAR : RUTA_BUSQUEDA_EXPEDIENTE;
 	}
 
 	public String navegaExpedienteGrupo() {

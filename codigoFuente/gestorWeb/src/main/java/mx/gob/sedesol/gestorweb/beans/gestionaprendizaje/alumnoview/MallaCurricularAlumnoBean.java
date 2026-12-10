@@ -213,6 +213,11 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 		nodosProgramaDetalle = new HashMap<>();
 
 		trayectoriaAcademicaContextoBean.validarUsuarioAutenticado(getUsuarioEnSession());
+		if (trayectoriaAcademicaContextoBean.requiereSeleccionEstudianteGestor()) {
+			NavegacionCurricularUtil.redirigirRelativo(
+					"/views/private/gestionAprendizaje/ExpedienteAlumnoBuscar.xhtml");
+			return;
+		}
 		Long idPersona = trayectoriaAcademicaContextoBean.resolverIdPersonaObjetivo(idPersonaEnSesion());
 		idPersonaObjetivo = idPersona;
 		vistaGestor = trayectoriaAcademicaContextoBean.isVistaGestor();

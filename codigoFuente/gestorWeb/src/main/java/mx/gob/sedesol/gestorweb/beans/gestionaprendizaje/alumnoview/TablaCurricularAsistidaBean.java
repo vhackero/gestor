@@ -158,6 +158,11 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         inscripcionesActualesResumen = null;
         try {
             trayectoriaAcademicaContextoBean.validarUsuarioAutenticado(getUsuarioEnSession());
+            if (trayectoriaAcademicaContextoBean.requiereSeleccionEstudianteGestor()) {
+                NavegacionCurricularUtil.redirigirRelativo(
+                        "/views/private/gestionAprendizaje/ExpedienteAlumnoBuscar.xhtml");
+                return;
+            }
             Long idPersona = trayectoriaAcademicaContextoBean.resolverIdPersonaObjetivo(idPersonaEnSesion());
             idPersonaObjetivo = idPersona;
             vistaGestor = trayectoriaAcademicaContextoBean.isVistaGestor();

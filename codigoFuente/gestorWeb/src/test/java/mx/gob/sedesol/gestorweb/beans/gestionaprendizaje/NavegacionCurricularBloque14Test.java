@@ -133,17 +133,31 @@ public class NavegacionCurricularBloque14Test {
     }
 
     @Test
-    public void menuYLecturaHistoricaNoConservanAccionesDeNavegacionDelAsistente() throws Exception {
+    public void menuMantieneGetRelativoYResuelveElDestinoPorRol() throws Exception {
         String menu = leer("WebContent/templates/private/sidebar.xhtml");
         assertFalse(menu.contains("action=\"#{menuGestorBean.navegaExpedienteAlumoBuscar}"));
         assertFalse(menu.contains("action=\"#{menuGestorBean.navegaMallaCurricularAlumno}"));
         assertFalse(menu.contains("action=\"#{menuGestorBean.navegaTablaCurricularAsistida}"));
-        assertTrue(menu.contains("outcome=\"/views/private/gestionAprendizaje/ExpedienteAlumnoBuscar.xhtml\""));
+        assertTrue(menu.contains("outcome=\"#{menuGestorBean.rutaMenuExpedienteAcademico}\""));
+        assertTrue(menu.contains("outcome=\"#{menuGestorBean.rutaMenuMallaCurricular}\""));
+        assertTrue(menu.contains("outcome=\"#{menuGestorBean.rutaMenuAsistenteCurricular}\""));
 
         String historial = leer("WebContent/views/private/gestionAprendizaje/ExpedienteAlumno.xhtml");
         assertFalse(historial.contains("action=\"#{expedienteAlumnoBean.navegaMallaCurricularAlumno}"));
         assertFalse(historial.contains("action=\"#{expedienteAlumnoBean.navegaAsistenteCurricular}"));
         assertFalse(historial.contains("action=\"#{expedienteAlumnoBean.cancelar}"));
+    }
+
+    @Test
+    public void mallaYAsistenteRedirigenABusquedaSiElGestorNoSeleccionoExpediente() throws Exception {
+        for (String bean : Arrays.asList(
+                "src/main/java/mx/gob/sedesol/gestorweb/beans/gestionaprendizaje/alumnoview/MallaCurricularAlumnoBean.java",
+                "src/main/java/mx/gob/sedesol/gestorweb/beans/gestionaprendizaje/alumnoview/TablaCurricularAsistidaBean.java")) {
+            String contenido = leer(bean);
+            assertTrue(contenido.contains("requiereSeleccionEstudianteGestor()"), bean);
+            assertTrue(contenido.contains("NavegacionCurricularUtil.redirigirRelativo("), bean);
+            assertTrue(contenido.contains("/views/private/gestionAprendizaje/ExpedienteAlumnoBuscar.xhtml"), bean);
+        }
     }
 
     @Test

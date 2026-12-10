@@ -115,6 +115,11 @@ public class TrayectoriaAcademicaContextoBean implements Serializable {
         return idPersonaObjetivo != null;
     }
 
+    /** Un gestor no puede evaluar Malla ni Asistente sin haber elegido expediente. */
+    public boolean requiereSeleccionEstudianteGestor() {
+        return vistaGestor && !tienePersonaObjetivo();
+    }
+
     /** Evita reutilizar el expediente al cambiar la persona autenticada. */
     public void validarUsuarioAutenticado(UsuarioSessionDTO usuarioSession) {
         if (usuarioSession == null || usuarioSession.getIdPersona() == null) {
