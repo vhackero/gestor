@@ -379,6 +379,20 @@ Pruebas de ruta de servicio/presentación:
 | `ResumenAvanceEvaluacionCurricularV2Test#resumeUnaSolaVezLaUdPublicadaEnAmbosBloquesYSeparaElAdeudo` | Una UD publicada en B1/B2 no duplica UD ni créditos; una baja no incrementa adeudos. |
 | `ResumenAvanceCurricularV2ConsumidoresTest#situacionYMapaConsumenElMismoResumenV2` | Situación y Mapa muestran las mismas UD, créditos y adeudos del resultado V2. |
 
+### Regresión de cierre 16-0
+
+Ejecutada sin filtros sobre el estado que se versionó en `ace04962`:
+
+```bash
+cd codigoFuente/basegestor && mvn -q clean install
+cd codigoFuente/gestorWeb && mvn -q clean test
+```
+
+| Módulo | Surefire literal |
+|---|---|
+| `basegestor` | `Tests run: 920, Failures: 0, Errors: 0, Skipped: 0` |
+| `gestorWeb` | `Tests run: 152, Failures: 0, Errors: 0, Skipped: 0` |
+
 ## Tabla de control 16-7
 
 | ID | Origen | Acción | Causa | Prueba / evidencia | Estado |
