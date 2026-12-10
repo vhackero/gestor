@@ -599,7 +599,8 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
         orden = preseleccionarObligatoriasPendientesPorBajaAutorizada(unidades, contexto, limite, orden);
         orden = preseleccionarObligatoriasAnterioresNuncaInscritas(unidades, referenciaRn69, limite, orden);
         if (!Boolean.TRUE.equals(contexto.getRestriccionCuatroOMasReprobadas())) {
-            preseleccionarObligatoriasDelSemestre(unidades, semestreAInscribir, limite, orden);
+            orden = preseleccionarObligatoriasDelSemestre(unidades, semestreAInscribir, limite, orden);
+            preseleccionarOptativasRequeridasPendientesPorBajaAutorizada(unidades, contexto, limite, orden);
         }
     }
 
@@ -697,7 +698,7 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
         return orden;
     }
 
-    private void preseleccionarObligatoriasDelSemestre(List<UnidadDecisionInscripcionDTO> unidades,
+    private int preseleccionarObligatoriasDelSemestre(List<UnidadDecisionInscripcionDTO> unidades,
             int semestreAInscribir, int limite, int ordenInicial) {
         List<UnidadDecisionInscripcionDTO> candidatas = new ArrayList<UnidadDecisionInscripcionDTO>();
         for (UnidadDecisionInscripcionDTO unidad : unidades) {
@@ -713,6 +714,38 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
             unidad.setOrdenPreseleccion(Integer.valueOf(orden++));
             unidad.setPrioridad("Semestre de referencia");
         }
+        return orden;
+    }
+
+    /**
+     * RN-4.2 b y RN-7.1.1. Una optativa requerida afectada por una baja
+     * autorizada se atiende antes de proponer optativas nuevas. Se ejecuta
+     * después de las obligatorias para no desplazar la carga prioritaria.
+     */
+    private int preseleccionarOptativasRequeridasPendientesPorBajaAutorizada(
+            List<UnidadDecisionInscripcionDTO> unidades, AsistenteInscripcionContextoDTO contexto,
+            int limite, int ordenInicial) {
+        if (contexto == null || contexto.getPendientesPlan() == null
+                || valor(contexto.getPendientesPlan().getOptativasFaltantes()) <= 0) return ordenInicial;
+        List<UnidadDecisionInscripcionDTO> candidatas = new ArrayList<UnidadDecisionInscripcionDTO>();
+        for (UnidadDecisionInscripcionDTO unidad : unidades) {
+            if (Boolean.TRUE.equals(unidad.getPreseleccionada()) || unidad.getTipoUd() == null
+                    || !InscripcionUtils.esMateriaOptativa(unidad.getTipoUd())) continue;
+            if (Boolean.TRUE.equals(unidad.getOfertada()) && !esUnidadAcreditada(unidad)
+                    && !esUnidadEnCurso(unidad) && esElegibleParaPreseleccion(unidad)
+                    && esUnidadPendientePorBajaAutorizada(unidad, contexto)) {
+                candidatas.add(unidad);
+            }
+        }
+        ordenarParaPreseleccion(candidatas);
+        int orden = ordenInicial;
+        for (UnidadDecisionInscripcionDTO unidad : candidatas) {
+            if (orden > limite) break;
+            unidad.setPreseleccionada(Boolean.TRUE);
+            unidad.setOrdenPreseleccion(Integer.valueOf(orden++));
+            unidad.setPrioridad("Recuperación (baja autorizada)");
+        }
+        return orden;
     }
 
     /**

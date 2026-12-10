@@ -145,8 +145,14 @@ d. No es un bloqueo meramente visual.
 | `AsistenteInscripcionPrioridadesTest#bloque16Rn42OrdenaBajaAutorizadaEntreAdeudoYNuncaInscrita` | Verifica los tres grupos y su orden. |
 | `AsistenteInscripcionPrioridadesTest#bloque16Rn42BloqueaConfirmacionSiOmiteAnteriorNuncaInscrita` | Verifica el motivo bloqueante y la clave de la UD omitida. |
 
-Falta la ejecución con los expedientes funcionales solicitados y el ajuste de
-la prioridad de optativas pendientes por baja frente a optativas nuevas.
+Las optativas requeridas pendientes por baja autorizada se incorporan después
+de las obligatorias preseleccionadas y antes de cualquier optativa nueva. La
+regla sólo opera cuando aún faltan optativas requeridas; por ello no desplaza
+una obligatoria ni convierte una optativa adicional en prioritaria.
+
+| Evidencia adicional | Resultado |
+|---|---|
+| `AsistenteInscripcionPrioridadesTest#bloque16Rn42PreseleccionaOptativaConBajaDespuesDeObligatoriasYAntesDeNueva` | La optativa pendiente por baja queda después de la obligatoria y antes de la optativa nueva, que no se preselecciona. |
 
 ### Regresión del subbloque 16-R2
 

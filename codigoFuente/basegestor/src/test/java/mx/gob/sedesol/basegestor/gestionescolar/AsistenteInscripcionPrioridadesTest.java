@@ -840,6 +840,40 @@ public class AsistenteInscripcionPrioridadesTest {
     }
 
     @Test
+    public void bloque16Rn42PreseleccionaOptativaConBajaDespuesDeObligatoriasYAntesDeNueva() throws Exception {
+        AsistenteInscripcionServiceImpl servicio = new AsistenteInscripcionServiceImpl();
+        UnidadDecisionInscripcionDTO obligatoria = unidadPreseleccion(1L, "OBL", "OBLIGATORIA", 5, 1, "POR_CURSAR");
+        UnidadDecisionInscripcionDTO recuperacion = unidadPreseleccion(2L, "OPT-BAJA", "OPTATIVA", 3, 1, "POR_CURSAR");
+        UnidadDecisionInscripcionDTO nueva = unidadPreseleccion(3L, "OPT-NUEVA", "OPTATIVA", 5, 2, "POR_CURSAR");
+        AsistenteInscripcionContextoDTO contexto = new AsistenteInscripcionContextoDTO();
+        contexto.setContextoBase(new InscripcionContextoDTO());
+        contexto.setPendientesPlan(new mx.gob.sedesol.basegestor.commons.dto.gestionescolar.PendientesPlanDTO());
+        contexto.getPendientesPlan().setOptativasFaltantes(Integer.valueOf(1));
+        EstadoAcademicoDTO estado = new EstadoAcademicoDTO();
+        InscripcionBajasDTO bajaAutorizada = new InscripcionBajasDTO();
+        bajaAutorizada.setIdPrograma(Long.valueOf(2L));
+        bajaAutorizada.setClavePrograma("OPT-BAJA");
+        bajaAutorizada.setTipoBaja("Baja parcial");
+        estado.setMateriasBajas(Collections.singletonList(bajaAutorizada));
+        contexto.getContextoBase().setEstadoAcademico(estado);
+
+        Method obligatorias = AsistenteInscripcionServiceImpl.class.getDeclaredMethod(
+                "preseleccionarObligatoriasDelSemestre", List.class, Integer.TYPE, Integer.TYPE, Integer.TYPE);
+        Method optativas = AsistenteInscripcionServiceImpl.class.getDeclaredMethod(
+                "preseleccionarOptativasRequeridasPendientesPorBajaAutorizada", List.class,
+                AsistenteInscripcionContextoDTO.class, Integer.TYPE, Integer.TYPE);
+        obligatorias.setAccessible(true); optativas.setAccessible(true);
+        List<UnidadDecisionInscripcionDTO> unidades = Arrays.asList(obligatoria, recuperacion, nueva);
+        int orden = ((Integer) obligatorias.invoke(servicio, unidades, 5, 3, 1)).intValue();
+        optativas.invoke(servicio, unidades, contexto, 3, orden);
+
+        assertEquals(obligatoria.getOrdenPreseleccion(), Integer.valueOf(1));
+        assertEquals(recuperacion.getOrdenPreseleccion(), Integer.valueOf(2));
+        assertEquals(recuperacion.getPrioridad(), "Recuperación (baja autorizada)");
+        assertFalse(Boolean.TRUE.equals(nueva.getPreseleccionada()));
+    }
+
+    @Test
     public void bloque16Rn42BloqueaConfirmacionSiOmiteAnteriorNuncaInscrita() throws Exception {
         AsistenteInscripcionServiceImpl servicio = new AsistenteInscripcionServiceImpl();
         AsistenteInscripcionContextoDTO contexto = new AsistenteInscripcionContextoDTO();
