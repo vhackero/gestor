@@ -17,7 +17,6 @@ import org.springframework.security.access.PermissionEvaluator;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.web.access.WebInvocationPrivilegeEvaluator;
 import org.springframework.security.core.GrantedAuthority;
-import org.springframework.security.web.DefaultRedirectStrategy;
 import org.springframework.security.web.RedirectStrategy;
 import org.springframework.security.web.authentication.SavedRequestAwareAuthenticationSuccessHandler;
 import org.springframework.stereotype.Component;
@@ -42,7 +41,7 @@ import mx.gob.sedesol.gestorweb.config.listener.SessionCounterListener;
 public class AuthSuccessHandler extends SavedRequestAwareAuthenticationSuccessHandler {
 
 	private final Logger log = Logger.getLogger(AuthSuccessHandler.class);
-	private RedirectStrategy redirectStrategy = new DefaultRedirectStrategy();
+	private RedirectStrategy redirectStrategy = AuthSuccessHandler::redirigirEnMismoOrigen;
 	
 	@Autowired
 	private BitacoraEntradaSistemaService bitacoraEntradaSistemaService;
@@ -129,6 +128,15 @@ public class AuthSuccessHandler extends SavedRequestAwareAuthenticationSuccessHa
     }
     **/
  
+    static void redirigirEnMismoOrigen(HttpServletRequest request, HttpServletResponse response, String ruta)
+            throws IOException {
+        // sendRedirect puede convertir la ruta en una URL con el esquema interno del proxy.
+        String destino = response.encodeRedirectURL(request.getContextPath() + ruta);
+        response.setStatus(HttpServletResponse.SC_FOUND);
+        response.setHeader("Location", destino);
+        response.flushBuffer();
+    }
+
     String resolverVistaInicial(HttpServletRequest request, Authentication authentication) {
         try {
             String valor = parametroSistemaService.obtenerParametro(VistaInicialLogin.PARAMETRO);
