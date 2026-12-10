@@ -69,6 +69,7 @@ import mx.gob.sedesol.basegestor.service.gestionescolar.v2.ConfiguracionEvaluaci
 import mx.gob.sedesol.basegestor.service.gestionescolar.v2.ContextoEvaluacionCurricularV2Adapter;
 import mx.gob.sedesol.basegestor.service.gestionescolar.v2.EvaluacionCurricularV2Service;
 import mx.gob.sedesol.basegestor.service.gestionescolar.v2.TrazabilidadEvaluacionCurricularV2Service;
+import mx.gob.sedesol.basegestor.service.impl.gestionescolar.v2.VerificadorEsquemaTrazabilidadCurricularV2;
 import mx.gob.sedesol.basegestor.service.inscripcion.InscripcionPreviaMateriasService;
 import mx.gob.sedesol.basegestor.service.planesyprogramas.FichaDescProgramaService;
 import mx.gob.sedesol.basegestor.service.planesyprogramas.MallaCurricularService;
@@ -111,6 +112,9 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
 
     @Autowired
     private TrazabilidadEvaluacionCurricularV2Service trazabilidadEvaluacionCurricularV2Service;
+
+    @Autowired(required = false)
+    private VerificadorEsquemaTrazabilidadCurricularV2 verificadorEsquemaTrazabilidadCurricularV2;
 
     @Override
     public AsistenteInscripcionContextoDTO obtenerContextoAsistido(Long idPersona) throws InscripcionException {
@@ -400,7 +404,9 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
                 .construirDesdeAsistente(contextoVigente);
         contextoSombra.setVersionReglas(configuracion.getVersionReglas());
         resultado = evaluacionCurricularV2Service.evaluarSombra(contextoSombra);
-        if (Boolean.TRUE.equals(configuracion.getTrazabilidadSombraHabilitada())) {
+        if (Boolean.TRUE.equals(configuracion.getTrazabilidadSombraHabilitada())
+                && (verificadorEsquemaTrazabilidadCurricularV2 == null
+                        || verificadorEsquemaTrazabilidadCurricularV2.estaDisponible())) {
             try {
                 trazabilidadEvaluacionCurricularV2Service.registrarSombra(contextoSombra, resultado);
             } catch (RuntimeException ex) {

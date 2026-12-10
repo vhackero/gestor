@@ -167,11 +167,24 @@ por ambiente. Incluye 39, 40, 90, R101, R102 y el rollback documental.
 ### 15-R7. Ajuste de trazabilidad posterior a `20ab3d83`
 
 Los scripts 39 y 40 no se modificaron despues de `20ab3d83`: siguen siendo la
-fuente de las cuatro tablas RN 9.5. El cambio posterior es el verificador de
-arranque del Bloque 15, que advierte sin bloquear si falta alguna tabla y
-remite a 39/40. La persistencia sombra permanece aislada: se invoca solo con
-`trazabilidadSombraHabilitada`; en el Asistente una falla se captura y no
-interrumpe el flujo. No se confunde con las tablas retiradas.
+fuente de las cuatro tablas RN 9.5. La trazabilidad queda habilitada por omision
+con `V2_TRAZABILIDAD_SOMBRA_HABILITADA=true`, pero no se intenta ninguna escritura
+si el verificador detecta que falta una de las cuatro tablas. El resultado se
+guarda en cache por proceso, por lo que no se consulta `DatabaseMetaData` en cada
+evaluacion. Tanto el Asistente como el diagnostico E2E respetan la misma guarda.
+
+La persistencia usa el `id_plan` del contexto curricular como identidad del
+programa evaluado; no deriva el plan desde una ficha de UD. La traza conserva
+ademas el `id_programa` de cada UD en `tbl_evaluacion_curricular_ud_v2`.
+La ausencia de tablas, una falla de persistencia o un parametro deshabilitado no
+interrumpen el modo sombra ni cambian una decision curricular.
+
+| Prueba | Evidencia |
+|---|---|
+| `VerificadorEsquemaTrazabilidadCurricularV2Test#autorizaPersistenciaCuandoLasCuatroTablasExisten` | Las cuatro tablas habilitan el registro. |
+| `VerificadorEsquemaTrazabilidadCurricularV2Test#noAutorizaPersistenciaCuandoFaltaUnaTablaYConservaElResultadoEnCache` | Una tabla ausente impide la escritura y la consulta se cachea. |
+| `AsistenteInscripcionPrioridadesTest#trazabilidadSombraSeOmiteCuandoElEsquemaV2NoEstaDisponible` | El Asistente evalua sin llamar al servicio de persistencia cuando falta el esquema. |
+| `AsistenteInscripcionPrioridadesTest#trazabilidadSombraSeRegistraCuandoElEsquemaV2EstaDisponible` | El Asistente registra solo cuando el esquema esta disponible. |
 
 ### 15-R8. Operación segura de R102
 

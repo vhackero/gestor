@@ -31,12 +31,36 @@ public class VerificadorEsquemaTrazabilidadCurricularV2 {
     @Autowired(required = false)
     private DataSource dataSource;
 
+    /** Resultado cacheado para no consultar metadatos en cada evaluacion. */
+    private volatile Boolean trazabilidadDisponible;
+
     @PostConstruct
     public void verificarAlArrancar() {
+        trazabilidadDisponible = Boolean.valueOf(verificarDisponibilidad());
+    }
+
+    /**
+     * La ausencia del esquema de auditoria no puede bloquear la consulta del
+     * asistente. El valor se calcula una vez y se conserva durante el proceso.
+     */
+    public boolean estaDisponible() {
+        Boolean disponible = trazabilidadDisponible;
+        if (disponible == null) {
+            synchronized (this) {
+                if (trazabilidadDisponible == null) {
+                    trazabilidadDisponible = Boolean.valueOf(verificarDisponibilidad());
+                }
+                disponible = trazabilidadDisponible;
+            }
+        }
+        return Boolean.TRUE.equals(disponible);
+    }
+
+    private boolean verificarDisponibilidad() {
         if (dataSource == null) {
             LOGGER.warn("[MOTOR_CURRICULAR_V2] No se verifico la trazabilidad RN 9.5: DataSource no disponible. "
                     + "La evaluacion en modo sombra continua sin persistencia.");
-            return;
+            return false;
         }
         try {
             Set<String> faltantes = tablasFaltantes(dataSource);
@@ -45,10 +69,13 @@ public class VerificadorEsquemaTrazabilidadCurricularV2 {
                         + ". Aplicar codigoFuente/bd/39_fase0_evaluacion_curricular_v2_sombra_20261005.sql y "
                         + "codigoFuente/bd/40_fase1d_trazabilidad_evaluacion_curricular_v2_20261006.sql. "
                         + "La evaluacion en modo sombra continua sin bloquear la consulta.");
+                return false;
             }
+            return true;
         } catch (Exception e) {
             LOGGER.warn("[MOTOR_CURRICULAR_V2] No fue posible verificar el esquema de trazabilidad RN 9.5. "
                     + "La evaluacion en modo sombra continua sin bloquear la consulta.", e);
+            return false;
         }
     }
 
@@ -78,5 +105,6 @@ public class VerificadorEsquemaTrazabilidadCurricularV2 {
 
     public void setDataSource(DataSource dataSource) {
         this.dataSource = dataSource;
+        this.trazabilidadDisponible = null;
     }
 }

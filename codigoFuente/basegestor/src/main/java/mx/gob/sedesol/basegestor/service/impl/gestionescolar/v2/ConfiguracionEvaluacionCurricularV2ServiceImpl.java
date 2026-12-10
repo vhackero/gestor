@@ -31,10 +31,10 @@ public class ConfiguracionEvaluacionCurricularV2ServiceImpl implements Configura
         configuracion.setVersionReglas(obtenerPropiedad("REGLAS_V2_VERSION", REGLAS_V2_VERSION));
         configuracion.setEvaluacionV2Habilitada(obtenerBooleano("EVALUACION_V2_HABILITADA", true));
         configuracion.setModoSombra(obtenerBooleano("REGLAS_V2_MODO_SOMBRA", true));
-        // La evaluacion en sombra es de lectura. La bitacora se activa solo en
-        // ambientes que ya cuenten con sus tablas aditivas.
+        // La bitacora se solicita por omision; el verificador de esquema evita
+        // cualquier escritura cuando las tablas aditivas no estan disponibles.
         configuracion.setTrazabilidadSombraHabilitada(obtenerBooleano(
-                "V2_TRAZABILIDAD_SOMBRA_HABILITADA", false));
+                "V2_TRAZABILIDAD_SOMBRA_HABILITADA", true));
         configuracion.setCtr01PeriodoInicio(obtenerPropiedad("CTR01_PERIODO_INICIO", CTR01_PERIODO_INICIO));
         configuracion.setCtr01SemestreObjetivo(obtenerEntero("CTR01_SEMESTRE_OBJETIVO", CTR01_SEMESTRE_OBJETIVO));
         ParametrosCurricularesV2DTO parametros = new ParametrosCurricularesV2DTO();

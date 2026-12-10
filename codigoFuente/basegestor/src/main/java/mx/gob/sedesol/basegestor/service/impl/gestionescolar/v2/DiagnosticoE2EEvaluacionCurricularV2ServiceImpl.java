@@ -28,6 +28,7 @@ public class DiagnosticoE2EEvaluacionCurricularV2ServiceImpl implements Diagnost
     @Autowired private ContextoEvaluacionCurricularV2Adapter adaptador;
     @Autowired private EvaluacionCurricularV2Service evaluador;
     @Autowired private TrazabilidadEvaluacionCurricularV2Service trazabilidad;
+    @Autowired(required = false) private VerificadorEsquemaTrazabilidadCurricularV2 verificadorEsquemaTrazabilidad;
 
     @Override
     @Transactional(readOnly = true)
@@ -48,7 +49,8 @@ public class DiagnosticoE2EEvaluacionCurricularV2ServiceImpl implements Diagnost
         contexto.setVersionReglas(cfg.getVersionReglas());
         ResultadoEvaluacionCurricularV2DTO resultado = evaluador.evaluarSombra(contexto);
         Long idEvaluacion = null;
-        if (Boolean.TRUE.equals(cfg.getTrazabilidadSombraHabilitada())) {
+        if (Boolean.TRUE.equals(cfg.getTrazabilidadSombraHabilitada())
+                && (verificadorEsquemaTrazabilidad == null || verificadorEsquemaTrazabilidad.estaDisponible())) {
             idEvaluacion = trazabilidad.registrarSombra(contexto, resultado);
         }
         String despues = huellaOrigen(origen);
