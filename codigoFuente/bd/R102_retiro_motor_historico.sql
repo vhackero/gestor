@@ -75,6 +75,7 @@ BEGIN
     SELECT objetos_dependientes + COUNT(*) INTO objetos_dependientes
       FROM information_schema.routines
      WHERE routine_schema = DATABASE()
+       AND routine_name <> 'validar_retiro_motor_historico'
        AND LOWER(routine_definition) REGEXP 'tbl_caso_|rel_patron_|cat_tipo_caso_academico|cat_motivo_restriccion|cat_criterio_operativo|cat_accion_operativa|cat_mensaje_institucional_contextual|cat_viabilidad_tecnica';
     SELECT objetos_dependientes + COUNT(*) INTO objetos_dependientes
       FROM information_schema.triggers
@@ -88,7 +89,7 @@ END$$
 DELIMITER ;
 
 CALL validar_retiro_motor_historico();
-DROP PROCEDURE validar_retiro_motor_historico;
+DROP PROCEDURE IF EXISTS validar_retiro_motor_historico;
 
 -- Dependientes primero. IF EXISTS evita una segunda falla operativa, pero la
 -- prevalidacion anterior exige que el inventario completo exista al iniciar.
@@ -137,3 +138,8 @@ SELECT COUNT(*) AS trazabilidad_v2_faltante
   LEFT JOIN information_schema.tables t
     ON t.table_schema = DATABASE() AND t.table_name = requeridas.tabla
  WHERE t.table_name IS NULL;
+
+-- Limpieza defensiva para una reejecucion posterior a un aborto de la
+-- prevalidacion. Si el cliente interrumpe por SIGNAL, ejecutar esta sentencia
+-- de forma aislada antes de volver a lanzar R102.
+DROP PROCEDURE IF EXISTS validar_retiro_motor_historico;
