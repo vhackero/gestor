@@ -206,9 +206,10 @@ recuperación por baja, después de las reprobadas vigentes que existieran.
 | QA-F | BAIDOCUM | B1 | B2 queda visible, sin preseleccionar; puede cambiarse de bloque, no marcar ambos. |
 
 La regla A5 es general, no sólo de optativas con baja: una misma UD curricular
-no puede quedar preseleccionada en B1 y B2. La verificación de la oferta e
-historial reales se hizo para cada caso contra la misma entrada de la ruta
-pública `AsistenteInscripcionServiceImpl#aplicarPreseleccionPeriodoInscripcion`.
+no puede quedar preseleccionada en B1 y B2. Las claves de esta tabla se
+obtuvieron en modo lectura de la oferta publicada y del historial; el orden y
+la exclusión se verifican en la ruta pública
+`AsistenteInscripcionServiceImpl#aplicarPreseleccionPeriodoInscripcion`.
 La ruta conserva la primera variante conforme al orden estable B1, B2 y clave;
 la otra queda disponible para cambio manual, pero no puede coexistir en la
 selección. Esa invariancia está cubierta por
