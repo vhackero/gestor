@@ -124,6 +124,32 @@ public class Bloque1FundamentosRn20261105Test {
         assertEquals(resultado.getValor(), Integer.valueOf(2));
         assertTrue(resultado.getPeriodosContados().contains("2027-1"));
     }
+
+    @Test public void rn69V128UsaLaObligatoriaFormalMasAltaNoPeriodosNiOptativas() {
+        UnidadEvaluacionCurricularV2DTO obligatoriaSegundo = unidad(1L, 2, EstadoUnidadCurricularV2.ACREDITADA, false);
+        obligatoriaSegundo.setClave("OB2"); obligatoriaSegundo.getIntentosAcreditacion().add(intento(1L, "2025-1", EstadoIntentoAcreditacionV2.ACREDITADO));
+        UnidadEvaluacionCurricularV2DTO optativaCuarto = unidad(2L, 4, EstadoUnidadCurricularV2.ACREDITADA, false);
+        optativaCuarto.setClave("OPT4"); optativaCuarto.setTipoUd("Optativa"); optativaCuarto.getIntentosAcreditacion().add(intento(2L, "2026-1", EstadoIntentoAcreditacionV2.ACREDITADO));
+        UnidadEvaluacionCurricularV2DTO recursamientoSegundo = unidad(3L, 2, EstadoUnidadCurricularV2.REPROBADA, false);
+        recursamientoSegundo.getIntentosAcreditacion().add(intento(3L, "2025-1", EstadoIntentoAcreditacionV2.REPROBADO));
+        recursamientoSegundo.getIntentosAcreditacion().add(intento(3L, "2026-2", EstadoIntentoAcreditacionV2.EN_CURSO));
+        SemestreReferenciaV2DTO resultado = new SemestreReferenciaV2ServiceImpl().calcular("2027-1", Integer.valueOf(8),
+                new ArrayList<PeriodoTrayectoriaV2DTO>(), java.util.Arrays.asList(obligatoriaSegundo, optativaCuarto, recursamientoSegundo), null);
+        assertEquals(resultado.getValor(), Integer.valueOf(3));
+        assertTrue(resultado.getPeriodosContados().contains("2025-1:OB2:S2"));
+        assertFalse(resultado.getPeriodosContados().contains("2026-1:OB2:S4"));
+    }
+
+    @Test public void rn69V128ExcluyeBajaTemporalYPendienteSinInscripcion() {
+        UnidadEvaluacionCurricularV2DTO obligatoriaCuarto = unidad(4L, 4, EstadoUnidadCurricularV2.BAJA_TEMPORAL, false);
+        obligatoriaCuarto.getIntentosAcreditacion().add(intento(4L, "2026-1", EstadoIntentoAcreditacionV2.BAJA_TEMPORAL));
+        PeriodoTrayectoriaV2DTO temporal = periodo("2026-1", true, true);
+        SemestreReferenciaV2DTO resultado = new SemestreReferenciaV2ServiceImpl().calcular("2027-1", Integer.valueOf(8),
+                java.util.Arrays.asList(temporal), java.util.Arrays.asList(obligatoriaCuarto), null);
+        assertEquals(resultado.getValor(), Integer.valueOf(1));
+        assertTrue(resultado.getPeriodosExcluidos().contains("SIN_INSCRIPCION_OBLIGATORIA_COMPUTABLE"));
+    }
+    private IntentoAcreditacionUnidadV2DTO intento(Long id, String periodo, EstadoIntentoAcreditacionV2 estado) { IntentoAcreditacionUnidadV2DTO r = new IntentoAcreditacionUnidadV2DTO(); r.setIdPrograma(id); r.setPeriodo(periodo); r.setEstado(estado); return r; }
     private PeriodoTrayectoriaV2DTO periodo(String valor, boolean formal, boolean bajaTemporal) { PeriodoTrayectoriaV2DTO p = new PeriodoTrayectoriaV2DTO(); p.setPeriodo(valor); p.setInscripcionFormal(Boolean.valueOf(formal)); p.setParticipacionGrupo(Boolean.valueOf(formal)); p.setCalificacionFinal(Boolean.valueOf(formal && !bajaTemporal)); p.setBajaTemporalCompleta(Boolean.valueOf(bajaTemporal)); return p; }
     private ContextoEvaluacionCurricularV2DTO base() { ContextoEvaluacionCurricularV2DTO c = new ContextoEvaluacionCurricularV2DTO(); c.setPeriodoNormativo("2027-2"); c.setSemestreReferencia(Integer.valueOf(5)); c.setAmbitoRnPe2024_2027("APLICA"); c.setFechaEvaluacion(new Date(0)); c.setActividadAcademicaComprobada(Boolean.TRUE); c.setPermanenciaDentroLimiteComprobada(Boolean.TRUE); c.setSeriacionComprobada(Boolean.TRUE); c.setEstructuraProgramaEducativoComprobada(Boolean.TRUE); c.setSancionImpedimentoConocida(Boolean.TRUE); c.setSancionImpedimentoRegistrada(Boolean.FALSE); return c; }
     private UnidadEvaluacionCurricularV2DTO unidad(Long id, int semestre, EstadoUnidadCurricularV2 estado, boolean oferta) { UnidadEvaluacionCurricularV2DTO u = new UnidadEvaluacionCurricularV2DTO(); u.setIdPrograma(id); u.setClave("OB" + id); u.setTipoUd("Obligatoria"); u.setSemestre(Integer.valueOf(semestre)); u.setEstado(estado); u.setOfertada(Boolean.valueOf(oferta)); u.setCupoDisponibleConocido(Boolean.TRUE); u.setSeleccionableOrigen(Boolean.valueOf(oferta)); return u; }

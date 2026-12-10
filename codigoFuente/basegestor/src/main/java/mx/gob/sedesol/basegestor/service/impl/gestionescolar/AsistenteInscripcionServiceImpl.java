@@ -604,18 +604,13 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
 
     private int calcularSemestreReferenciaRn69(AsistenteInscripcionContextoDTO contexto,
             Map<Long, UbicacionCurricular> ubicacionesPlan) {
-        int ultimoSemestreMapa = 0;
-        if (ubicacionesPlan != null) {
-            for (UbicacionCurricular ubicacion : ubicacionesPlan.values()) {
-                Integer semestre = ubicacion == null ? null : ubicacion.getSemestre();
-                if (semestre != null) ultimoSemestreMapa = Math.max(ultimoSemestreMapa, semestre.intValue());
-            }
-        }
-        if (ultimoSemestreMapa < 1) ultimoSemestreMapa = DURACION_NOMINAL_LICENCIATURA_SEMESTRES;
+        // RN-6.9 se resuelve exclusivamente con el adaptador común: historial
+        // de obligatorias ubicadas en el mapa, no con periodos transcurridos.
+        mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.ContextoEvaluacionCurricularV2DTO evaluacion =
+                new mx.gob.sedesol.basegestor.service.impl.gestionescolar.v2.ContextoEvaluacionCurricularV2AdapterImpl()
+                        .construirDesdeAsistente(contexto);
         mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.SemestreReferenciaV2DTO referencia =
-                new mx.gob.sedesol.basegestor.service.impl.gestionescolar.v2.SemestreReferenciaV2ServiceImpl()
-                        .calcular(contexto.getPeriodoActivo(), Integer.valueOf(ultimoSemestreMapa),
-                                contexto.getPeriodosTrayectoriaV2(), null);
+                evaluacion.getDetalleSemestreReferencia();
         return referencia.getValor() == null ? 1 : referencia.getValor().intValue();
     }
 

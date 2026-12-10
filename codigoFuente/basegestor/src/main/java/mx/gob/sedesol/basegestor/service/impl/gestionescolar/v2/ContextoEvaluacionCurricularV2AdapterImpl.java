@@ -65,8 +65,10 @@ public class ContextoEvaluacionCurricularV2AdapterImpl implements ContextoEvalua
         marcarReprobacionesVigentes(resultado, contextoInscripcion);
         resultado.setSemestreMaximoCandidatas(obtenerSemestreMaximo(resultado.getUnidades()));
         SemestreReferenciaV2DTO referencia = new SemestreReferenciaV2ServiceImpl().calcular(periodoActivo,
-                obtenerSemestreMaximo(resultado.getUnidades()), resultado.getPeriodosTrayectoria(), null);
+                obtenerSemestreMaximo(resultado.getUnidades()), resultado.getPeriodosTrayectoria(),
+                resultado.getUnidades(), null);
         resultado.setDetalleSemestreReferencia(referencia);
+        resultado.setSemestreReferencia(referencia.getValor());
         resultado.setHuellaOferta(construirHuella(periodoActivo, resultado.getUnidades()));
         return resultado;
     }
@@ -96,9 +98,9 @@ public class ContextoEvaluacionCurricularV2AdapterImpl implements ContextoEvalua
         resultado.setSemestreMaximoCandidatas(obtenerSemestreMaximo(mapearUnidades(candidatas)));
         SemestreReferenciaV2DTO referencia = new SemestreReferenciaV2ServiceImpl().calcular(
                 contextoAsistente.getPeriodoActivo(), obtenerSemestreMaximo(resultado.getUnidades()),
-                resultado.getPeriodosTrayectoria(), null);
+                resultado.getPeriodosTrayectoria(), resultado.getUnidades(), null);
         resultado.setDetalleSemestreReferencia(referencia);
-        if (referencia.getValor() == null) resultado.setSemestreReferencia(null);
+        resultado.setSemestreReferencia(referencia.getValor());
         aplicarParametros(resultado);
         clasificarOptativasFueraDeCatalogo(resultado);
         resultado.setOrigenConsulta("ASISTENTE_INSCRIPCION_SOLO_LECTURA");

@@ -40,6 +40,8 @@ import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.DecisionUnidadCur
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.EvaluacionCargaAcademicaV2DTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.PeriodoTrayectoriaV2DTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.ConfiguracionEvaluacionCurricularV2DTO;
+import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.IntentoAcreditacionUnidadV2DTO;
+import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.EstadoIntentoAcreditacionV2;
 import mx.gob.sedesol.basegestor.service.gestionescolar.v2.ContextoEvaluacionCurricularV2Adapter;
 import mx.gob.sedesol.basegestor.service.gestionescolar.v2.EvaluacionCurricularV2Service;
 import mx.gob.sedesol.basegestor.service.gestionescolar.v2.ConfiguracionEvaluacionCurricularV2Service;
@@ -752,20 +754,24 @@ public class AsistenteInscripcionPrioridadesTest {
                     new ConfiguracionEvaluacionCurricularV2ServiceImpl());
             AsistenteInscripcionContextoDTO contexto = contextoPeriodoOperativoConCincoPeriodosPrevios();
             UnidadDecisionInscripcionDTO s5 = unidadPreseleccion(1L, "EAA", "OBLIGATORIA", 5, 1, "POR_CURSAR");
+            agregarInscripcionObligatoriaHistorica(contexto, 4L, "OB4", 4, "2026-2");
+            contexto.getUnidadesMapaPlan().add(unidadPreseleccion(8L, "OB8", "OBLIGATORIA", 8, 1, "POR_CURSAR"));
             Method aplicar = AsistenteInscripcionServiceImpl.class.getDeclaredMethod(
                     "aplicarPreseleccionPeriodoInscripcion", AsistenteInscripcionContextoDTO.class, List.class, Map.class);
             aplicar.setAccessible(true);
 
             System.clearProperty("V2_SEMESTRE_A_INSCRIBIR");
             aplicar.invoke(servicio, contexto, Collections.singletonList(s5), Collections.emptyMap());
-            assertEquals(contexto.getSemestreReferenciaRn69(), Integer.valueOf(6));
-            assertEquals(contexto.getSemestreAInscribir(), Integer.valueOf(6));
+            assertEquals(contexto.getSemestreReferenciaRn69(), Integer.valueOf(5));
+            assertEquals(contexto.getSemestreAInscribir(), Integer.valueOf(5));
             assertTrue(Boolean.TRUE.equals(s5.getPreseleccionada()));
-            assertEquals(s5.getPrioridad(), "Regularización");
+            assertEquals(s5.getPrioridad(), "Semestre de referencia");
             assertTrue(contexto.getReglasActivas().get(0).contains("RN-4.2 d"));
 
             contexto = contextoPeriodoOperativoConCincoPeriodosPrevios();
             s5 = unidadPreseleccion(1L, "EAA", "OBLIGATORIA", 5, 1, "POR_CURSAR");
+            agregarInscripcionObligatoriaHistorica(contexto, 4L, "OB4", 4, "2026-2");
+            contexto.getUnidadesMapaPlan().add(unidadPreseleccion(8L, "OB8", "OBLIGATORIA", 8, 1, "POR_CURSAR"));
             System.setProperty("V2_SEMESTRE_A_INSCRIBIR", "MENOR_SEMESTRE_OBLIGATORIAS_PENDIENTES_OFERTADAS");
             aplicar.invoke(servicio, contexto, Collections.singletonList(s5), Collections.emptyMap());
             assertEquals(contexto.getSemestreAInscribir(), Integer.valueOf(5));
@@ -1021,6 +1027,16 @@ public class AsistenteInscripcionPrioridadesTest {
         registro.setInscripcionFormal(Boolean.TRUE);
         registro.setParticipacionGrupo(Boolean.TRUE);
         return registro;
+    }
+
+    private void agregarInscripcionObligatoriaHistorica(AsistenteInscripcionContextoDTO contexto, Long id,
+            String clave, int semestre, String periodo) {
+        UnidadDecisionInscripcionDTO unidad = unidadPreseleccion(id, clave, "OBLIGATORIA", semestre, 1, "APROBADA");
+        unidad.setOfertada(Boolean.FALSE);
+        contexto.getUnidadesMapaPlan().add(unidad);
+        IntentoAcreditacionUnidadV2DTO intento = new IntentoAcreditacionUnidadV2DTO();
+        intento.setIdPrograma(id); intento.setPeriodo(periodo); intento.setEstado(EstadoIntentoAcreditacionV2.ACREDITADO);
+        contexto.getHistorialIntentosV2().add(intento);
     }
 
     private boolean contieneClave(List<mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionMateriasDTO> materias,
