@@ -135,12 +135,6 @@
                         <h:outputText value="#{inscripcionBean.contextoInscripcion.estadoAcademico.avisoCadenaOptativas}" />
                     </div>
                 </p:outputPanel>
-                <p:outputPanel rendered="#{not empty inscripcionBean.contextoInscripcion.semestreReferencia}">
-                    <p role="status">
-                        <h:outputText value="#{sistema.obtenerTexto('gw.inscripcion.semestreReferencia.etiqueta')}" />
-                        <h:outputText value=" #{inscripcionBean.contextoInscripcion.semestreReferencia}" />
-                    </p>
-                </p:outputPanel>
                 <ui:repeat value="#{inscripcionBean.contextoInscripcion.estadoAcademico.avisosOfertaPendiente}" var="avisoOfertaPendiente">
                     <div class="alert alert-info" role="status"><h:outputText value="#{avisoOfertaPendiente}" /></div>
                 </ui:repeat>
