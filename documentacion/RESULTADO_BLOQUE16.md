@@ -48,18 +48,22 @@ No se registran identificadores personales.
 
 | Caso | Referencia anterior (1 + periodos) | Referencia nueva | UD obligatoria que fija el máximo (clave, semestre, periodo) | Esperado | ¿Coincide? |
 |---|---:|---:|---|---:|---|
-| QA-A | 5 | 5 | EMANDRAG, S4, 2025-2 | No definido | Sí |
-| QA-B | 7 | 5 | SAADPRIV, S4, 2025-2 | No definido | Sí |
-| QA-C | 7 | 5 | EMANDRAG, S4, 2025-2 | No definido | Sí |
-| QA-D / REG-04-02 | 7 | 5 | EMANDRAG, S4, 2025-2 | 5 | Sí |
-| QA-E | 5 | 5 | DEANCMEX, S4, 2026-2 | No definido | Sí |
-| QA-F | 5 | 5 | CFCOAPUB, S4, 2026-2 | No definido | Sí |
-| AV-01-01 | 7 | 5 | EMANDRAG, S4, 2025-2 | 5 | Sí |
-| AV-03-02 | 7 | 5 | DEANCMEX, S4, 2025-2 | 5 | Sí |
-| REI-02-02 | 5 | 5 | CFCOAPUB, S4, 2026-2 | 5 | Sí |
+| QA-A | 5 | 5 | EMMAVCOT, S4, 2025-2 | No definido | Sí |
+| QA-B | 7 | 5 | SAADPUBL, S4, 2025-2 | No definido | Sí |
+| QA-C | 7 | 5 | EMMAVCOT, S4, 2025-2 | No definido | Sí |
+| QA-D / REG-04-02 | 7 | 5 | EMMAVCOT, S4, 2025-2 | 5 | Sí |
+| QA-E | 5 | 5 | DETEDTRS, S4, 2025-2 | No definido | Sí |
+| QA-F | 5 | 5 | CFDEPUBL, S4, 2026-2 | No definido | Sí |
+| AV-01-01 | 7 | 5 | EMMAVCOT, S4, 2025-2 | 5 | Sí |
+| AV-03-02 | 7 | 5 | DETEDTRS, S4, 2025-2 | 5 | Sí |
+| REI-02-02 | 5 | 5 | CFDEPUBL, S4, 2026-2 | 5 | Sí |
 | REG-06-02 | 7 | 3 | DEDEPEME, S2, 2024-2 | 3 | Sí |
 | REG-06-03 | 5 | 3 | GIALLINE, S2, 2025-2 | 3 | Sí |
-| AV-04-02 | 7 | 5 | DEANCMEX, S4, 2026-2 | No definido | Sí |
+| AV-04-02 | 7 | 5 | DETEDTRS, S4, 2026-2 | No definido | Sí |
+| REG-09-01 | 5 | 3 | GIESTADI, S2, 2025-2 | 3 | Sí |
+| REG-09-02 | 5 | 3 | CFPLESTR, S2, 2025-2 | 3 | Sí |
+| REG-09-03 | 5 | 3 | DETEECON, S2, 2025-2 | 3 | Sí |
+| REG-10-02 | 7 | 7 | SADIALMA, S6, 2026-2 | 7 | Sí |
 
 Las diferencias del valor anterior de QA-B, QA-C, QA-D, AV-01-01, AV-03-02,
 REG-06-02 y AV-04-02 se explican por periodos posteriores de reinscripción o
