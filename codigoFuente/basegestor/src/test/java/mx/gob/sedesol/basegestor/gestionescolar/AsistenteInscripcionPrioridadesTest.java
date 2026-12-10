@@ -639,7 +639,7 @@ public class AsistenteInscripcionPrioridadesTest {
 
         assertTrue(Boolean.TRUE.equals(ebid.getPreseleccionada()));
         assertEquals(ebid.getOrdenPreseleccion(), Integer.valueOf(1));
-        assertEquals(ebid.getPrioridad(), "Regularización");
+        assertEquals(ebid.getPrioridad(), "Regularización (reprobada)");
         assertTrue(Boolean.TRUE.equals(eaa.getPreseleccionada()));
         assertTrue(Boolean.TRUE.equals(eg.getPreseleccionada()));
         assertEquals(eaa.getPrioridad(), "Semestre de referencia");
@@ -798,8 +798,67 @@ public class AsistenteInscripcionPrioridadesTest {
         anteriores.invoke(servicio, Arrays.asList(adeudo, nuncaInscrita, referencia), 6, 6, orden);
         assertEquals(adeudo.getOrdenPreseleccion(), Integer.valueOf(1));
         assertEquals(nuncaInscrita.getOrdenPreseleccion(), Integer.valueOf(2));
-        assertEquals(nuncaInscrita.getPrioridad(), "Regularización");
+        assertEquals(nuncaInscrita.getPrioridad(), "Pendiente (nunca inscrita)");
         assertTrue(!Boolean.TRUE.equals(referencia.getPreseleccionada()));
+    }
+
+    @Test
+    public void bloque16Rn42OrdenaBajaAutorizadaEntreAdeudoYNuncaInscrita() throws Exception {
+        AsistenteInscripcionServiceImpl servicio = new AsistenteInscripcionServiceImpl();
+        UnidadDecisionInscripcionDTO reprobada = unidadPreseleccion(1L, "R1", "OBLIGATORIA", 2, 1, "REPROBADA");
+        UnidadDecisionInscripcionDTO baja = unidadPreseleccion(2L, "B3", "OBLIGATORIA", 3, 1, "POR_CURSAR");
+        UnidadDecisionInscripcionDTO nunca = unidadPreseleccion(3L, "N4", "OBLIGATORIA", 4, 1, "POR_CURSAR");
+        AsistenteInscripcionContextoDTO contexto = new AsistenteInscripcionContextoDTO();
+        contexto.setContextoBase(new InscripcionContextoDTO());
+        EstadoAcademicoDTO estado = new EstadoAcademicoDTO();
+        InscripcionBajasDTO bajaAutorizada = new InscripcionBajasDTO();
+        bajaAutorizada.setIdPrograma(Long.valueOf(2L));
+        bajaAutorizada.setClavePrograma("B3");
+        bajaAutorizada.setTipoBaja("Baja parcial");
+        estado.setMateriasBajas(Collections.singletonList(bajaAutorizada));
+        contexto.getContextoBase().setEstadoAcademico(estado);
+
+        Method reprobadas = AsistenteInscripcionServiceImpl.class.getDeclaredMethod(
+                "preseleccionarReprobadasOfertadas", List.class, Integer.TYPE, Integer.TYPE, Map.class);
+        Method bajas = AsistenteInscripcionServiceImpl.class.getDeclaredMethod(
+                "preseleccionarObligatoriasPendientesPorBajaAutorizada", List.class,
+                AsistenteInscripcionContextoDTO.class, Integer.TYPE, Integer.TYPE);
+        Method nuncaInscritas = AsistenteInscripcionServiceImpl.class.getDeclaredMethod(
+                "preseleccionarObligatoriasAnterioresNuncaInscritas", List.class,
+                Integer.TYPE, Integer.TYPE, Integer.TYPE);
+        reprobadas.setAccessible(true); bajas.setAccessible(true); nuncaInscritas.setAccessible(true);
+        List<UnidadDecisionInscripcionDTO> unidades = Arrays.asList(reprobada, baja, nunca);
+        int orden = ((Integer) reprobadas.invoke(servicio, unidades, 6, 1,
+                Collections.singletonMap(Long.valueOf(1L), Long.valueOf(2L)))).intValue();
+        orden = ((Integer) bajas.invoke(servicio, unidades, contexto, 6, orden)).intValue();
+        nuncaInscritas.invoke(servicio, unidades, 5, 6, orden);
+
+        assertEquals(reprobada.getOrdenPreseleccion(), Integer.valueOf(1));
+        assertEquals(baja.getOrdenPreseleccion(), Integer.valueOf(2));
+        assertEquals(baja.getPrioridad(), "Recuperación (baja autorizada)");
+        assertEquals(nunca.getOrdenPreseleccion(), Integer.valueOf(3));
+    }
+
+    @Test
+    public void bloque16Rn42BloqueaConfirmacionSiOmiteAnteriorNuncaInscrita() throws Exception {
+        AsistenteInscripcionServiceImpl servicio = new AsistenteInscripcionServiceImpl();
+        AsistenteInscripcionContextoDTO contexto = new AsistenteInscripcionContextoDTO();
+        contexto.setSemestreReferenciaRn69(Integer.valueOf(5));
+        UnidadDecisionInscripcionDTO anterior = unidadPreseleccion(1L, "ANT", "OBLIGATORIA", 3, 1, "POR_CURSAR");
+        UnidadDecisionInscripcionDTO nueva = unidadPreseleccion(2L, "NUEVA", "OBLIGATORIA", 5, 1, "POR_CURSAR");
+        contexto.getUnidades().add(anterior); contexto.getUnidades().add(nueva);
+        ResultadoSimulacionDTO resultado = new ResultadoSimulacionDTO();
+
+        Method validar = AsistenteInscripcionServiceImpl.class.getDeclaredMethod(
+                "bloquearOmisionesObligatoriasAnteriores", AsistenteInscripcionContextoDTO.class, List.class,
+                ResultadoSimulacionDTO.class);
+        validar.setAccessible(true);
+        validar.invoke(servicio, contexto, Collections.singletonList(Long.valueOf(2L)), resultado);
+
+        assertEquals(resultado.getMotivos().size(), 1);
+        assertEquals(resultado.getMotivos().get(0).getCodigo(), "PENDIENTE_OMITIDA_AVANCE_CONDICIONADO");
+        assertTrue(Boolean.TRUE.equals(resultado.getMotivos().get(0).getBloqueante()));
+        assertTrue(resultado.getMotivos().get(0).getMensajeDetallado().contains("ANT"));
     }
 
     /**

@@ -36,9 +36,34 @@ La captura de valores reales de QA-A a QA-F y de los casos del Mapa queda
 pendiente de ejecutar mediante las vistas desplegadas con la nueva fuente. El
 anexo no contiene identificadores personales.
 
+## 16-R2 - Prioridades y omisión de obligatorias
+
+**Estado:** Corregido parcialmente.
+
+La preselección del periodo operativo aplica ahora el orden de RN 4.2 b:
+reprobadas vigentes, obligatorias pendientes por baja autorizada y obligatorias
+nunca inscritas. Las etiquetas visibles son, respectivamente,
+`Regularización (reprobada)`, `Recuperación (baja autorizada)` y `Pendiente
+(nunca inscrita)`.
+
+RN 4.2 e se aplica en la validación final: si se intenta incluir una unidad
+nueva del semestre de referencia o posterior sin incluir una obligatoria
+ofertada, elegible y nunca inscrita de un semestre anterior, se emite el
+motivo bloqueante `PENDIENTE_OMITIDA_AVANCE_CONDICIONADO` con la lista de
+claves. No es un bloqueo meramente visual.
+
+| Evidencia | Resultado |
+|---|---|
+| `AsistenteInscripcionPrioridadesTest#bloque16Rn42OrdenaBajaAutorizadaEntreAdeudoYNuncaInscrita` | Verifica los tres grupos y su orden. |
+| `AsistenteInscripcionPrioridadesTest#bloque16Rn42BloqueaConfirmacionSiOmiteAnteriorNuncaInscrita` | Verifica el motivo bloqueante y la clave de la UD omitida. |
+
+Falta la ejecución con los expedientes funcionales solicitados y el ajuste de
+la prioridad de optativas pendientes por baja frente a optativas nuevas.
+
 ## Tabla de control 16-7
 
 | ID | Origen | Acción | Causa | Prueba / evidencia | Estado |
 |---|---|---|---|---|---|
 | R1 | RN v128 / N1 | Semestre de referencia | Fórmula previa por periodos | Pruebas de RN 6.9 indicadas arriba | Corregido |
-| 0, R2-R7, 1a-1e, 2f/A6, 3a-3c, 4a-4h/A3, 5a-5h/A1/A4/A5, 6, N4/N6/N7/B1/B2/A9 | Prioridades y Mapa | Pendiente | Requiere ejecución posterior en el orden indicado | No iniciado en este commit | Pendiente |
+| R2 | RN v128 / N2 | Orden de preselección y validación final | Las bajas autorizadas y la omisión se trataban de forma parcial | Pruebas 16-R2 indicadas arriba | Corregido parcialmente |
+| 0, R3-R7, 1a-1e, 2f/A6, 3a-3c, 4a-4h/A3, 5a-5h/A1/A4/A5, 6, N4/N6/N7/B1/B2/A9 | Prioridades y Mapa | Pendiente | Requiere ejecución posterior en el orden indicado | No iniciado en este commit | Pendiente |
