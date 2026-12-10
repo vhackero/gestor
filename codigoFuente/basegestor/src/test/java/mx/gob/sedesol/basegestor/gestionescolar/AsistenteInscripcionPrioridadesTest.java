@@ -856,7 +856,7 @@ public class AsistenteInscripcionPrioridadesTest {
         validar.invoke(servicio, contexto, Collections.singletonList(Long.valueOf(2L)), resultado);
 
         assertEquals(resultado.getMotivos().size(), 1);
-        assertEquals(resultado.getMotivos().get(0).getCodigo(), "PENDIENTE_OMITIDA_AVANCE_CONDICIONADO");
+        assertEquals(resultado.getMotivos().get(0).getCodigo(), "OBLIGATORIA_ANTERIOR_OMITIDA_RN_4_2_E");
         assertTrue(Boolean.TRUE.equals(resultado.getMotivos().get(0).getBloqueante()));
         assertTrue(resultado.getMotivos().get(0).getMensajeDetallado().contains("ANT"));
     }

@@ -17,9 +17,12 @@
 La fuente única es `SemestreReferenciaV2Service`. El valor se calcula como el
 semestre más alto del mapa con una inscripción formal computable de UD
 obligatoria, más uno y con tope en el último semestre del plan. No cuenta
-optativas, bajas temporales completas, registros sin inscripción ni intentos
-no determinados. Reinscripciones posteriores de la misma UD no elevan el
-máximo porque se conserva el primer intento computable.
+optativas, bajas temporales completas ni registros sin inscripción. Un intento
+`NO_DETERMINADO` sí cuenta si acredita una inscripción formal: describe un
+resultado pendiente de conciliación, no la inexistencia del registro. Solo se
+excluye además la evidencia explícita de seriación pendiente nunca confirmada.
+Reinscripciones posteriores de la misma UD no elevan el máximo porque se
+conserva el primer intento computable.
 
 El adaptador V2 publica el mismo resultado en `semestreReferencia`,
 `detalleSemestreReferencia` y la traza RN 9.5. La preselección del Asistente
@@ -30,6 +33,7 @@ periodos transcurridos.
 |---|---|
 | `Bloque1FundamentosRn20261105Test#rn69V128UsaLaObligatoriaFormalMasAltaNoPeriodosNiOptativas` | Optativas y recursamientos no elevan la referencia. |
 | `Bloque1FundamentosRn20261105Test#rn69V128ExcluyeBajaTemporalYPendienteSinInscripcion` | Baja temporal completa y ausencia de inscripción dejan la referencia en 1. |
+| `Bloque1FundamentosRn20261105Test#rn69V128CuentaBajaParcialYCalificacionEnRevisionPeroNoElPeriodoActual` | Baja parcial y resultado en revisión cuentan; el periodo evaluado no. |
 | `AsistenteInscripcionPrioridadesTest#bloque13CentralizaSemestreAInscribirYPermiteCompararAmbosCriterios` | La ruta pública de preselección usa la referencia centralizada. |
 
 La captura de valores reales de QA-A a QA-F y de los casos del Mapa queda
@@ -49,8 +53,9 @@ nunca inscritas. Las etiquetas visibles son, respectivamente,
 RN 4.2 e se aplica en la validación final: si se intenta incluir una unidad
 nueva del semestre de referencia o posterior sin incluir una obligatoria
 ofertada, elegible y nunca inscrita de un semestre anterior, se emite el
-motivo bloqueante `PENDIENTE_OMITIDA_AVANCE_CONDICIONADO` con la lista de
-claves. No es un bloqueo meramente visual.
+motivo bloqueante `OBLIGATORIA_ANTERIOR_OMITIDA_RN_4_2_E` con la lista de
+claves. `PENDIENTE_OMITIDA_AVANCE_CONDICIONADO` queda reservado para RN 6.1.2
+d. No es un bloqueo meramente visual.
 
 | Evidencia | Resultado |
 |---|---|

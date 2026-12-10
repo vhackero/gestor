@@ -94,8 +94,12 @@ public class SemestreReferenciaV2ServiceImpl implements SemestreReferenciaV2Serv
             return false;
         if (intento.getEstado() == null || intento.getEstado() == EstadoIntentoAcreditacionV2.NO_CURSADA
                 || intento.getEstado() == EstadoIntentoAcreditacionV2.NO_INSCRITA
-                || intento.getEstado() == EstadoIntentoAcreditacionV2.NO_DETERMINADO
                 || intento.getEstado() == EstadoIntentoAcreditacionV2.BAJA_TEMPORAL) return false;
+        // NO_DETERMINADO describe el resultado, no necesariamente la ausencia
+        // de inscripción. Si la participación formal existe, RN-6.9 la cuenta.
+        // La única excepción es el pendiente interbloque que nunca se confirmó.
+        if (intento.getEvidenciaFuente() != null
+                && intento.getEvidenciaFuente().contains("PENDIENTE_POR_SERIACION_NO_CONFIRMADO")) return false;
         return !periodoConBajaTemporalCompleta(intento.getPeriodo(), periodos);
     }
 

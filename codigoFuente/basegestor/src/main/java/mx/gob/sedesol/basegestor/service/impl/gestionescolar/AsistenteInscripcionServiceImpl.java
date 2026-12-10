@@ -4040,7 +4040,7 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
             claves.append(unidad.getClave());
         }
         resultado.getMotivos().add(new MotivoDecisionDTO(
-                "PENDIENTE_OMITIDA_AVANCE_CONDICIONADO",
+                "OBLIGATORIA_ANTERIOR_OMITIDA_RN_4_2_E",
                 "ALTA",
                 "Debes incluir obligatorias pendientes de semestres anteriores",
                 "Antes de inscribir unidades nuevas de " + referencia

@@ -2,6 +2,8 @@ package mx.gob.sedesol.basegestor.gestionescolar.v2;
 
 import static org.testng.Assert.*;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 import org.testng.annotations.Test;
@@ -148,6 +150,24 @@ public class Bloque1FundamentosRn20261105Test {
                 java.util.Arrays.asList(temporal), java.util.Arrays.asList(obligatoriaCuarto), null);
         assertEquals(resultado.getValor(), Integer.valueOf(1));
         assertTrue(resultado.getPeriodosExcluidos().contains("SIN_INSCRIPCION_OBLIGATORIA_COMPUTABLE"));
+    }
+
+    @Test public void rn69V128CuentaBajaParcialYCalificacionEnRevisionPeroNoElPeriodoActual() {
+        UnidadEvaluacionCurricularV2DTO bajaParcial = unidad(5L, 3, EstadoUnidadCurricularV2.BAJA_PARCIAL, false);
+        bajaParcial.setClave("BP3");
+        bajaParcial.getIntentosAcreditacion().add(intento(5L, "2026-1", EstadoIntentoAcreditacionV2.BAJA_PARCIAL));
+        UnidadEvaluacionCurricularV2DTO revision = unidad(6L, 4, EstadoUnidadCurricularV2.NO_DETERMINADO, false);
+        revision.setClave("REV4");
+        revision.getIntentosAcreditacion().add(intento(6L, "2026-2", EstadoIntentoAcreditacionV2.NO_DETERMINADO));
+        UnidadEvaluacionCurricularV2DTO actual = unidad(7L, 7, EstadoUnidadCurricularV2.EN_CURSO, false);
+        actual.setClave("ACT7");
+        actual.getIntentosAcreditacion().add(intento(7L, "2027-1", EstadoIntentoAcreditacionV2.EN_CURSO));
+        SemestreReferenciaV2DTO resultado = new SemestreReferenciaV2ServiceImpl().calcular("2027-1", Integer.valueOf(8),
+                Collections.<PeriodoTrayectoriaV2DTO>emptyList(), Arrays.asList(bajaParcial, revision, actual), null);
+        assertEquals(resultado.getValor(), Integer.valueOf(5));
+        assertTrue(resultado.getPeriodosContados().contains("2026-1:BP3:S3"));
+        assertTrue(resultado.getPeriodosContados().contains("2026-2:REV4:S4"));
+        assertFalse(resultado.getPeriodosContados().contains("2027-1:ACT7:S7"));
     }
     private IntentoAcreditacionUnidadV2DTO intento(Long id, String periodo, EstadoIntentoAcreditacionV2 estado) { IntentoAcreditacionUnidadV2DTO r = new IntentoAcreditacionUnidadV2DTO(); r.setIdPrograma(id); r.setPeriodo(periodo); r.setEstado(estado); return r; }
     private PeriodoTrayectoriaV2DTO periodo(String valor, boolean formal, boolean bajaTemporal) { PeriodoTrayectoriaV2DTO p = new PeriodoTrayectoriaV2DTO(); p.setPeriodo(valor); p.setInscripcionFormal(Boolean.valueOf(formal)); p.setParticipacionGrupo(Boolean.valueOf(formal)); p.setCalificacionFinal(Boolean.valueOf(formal && !bajaTemporal)); p.setBajaTemporalCompleta(Boolean.valueOf(bajaTemporal)); return p; }
