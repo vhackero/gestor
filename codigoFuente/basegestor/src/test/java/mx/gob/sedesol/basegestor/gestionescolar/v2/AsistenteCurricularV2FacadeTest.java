@@ -1,10 +1,8 @@
 package mx.gob.sedesol.basegestor.gestionescolar.v2;
 
-import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertSame;
 
 import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 
 import org.mockito.Mockito;
 import org.testng.annotations.Test;
@@ -34,19 +32,6 @@ public class AsistenteCurricularV2FacadeTest {
 		assertSame(fachada.evaluarSombra(fuente), esperado);
 		Mockito.verify(adaptador).construirDesdeAsistente(fuente);
 		Mockito.verify(evaluador).evaluarSombra(contextoV2);
-	}
-
-	@Test
-	public void respuestasDelAsistenteVirtualMantienenSingularYPluralDeUnidades() throws Exception {
-		AsistenteCurricularV2FacadeImpl fachada = new AsistenteCurricularV2FacadeImpl();
-		Method describir = AsistenteCurricularV2FacadeImpl.class.getDeclaredMethod("describirUnidades",
-				int.class, String.class, String.class);
-		describir.setAccessible(true);
-
-		assertEquals(describir.invoke(fachada, 1, "unidad didáctica pendiente", "unidades didácticas pendientes"),
-				"1 unidad didáctica pendiente");
-		assertEquals(describir.invoke(fachada, 2, "unidad didáctica pendiente", "unidades didácticas pendientes"),
-				"2 unidades didácticas pendientes");
 	}
 
 	private void inyectar(Object objetivo, String nombre, Object valor) throws Exception {

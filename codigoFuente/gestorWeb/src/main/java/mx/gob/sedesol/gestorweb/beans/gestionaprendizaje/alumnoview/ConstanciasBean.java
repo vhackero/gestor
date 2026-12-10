@@ -28,7 +28,6 @@ import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.AsistenteInscripcion
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.HistorialAcademicoDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionContextoDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.TiraMateriaDTO;
-import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.ContextoAsistenteCurricularV2DTO;
 import mx.gob.sedesol.basegestor.commons.utils.ColumnasHistorial;
 import mx.gob.sedesol.basegestor.commons.utils.DateUtils;
 import mx.gob.sedesol.basegestor.commons.utils.InscripcionException;
@@ -125,29 +124,6 @@ public class ConstanciasBean extends BaseBean {
 		} catch (Exception e) {
 			log.warn("Error inesperado al obtener el contexto asistido para historial académico.", e);
 		}
-	}
-
-	private ContextoAsistenteCurricularV2DTO construirContextoV2() {
-		ContextoAsistenteCurricularV2DTO contextoV2 = new ContextoAsistenteCurricularV2DTO();
-		contextoV2.setIdPersonaObjetivo(idPersona);
-		contextoV2.setIdPersonaConsulta(idPersonaEnSesion());
-		contextoV2.setPerfilConsulta(vistaGestor ? "GESTOR" : "ESTUDIANTE");
-		contextoV2.setVistaGestor(Boolean.valueOf(vistaGestor));
-		contextoV2.setPeriodoOperativo(esPeriodoCursamiento() ? "CURSAMIENTO" : "INSCRIPCION");
-		contextoV2.setOrigenConsulta("EXPEDIENTE");
-		contextoV2.setIdPlan(resolverIdPlanV2());
-		return contextoV2;
-	}
-
-	private Long resolverIdPlanV2() {
-		if (contextoAsistente == null) {
-			return null;
-		}
-		InscripcionContextoDTO contextoBase = contextoAsistente.getContextoBase();
-		if (contextoBase == null || contextoBase.getInscripcionPersona() == null) {
-			return null;
-		}
-		return contextoBase.getInscripcionPersona().getIdPlan();
 	}
 
 	public List<EventoConstanciaDTO> getEventosAdmin( Long id){

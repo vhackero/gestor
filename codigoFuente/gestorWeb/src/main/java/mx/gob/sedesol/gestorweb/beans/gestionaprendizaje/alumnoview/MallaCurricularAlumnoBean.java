@@ -24,7 +24,6 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.log4j.Logger;
 
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.AsistenteInscripcionContextoDTO;
-import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.ContextoAsistenteCurricularV2DTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.DecisionUnidadCurricularV2DTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.ResultadoEvaluacionCurricularV2DTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.EvaluacionIntentosUnidadV2DTO;
@@ -176,7 +175,6 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 	private String matriculaPersonaObjetivo;
 	private AsistenteInscripcionContextoDTO contextoAsistente;
 	private ResultadoEvaluacionCurricularV2DTO resultadoEvaluacionV2;
-	private boolean intentoCargaFichaIntegralV2;
 	private Map<Long, UnidadDecisionInscripcionDTO> unidadesAsistentePorPrograma;
 	private Map<Long, DecisionUnidadCurricularV2DTO> decisionesV2PorPrograma;
 	/** Contexto completo de la malla para resolver el antecedente directo del nodo seleccionado. */
@@ -301,18 +299,6 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 		} catch (Exception e) {
 			logger.warn("[MALLA_V2] Error al evaluar las reglas curriculares", e);
 		}
-	}
-
-	private ContextoAsistenteCurricularV2DTO construirContextoV2() {
-		ContextoAsistenteCurricularV2DTO contextoV2 = new ContextoAsistenteCurricularV2DTO();
-		contextoV2.setIdPersonaObjetivo(idPersonaObjetivo);
-		contextoV2.setIdPersonaConsulta(idPersonaEnSesion());
-		contextoV2.setPerfilConsulta(vistaGestor ? "GESTOR" : "ESTUDIANTE");
-		contextoV2.setVistaGestor(Boolean.valueOf(vistaGestor));
-		contextoV2.setPeriodoOperativo(esPeriodoCursamiento() ? "CURSAMIENTO" : "INSCRIPCION");
-		contextoV2.setOrigenConsulta("MALLA");
-		contextoV2.setIdPlan(planId);
-		return contextoV2;
 	}
 
 	private void cargarInscripcionesEnCurso(Long idPersona) {

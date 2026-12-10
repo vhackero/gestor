@@ -113,9 +113,9 @@ public class HubTrayectoriaOrientacionV2Test {
 		assertTrue(vista.contains("min-width: 230px"));
 		assertFalse(vista.contains("Se construye con la evaluación curricular vigente en modo sombra"));
         assertTrue(vista.contains("resumenOrientacionCurricularV2"));
-        assertTrue(vista.contains("<ui:fragment rendered=\"false\">"));
-        assertFalse(bean.substring(bean.indexOf("public void prepararHubEstudianteGestor"),
-                bean.indexOf("private void asegurarCasoV2ConsultaGestor")).contains("cargarBandejaCasosV2"));
+        assertFalse(vista.contains("<ui:fragment rendered=\"false\">"));
+        assertFalse(vista.toLowerCase().contains("bandeja de orientación"));
+        assertFalse(bean.contains("cargarBandejaCasosV2"));
         assertTrue(bean.contains("cargarResumenOrientacionCurricularV2"));
     }
 }

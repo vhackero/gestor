@@ -49,11 +49,7 @@ import mx.gob.sedesol.basegestor.commons.dto.gestion.aprendizaje.EventoConstanci
 import mx.gob.sedesol.basegestor.commons.dto.inscripcion.InscripcionPreviaMateriasDTO;
 import mx.gob.sedesol.basegestor.commons.dto.planesyprogramas.FichaDescProgramaDTO;
 import mx.gob.sedesol.basegestor.commons.dto.planesyprogramas.MallaCurricularDTO;
-import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.AsistenteVirtualAccionDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.CodigoReglaCurricularV2;
-import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.ContextoAsistenteCurricularV2DTO;
-import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.FichaIntegralCasoDTO;
-import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.PanelAsistenteVirtualDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.DecisionUnidadCurricularV2DTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.CodigoMotivoCurricularV2;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.AvisoEvaluacionCurricularV2DTO;
@@ -115,11 +111,9 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     private SimuladorCurricularV2Service simuladorCurricularV2Service;
 
     private AsistenteInscripcionContextoDTO contexto;
-    private FichaIntegralCasoDTO fichaIntegralV2;
     private ResultadoEvaluacionCurricularV2DTO resultadoEvaluacionV2;
     private AsistenteCurricularViewModelDTO orientacionPE2027;
     private Map<Long, DecisionUnidadCurricularV2DTO> decisionesV2PorPrograma = new HashMap<Long, DecisionUnidadCurricularV2DTO>();
-    private boolean intentoCargaFichaIntegralV2;
     private List<SemestreAsistidoDTO> semestres;
     private String mensajeError;
     private ResultadoSimulacionDTO resultadoSimulacion;
@@ -1471,12 +1465,12 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         this.asistenteCurricularV2Facade = asistenteCurricularV2Facade;
     }
 
-    public FichaIntegralCasoDTO getFichaIntegralV2() {
-        return fichaIntegralV2;
-    }
-
-    public boolean isTieneFichaIntegralV2() {
-        return fichaIntegralV2 != null;
+    private Long resolverIdPlanV2() {
+        if (contexto == null || contexto.getContextoBase() == null
+                || contexto.getContextoBase().getInscripcionPersona() == null) {
+            return null;
+        }
+        return contexto.getContextoBase().getInscripcionPersona().getIdPlan();
     }
 
     public boolean isVistaGestor() {
@@ -1542,10 +1536,6 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     }
 
     public String getResumenDiagnosticoSituacion() {
-        PanelAsistenteVirtualDTO panel = getPanelAsistenteVirtualV2();
-        if (panel != null && !StringUtils.isBlank(panel.getResumenContenido())) {
-            return panel.getResumenContenido();
-        }
         if (isEstudianteRegularContexto()) {
             return "Situación académica regular. No presentas unidades didácticas pendientes de acreditar. Continúa así para no afectar tu trayectoria académica.";
         }
@@ -1637,12 +1627,6 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         return "Asistente virtual";
     }
 
-    private void cargarFichaIntegralV2() {
-        intentoCargaFichaIntegralV2 = true;
-        fichaIntegralV2 = null;
-        logger.debug("[D1_PE2027] Ficha histórica omitida; el asistente no la usa para orientación.");
-    }
-
     public void actualizarDiagnosticoMotor() {
         if (asistenteInscripcionService == null || idPersonaObjetivo == null) {
             return;
@@ -1650,11 +1634,9 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         try {
             // La situación cambia con el historial; se reconstruye el contexto antes de recalcular V2.
             contexto = asistenteInscripcionService.obtenerContextoAsistido(idPersonaObjetivo);
-            intentoCargaFichaIntegralV2 = false;
 			cargarResultadoEvaluacionV2();
 			semestres.clear();
 			construirSemestres();
-            cargarFichaIntegralV2();
             inicializarRespuestasContextuales();
 			registrarResumenAplicacionV2();
         } catch (InscripcionException e) {
@@ -1666,73 +1648,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         }
     }
 
-    private void asegurarFichaIntegralV2() {
-        if (fichaIntegralV2 != null || intentoCargaFichaIntegralV2) {
-            return;
-        }
-        cargarFichaIntegralV2();
-    }
-
-    private ContextoAsistenteCurricularV2DTO construirContextoV2() {
-        ContextoAsistenteCurricularV2DTO contextoV2 = new ContextoAsistenteCurricularV2DTO();
-        contextoV2.setIdPersonaObjetivo(idPersonaObjetivo);
-        contextoV2.setIdPersonaConsulta(idPersonaEnSesion());
-        contextoV2.setPerfilConsulta(vistaGestor ? "GESTOR" : "ESTUDIANTE");
-        contextoV2.setVistaGestor(Boolean.valueOf(vistaGestor));
-        contextoV2.setPeriodoOperativo(esPeriodoCursamiento() ? "CURSAMIENTO" : "INSCRIPCION");
-        contextoV2.setOrigenConsulta("ASISTENTE");
-        contextoV2.setIdPlan(resolverIdPlanV2());
-        contextoV2.setPeriodoLectivoObjetivo(getPeriodoReinscripcionObjetivo());
-        contextoV2.setTotalNoAcreditadasVisibles(Integer.valueOf(getConteoUdNoAcreditadasPanel()));
-        contextoV2.setTotalBloqueadasVisibles(Integer.valueOf(getConteoSeriacionPanel()));
-        contextoV2.setTotalAntecedentesPendientes(Integer.valueOf(getConteoAntecedentesPendientesRiesgo()));
-        contextoV2.setTotalPendientesBaja(Integer.valueOf(getConteoUdPendientesBaja()));
-        return contextoV2;
-    }
-
-    private Long resolverIdPlanV2() {
-        if (contexto == null) {
-            return null;
-        }
-        InscripcionContextoDTO contextoBase = contexto.getContextoBase();
-        if (contextoBase == null || contextoBase.getInscripcionPersona() == null) {
-            return null;
-        }
-        return contextoBase.getInscripcionPersona().getIdPlan();
-    }
-
-    private PanelAsistenteVirtualDTO getPanelAsistenteVirtualV2() {
-        asegurarFichaIntegralV2();
-        PanelAsistenteVirtualDTO panel = fichaIntegralV2 != null ? fichaIntegralV2.getPanelAsistenteVirtual() : null;
-        return panel;
-    }
-
-    private AsistenteVirtualAccionDTO getAccionPanelAsistenteVirtual(String titulo) {
-        PanelAsistenteVirtualDTO panel = getPanelAsistenteVirtualV2();
-        if (panel == null || panel.getAcciones() == null || titulo == null) {
-            return null;
-        }
-        for (AsistenteVirtualAccionDTO accion : panel.getAcciones()) {
-            if (accion != null && titulo.equalsIgnoreCase(accion.getTitulo())) {
-                return accion;
-            }
-        }
-        return null;
-    }
-
     public List<String> getAccionesPanelContextual() {
-        PanelAsistenteVirtualDTO panel = getPanelAsistenteVirtualV2();
-        if (panel != null && panel.getAcciones() != null && !panel.getAcciones().isEmpty()) {
-            List<String> acciones = new ArrayList<String>();
-            for (AsistenteVirtualAccionDTO accion : panel.getAcciones()) {
-                if (accion != null && !StringUtils.isBlank(accion.getTitulo())) {
-                    acciones.add(accion.getTitulo());
-                }
-            }
-            if (!acciones.isEmpty()) {
-                return acciones;
-            }
-        }
         List<String> acciones = new ArrayList<String>();
         if (vistaGestor) {
             acciones.add("Resumen técnico");
@@ -2074,10 +1990,6 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     public List<String> getMensajesClaveContextuales() {
         if (contexto == null) {
             return Collections.emptyList();
-        }
-        PanelAsistenteVirtualDTO panel = getPanelAsistenteVirtualV2();
-        if (panel != null && !StringUtils.isBlank(panel.getResumenContenido())) {
-            return Collections.singletonList(panel.getResumenContenido());
         }
         List<String> mensajes = new ArrayList<String>();
         if (vistaGestor) {
@@ -2501,10 +2413,6 @@ public class TablaCurricularAsistidaBean extends BaseBean {
      * El bean conserva la regla local solo como degradación controlada si V2 no responde.
      */
     private String resolverEscenarioAsistente() {
-        PanelAsistenteVirtualDTO panel = getPanelAsistenteVirtualV2();
-        if (panel != null && !StringUtils.isBlank(panel.getEscenario())) {
-            return panel.getEscenario().trim().toUpperCase();
-        }
         if (getConteoSeriacionPanel() > 0) {
             return "SERIACION";
         }
@@ -2858,10 +2766,6 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     }
 
     public String getMensajePanelLateral() {
-        PanelAsistenteVirtualDTO panel = getPanelAsistenteVirtualV2();
-        if (panel != null && !StringUtils.isBlank(panel.getMensajeOperativo())) {
-            return panel.getMensajeOperativo();
-        }
         if (vistaGestor) {
             return "Apoyo para interpretar el caso y documentar la atención.";
         }
@@ -2870,11 +2774,6 @@ public class TablaCurricularAsistidaBean extends BaseBean {
 
     public void seleccionarAccionPanel(String accion) {
         accionPanelSeleccionada = accion;
-        AsistenteVirtualAccionDTO accionPanel = getAccionPanelAsistenteVirtual(accion);
-        if (accionPanel != null && !StringUtils.isBlank(accionPanel.getRespuesta())) {
-            respuestaAccionPanel = accionPanel.getRespuesta();
-            return;
-        }
         respuestaAccionPanel = construirRespuestaAccionPanel(accion);
     }
 
@@ -2892,28 +2791,10 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         if (!StringUtils.isBlank(respuestaAccionPanel)) {
             return respuestaAccionPanel;
         }
-        AsistenteVirtualAccionDTO accionPanel = getAccionPanelAsistenteVirtual(accionPanelSeleccionada);
-        if (accionPanel != null && !StringUtils.isBlank(accionPanel.getRespuesta())) {
-            return accionPanel.getRespuesta();
-        }
         return respuestaAccionPanel;
     }
 
     public List<String> getPreguntasRapidasOrientacion() {
-        PanelAsistenteVirtualDTO panel = getPanelAsistenteVirtualV2();
-        if (panel != null && panel.getAcciones() != null && !panel.getAcciones().isEmpty()) {
-            List<String> preguntasV2 = new ArrayList<String>();
-            for (AsistenteVirtualAccionDTO accion : panel.getAcciones()) {
-                if (accion != null && !StringUtils.isBlank(accion.getTitulo())) {
-                    preguntasV2.add(accion.getTitulo());
-                }
-            }
-            if (!preguntasV2.isEmpty()) {
-                asegurarPreguntaOrientacionSeleccionada(preguntasV2);
-                return preguntasV2;
-            }
-        }
-
         List<String> preguntas = new ArrayList<String>();
         if (vistaGestor) {
             preguntas.add("Resumen técnico");
@@ -3074,10 +2955,6 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         if (pregunta == null || pregunta.trim().isEmpty()) {
             return construirRespuestaPrincipalBase();
         }
-        AsistenteVirtualAccionDTO accionPanel = getAccionPanelAsistenteVirtual(pregunta);
-        if (accionPanel != null && !StringUtils.isBlank(accionPanel.getRespuesta())) {
-            return accionPanel.getRespuesta();
-        }
         if ("Resumen técnico".equalsIgnoreCase(pregunta)) {
             return construirResumenContextual();
         }
@@ -3141,21 +3018,6 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     private String construirResumenContextual() {
         if (vistaGestor) {
             return construirResumenTecnicoGestor();
-        }
-        if (!vistaGestor && obtenerMensajeEstudianteV2() != null) {
-            StringBuilder textoV2 = new StringBuilder();
-            textoV2.append(obtenerMensajeEstudianteV2());
-            if (fichaIntegralV2 != null && fichaIntegralV2.getCasoAcademico() != null
-                    && fichaIntegralV2.getCasoAcademico().getDiagnostico() != null
-                    && fichaIntegralV2.getCasoAcademico().getDiagnostico().getRestriccionDominante() != null) {
-                textoV2.append(" ")
-                        .append(describirRestriccionParaEstudiante(fichaIntegralV2.getCasoAcademico()
-                                .getDiagnostico().getRestriccionDominante())).append(".");
-            }
-            if (fichaIntegralV2 != null && fichaIntegralV2.getAccionSugerida() != null) {
-                textoV2.append(" Acción sugerida: ").append(fichaIntegralV2.getAccionSugerida()).append(".");
-            }
-            return textoV2.toString().trim();
         }
         StringBuilder texto = new StringBuilder();
         int noAcreditadas = getConteoUdNoAcreditadasPanel();
@@ -3651,22 +3513,10 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     }
 
     public String getEtiquetaResumenPanelAsistenteVirtual() {
-        PanelAsistenteVirtualDTO panel = getPanelAsistenteVirtualV2();
-        if (panel != null && !StringUtils.isBlank(panel.getEtiquetaResumen())) {
-            return panel.getEtiquetaResumen();
-        }
         return vistaGestor ? "Resumen técnico" : "Resumen diagnóstico";
     }
 
     public String getTituloResumenDiagnosticoAsistenteVirtual() {
-        if (isMostrarResultadoMotorV2() && fichaIntegralV2.getCasoAcademico().getDiagnostico() != null
-                && !StringUtils.isBlank(fichaIntegralV2.getCasoAcademico().getDiagnostico().getSituacionAcademica())) {
-            return formatearEstadoEnOracion(fichaIntegralV2.getCasoAcademico().getDiagnostico().getSituacionAcademica());
-        }
-        PanelAsistenteVirtualDTO panel = getPanelAsistenteVirtualV2();
-        if (panel != null && !StringUtils.isBlank(panel.getResumenTitulo())) {
-            return panel.getResumenTitulo();
-        }
         switch (resolverEscenarioRiesgoPanel()) {
         case "REGULAR":
             return "Situación académica regular";
@@ -3687,48 +3537,29 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         if (vistaGestor) {
             return getResumenDiagnosticoSituacion();
         }
-        if (isMostrarResultadoMotorV2()) {
-            return getResumenMotorV2();
-        }
-        PanelAsistenteVirtualDTO panel = getPanelAsistenteVirtualV2();
-        if (panel != null && !StringUtils.isBlank(panel.getResumenContenido())) {
-            return panel.getResumenContenido();
-        }
         return getResumenDiagnosticoAsistenteVirtual();
     }
 
     public boolean isMostrarResultadoMotorV2() {
-        asegurarFichaIntegralV2();
-        return fichaIntegralV2 != null && fichaIntegralV2.getCasoAcademico() != null;
+        return resultadoEvaluacionV2 != null;
     }
 
     public String getResumenMotorV2() {
-        asegurarFichaIntegralV2();
-        if (fichaIntegralV2 == null || fichaIntegralV2.getCasoAcademico() == null
-                || fichaIntegralV2.getCasoAcademico().getDiagnostico() == null) {
-            return "El motor académico aún no cuenta con un diagnóstico disponible.";
-        }
-        String resumen = fichaIntegralV2.getCasoAcademico().getDiagnostico().getResumenMotor();
-        return !StringUtils.isBlank(resumen)
-                ? (vistaGestor ? resumen.trim() : adaptarResumenMotorParaEstudiante(resumen))
-                : "El motor académico actualizó la situación con la información disponible.";
+        return getResumenDiagnosticoSituacion();
     }
 
     public String getMensajeRestriccionDiagnosticoV2() {
-        asegurarFichaIntegralV2();
-        if (fichaIntegralV2 == null || fichaIntegralV2.getCasoAcademico() == null
-                || fichaIntegralV2.getCasoAcademico().getDiagnostico() == null) {
-            return "El diagnóstico académico se encuentra en actualización.";
+        if (getConteoSeriacionPanel() > 0) {
+            return "Hay UD pendientes por seriación que requieren acreditar su antecedente";
         }
-        return describirRestriccionParaEstudiante(fichaIntegralV2.getCasoAcademico().getDiagnostico()
-                .getRestriccionDominante());
+        if (getConteoUdNoAcreditadasPanel() > 0) {
+            return "Hay UD pendientes de regularizar";
+        }
+        return "No se identifican restricciones curriculares vigentes";
     }
 
     public int getUdPendientesAcreditarDiagnosticoV2() {
-        asegurarFichaIntegralV2();
-        return fichaIntegralV2 != null && fichaIntegralV2.getCasoAcademico() != null
-                && fichaIntegralV2.getCasoAcademico().getDiagnostico() != null
-                ? valor(fichaIntegralV2.getCasoAcademico().getDiagnostico().getTotalNoAcreditadas()) : 0;
+        return getConteoUdNoAcreditadasPanel();
     }
 
     public int getUdBloqueadasSeriacionDiagnosticoV2() {
@@ -3739,10 +3570,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         if (contexto != null && contexto.getDiagnosticoActual() != null) {
             return valor(contexto.getDiagnosticoActual().getMateriasBloqueadasPorSeriacion());
         }
-        asegurarFichaIntegralV2();
-        return fichaIntegralV2 != null && fichaIntegralV2.getCasoAcademico() != null
-                && fichaIntegralV2.getCasoAcademico().getDiagnostico() != null
-                ? valor(fichaIntegralV2.getCasoAcademico().getDiagnostico().getTotalBloqueadas()) : 0;
+        return 0;
     }
 
     public int getUdPendientesRegistroOfertadasDiagnosticoV2() {
@@ -3799,21 +3627,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     }
 
     private String obtenerDetalleDiagnosticoV2(String estatus) {
-        asegurarFichaIntegralV2();
-        if (fichaIntegralV2 == null || fichaIntegralV2.getCasoAcademico() == null
-                || fichaIntegralV2.getCasoAcademico().getDiagnostico() == null
-                || fichaIntegralV2.getCasoAcademico().getDiagnostico().getDetallePorUd() == null) {
-            return "Sin UD relacionadas.";
-        }
-        List<String> detalle = new ArrayList<String>();
-        for (mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.CasoUdRelacionadaDTO unidad
-                : fichaIntegralV2.getCasoAcademico().getDiagnostico().getDetallePorUd()) {
-            if (unidad != null && estatus.equalsIgnoreCase(unidad.getEstatusDetectado())) {
-                detalle.add(StringUtils.defaultString(unidad.getClaveUd()) + " - "
-                        + StringUtils.defaultString(unidad.getNombreUd()));
-            }
-        }
-        return formatearDetalleAyuda(detalle, "Sin UD relacionadas.");
+        return "Sin UD relacionadas.";
     }
 
     /**
@@ -4021,47 +3835,19 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     }
 
     public String getTituloDictamenMotorV2() {
-        asegurarFichaIntegralV2();
-        if (fichaIntegralV2 == null || fichaIntegralV2.getCasoAcademico() == null
-                || fichaIntegralV2.getCasoAcademico().getDictamen() == null
-                || StringUtils.isBlank(fichaIntegralV2.getCasoAcademico().getDictamen().getDictamen())) {
-            return "Dictamen pendiente";
-        }
-        return fichaIntegralV2.getCasoAcademico().getDictamen().getDictamen().trim();
+        return "Orientación curricular";
     }
 
     public String getMensajeDictamenMotorV2() {
-        asegurarFichaIntegralV2();
-        if (fichaIntegralV2 == null || fichaIntegralV2.getCasoAcademico() == null
-                || fichaIntegralV2.getCasoAcademico().getDictamen() == null) {
-            return "No existe un dictamen operativo disponible.";
-        }
-        String mensaje = vistaGestor ? fichaIntegralV2.getCasoAcademico().getDictamen().getMensajeGestor()
-                : fichaIntegralV2.getCasoAcademico().getDictamen().getMensajeEstudiante();
-        return !StringUtils.isBlank(mensaje) ? mensaje.trim()
-                : "El dictamen no contiene una recomendación específica.";
+        return getResumenDiagnosticoSituacion();
     }
 
     public String getAccionDictamenMotorV2() {
-        asegurarFichaIntegralV2();
-        if (fichaIntegralV2 == null || fichaIntegralV2.getCasoAcademico() == null
-                || fichaIntegralV2.getCasoAcademico().getDictamen() == null
-                || fichaIntegralV2.getCasoAcademico().getDictamen().getAccionOperativa() == null) {
-            return "Sin acción operativa";
-        }
-        String accion = fichaIntegralV2.getCasoAcademico().getDictamen().getAccionOperativa().getNombre();
-        return !StringUtils.isBlank(accion) ? accion.trim() : "Sin acción operativa";
+        return getResumenReglaAplicada();
     }
 
     public String getViabilidadDictamenMotorV2() {
-        asegurarFichaIntegralV2();
-        if (fichaIntegralV2 == null || fichaIntegralV2.getCasoAcademico() == null
-                || fichaIntegralV2.getCasoAcademico().getDictamen() == null
-                || fichaIntegralV2.getCasoAcademico().getDictamen().getViabilidadTecnica() == null) {
-            return "Sin viabilidad técnica";
-        }
-        String viabilidad = fichaIntegralV2.getCasoAcademico().getDictamen().getViabilidadTecnica().getNombre();
-        return !StringUtils.isBlank(viabilidad) ? viabilidad.trim() : "Sin viabilidad técnica";
+        return resultadoEvaluacionV2 != null ? "Evaluación disponible" : "Información en revisión";
     }
 
     private int getConteoUdPendientesBaja() {
@@ -4131,38 +3917,19 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     }
 
     public boolean isMostrarPanelPrevencionEstudianteV2() {
-        asegurarFichaIntegralV2();
-        return !vistaGestor && fichaIntegralV2 != null;
+        return !vistaGestor && resultadoEvaluacionV2 != null;
     }
 
     public boolean isMostrarSeguimientoCasoEstudianteV2() {
-        asegurarFichaIntegralV2();
-        return !vistaGestor && fichaIntegralV2 != null;
+        return !vistaGestor && resultadoEvaluacionV2 != null;
     }
 
     public String getEstatusCasoEstudianteV2() {
-        asegurarFichaIntegralV2();
-        if (fichaIntegralV2 == null || fichaIntegralV2.getCasoAcademico() == null
-                || fichaIntegralV2.getCasoAcademico().getEstatusCaso() == null
-                || fichaIntegralV2.getCasoAcademico().getEstatusCaso().trim().isEmpty()) {
-            return "Orientación general";
-        }
-        return fichaIntegralV2.getCasoAcademico().getEstatusCaso().trim();
+        return resultadoEvaluacionV2 != null ? "Evaluación disponible" : "Orientación general";
     }
 
     public String getMensajeCasoEstudianteV2() {
-        asegurarFichaIntegralV2();
-        if (fichaIntegralV2 == null || fichaIntegralV2.getMensajeEstudiante() == null
-                || fichaIntegralV2.getMensajeEstudiante().trim().isEmpty()) {
-            return isEstudianteRegularContexto()
-                    ? "Tu trayectoria se mantiene estable. Conserva el ritmo actual, acredita tus UD activas y prepara el siguiente período priorizando obligatorias y opciones compatibles."
-                    : "Tu trayectoria no muestra un riesgo académico inmediato en este momento.";
-        }
-        String mensaje = limpiarMensajeEstudiante(fichaIntegralV2.getMensajeEstudiante());
-        if (isEstudianteRegularContexto() && mensajePareceDeRezagoSevero(mensaje)) {
-            return "Tu trayectoria se mantiene regular. Continúa acreditando tus UD activas, prioriza las obligatorias del siguiente tramo y agrega optativas sólo cuando sigan siendo compatibles con tu carga y seriación.";
-        }
-        return mensaje;
+        return getResumenDiagnosticoSituacion();
     }
 
     public String getMensajeCasoEstudianteV2Html() {
@@ -4186,22 +3953,15 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     }
 
     public String getResolucionCasoEstudianteV2() {
-        asegurarFichaIntegralV2();
-        if (fichaIntegralV2 == null || fichaIntegralV2.getAccionSugerida() == null
-                || fichaIntegralV2.getAccionSugerida().trim().isEmpty()) {
-            return "Sigue la orientación actual y vuelve a revisar tu escenario cuando cambie el periodo.";
-        }
-        return fichaIntegralV2.getAccionSugerida().trim();
+        return "Sigue la orientación actual y vuelve a revisar tu escenario cuando cambie el periodo.";
     }
 
     public boolean isRequiereRevisionAcademicaV2() {
-        asegurarFichaIntegralV2();
-        return fichaIntegralV2 != null && Boolean.TRUE.equals(fichaIntegralV2.getRequiereSeguimiento());
+        return resultadoEvaluacionV2 == null;
     }
 
     public List<String> getMensajesPreventivosEstudianteV2() {
-        asegurarFichaIntegralV2();
-        if (vistaGestor || fichaIntegralV2 == null) {
+        if (vistaGestor || resultadoEvaluacionV2 == null) {
             return Collections.emptyList();
         }
         if (isEstudianteRegularContexto()) {
@@ -4228,27 +3988,6 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         if (getConteoUdPendientesPanel() > 0) {
             agregarMensajeUnico(mensajes, "La prioridad actual es ordenar tus " + getConteoUdPendientesPanel()
                     + " UD pendientes según oferta, seriación y regla de carga máxima.");
-        }
-        if (fichaIntegralV2.getAlertas() != null) {
-            for (String alerta : fichaIntegralV2.getAlertas()) {
-                if (!esAlertaConfusaParaEstudiante(alerta)) {
-                    agregarMensajeUnico(mensajes, limpiarMensajeEstudiante(alerta));
-                }
-            }
-        }
-        if (fichaIntegralV2.getMensajesContextuales() != null) {
-            for (mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.MensajeInstitucionalContextualDTO mensaje : fichaIntegralV2.getMensajesContextuales()) {
-                if (mensaje != null && !mensajePareceDeRezagoSevero(mensaje.getMensaje())) {
-                    agregarMensajeUnico(mensajes, limpiarMensajeEstudiante(mensaje.getMensaje()));
-                }
-            }
-        }
-        if (mensajes.isEmpty() && fichaIntegralV2.getPatronesConocimiento() != null) {
-            for (mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.PatronConocimientoDTO patron : fichaIntegralV2.getPatronesConocimiento()) {
-                if (patron != null) {
-                    agregarMensajeUnico(mensajes, patron.getDescripcion());
-                }
-            }
         }
         if (mensajes.isEmpty()) {
             agregarMensajeUnico(mensajes, "Revisa primero las UD prioritarias y la carga máxima sugerida antes de pedir apoyo adicional.");
@@ -4352,10 +4091,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     }
 
     private String obtenerMensajeEstudianteV2() {
-        return fichaIntegralV2 != null && fichaIntegralV2.getMensajeEstudiante() != null
-                && !fichaIntegralV2.getMensajeEstudiante().trim().isEmpty()
-                        ? fichaIntegralV2.getMensajeEstudiante().trim()
-                        : null;
+        return null;
     }
 
     private boolean esAlertaConfusaParaEstudiante(String alerta) {
@@ -4401,10 +4137,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     }
 
     private String obtenerAccionSugeridaV2() {
-        return fichaIntegralV2 != null && fichaIntegralV2.getAccionSugerida() != null
-                && !fichaIntegralV2.getAccionSugerida().trim().isEmpty()
-                        ? fichaIntegralV2.getAccionSugerida().trim()
-                        : null;
+        return null;
     }
 
     private String obtenerNivelRiesgo() {
