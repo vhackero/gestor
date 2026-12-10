@@ -146,6 +146,14 @@
                         <h:outputText value="#{inscripcionManualBean.contextoInscripcion.estadoAcademico.avisoCadenaOptativas}" />
                     </div>
                 </p:outputPanel>
+                <p:outputPanel id="avisoPrioridadReprobadas">
+                    <h:panelGroup layout="block" styleClass="alert alert-info" rendered="#{inscripcionManualBean.mostrarAvisoPrioridadReprobadas}">
+                        <h:outputText value="#{sistema.obtenerTexto('gw.inscripcion.reprobadas.prioridadAlDesmarcar')}" />
+                    </h:panelGroup>
+                </p:outputPanel>
+                <ui:repeat value="#{inscripcionManualBean.contextoInscripcion.estadoAcademico.avisosOfertaPendiente}" var="avisoOfertaPendiente">
+                    <div class="alert alert-info" role="status"><h:outputText value="#{avisoOfertaPendiente}" /></div>
+                </ui:repeat>
 <div class="form-group mt-1">
 					<div class="row">
 						<div class="col-md-12">
@@ -193,10 +201,10 @@
                                 <p:column headerText="#{sistema.obtenerTexto('gw.inscripcion.adeudo.columna')}">
                                     <h:outputText value="#{sistema.obtenerTexto('gw.inscripcion.mensaje.seleccion.ordinaria')}" rendered="#{not inscripcion.optativaAdicional and not inscripcion.admiteSustitucionOptativa and inscripcion.tipoPrograma eq 'Optativa'}" />
                                     <p:selectOneMenu value="#{inscripcion.idAdeudoOptativa}" converter="javax.faces.Long"
-                                        rendered="#{inscripcion.admiteSustitucionOptativa and not empty inscripcionManualBean.contextoInscripcion.estadoAcademico.adeudosOptativasAdicionales}">
+                                        rendered="#{inscripcion.admiteSustitucionOptativa and not inscripcion.disabled and not inscripcion.oportunidades.agotada and inscripcionManualBean.contextoInscripcion.permiteInscripcionOmision and not inscripcionManualBean.contextoInscripcion.conclusionEstudios.bloqueaInscripcion and not empty inscripcionManualBean.contextoInscripcion.estadoAcademico.adeudosOptativasAdicionales}">
                                         <f:selectItem itemLabel="#{sistema.obtenerTexto('gw.inscripcion.adeudo.seleccionar')}" itemValue="#{null}" noSelectionOption="true" />
                                         <f:selectItems value="#{inscripcionManualBean.contextoInscripcion.estadoAcademico.adeudosOptativasAdicionales}" var="adeudo"
-                                            itemValue="#{adeudo.idOrigen}" itemLabel="#{adeudo.descripcion}" itemDisabled="#{adeudo.enCurso or not adeudo.admiteOtraOportunidad}" />
+                                            itemValue="#{adeudo.idOrigen}" itemLabel="#{adeudo.descripcion}" itemDisabled="#{adeudo.enCurso or not adeudo.admiteOtraOportunidad or not adeudo.admiteSustitucion}" />
                                         <p:ajax process="@this" listener="#{inscripcionManualBean.validarSeleccionMateria(inscripcion)}" update="@this :mainForm:tblEditaComp :pnlMensaje :mainForm:avisoUltimaOportunidad :mainForm:adeudosAdicionales :mainForm:conclusionEstudios :mainForm:panelFinalizar" />
                                     </p:selectOneMenu>
                                     <h:outputText value="#{sistema.obtenerTexto('gw.inscripcion.mensaje.optativa.adicional')}" rendered="#{inscripcion.optativaAdicional and empty inscripcionManualBean.contextoInscripcion.estadoAcademico.adeudosOptativasAdicionales}" />
@@ -208,8 +216,8 @@
 									<p:selectBooleanCheckbox disabled="#{inscripcion.disabled or inscripcion.oportunidades.agotada or not inscripcionManualBean.contextoInscripcion.permiteInscripcionOmision or inscripcionManualBean.contextoInscripcion.conclusionEstudios.bloqueaInscripcion}"
 										value="#{inscripcion.check}" styleClass="cursor-pointer">
 										<p:ajax
-											listener="#{inscripcionManualBean.validarSeleccionMateria(inscripcion)}"
-											event="change" update="@this :mainForm:tblEditaComp :pnlMensaje :mainForm:avisoUltimaOportunidad :mainForm:adeudosAdicionales :mainForm:conclusionEstudios :mainForm:avisoOmisionReinscripcion :mainForm:panelFinalizar" />
+											listener="#{inscripcionManualBean.cambiarSeleccionMateria(inscripcion)}"
+											event="change" update="@this :mainForm:tblEditaComp :pnlMensaje :mainForm:avisoUltimaOportunidad :mainForm:adeudosAdicionales :mainForm:avisoPrioridadReprobadas :mainForm:conclusionEstudios :mainForm:avisoOmisionReinscripcion :mainForm:panelFinalizar" />
 									</p:selectBooleanCheckbox>
 								</p:column>
 
@@ -254,7 +262,7 @@
                     <ui:param name="detalleOptativas" value="#{true}" />
                 </ui:include>
 
-				<p:outputPanel id="panelFinalizar" styleClass="text-center mt-2">
+				<p:outputPanel id="panelFinalizar" styleClass="text-center mt-2" rendered="#{not empty inscripcionManualBean.contextoInscripcion.estadoAcademico.materiasDisponibles}">
 					<p:commandButton id="finalizarBtn"
 						disabled="#{(inscripcionManualBean.contextoInscripcion.terminosCondiciones.mostrarTerminosCondiciones and not inscripcionManualBean.aceptaTerminos) or (not empty inscripcionManualBean.contextoInscripcion.mensajeLimiteReprobacionesAlcanzado and not inscripcionManualBean.contextoInscripcion.permiteInscripcionLimiteReprobadas) or not inscripcionManualBean.contextoInscripcion.permiteInscripcionOmision or inscripcionManualBean.contextoInscripcion.conclusionEstudios.bloqueaInscripcion or (not empty inscripcionManualBean.contextoInscripcion.avisoUltimaOportunidad and not inscripcionManualBean.contextoInscripcion.aceptaUltimaOportunidad) or not empty inscripcionManualBean.contextoInscripcion.estadoAcademico.mensajeResultadosPendientes}"
 						value="#{sistema.obtenerTexto('gw.inscripcionManual.panelInscripcion.boton.finalizarInscripcion')}" update="@form :pnlMensaje"
