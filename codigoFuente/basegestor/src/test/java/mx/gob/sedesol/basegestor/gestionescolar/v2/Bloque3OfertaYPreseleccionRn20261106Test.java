@@ -16,6 +16,7 @@ public class Bloque3OfertaYPreseleccionRn20261106Test {
         ResultadoEvaluacionCurricularV2DTO r=evaluar(c);
         assertTrue(r1.getPreseleccionada()); assertEquals(r1.getOrdenPreseleccion(),Integer.valueOf(1)); assertFalse(r1.getDesmarcable());
         assertTrue(decision(r,5L).getMotivos().contains(CodigoMotivoCurricularV2.RUTA_REGULARIZACION_NUNCA_INSCRITA));
+        assertTrue(nunca.getPreseleccionada());
         assertTrue(decision(r,6L).getEstadosSombra().contains(EstadoDecisionUnidadCurricularV2.BLOQUEADA));
         assertTrue(decision(r,6L).getMotivos().contains(CodigoMotivoCurricularV2.REZAGO_SEVERO_SOLO_REGULARIZACION));
     }

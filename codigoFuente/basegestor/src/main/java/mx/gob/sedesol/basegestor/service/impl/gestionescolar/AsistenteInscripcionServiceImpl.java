@@ -597,14 +597,42 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
             unidad.setOrdenPreseleccion(null);
             unidad.setDesmarcable(Boolean.TRUE);
         }
+        habilitarRutasRegularizacionRn64(unidades, contexto, referenciaRn69);
         int limite = contexto.getCargaMaxima() == null ? Integer.MAX_VALUE : contexto.getCargaMaxima().intValue();
         int orden = preseleccionarReprobadasOfertadas(unidades, limite, 1,
                 contexto.getIntentosReprobadosPorUd());
         orden = preseleccionarObligatoriasPendientesPorBajaAutorizada(unidades, contexto, limite, orden);
         orden = preseleccionarObligatoriasAnterioresNuncaInscritas(unidades, referenciaRn69, limite, orden);
-        if (!Boolean.TRUE.equals(contexto.getRestriccionCuatroOMasReprobadas())) {
+        // RN-6.4 a conserva las optativas requeridas con baja autorizada en la
+        // ruta de regularizacion. Fuera de 6.4 se mantienen después de las
+        // obligatorias del semestre de referencia.
+        if (Boolean.TRUE.equals(contexto.getRestriccionCuatroOMasReprobadas())) {
+            orden = preseleccionarOptativasRequeridasPendientesPorBajaAutorizada(unidades, contexto, limite, orden);
+        } else {
             orden = preseleccionarObligatoriasDelSemestre(unidades, semestreAInscribir, limite, orden);
-            preseleccionarOptativasRequeridasPendientesPorBajaAutorizada(unidades, contexto, limite, orden);
+            orden = preseleccionarOptativasRequeridasPendientesPorBajaAutorizada(unidades, contexto, limite, orden);
+        }
+        normalizarPreseleccionPorClave(unidades);
+    }
+
+    /** RN-6.4 a/c: baja autorizada y obligatoria anterior no son avance nuevo. */
+    private void habilitarRutasRegularizacionRn64(List<UnidadDecisionInscripcionDTO> unidades,
+            AsistenteInscripcionContextoDTO contexto, int semestreReferencia) {
+        if (!Boolean.TRUE.equals(contexto.getRestriccionCuatroOMasReprobadas()) || unidades == null) return;
+        for (UnidadDecisionInscripcionDTO unidad : unidades) {
+            if (unidad == null) continue;
+            boolean anteriorNuncaInscrita = InscripcionUtils.esMateriaObligatoria(unidad.getTipoUd())
+                    && esNuncaInscrita(unidad) && unidad.getSemestre() != null
+                    && unidad.getSemestre().intValue() < semestreReferencia;
+            boolean bajaAutorizada = esUnidadPendientePorBajaAutorizada(unidad, contexto)
+                    && (InscripcionUtils.esMateriaObligatoria(unidad.getTipoUd())
+                            || (InscripcionUtils.esMateriaOptativa(unidad.getTipoUd())
+                                    && contexto.getPendientesPlan() != null
+                                    && valor(contexto.getPendientesPlan().getOptativasFaltantes()) > 0));
+            if (!anteriorNuncaInscrita && !bajaAutorizada) continue;
+            unidad.setBloqueada(Boolean.FALSE);
+            unidad.setSeleccionable(Boolean.TRUE);
+            if ("BLOQUEADA".equalsIgnoreCase(unidad.getEstatusPeriodo())) unidad.setEstatusPeriodo("RECOMENDADA");
         }
     }
 
@@ -648,6 +676,7 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
         });
         for (UnidadDecisionInscripcionDTO unidad : candidatas) {
             if (orden > limite) break;
+            if (hayPreseleccionadaConMismaClave(unidades, unidad)) continue;
             unidad.setPreseleccionada(Boolean.TRUE);
             unidad.setOrdenPreseleccion(Integer.valueOf(orden++));
             // RN-5 y RN-6.3 b permiten modificar la propuesta incluso bajo
@@ -677,6 +706,7 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
         int orden = ordenInicial;
         for (UnidadDecisionInscripcionDTO unidad : candidatas) {
             if (orden > limite) break;
+            if (hayPreseleccionadaConMismaClave(unidades, unidad)) continue;
             unidad.setPreseleccionada(Boolean.TRUE);
             unidad.setOrdenPreseleccion(Integer.valueOf(orden++));
             unidad.setPrioridad("Recuperación (baja autorizada)");
@@ -696,6 +726,7 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
         int orden = ordenInicial;
         for (UnidadDecisionInscripcionDTO unidad : candidatas) {
             if (orden > limite) break;
+            if (hayPreseleccionadaConMismaClave(unidades, unidad)) continue;
             unidad.setPreseleccionada(Boolean.TRUE);
             unidad.setOrdenPreseleccion(Integer.valueOf(orden++));
             unidad.setPrioridad("Semestre de referencia");
@@ -731,6 +762,7 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
         int orden = ordenInicial;
         for (UnidadDecisionInscripcionDTO unidad : candidatas) {
             if (orden > limite) break;
+            if (hayPreseleccionadaConMismaClave(unidades, unidad)) continue;
             unidad.setPreseleccionada(Boolean.TRUE);
             unidad.setOrdenPreseleccion(Integer.valueOf(orden++));
             unidad.setPrioridad("Recuperación (baja autorizada)");
@@ -756,6 +788,7 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
         int orden = ordenInicial;
         for (UnidadDecisionInscripcionDTO unidad : candidatas) {
             if (orden > limite) break;
+            if (hayPreseleccionadaConMismaClave(unidades, unidad)) continue;
             unidad.setPreseleccionada(Boolean.TRUE);
             unidad.setOrdenPreseleccion(Integer.valueOf(orden++));
             unidad.setPrioridad("Pendiente (nunca inscrita)");
@@ -775,6 +808,42 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
             }
         }
         return false;
+    }
+
+    /** Una UD curricular puede publicarse en B1 y B2, pero se propone una sola vez. */
+    private boolean hayPreseleccionadaConMismaClave(List<UnidadDecisionInscripcionDTO> unidades,
+            UnidadDecisionInscripcionDTO candidata) {
+        String clave = normalizarTexto(candidata == null ? null : candidata.getClave());
+        if (clave.isEmpty() || unidades == null) return false;
+        for (UnidadDecisionInscripcionDTO unidad : unidades) {
+            if (unidad != candidata && Boolean.TRUE.equals(unidad.getPreseleccionada())
+                    && clave.equals(normalizarTexto(unidad.getClave()))) return true;
+        }
+        return false;
+    }
+
+    private void normalizarPreseleccionPorClave(List<UnidadDecisionInscripcionDTO> unidades) {
+        if (unidades == null) return;
+        List<UnidadDecisionInscripcionDTO> ordenadas = new ArrayList<UnidadDecisionInscripcionDTO>(unidades);
+        Collections.sort(ordenadas, new Comparator<UnidadDecisionInscripcionDTO>() {
+            @Override public int compare(UnidadDecisionInscripcionDTO izquierda, UnidadDecisionInscripcionDTO derecha) {
+                int ordenIzquierda = izquierda.getOrdenPreseleccion() == null ? Integer.MAX_VALUE : izquierda.getOrdenPreseleccion().intValue();
+                int ordenDerecha = derecha.getOrdenPreseleccion() == null ? Integer.MAX_VALUE : derecha.getOrdenPreseleccion().intValue();
+                return ordenIzquierda != ordenDerecha ? ordenIzquierda - ordenDerecha : compararUbicacionYClave(izquierda, derecha);
+            }
+        });
+        Set<String> vistas = new HashSet<String>();
+        int orden = 1;
+        for (UnidadDecisionInscripcionDTO unidad : ordenadas) {
+            if (!Boolean.TRUE.equals(unidad.getPreseleccionada())) continue;
+            String clave = normalizarTexto(unidad.getClave());
+            if (!clave.isEmpty() && !vistas.add(clave)) {
+                unidad.setPreseleccionada(Boolean.FALSE);
+                unidad.setOrdenPreseleccion(null);
+                continue;
+            }
+            unidad.setOrdenPreseleccion(Integer.valueOf(orden++));
+        }
     }
 
     private boolean esNuncaInscrita(UnidadDecisionInscripcionDTO unidad) {

@@ -133,7 +133,7 @@ Ejecutada sin filtros sobre el commit `897bf258`:
 
 ## 16-R2 - Prioridades y omisión de obligatorias
 
-**Estado:** Corregido.
+**Estado:** Corregido parcialmente.
 
 La preselección del periodo operativo aplica ahora el orden de RN 4.2 b:
 reprobadas vigentes, obligatorias pendientes por baja autorizada y obligatorias
@@ -154,10 +154,11 @@ d. No es un bloqueo meramente visual.
 | `AsistenteInscripcionPrioridadesTest#bloque16Rn42OrquestaPublicamenteBajaYEvitaDuplicarOptativaEntreBloques` | Ejecuta la misma ruta pública y verifica la identidad única entre B1 y B2. |
 | `AsistenteInscripcionPrioridadesTest#bloque16Rn42OrquestaPublicamenteObligatoriaConBajaSinBloquearLaNoOfertada` | Ejecuta la misma orquestación pública y verifica la baja ofertada y la baja sin oferta. |
 
-Las optativas requeridas pendientes por baja autorizada se incorporan después
-de las obligatorias preseleccionadas y antes de cualquier optativa nueva. La
-regla sólo opera cuando aún faltan optativas requeridas; por ello no desplaza
-una obligatoria ni convierte una optativa adicional en prioritaria.
+Con RN 6.4 activa, la ruta de regularización incluye reprobadas vigentes,
+obligatorias y optativas requeridas pendientes por baja autorizada, y las
+obligatorias nunca inscritas de semestres anteriores al de referencia. Estas
+últimas no son avance nuevo. Las obligatorias nunca inscritas del semestre de
+referencia o posterior permanecen no admisibles mientras aplica RN 6.4.
 
 | Evidencia adicional | Resultado |
 |---|---|
@@ -193,23 +194,23 @@ recuperación por baja, después de las reprobadas vigentes que existieran.
 
 #### A5 — Optativa publicada en ambos bloques
 
-| Caso | Optativa publicada en B1 y B2 con baja autorizada pendiente | Bloque preseleccionado | Bloque no preseleccionado y nota |
+| Caso | UD publicada en B1 y B2 que entra en la preselección | Bloque preseleccionado | Estado del otro bloque |
 |---|---|---|---|
-| REG-04-02 | No aplica | — | No hay optativa con baja aplicada que active A5. |
-| REG-04-03 | No aplica | — | No hay optativa con baja aplicada que active A5. |
+| REG-04-02 | PRINVEST; REACADEM | B1 | B2 queda visible, sin preseleccionar; puede cambiarse de bloque, no marcar ambos. |
+| REG-04-03 | No aplica | — | Ninguna UD preseleccionada está publicada en ambos bloques. |
 | REG-06-02 | No aplica | — | No hay optativa con baja aplicada que active A5. |
 | REG-06-03 | No aplica | — | No hay optativa con baja aplicada que active A5. |
 | REG-09-03 | No aplica | — | No hay optativa con baja aplicada que active A5. |
 | AV-09-01 | No aplica | — | No hay optativa con baja aplicada que active A5. |
 | AV-09-02 | No aplica | — | No hay optativa con baja aplicada que active A5. |
+| QA-F | BAIDOCUM | B1 | B2 queda visible, sin preseleccionar; puede cambiarse de bloque, no marcar ambos. |
 
-En los siete casos se comprobó que el catálogo sí publica las optativas en B1
-y B2. La ausencia de una baja aplicada de optativa significa que A5 no debe
-preseleccionar ninguna variante. Cuando A5 aplica, la ruta pública selecciona
-la variante de B1 por el orden estable y deja la de B2 sin preseleccionar; la
-persona puede cambiar de bloque, pero no seleccionar ambas variantes de la
-misma clave. Esa invariancia está cubierta por
-`AsistenteInscripcionPrioridadesTest#bloque16Rn42OrquestaPublicamenteBajaYEvitaDuplicarOptativaEntreBloques`.
+La regla A5 es general, no sólo de optativas con baja: una misma UD curricular
+no puede quedar preseleccionada en B1 y B2. La ruta pública conserva la primera
+variante conforme al orden estable B1, B2 y clave; la otra queda disponible
+para cambio manual, pero no puede coexistir en la selección. Esa invariancia
+está cubierta por
+`AsistenteInscripcionPrioridadesTest#bloque16Rn64OrquestaPublicamenteIncluyeOptativaConBajaYNoDuplicaNingunaUdEntreBloques`.
 
 #### Preselección completa — QA-F y REG-04-02
 
@@ -217,22 +218,27 @@ misma clave. Esa invariancia está cubierta por
 |---|---:|---|---:|---|---|---|
 | QA-F | 1 | BAIDOCUM | 3 | Reprobada | Sí | Regularización (reprobada); la carga queda restringida a regularización por RN 6.4. |
 | QA-F | 2 | CFCOGEPU | 1 | Reprobada | Sí | Regularización (reprobada); la carga queda restringida a regularización por RN 6.4. |
-| QA-F | — | CFPLLPEI | 3 | Nunca inscrita | No | RN 6.4 no permite agregar UD ajena a regularización. |
-| QA-F | — | CFSINPDE | 3 | Nunca inscrita | No | RN 6.4 no permite agregar UD ajena a regularización. |
-| QA-F | — | CFESMPCI | 3 | Nunca inscrita | No | RN 6.4 no permite agregar UD ajena a regularización. |
-| QA-F | — | CFGEGUBE | 3 | Nunca inscrita | No | RN 6.4 no permite agregar UD ajena a regularización. |
+| QA-F | 3 | CFPLLPEI | 3 | Nunca inscrita | Sí | Pendiente (nunca inscrita); obligatoria anterior admisible por RN 6.4 a. |
+| QA-F | 4 | CFSINPDE | 3 | Nunca inscrita | Sí | Pendiente (nunca inscrita); obligatoria anterior admisible por RN 6.4 a. |
+| QA-F | 5 | CFESMPCI | 3 | Nunca inscrita | Sí | Pendiente (nunca inscrita); obligatoria anterior admisible por RN 6.4 a. |
+| QA-F | 6 | CFGEGUBE | 3 | Nunca inscrita | Sí | Pendiente (nunca inscrita); obligatoria anterior admisible por RN 6.4 a. |
 | REG-04-02 | 1 | EMFUDCAL | 3 | Reprobada | Sí | Regularización (reprobada). |
 | REG-04-02 | 2 | PRINVEST | 1 | Reprobada | Sí | Regularización (reprobada). |
 | REG-04-02 | 3 | REACADEM | 3 | Reprobada | Sí | Regularización (reprobada). |
-| REG-04-02 | — | EMALGEBR | 5 | Nunca inscrita | No | RN 6.4 mantiene la carga exclusiva de regularización. |
-| REG-04-02 | — | EMARITME | 5 | Nunca inscrita | No | RN 6.4 mantiene la carga exclusiva de regularización. |
-| REG-04-02 | — | EMNOEBAS | 5 | Nunca inscrita | No | RN 6.4 mantiene la carga exclusiva de regularización. |
+| REG-04-02 | — | EMALGEBR | 5 | Nunca inscrita | No | Obligatoria del semestre de referencia: no admisible mientras aplique la RN 6.4. |
+| REG-04-02 | — | EMARITME | 5 | Nunca inscrita | No | Obligatoria del semestre de referencia: no admisible mientras aplique la RN 6.4. |
+| REG-04-02 | — | EMNOEBAS | 5 | Nunca inscrita | No | Obligatoria del semestre de referencia: no admisible mientras aplique la RN 6.4. |
+
+| Caso | Claves preseleccionadas con oferta | Nunca inscritas del semestre de referencia | Resultado |
+|---|---|---|---|
+| REG-09-01 | Sólo reprobadas con oferta | S3 | No admisibles por ser obligatorias del semestre de referencia mientras aplica RN 6.4. |
 
 Para QA-F, las obligatorias nunca inscritas de primero a cuarto son
 `CFPLLPEI`, `CFSINPDE`, `CFESMPCI` y `CFGEGUBE`: las cuatro están ofertadas,
-no tienen prerrequisito directo y serían admisibles por RN 6.4 a si no operara
-la restricción de cuatro o más adeudos. La regla vigente conserva la prioridad
-de regularización, por lo que no se agregan a esta propuesta.
+no tienen prerrequisito directo y son admisibles por RN 6.4 a; integran la
+misma ruta de regularización después de las reprobadas. REG-09-01 tiene
+semestre de referencia 3: las nunca inscritas de S3 no son admisibles y su
+propuesta queda limitada a reprobadas con oferta.
 
 ### Regresión de cierre R2
 
@@ -307,5 +313,5 @@ prueba `AsistenteCurricularV2ResultadoAdapterTest#trayectoriaDistinguePeriodoCal
 | ID | Origen | Acción | Causa | Prueba / evidencia | Estado |
 |---|---|---|---|---|---|
 | R1 | RN v128 / N1 | Semestre de referencia | Fórmula previa por periodos | Pruebas de RN 6.9 indicadas arriba | Corregido |
-| R2 | RN v128 / N2 | Orden de preselección y validación final | Las bajas autorizadas y la omisión se trataban de forma parcial | Pruebas públicas y evidencia real A5/A7 indicadas arriba | Corregido |
+| R2 | RN v128 / N2 | Orden de preselección y validación final | Las bajas autorizadas y la omisión se trataban de forma parcial | Pruebas públicas y evidencia real A5/A7 indicadas arriba | Corregido parcialmente |
 | 0, R3-R7, 1a-1e, 2f/A6, 3a-3c, 4a-4h/A3, 5a-5h/A1/A4/A5, 6, N4/N6/N7/B1/B2/A9 | Prioridades y Mapa | Pendiente | Requiere ejecución posterior en el orden indicado | No iniciado en este commit | Pendiente |

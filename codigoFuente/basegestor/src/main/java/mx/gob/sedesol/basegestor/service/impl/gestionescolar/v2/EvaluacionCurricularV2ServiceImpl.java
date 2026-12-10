@@ -2211,6 +2211,13 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
         agregarUnico(resultado.getCondicionesDetectadas(), CondicionCurricularV2.REZAGO_SEVERO);
         for (UnidadEvaluacionCurricularV2DTO unidad : unidades) {
             if (esReprobacionVigentePrevia(unidad) || !esObligatoria(unidad) || !esPendiente(unidad)) continue;
+            boolean obligatoriaAnteriorNuncaInscrita = (unidad.getEstado() == EstadoUnidadCurricularV2.NO_CURSADA
+                    || unidad.getEstado() == EstadoUnidadCurricularV2.NO_INSCRITA)
+                    && unidad.getSemestre() != null && contexto.getSemestreReferencia() != null
+                    && unidad.getSemestre().intValue() < contexto.getSemestreReferencia().intValue();
+            boolean obligatoriaConBajaAutorizada = esPendientePorBajaAutorizada(unidad);
+            // RN-6.4 a y c: estas dos rutas integran regularización, no avance nuevo.
+            if (obligatoriaAnteriorNuncaInscrita || obligatoriaConBajaAutorizada) continue;
             agregarIdUnico(evaluacion.getUdsObligatoriasNuevasBloqueadasRn64(), unidad.getIdPrograma());
             evaluacion.getUdsObligatoriasCompatibles().remove(unidad.getIdPrograma());
             evaluacion.getUdsIncluidasSombra().remove(unidad.getIdPrograma());
@@ -2267,10 +2274,16 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
         agregarUnico(decision.getEstadosSombra(), EstadoDecisionUnidadCurricularV2.BLOQUEADA);
         agregarUnico(decision.getMotivos(), CodigoMotivoCurricularV2.REZAGO_SEVERO);
         decision.setOfertaEvaluadaV2(Boolean.FALSE);
-        agregarExplicacion(decision, "RN-6.4 bloquea la obligatoria nueva sólo dentro de la propuesta sombra.");
+        boolean semestreReferencia = unidad != null && unidad.getSemestre() != null
+                && contexto.getSemestreReferencia() != null
+                && unidad.getSemestre().intValue() == contexto.getSemestreReferencia().intValue();
+        String detalle = semestreReferencia
+                ? "Obligatoria del semestre de referencia: no admisible mientras aplique la RN 6.4."
+                : "RN-6.4 bloquea la obligatoria nueva sólo dentro de la propuesta sombra.";
+        agregarExplicacion(decision, detalle);
         TrazaReglaAplicadaV2DTO traza = crearTraza(contexto, CodigoReglaCurricularV2.RN_6_4,
                 CodigoMotivoCurricularV2.REZAGO_SEVERO, 100, "OBLIGATORIA_NUEVA_BLOQUEADA_RN64",
-                "La UD " + obtenerLlaveUnidad(unidad) + " no es reprobada vigente y queda fuera de la propuesta RN-6.4.");
+                detalle + " UD=" + obtenerLlaveUnidad(unidad) + ".");
         decision.getTrazas().add(traza);
         resultado.getTrazas().add(traza);
         agregarUnico(resultado.getReglasEvaluadas(), CodigoReglaCurricularV2.RN_6_4);
@@ -4838,9 +4851,15 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
             boolean seriacion = decision.getMotivos().contains(CodigoMotivoCurricularV2.SERIACION_DIRECTA)
                     || decision.getMotivos().contains(CodigoMotivoCurricularV2.SERIACION_INDIRECTA);
             boolean reprobada = esReprobacionVigentePrevia(unidad);
-            boolean rutaNuncaInscrita = rezagoSevero && !reprobada && esObligatoria(unidad) && esPendiente(unidad)
+            boolean rutaNuncaInscrita = rezagoSevero && !reprobada && esObligatoria(unidad)
+                    && (unidad.getEstado() == EstadoUnidadCurricularV2.NO_CURSADA
+                            || unidad.getEstado() == EstadoUnidadCurricularV2.NO_INSCRITA)
                     && unidad.getSemestre() != null && contexto.getSemestreReferencia() != null
                     && unidad.getSemestre().intValue() < contexto.getSemestreReferencia().intValue();
+            boolean rutaBajaAutorizada = rezagoSevero && esPendientePorBajaAutorizada(unidad)
+                    && (esObligatoria(unidad)
+                            || (esOptativa(unidad)
+                                    && !Boolean.FALSE.equals(unidad.getNecesariaParaRequerimientoCurricular())));
             if (reprobada) {
                 decision.setPrioritaria(Boolean.TRUE);
                 agregarUnico(decision.getEstadosSombra(), EstadoDecisionUnidadCurricularV2.PRIORITARIA);
@@ -4855,7 +4874,13 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
                 decision.setHabilitada(Boolean.TRUE);
                 agregarUnico(decision.getEstadosSombra(), EstadoDecisionUnidadCurricularV2.HABILITADA);
                 agregarUnico(decision.getMotivos(), CodigoMotivoCurricularV2.RUTA_REGULARIZACION_NUNCA_INSCRITA);
-            } else if (rezagoSevero && !reprobada && !rutaNuncaInscrita) {
+                prioritarias.add(unidad);
+            } else if (rutaBajaAutorizada && Boolean.TRUE.equals(unidad.getOfertada()) && !seriacion) {
+                decision.setHabilitada(Boolean.TRUE);
+                agregarUnico(decision.getEstadosSombra(), EstadoDecisionUnidadCurricularV2.HABILITADA);
+                agregarUnico(decision.getMotivos(), CodigoMotivoCurricularV2.BAJA_PARCIAL);
+                prioritarias.add(unidad);
+            } else if (rezagoSevero && !reprobada && !rutaNuncaInscrita && !rutaBajaAutorizada) {
                 decision.setHabilitada(Boolean.FALSE);
                 agregarUnico(decision.getEstadosSombra(), EstadoDecisionUnidadCurricularV2.BLOQUEADA);
                 agregarUnico(decision.getMotivos(), CodigoMotivoCurricularV2.REZAGO_SEVERO_SOLO_REGULARIZACION);
@@ -4863,6 +4888,8 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
         }
         java.util.Collections.sort(prioritarias, new java.util.Comparator<UnidadEvaluacionCurricularV2DTO>() {
             public int compare(UnidadEvaluacionCurricularV2DTO a, UnidadEvaluacionCurricularV2DTO b) {
+                int grupoA = grupoPreseleccionRn64(a), grupoB = grupoPreseleccionRn64(b);
+                if (grupoA != grupoB) return grupoA - grupoB;
                 int diferencia = contarIntentosReprobados(b) - contarIntentosReprobados(a);
                 String claveA = a.getClave() == null ? "" : a.getClave();
                 String claveB = b.getClave() == null ? "" : b.getClave();
@@ -4870,7 +4897,11 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
             }
         });
         int orden = 1;
+        int limite = resultado.getEvaluacionCargaMaxima() == null
+                || resultado.getEvaluacionCargaMaxima().getCargaMaximaNormativa() == null
+                ? Integer.MAX_VALUE : resultado.getEvaluacionCargaMaxima().getCargaMaximaNormativa().intValue();
         for (UnidadEvaluacionCurricularV2DTO unidad : prioritarias) {
+            if (orden > limite) break;
             DecisionUnidadCurricularV2DTO decision = buscarDecision(resultado, unidad.getIdPrograma());
             if (decision.getEstadosSombra().contains(EstadoDecisionUnidadCurricularV2.BLOQUEADA)) continue;
             unidad.setPreseleccionada(Boolean.TRUE); unidad.setOrdenPreseleccion(Integer.valueOf(orden++));
@@ -4893,6 +4924,17 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
                 agregarExplicacion(decision, "RN-8.1: estado operativo interbloque=" + estado + ".");
             }
         }
+    }
+
+    private int grupoPreseleccionRn64(UnidadEvaluacionCurricularV2DTO unidad) {
+        if (esReprobacionVigentePrevia(unidad)) return 1;
+        if (esPendientePorBajaAutorizada(unidad)) return 2;
+        return 3; // Obligatoria anterior nunca inscrita.
+    }
+
+    private boolean esPendientePorBajaAutorizada(UnidadEvaluacionCurricularV2DTO unidad) {
+        return unidad != null && (unidad.getEstado() == EstadoUnidadCurricularV2.BAJA_PARCIAL
+                || unidad.getCausa() == CausaPendienteUnidadV2.BAJA_PARCIAL);
     }
 
     /** Tabla 2 RN-7.1: catálogo común de lectura para PE2024/2027. */

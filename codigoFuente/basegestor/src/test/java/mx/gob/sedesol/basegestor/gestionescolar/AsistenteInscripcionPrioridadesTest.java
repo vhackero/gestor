@@ -893,6 +893,60 @@ public class AsistenteInscripcionPrioridadesTest {
     }
 
     @Test
+    public void bloque16Rn64OrquestaPublicamenteNuncaInscritaAnteriorYExcluyeLaDeReferencia() {
+        AsistenteInscripcionServiceImpl servicio = new AsistenteInscripcionServiceImpl();
+        AsistenteInscripcionContextoDTO contexto = contextoPeriodoOperativoConCincoPeriodosPrevios();
+        contexto.setRestriccionCuatroOMasReprobadas(Boolean.TRUE);
+        UnidadDecisionInscripcionDTO reprobada = unidadPreseleccion(1L, "R2", "OBLIGATORIA", 2, 1, "REPROBADA");
+        UnidadDecisionInscripcionDTO anterior = unidadPreseleccion(2L, "N3", "OBLIGATORIA", 3, 1, "POR_CURSAR");
+        UnidadDecisionInscripcionDTO referencia = unidadPreseleccion(3L, "N5", "OBLIGATORIA", 5, 1, "POR_CURSAR");
+        // Simula el bloqueo previo de la construcción de la oferta: la ruta
+        // pública debe reabrir sólo la obligatoria anterior permitida por 6.4.
+        anterior.setBloqueada(Boolean.TRUE); anterior.setSeleccionable(Boolean.FALSE);
+        List<UnidadDecisionInscripcionDTO> unidades = Arrays.asList(reprobada, anterior, referencia);
+        contexto.getUnidadesMapaPlan().addAll(unidades);
+        agregarInscripcionObligatoriaHistorica(contexto, 99L, "H4", 4, "2026-2");
+
+        servicio.aplicarPreseleccionPeriodoInscripcion(contexto, unidades, Collections.emptyMap());
+
+        assertEquals(reprobada.getOrdenPreseleccion(), Integer.valueOf(1));
+        assertEquals(anterior.getOrdenPreseleccion(), Integer.valueOf(2));
+        assertFalse(Boolean.TRUE.equals(anterior.getBloqueada()));
+        assertEquals(anterior.getPrioridad(), "Pendiente (nunca inscrita)");
+        assertFalse(Boolean.TRUE.equals(referencia.getPreseleccionada()));
+    }
+
+    @Test
+    public void bloque16Rn64OrquestaPublicamenteIncluyeOptativaConBajaYNoDuplicaNingunaUdEntreBloques() {
+        AsistenteInscripcionServiceImpl servicio = new AsistenteInscripcionServiceImpl();
+        AsistenteInscripcionContextoDTO contexto = contextoPeriodoOperativoConCincoPeriodosPrevios();
+        contexto.setRestriccionCuatroOMasReprobadas(Boolean.TRUE);
+        contexto.setPendientesPlan(new mx.gob.sedesol.basegestor.commons.dto.gestionescolar.PendientesPlanDTO());
+        contexto.getPendientesPlan().setOptativasFaltantes(Integer.valueOf(1));
+        contexto.setContextoBase(new InscripcionContextoDTO());
+        EstadoAcademicoDTO estado = new EstadoAcademicoDTO();
+        InscripcionBajasDTO baja = new InscripcionBajasDTO();
+        baja.setIdPrograma(Long.valueOf(4L)); baja.setClavePrograma("OPT-BAJA"); baja.setTipoBaja("Baja parcial");
+        estado.setMateriasBajas(Collections.singletonList(baja));
+        contexto.getContextoBase().setEstadoAcademico(estado);
+        UnidadDecisionInscripcionDTO reprobadaB1 = unidadPreseleccion(1L, "REP", "OBLIGATORIA", 2, 1, "REPROBADA");
+        UnidadDecisionInscripcionDTO reprobadaB2 = unidadPreseleccion(2L, "REP", "OBLIGATORIA", 2, 2, "REPROBADA");
+        UnidadDecisionInscripcionDTO optativaB1 = unidadPreseleccion(4L, "OPT-BAJA", "OPTATIVA", 3, 1, "POR_CURSAR");
+        UnidadDecisionInscripcionDTO optativaB2 = unidadPreseleccion(5L, "OPT-BAJA", "OPTATIVA", 3, 2, "POR_CURSAR");
+        List<UnidadDecisionInscripcionDTO> unidades = Arrays.asList(reprobadaB1, reprobadaB2, optativaB1, optativaB2);
+        contexto.getUnidadesMapaPlan().addAll(unidades);
+        agregarInscripcionObligatoriaHistorica(contexto, 99L, "H4", 4, "2026-2");
+
+        servicio.aplicarPreseleccionPeriodoInscripcion(contexto, unidades, Collections.emptyMap());
+
+        assertTrue(Boolean.TRUE.equals(reprobadaB1.getPreseleccionada()));
+        assertFalse(Boolean.TRUE.equals(reprobadaB2.getPreseleccionada()));
+        assertTrue(Boolean.TRUE.equals(optativaB1.getPreseleccionada()));
+        assertFalse(Boolean.TRUE.equals(optativaB2.getPreseleccionada()));
+        assertEquals(optativaB1.getPrioridad(), "Recuperación (baja autorizada)");
+    }
+
+    @Test
     public void bloque16Rn42BloqueaConfirmacionSiOmiteAnteriorNuncaInscrita() throws Exception {
         AsistenteInscripcionServiceImpl servicio = new AsistenteInscripcionServiceImpl();
         AsistenteInscripcionContextoDTO contexto = new AsistenteInscripcionContextoDTO();
