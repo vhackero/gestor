@@ -364,13 +364,17 @@ normalizado. La Malla usa el mismo crédito acreditado y el mismo total
 institucional; el Simulador y el asistente virtual reciben ese resultado sin
 recalcular los adeudos.
 
-| Vista | Fuente de UD acreditadas, créditos y reprobadas vigentes | Resultado |
-|---|---|---|
-| Situación académica | `ResultadoEvaluacionCurricularV2DTO` | Misma cifra V2 |
-| Resumen global | `ResultadoEvaluacionCurricularV2DTO` | Misma cifra V2 |
-| Mapa curricular | `ResultadoEvaluacionCurricularV2DTO` | Misma cifra V2; `data-v2-adeudos-vigentes` lee el mismo resultado |
-| Simulador | `ResultadoEvaluacionCurricularV2DTO` | Misma cifra V2 |
-| Asistente virtual | Resultado adaptado desde V2 | Misma cifra V2 |
+| Vista | UD acreditadas | Créditos acreditados / total | Reprobadas vigentes | Fuente |
+|---|---:|---:|---:|---|
+| Situación académica | 16 de 53 | 116 / 390 | 4 | `ResultadoEvaluacionCurricularV2DTO` |
+| Resumen global | 16 de 53 | 116 / 390 | 4 | `ResultadoEvaluacionCurricularV2DTO` |
+| Mapa curricular | 16 de 53 | 116 / 390 | 4 | `ResultadoEvaluacionCurricularV2DTO`; `data-v2-adeudos-vigentes` |
+| Simulador | 16 de 53 | 116 / 390 | 4 | `ResultadoEvaluacionCurricularV2DTO` |
+| Asistente virtual | 16 de 53 | 116 / 390 | 4 | Adaptador del mismo resultado V2 |
+
+Los valores provienen de la consulta canónica de participaciones cerradas,
+acreditaciones posteriores y bajas aplicadas; el valor 27 que antes figuraba
+en el Resumen global no corresponde a ese mismo universo y deja de usarse.
 
 Pruebas de ruta de servicio/presentación:
 
