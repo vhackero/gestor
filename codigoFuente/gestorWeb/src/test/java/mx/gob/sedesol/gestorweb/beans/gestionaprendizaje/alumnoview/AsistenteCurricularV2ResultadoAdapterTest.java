@@ -151,6 +151,7 @@ public class AsistenteCurricularV2ResultadoAdapterTest {
 
 		assertTrue(bean.getResumenTrayectoriaPermanencia().contains("información parcial"));
 		assertFalse(bean.getResumenTrayectoriaPermanencia().contains("null"));
+		assertFalse(bean.getResumenTrayectoriaPermanencia().contains("Semestre curricular máximo con actividad"));
 		assertEquals(bean.getEtiquetaPeriodoTrayectoria(Integer.valueOf(1)), "2024-1");
 		assertEquals(bean.getEstadoHitoTrayectoria(Integer.valueOf(1)), "concluido");
 	}
@@ -378,32 +379,6 @@ public class AsistenteCurricularV2ResultadoAdapterTest {
 		campo.set(bean, contexto);
 
 		assertEquals(bean.getEstadoHitoTrayectoria(Integer.valueOf(2)), "pendiente-acta");
-	}
-
-	@Test
-	public void trayectoriaDistinguePeriodoCalendarioDeSemestreCurricularConActividad() throws Exception {
-		TablaCurricularAsistidaBean bean = Mockito.mock(TablaCurricularAsistidaBean.class, Mockito.CALLS_REAL_METHODS);
-		AsistenteInscripcionContextoDTO contexto = new AsistenteInscripcionContextoDTO();
-		UnidadDecisionInscripcionDTO acreditada = new UnidadDecisionInscripcionDTO();
-		acreditada.setSemestre(Integer.valueOf(3));
-		acreditada.setEstatusHistorico("ACREDITADA");
-		UnidadDecisionInscripcionDTO enCurso = new UnidadDecisionInscripcionDTO();
-		enCurso.setSemestre(Integer.valueOf(4));
-		enCurso.setEstatusHistorico("NO_INSCRITA");
-		enCurso.setEstatusPeriodo("EN_CURSO");
-		UnidadDecisionInscripcionDTO futura = new UnidadDecisionInscripcionDTO();
-		futura.setSemestre(Integer.valueOf(5));
-		futura.setEstatusHistorico("NO_INSCRITA");
-		futura.setEstatusPeriodo("RECOMENDADA");
-		contexto.getUnidades().add(acreditada);
-		contexto.getUnidades().add(enCurso);
-		contexto.getUnidades().add(futura);
-		Field campo = TablaCurricularAsistidaBean.class.getDeclaredField("contexto");
-		campo.setAccessible(true);
-		campo.set(bean, contexto);
-
-		assertEquals(bean.getEtiquetaHitoTrayectoria(Integer.valueOf(5)), "P5");
-		assertEquals(bean.getSemestreCurricularMaximoConActividad(), "S4");
 	}
 
 	@Test
