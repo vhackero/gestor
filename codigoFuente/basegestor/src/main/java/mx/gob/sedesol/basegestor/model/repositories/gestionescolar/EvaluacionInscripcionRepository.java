@@ -119,6 +119,22 @@ public final class EvaluacionInscripcionRepository {
         return mayorSemestre;
     }
 
+    private String periodoEventoCursado(String periodoClave, String formatoPeriodo) {
+        String periodo = "SUBSTRING_INDEX(ec.cve_evento_cap,'-',-2)";
+        String codigoHistorico = "CONCAT('-',SUBSTRING(" + periodo + ",3,2),'0',RIGHT(" + periodo + ",1),'-')";
+        String coincide = "(" + periodo + "=" + periodoClave + " OR LOCATE(" + codigoHistorico + ",i.groupbase)>0)";
+        String periodoCoincidente = "CASE WHEN " + coincide + " THEN " + periodo + " END";
+        return "(SELECT CASE WHEN COUNT(DISTINCT " + periodoCoincidente + ")=1 THEN MAX(" + periodoCoincidente + ") "
+            + "WHEN COUNT(DISTINCT " + periodo + ")=1 AND NOT (COALESCE(" + periodoClave + ",'')" + formatoPeriodo
+            + ") THEN MAX(" + periodo + ") END "
+            + "FROM rel_grupo_participante gp JOIN tbl_grupos gc ON gc.id=gp.id_grupo AND gc.acta_cerrada=1 "
+            + "JOIN tbl_eventos ec ON ec.id_evento=gc.id_evento "
+            + "JOIN tbl_ficha_descriptiva_programa fc ON fc.id_programa=ec.id_programa "
+            + "WHERE gp.id_persona_participante=i.Idpersona AND gp.calificacion_final IS NOT NULL "
+            + "AND (ec.id_programa=i.idprograma OR (NULLIF(TRIM(f.cve_programa),'') IS NOT NULL "
+            + "AND TRIM(fc.cve_programa)=TRIM(f.cve_programa))) AND " + periodo + formatoPeriodo + ")";
+    }
+
     public String evidencia(Long persona, Long plan, Date fecha) {
         Map<String,Object> e=new LinkedHashMap<>();
         e.put("fuente","P2024-2027- Reglas de negocio_Octubre-Diciembre-091127-2347.docx");
@@ -134,13 +150,16 @@ public final class EvaluacionInscripcionRepository {
         String periodoEvento = "SUBSTRING_INDEX(ev.cve_evento_cap,'-',-2)";
         String periodoClave = "SUBSTRING_INDEX(i.groupbase,'-',-2)";
         String formatoPeriodo = " REGEXP '^[0-9]{4}-[12]$'";
-        String periodo = "(CASE WHEN " + periodoEvento + formatoPeriodo + " THEN " + periodoEvento
-            + " WHEN " + periodoClave + formatoPeriodo + " THEN " + periodoClave + " END)";
+        String periodo = "COALESCE(CASE WHEN " + periodoEvento + formatoPeriodo + " THEN " + periodoEvento + " END,"
+            + periodoEventoCursado(periodoClave, formatoPeriodo)
+            + ",CASE WHEN " + periodoClave + formatoPeriodo + " THEN " + periodoClave + " END)";
         List<Object[]> ins=filas("SELECT i.id AS inscripcion_id,i.idplan AS plan_id,i.idprograma AS programa_id,i.idevento AS evento_id,"+periodo+" AS periodo_inscripcion, "
             + "CASE WHEN i.idplan=:plan THEN 1 ELSE EXISTS(SELECT 1 FROM rel_periodo_origen_validado v "
             + "WHERE v.id_persona=:persona AND v.id_plan_destino=:plan AND v.id_plan_origen=i.idplan AND BINARY v.periodo=BINARY "+periodo+") END AS correspondencia_validada, "
             + "CAST(i.interbloque_pendiente AS UNSIGNED) AS pendiente_seriacion "
-            + "FROM tbl_inscripciones i LEFT JOIN tbl_eventos ev ON ev.id_evento=i.idevento WHERE i.Idpersona=:persona ORDER BY i.id",persona,plan);
+            + "FROM tbl_inscripciones i LEFT JOIN tbl_eventos ev ON ev.id_evento=i.idevento "
+            + "LEFT JOIN tbl_ficha_descriptiva_programa f ON f.id_programa=i.idprograma "
+            + "WHERE i.Idpersona=:persona ORDER BY i.id",persona,plan);
         e.put("inscripciones_columnas",Arrays.asList("id","plan","UD","evento","periodo","correspondenciaValidada","pendienteSeriacion")); e.put("inscripciones",ins);
         List<Object[]> bajas=filas("SELECT b.id_baja AS baja_id,b.id_plan AS plan_id,b.id_programa AS programa_id,b.id_evento AS evento_id,b.id_grupo AS grupo_id,b.id_inscripcion AS inscripcion_id,m.tipo_baja_id AS tipo_baja_id,b.contabilizar AS contabilizar,"
             + "COALESCE(p.nombre_periodo,SUBSTRING_INDEX(ev.cve_evento_cap,'-',-2)) AS periodo_baja,SUBSTRING_INDEX(ev.cve_evento_cap,'-',-2) AS periodo_evento "

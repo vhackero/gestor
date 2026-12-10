@@ -1661,13 +1661,18 @@ public class InscripcionFacadeImpl implements InscripcionFacade {
             .thenComparingInt(ud -> InscripcionUtils.obtenerNumeroSemestre(ud.getEstructura()))
             .thenComparing(InscripcionMateriasDTO::getClavePrograma, Comparator.nullsLast(String::compareTo));
         List<InscripcionMateriasDTO> candidatas = oferta.stream()
-            .filter(this::esElegibleParaPrioridad)
+            .filter(ud -> esElegibleParaPrioridad(ud) || (ud.getIdAntecedenteCondicionado() != null
+                && (ud.getOportunidades() == null || !ud.getOportunidades().isAgotada())))
             .filter(ud -> !Boolean.TRUE.equals(ud.getCheck()) && InscripcionUtils.esMateriaObligatoria(ud.getTipoPrograma()))
             .filter(ud -> contexto.getUnidadesPendientesBajaAutorizada().contains(ud.getIdPrograma())
                 || esObligatoriaNuncaInscrita(contexto, ud))
             .sorted(prioridad).collect(Collectors.toList());
         for (InscripcionMateriasDTO ud : candidatas) {
             if (seleccionadas >= maximo) break;
+            if (ud.getIdAntecedenteCondicionado() != null && oferta.stream().noneMatch(antecedente ->
+                    Boolean.TRUE.equals(antecedente.getCheck()) && esAntecedenteInterbloque(antecedente, ud))) {
+                continue;
+            }
             if (oferta.stream().anyMatch(otra -> Boolean.TRUE.equals(otra.getCheck()) && mismaUdParaPrioridad(ud, otra))) {
                 continue;
             }
@@ -2451,17 +2456,16 @@ private void validarHabilitacionInscripcion(Long idPersona) throws InscripcionEx
     public void actualizarSeleccionInterbloque(InscripcionContextoDTO contexto) {
         List<InscripcionMateriasDTO> oferta = contexto.getEstadoAcademico().getMateriasDisponibles();
         List<InscripcionMateriasDTO> condicionadas = oferta.stream()
-            .filter(ud -> ud.getIdAntecedenteCondicionado() != null).collect(Collectors.toList());
+            .filter(ud -> ud.getIdAntecedenteCondicionado() != null)
+            .sorted(Comparator.comparing(ud -> !Boolean.TRUE.equals(ud.getCheck())))
+            .collect(Collectors.toList());
         if (condicionadas.isEmpty()) return;
         condicionadas.forEach(ud -> ud.setCheck(Boolean.FALSE));
         List<InscripcionMateriasDTO> seleccion = oferta.stream().filter(ud -> Boolean.TRUE.equals(ud.getCheck()))
             .collect(Collectors.toList());
         int maximo = Integer.parseInt(contexto.getCargaMaximaActual());
         for (InscripcionMateriasDTO ud : condicionadas) {
-            boolean antecedenteSeleccionada = seleccion.stream().anyMatch(antecedente ->
-                Objects.equals(antecedente.getIdPrograma(), ud.getIdAntecedenteCondicionado())
-                && Objects.equals(antecedente.getPeriodoAcademico(), ud.getPeriodoAcademico())
-                && Objects.equals(antecedente.getIdPlan(), ud.getIdPlan()));
+            boolean antecedenteSeleccionada = seleccion.stream().anyMatch(antecedente -> esAntecedenteInterbloque(antecedente, ud));
             if (seleccion.size() < maximo && antecedenteSeleccionada
                     && (ud.getOportunidades() == null || !ud.getOportunidades().isAgotada())
                     && seleccion.stream().noneMatch(otra -> mismaUdParaPrioridad(ud, otra))) {
@@ -2469,6 +2473,12 @@ private void validarHabilitacionInscripcion(Long idPersona) throws InscripcionEx
                 seleccion.add(ud);
             }
         }
+    }
+
+    private boolean esAntecedenteInterbloque(InscripcionMateriasDTO antecedente, InscripcionMateriasDTO subsecuente) {
+        return Objects.equals(antecedente.getIdPrograma(), subsecuente.getIdAntecedenteCondicionado())
+            && Objects.equals(antecedente.getPeriodoAcademico(), subsecuente.getPeriodoAcademico())
+            && Objects.equals(antecedente.getIdPlan(), subsecuente.getIdPlan());
     }
 
 	private List<InscripcionMateriasDTO> obtenerMateriasDeAcuerdoASituacionAcademica(
