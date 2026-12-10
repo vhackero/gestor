@@ -136,6 +136,16 @@
             </p:outputPanel>
             <p:outputPanel id="avisoOmisionReinscripcion" styleClass="mt-2"><p:outputPanel rendered="#{not empty inscripcionManualBean.contextoInscripcion.mensajeOmisionReinscripcion}">
 <div class="alert alert-#{inscripcionManualBean.contextoInscripcion.permiteInscripcionOmision ? 'warning' : 'danger'}" role="alert"><h:outputText value="#{inscripcionManualBean.contextoInscripcion.mensajeOmisionReinscripcion}" /></div></p:outputPanel></p:outputPanel>
+                <p:outputPanel rendered="#{not empty inscripcionManualBean.contextoInscripcion.estadoAcademico.mensajeResultadosPendientes}">
+                    <div class="alert alert-warning" role="alert">
+                        <h:outputText value="#{inscripcionManualBean.contextoInscripcion.estadoAcademico.mensajeResultadosPendientes}" />
+                    </div>
+                </p:outputPanel>
+                <p:outputPanel rendered="#{not empty inscripcionManualBean.contextoInscripcion.estadoAcademico.avisoCadenaOptativas}">
+                    <div class="alert alert-warning" role="status">
+                        <h:outputText value="#{inscripcionManualBean.contextoInscripcion.estadoAcademico.avisoCadenaOptativas}" />
+                    </div>
+                </p:outputPanel>
 <div class="form-group mt-1">
 					<div class="row">
 						<div class="col-md-12">
@@ -246,7 +256,7 @@
 
 				<p:outputPanel id="panelFinalizar" styleClass="text-center mt-2">
 					<p:commandButton id="finalizarBtn"
-						disabled="#{(inscripcionManualBean.contextoInscripcion.terminosCondiciones.mostrarTerminosCondiciones and not inscripcionManualBean.aceptaTerminos) or (not empty inscripcionManualBean.contextoInscripcion.mensajeLimiteReprobacionesAlcanzado and not inscripcionManualBean.contextoInscripcion.permiteInscripcionLimiteReprobadas) or not inscripcionManualBean.contextoInscripcion.permiteInscripcionOmision or inscripcionManualBean.contextoInscripcion.conclusionEstudios.bloqueaInscripcion or (not empty inscripcionManualBean.contextoInscripcion.avisoUltimaOportunidad and not inscripcionManualBean.contextoInscripcion.aceptaUltimaOportunidad)}"
+						disabled="#{(inscripcionManualBean.contextoInscripcion.terminosCondiciones.mostrarTerminosCondiciones and not inscripcionManualBean.aceptaTerminos) or (not empty inscripcionManualBean.contextoInscripcion.mensajeLimiteReprobacionesAlcanzado and not inscripcionManualBean.contextoInscripcion.permiteInscripcionLimiteReprobadas) or not inscripcionManualBean.contextoInscripcion.permiteInscripcionOmision or inscripcionManualBean.contextoInscripcion.conclusionEstudios.bloqueaInscripcion or (not empty inscripcionManualBean.contextoInscripcion.avisoUltimaOportunidad and not inscripcionManualBean.contextoInscripcion.aceptaUltimaOportunidad) or not empty inscripcionManualBean.contextoInscripcion.estadoAcademico.mensajeResultadosPendientes}"
 						value="#{sistema.obtenerTexto('gw.inscripcionManual.panelInscripcion.boton.finalizarInscripcion')}" update="@form :pnlMensaje"
 						action="#{inscripcionManualBean.finalizarInscripcion}"
 						styleClass="btn btn-primary" />

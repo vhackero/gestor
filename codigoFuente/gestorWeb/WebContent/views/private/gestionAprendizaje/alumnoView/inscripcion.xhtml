@@ -120,8 +120,31 @@
 					<div class="alert alert-#{inscripcionBean.contextoInscripcion.permiteInscripcionLimiteReprobadas ? 'warning' : 'danger'} mb-0" role="alert">#{inscripcionBean.contextoInscripcion.mensajeLimiteReprobacionesAlcanzado}</div>
 				</p:outputPanel>
 
-                <p:outputPanel rendered="#{not empty inscripcionBean.contextoInscripcion.mensajeReferencia
-                    or not empty inscripcionBean.contextoInscripcion.estadoAcademico.avisoCargaIntegral
+                <p:outputPanel rendered="#{not empty inscripcionBean.contextoInscripcion.mensajeReferencia}">
+                    <div class="alert alert-warning" role="status">
+                        <h:outputText value="#{inscripcionBean.contextoInscripcion.mensajeReferencia}" />
+                    </div>
+                </p:outputPanel>
+                <p:outputPanel rendered="#{not empty inscripcionBean.contextoInscripcion.estadoAcademico.mensajeResultadosPendientes}">
+                    <div class="alert alert-warning" role="alert">
+                        <h:outputText value="#{inscripcionBean.contextoInscripcion.estadoAcademico.mensajeResultadosPendientes}" />
+                    </div>
+                </p:outputPanel>
+                <p:outputPanel rendered="#{not empty inscripcionBean.contextoInscripcion.estadoAcademico.avisoCadenaOptativas}">
+                    <div class="alert alert-warning" role="status">
+                        <h:outputText value="#{inscripcionBean.contextoInscripcion.estadoAcademico.avisoCadenaOptativas}" />
+                    </div>
+                </p:outputPanel>
+                <p:outputPanel rendered="#{not empty inscripcionBean.contextoInscripcion.semestreReferencia}">
+                    <p role="status">
+                        <h:outputText value="#{sistema.obtenerTexto('gw.inscripcion.semestreReferencia.etiqueta')}" />
+                        <h:outputText value=" #{inscripcionBean.contextoInscripcion.semestreReferencia}" />
+                    </p>
+                </p:outputPanel>
+                <ui:repeat value="#{inscripcionBean.contextoInscripcion.estadoAcademico.avisosOfertaPendiente}" var="avisoOfertaPendiente">
+                    <div class="alert alert-info" role="status"><h:outputText value="#{avisoOfertaPendiente}" /></div>
+                </ui:repeat>
+                <p:outputPanel rendered="#{not empty inscripcionBean.contextoInscripcion.estadoAcademico.avisoCargaIntegral
                     or not empty inscripcionBean.contextoInscripcion.estadoAcademico.avisoCargaMaxima}">
                     <p role="status" style="margin: 1rem 0 0; padding: .65rem .9rem; line-height: 1.45; background: #fff; color: #2f4046; border: 1px solid #d9e5e9; border-left: 3px solid #4f8c9b; border-radius: .25rem;">
                         <h:outputText value="#{sistema.obtenerTexto(inscripcionBean.contextoInscripcion.estadoAcademico.motivosOfertaCargaMaxima.contains('regularizacion')
@@ -222,7 +245,7 @@
 
 				<p:outputPanel id="panelFinalizar" styleClass="text-center mt-2" rendered="#{not empty inscripcionBean.contextoInscripcion.estadoAcademico.materiasDisponibles}">
 					<p:commandButton id="finalizarBtn"
-						disabled="#{(inscripcionBean.contextoInscripcion.terminosCondiciones.mostrarTerminosCondiciones and not inscripcionBean.aceptaTerminos) or (not empty inscripcionBean.contextoInscripcion.mensajeLimiteReprobacionesAlcanzado and not inscripcionBean.contextoInscripcion.permiteInscripcionLimiteReprobadas) or not inscripcionBean.contextoInscripcion.permiteInscripcionOmision or inscripcionBean.contextoInscripcion.conclusionEstudios.bloqueaInscripcion or (not empty inscripcionBean.contextoInscripcion.avisoUltimaOportunidad and not inscripcionBean.contextoInscripcion.aceptaUltimaOportunidad)}"
+						disabled="#{(inscripcionBean.contextoInscripcion.terminosCondiciones.mostrarTerminosCondiciones and not inscripcionBean.aceptaTerminos) or (not empty inscripcionBean.contextoInscripcion.mensajeLimiteReprobacionesAlcanzado and not inscripcionBean.contextoInscripcion.permiteInscripcionLimiteReprobadas) or not inscripcionBean.contextoInscripcion.permiteInscripcionOmision or inscripcionBean.contextoInscripcion.conclusionEstudios.bloqueaInscripcion or (not empty inscripcionBean.contextoInscripcion.avisoUltimaOportunidad and not inscripcionBean.contextoInscripcion.aceptaUltimaOportunidad) or not empty inscripcionBean.contextoInscripcion.estadoAcademico.mensajeResultadosPendientes}"
 						value="#{sistema.obtenerTexto('gw.alumno.inscripcion.finalizar')}" update="@form :pnlMensaje"
 						action="#{inscripcionBean.finalizarInscripcion}"
 						styleClass="btn btn-primary" />

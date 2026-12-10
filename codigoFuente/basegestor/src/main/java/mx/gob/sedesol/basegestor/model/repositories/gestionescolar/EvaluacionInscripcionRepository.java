@@ -16,7 +16,10 @@ public final class EvaluacionInscripcionRepository {
         if(sql.contains(":plan"))q.setParameter("plan",plan);
         return q.getResultList();
     }
-    private long n(Object v) { return v==null?0:((Number)v).longValue(); }
+    private long n(Object v) {
+        if (v instanceof Boolean) return Boolean.TRUE.equals(v) ? 1L : 0L;
+        return v == null ? 0L : ((Number) v).longValue();
+    }
     private void completarEvidenciaAvance(Map<String,Object> evidencia, Long persona, Long plan, Date fecha, String periodo) {
         String acreditada = "EXISTS(SELECT 1 FROM rel_grupo_participante gp JOIN tbl_grupos g ON g.id=gp.id_grupo "
             + "JOIN tbl_eventos ev ON ev.id_evento=g.id_evento JOIN tbl_ficha_descriptiva_programa origen ON origen.id_programa=ev.id_programa "
@@ -70,10 +73,57 @@ public final class EvaluacionInscripcionRepository {
             .setParameter("plan",plan).setParameter("persona",persona).setParameter("fecha",fecha).getResultList());
     }
 
+    private int registrarAntecedentesReferencia(Map<String, Object> evidencia, Set<String> periodos,
+            Map<String, List<Object[]>> inscripciones, List<String> motivos, Long persona, Long plan) {
+        Map<Long, List<Object[]>> ubicaciones = new HashMap<>();
+        for (Object[] ubicacion : filas(
+                "SELECT i.id AS inscripcion_id, destino.tipo AS tipo_ud, "
+                + "CAST(SUBSTRING_INDEX(s.nombre,' ',-1) AS UNSIGNED) AS semestre, "
+                + "MIN(destino.id_programa) AS ud_en_plan "
+                + "FROM tbl_inscripciones i JOIN tbl_ficha_descriptiva_programa origen ON origen.id_programa=i.idprograma "
+                + "JOIN tbl_ficha_descriptiva_programa destino ON destino.id_plan=:plan "
+                + "AND ((i.idplan=:plan AND destino.id_programa=i.idprograma) OR "
+                + "(i.idplan<>:plan AND " + repo.mismaUnidad("destino", "origen") + ")) "
+                + "JOIN tbl_malla_curricular b ON b.id=destino.id_eje_capacitacion "
+                + "JOIN tbl_malla_curricular s ON s.id=b.id_padre "
+                + "WHERE i.Idpersona=:persona AND s.nombre REGEXP '^Semestre [1-9][0-9]*$' "
+                + "GROUP BY i.id, destino.tipo, s.nombre", persona, plan)) {
+            ubicaciones.computeIfAbsent(n(ubicacion[0]), id -> new ArrayList<>()).add(ubicacion);
+        }
+        List<Map<String, Object>> antecedentes = new ArrayList<>();
+        int mayorSemestre = 0;
+        for (String periodo : periodos) {
+            for (Object[] inscripcion : inscripciones.get(periodo)) {
+                List<Object[]> opciones = ubicaciones.get(n(inscripcion[0]));
+                if (n(inscripcion[5]) != 1 || opciones == null || opciones.size() != 1 || opciones.get(0)[1] == null) {
+                    motivos.add(repo.textosInscripcion().obtenerTextoFormateado(
+                            "gw.inscripcion.mensaje.conciliacion.correspondenciaPendiente", inscripcion[1], periodo));
+                    continue;
+                }
+                Object[] ubicacion = opciones.get(0);
+                if (!"Obligatoria".equalsIgnoreCase(ubicacion[1].toString())) continue;
+                int semestre = (int) n(ubicacion[2]);
+                if (semestre < mayorSemestre) continue;
+                if (semestre > mayorSemestre) antecedentes.clear();
+                mayorSemestre = semestre;
+                Map<String, Object> antecedente = new LinkedHashMap<>();
+                antecedente.put("idInscripcion", inscripcion[0]);
+                antecedente.put("periodo", periodo);
+                antecedente.put("idUdOrigen", inscripcion[2]);
+                antecedente.put("idUdEnPlan", ubicacion[3]);
+                antecedente.put("semestreCurricular", semestre);
+                antecedentes.add(antecedente);
+            }
+        }
+        evidencia.put("antecedentesSemestreReferencia", antecedentes);
+        return mayorSemestre;
+    }
+
     public String evidencia(Long persona, Long plan, Date fecha) {
         Map<String,Object> e=new LinkedHashMap<>();
-        e.put("fuente","P2024-2027- Reglas de negocio_Octubre 2026.docx");
-        e.put("sha256Fuente","bc10a51804a36ae461de90bff241d88ab794541e55dfa052dfd4dbedc5dbb7f8");
+        e.put("fuente","P2024-2027- Reglas de negocio_Octubre-Diciembre-091127-2347.docx");
+        e.put("versionFuente", "129.0");
+        e.put("sha256Fuente","afb1d409596a0f4b41acf4d2a477094b89cf97e990cb5fa80953fc9b9f651132");
         e.put("numerales",Arrays.asList("1.2","1.3","4.2","5.1","6.9","7.1.1","9.5"));
         e.put("persona",persona); e.put("plan",plan);
         List<?> actuales=repo.entityManager.createNativeQuery("SELECT DISTINCT nombre_periodo FROM tbl_periodos_inscripcion "
@@ -84,31 +134,43 @@ public final class EvaluacionInscripcionRepository {
         String periodoEvento = "SUBSTRING_INDEX(ev.cve_evento_cap,'-',-2)";
         String periodoClave = "SUBSTRING_INDEX(i.groupbase,'-',-2)";
         String formatoPeriodo = " REGEXP '^[0-9]{4}-[12]$'";
-        String periodoPorFecha = "(SELECT CASE WHEN COUNT(*)=1 THEN MAX(p.nombre_periodo) END "
-            + "FROM tbl_periodos_inscripcion p WHERE p.nombre_periodo" + formatoPeriodo
-            + " AND i.fecha_registro BETWEEN p.fecha_inicio AND p.fecha_finalizacion)";
         String periodo = "(CASE WHEN " + periodoEvento + formatoPeriodo + " THEN " + periodoEvento
-            + " WHEN " + periodoClave + formatoPeriodo + " THEN " + periodoClave
-            + " ELSE " + periodoPorFecha + " END)";
+            + " WHEN " + periodoClave + formatoPeriodo + " THEN " + periodoClave + " END)";
         List<Object[]> ins=filas("SELECT i.id AS inscripcion_id,i.idplan AS plan_id,i.idprograma AS programa_id,i.idevento AS evento_id,"+periodo+" AS periodo_inscripcion, "
             + "CASE WHEN i.idplan=:plan THEN 1 ELSE EXISTS(SELECT 1 FROM rel_periodo_origen_validado v "
-            + "WHERE v.id_persona=:persona AND v.id_plan_destino=:plan AND v.id_plan_origen=i.idplan AND BINARY v.periodo=BINARY "+periodo+") END AS correspondencia_validada "
+            + "WHERE v.id_persona=:persona AND v.id_plan_destino=:plan AND v.id_plan_origen=i.idplan AND BINARY v.periodo=BINARY "+periodo+") END AS correspondencia_validada, "
+            + "CAST(i.interbloque_pendiente AS UNSIGNED) AS pendiente_seriacion "
             + "FROM tbl_inscripciones i LEFT JOIN tbl_eventos ev ON ev.id_evento=i.idevento WHERE i.Idpersona=:persona ORDER BY i.id",persona,plan);
-        e.put("inscripciones_columnas",Arrays.asList("id","plan","UD","evento","periodo","correspondenciaValidada")); e.put("inscripciones",ins);
+        e.put("inscripciones_columnas",Arrays.asList("id","plan","UD","evento","periodo","correspondenciaValidada","pendienteSeriacion")); e.put("inscripciones",ins);
         List<Object[]> bajas=filas("SELECT b.id_baja AS baja_id,b.id_plan AS plan_id,b.id_programa AS programa_id,b.id_evento AS evento_id,b.id_grupo AS grupo_id,b.id_inscripcion AS inscripcion_id,m.tipo_baja_id AS tipo_baja_id,b.contabilizar AS contabilizar,"
             + "COALESCE(p.nombre_periodo,SUBSTRING_INDEX(ev.cve_evento_cap,'-',-2)) AS periodo_baja,SUBSTRING_INDEX(ev.cve_evento_cap,'-',-2) AS periodo_evento "
             + "FROM rel_persona_bajas b JOIN rel_motivo_baja m ON m.id_motivo_baja=b.motivo_baja_id "
             + "LEFT JOIN tbl_periodos_inscripcion p ON p.id_periodo=b.id_periodo LEFT JOIN tbl_eventos ev ON ev.id_evento=b.id_evento "
             + "WHERE b.id_persona=:persona ORDER BY b.id_baja",persona,plan);
         e.put("bajas_columnas",Arrays.asList("id","plan","UD","evento","grupo","inscripcion","tipo","contabilizar","periodo","periodoEvento"));e.put("bajas",bajas);
+        e.put("unidadesPendientesBajaAutorizada", repo.entityManager.createNativeQuery(
+            "SELECT DISTINCT f.id_programa AS ud FROM tbl_inscripciones i "
+            + "JOIN tbl_ficha_descriptiva_programa f ON f.id_programa=i.idprograma AND f.id_plan=i.idplan "
+            + "LEFT JOIN tbl_eventos ev ON ev.id_evento=i.idevento "
+            + "JOIN rel_persona_bajas b ON b.id_persona=i.Idpersona AND b.id_plan=i.idplan AND b.contabilizar=1 "
+            + "JOIN rel_motivo_baja m ON m.id_motivo_baja=b.motivo_baja_id "
+            + "WHERE i.Idpersona=:persona AND i.idplan=:plan AND i.interbloque_pendiente=0 "
+            + "AND (f.tipo='Obligatoria' OR EXISTS(SELECT 1 FROM rel_inscripcion_optativa o "
+            + "WHERE o.id_inscripcion=i.id AND o.caracter='REQUERIDA')) "
+            + "AND m.tipo_baja_id=1 AND b.id_programa=i.idprograma AND "
+            + "(b.id_inscripcion=i.id OR (COALESCE(b.id_inscripcion,0)=0 AND b.id_evento=i.idevento "
+            + "AND b.id_evento>0 AND " + repo.periodoBajaCompatible("b", "ev") + ")) "
+            + "AND " + periodo + "<:periodoEvaluado ORDER BY f.id_programa")
+            .setParameter("persona", persona).setParameter("plan", plan)
+            .setParameter("periodoEvaluado", actual).getResultList());
         Set<String> incluidos=new TreeSet<>(), excluidos=new TreeSet<>(); List<String> motivos=new ArrayList<>();
         if(actual==null)motivos.add(repo.textosInscripcion().obtenerTexto("gw.inscripcion.mensaje.no.existe.un.unico.periodo.academico.vigente"));
         Map<String,List<Object[]>> porPeriodo=new TreeMap<>();
         for(Object[] i:ins) {
+            if (n(i[6]) != 0) continue;
             String per=Objects.toString(i[4],"");
             if(!per.matches("[0-9]{4}-[12]")) { motivos.add(repo.textosInscripcion().obtenerTextoFormateado("gw.inscripcion.mensaje.conciliacion.periodoNoComprobado", i[0]));continue; }
             if(actual!=null && per.compareTo(actual)>=0)continue;
-            if(n(i[5])!=1) { motivos.add(repo.textosInscripcion().obtenerTextoFormateado("gw.inscripcion.mensaje.conciliacion.correspondenciaPendiente", i[1], per)); continue; }
             porPeriodo.computeIfAbsent(per,k->new ArrayList<>()).add(i);
         }
         for(Map.Entry<String,List<Object[]>> entry:porPeriodo.entrySet()) {
@@ -133,7 +195,8 @@ public final class EvaluacionInscripcionRepository {
             .setParameter("plan",plan).getSingleResult();
         if(n(ultimo)<1)motivos.add(repo.textosInscripcion().obtenerTexto("gw.inscripcion.mensaje.no.se.comprobo.el.ultimo.semestre.del.mapa"));
         e.put("periodosIncluidos",incluidos); e.put("periodosExcluidosBajaTemporalCompleta",excluidos);
-        e.put("semestreReferencia",motivos.isEmpty()?Math.min(incluidos.size()+1,(int)n(ultimo)):null);
+        int mayorSemestre = registrarAntecedentesReferencia(e, incluidos, porPeriodo, motivos, persona, plan);
+        e.put("semestreReferencia", motivos.isEmpty() ? Math.min(mayorSemestre + 1, (int) n(ultimo)) : null);
         e.put("conciliacionDetalles",new LinkedHashSet<>(motivos));
         e.put("conciliacion",motivos.isEmpty()?"":repo.textosInscripcion().obtenerTexto("gw.inscripcion.mensaje.semestre.de.referencia.pendiente.de.conciliacion.hay.periodos"));
         e.put("correspondenciasOrigen",filas("SELECT id_plan_origen,periodo,documento,usuario_valido,fecha_validacion FROM rel_periodo_origen_validado WHERE id_persona=:persona AND id_plan_destino=:plan ORDER BY id_plan_origen,periodo",persona,plan));
@@ -143,6 +206,44 @@ public final class EvaluacionInscripcionRepository {
             + repo.participacionSinBaja("gp","g","ev","f")+" AS sin_baja_aplicable,f.nombre_tentativo AS nombre_ud,g.acta_cerrada AS acta_cerrada FROM rel_grupo_participante gp JOIN tbl_grupos g ON g.id=gp.id_grupo "
             + "JOIN tbl_eventos ev ON ev.id_evento=g.id_evento JOIN tbl_ficha_descriptiva_programa f ON f.id_programa=ev.id_programa "
             + "WHERE gp.id_persona_participante=:persona ORDER BY gp.id",persona,plan));
+        e.put("resultadosActaPorRevisarColumnas", Arrays.asList("participacion", "grupo", "evento", "UD", "nombre", "periodo", "nota"));
+        e.put("resultadosActaPorRevisar", filas(
+            "SELECT gp.id AS participacion_id, g.id AS grupo_id, ev.id_evento AS evento_id, "
+            + "destino.id_programa AS ud_id, destino.nombre_tentativo AS ud_nombre, "
+            + "SUBSTRING_INDEX(ev.cve_evento_cap,'-',-2) AS periodo, gp.calificacion_final AS nota "
+            + "FROM rel_grupo_participante gp JOIN tbl_grupos g ON g.id=gp.id_grupo AND g.acta_cerrada=1 "
+            + "JOIN tbl_eventos ev ON ev.id_evento=g.id_evento "
+            + "JOIN tbl_ficha_descriptiva_programa f ON f.id_programa=ev.id_programa "
+            + "JOIN tbl_ficha_descriptiva_programa destino ON destino.id_programa=(SELECT MIN(d.id_programa) "
+            + "FROM tbl_ficha_descriptiva_programa d WHERE d.id_plan=:plan AND " + repo.mismaUnidad("d","f") + ") "
+            + "WHERE gp.id_persona_participante=:persona "
+            + "AND (gp.calificacion_final IS NULL OR gp.calificacion_final NOT BETWEEN 0 AND 100) "
+            + "AND (f.id_plan=:plan OR EXISTS(SELECT 1 FROM rel_periodo_origen_validado v "
+            + "WHERE v.id_persona=:persona AND v.id_plan_destino=:plan AND v.id_plan_origen=f.id_plan "
+            + "AND v.periodo=SUBSTRING_INDEX(ev.cve_evento_cap,'-',-2))) "
+            + "AND " + repo.participacionSinBaja("gp","g","ev","f")
+            + " AND NOT EXISTS(SELECT 1 FROM rel_persona_bajas b JOIN rel_motivo_baja m ON m.id_motivo_baja=b.motivo_baja_id "
+            + "WHERE b.id_persona=:persona AND b.id_plan=f.id_plan AND b.contabilizar=1 AND COALESCE(b.id_programa,0)=0 "
+            + "AND m.tipo_baja_id IN (" + repo.tiposBajaInscripcion("SIN_UD") + ") "
+            + "AND b.id_periodo IS NOT NULL AND " + repo.periodoBajaCompatible("b","ev") + ") ORDER BY gp.id",
+            persona, plan));
+        e.put("cadenasOptativasPorRevisarColumnas", Arrays.asList(
+            "adeudoOrigen", "inscripcionAnterior", "inscripcionPosterior", "udAcreditada", "nombre", "caracterPosterior"));
+        e.put("cadenasOptativasPorRevisar", filas(
+            "SELECT o.id_adeudo_origen AS origen, anterior.id AS inscripcion_anterior, posterior.id AS inscripcion_posterior, "
+            + "f.id_programa AS ud_acreditada, f.nombre_tentativo AS nombre, o.caracter AS caracter_posterior "
+            + "FROM rel_inscripcion_optativa o JOIN tbl_inscripciones posterior ON posterior.id=o.id_inscripcion "
+            + "JOIN tbl_inscripciones anterior ON anterior.id=o.id_inscripcion_anterior "
+            + "AND anterior.Idpersona=posterior.Idpersona AND anterior.idplan=posterior.idplan "
+            + "JOIN tbl_ficha_descriptiva_programa f ON f.id_programa=anterior.idprograma "
+            + "WHERE posterior.Idpersona=:persona AND posterior.idplan=:plan AND o.caracter='ADICIONAL' "
+            + "AND EXISTS(SELECT 1 FROM tbl_eventos ev JOIN tbl_grupos g ON g.id_evento=ev.id_evento AND g.acta_cerrada=1 "
+            + "JOIN rel_grupo_participante gp ON gp.id_grupo=g.id AND gp.id_persona_participante=anterior.Idpersona "
+            + "WHERE ev.id_evento=anterior.idevento AND ev.id_programa=f.id_programa "
+            + "AND gp.calificacion_final BETWEEN 0 AND 100 "
+            + "AND gp.calificacion_final>=f.calificacion_min_aprobatoria "
+            + "AND " + repo.participacionSinBaja("gp", "g", "ev", "f") + ") "
+            + "ORDER BY o.id_adeudo_origen, posterior.id", persona, plan));
         e.put("obligatoriasSinInscripcion_columnas",Arrays.asList("UD","nombre","semestre"));
         e.put("obligatoriasSinInscripcion",filas("SELECT f.id_programa,f.nombre_tentativo,s.nombre "
             + "FROM tbl_ficha_descriptiva_programa f JOIN tbl_malla_curricular b ON b.id=f.id_eje_capacitacion "

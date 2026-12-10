@@ -101,12 +101,12 @@ final class ControlAvanceInscripcion {
                 condicionadas.put(ud, dato);
             }
         }
-        Set<Long> antecedentesSeleccionados = habilitadas.stream()
-            .filter(ud -> Boolean.TRUE.equals(ud.getCheck()) && utilizable(ud))
+        Set<Long> antecedentesElegibles = habilitadas.stream()
+            .filter(this::utilizable)
             .map(InscripcionMateriasDTO::getIdPrograma)
             .collect(Collectors.toSet());
         condicionadas.forEach((ud, dato) -> {
-            if (!antecedentesSeleccionados.contains(ud.getIdAntecedenteCondicionado())) {
+            if (!antecedentesElegibles.contains(ud.getIdAntecedenteCondicionado())) {
                 habilitadas.remove(ud);
                 requeridas.remove(ud.getIdPrograma());
                 dato.put("decision", "REQUISITOS_DE_LA_UD");
