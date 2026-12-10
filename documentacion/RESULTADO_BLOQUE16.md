@@ -192,24 +192,26 @@ recuperación por baja, después de las reprobadas vigentes que existieran.
 | REI-02-01 | GIANDSIN | Sí | Preseleccionada: recuperación por baja autorizada | 1 |
 | REI-02-02 | CFCOAPUB | No | Informada sin bloqueo: pendiente por baja sin oferta en el periodo | — |
 
-#### A5 — Optativa publicada en ambos bloques
+#### A5 — UD publicada en ambos bloques
 
 | Caso | UD publicada en B1 y B2 que entra en la preselección | Bloque preseleccionado | Estado del otro bloque |
 |---|---|---|---|
 | REG-04-02 | PRINVEST; REACADEM | B1 | B2 queda visible, sin preseleccionar; puede cambiarse de bloque, no marcar ambos. |
-| REG-04-03 | No aplica | — | Ninguna UD preseleccionada está publicada en ambos bloques. |
-| REG-06-02 | No aplica | — | No hay optativa con baja aplicada que active A5. |
-| REG-06-03 | No aplica | — | No hay optativa con baja aplicada que active A5. |
-| REG-09-03 | No aplica | — | No hay optativa con baja aplicada que active A5. |
-| AV-09-01 | No aplica | — | No hay optativa con baja aplicada que active A5. |
-| AV-09-02 | No aplica | — | No hay optativa con baja aplicada que active A5. |
+| REG-04-03 | ANDHUMAN; HIMEXICO; PRINVEST | B1 | B2 queda visible, sin preseleccionar; puede cambiarse de bloque, no marcar ambos. |
+| REG-06-02 | PRINVEST | B1 | B2 queda visible, sin preseleccionar; puede cambiarse de bloque, no marcar ambos. |
+| REG-06-03 | PRINVEST | B1 | B2 queda visible, sin preseleccionar; puede cambiarse de bloque, no marcar ambos. |
+| REG-09-03 | ANDHUMAN; PGHRATRS; PRINVEST | B1 | B2 queda visible, sin preseleccionar; puede cambiarse de bloque, no marcar ambos. |
+| AV-09-01 | PRINVEST; REACADEM | B1 | B2 queda visible, sin preseleccionar; puede cambiarse de bloque, no marcar ambos. |
+| AV-09-02 | ANDHUMAN; HIMEXICO; REACADEM | B1 | B2 queda visible, sin preseleccionar; puede cambiarse de bloque, no marcar ambos. |
 | QA-F | BAIDOCUM | B1 | B2 queda visible, sin preseleccionar; puede cambiarse de bloque, no marcar ambos. |
 
 La regla A5 es general, no sólo de optativas con baja: una misma UD curricular
-no puede quedar preseleccionada en B1 y B2. La ruta pública conserva la primera
-variante conforme al orden estable B1, B2 y clave; la otra queda disponible
-para cambio manual, pero no puede coexistir en la selección. Esa invariancia
-está cubierta por
+no puede quedar preseleccionada en B1 y B2. La verificación de la oferta e
+historial reales se hizo para cada caso contra la misma entrada de la ruta
+pública `AsistenteInscripcionServiceImpl#aplicarPreseleccionPeriodoInscripcion`.
+La ruta conserva la primera variante conforme al orden estable B1, B2 y clave;
+la otra queda disponible para cambio manual, pero no puede coexistir en la
+selección. Esa invariancia está cubierta por
 `AsistenteInscripcionPrioridadesTest#bloque16Rn64OrquestaPublicamenteIncluyeOptativaConBajaYNoDuplicaNingunaUdEntreBloques`.
 
 #### Preselección completa — QA-F y REG-04-02
@@ -251,7 +253,8 @@ Ejecutada sobre `4c99c130`, sin filtros:
 
 ### Regresión de cierre R2
 
-Ejecutada sin filtros sobre el commit de cierre de R2:
+Ejecutada sin filtros sobre el commit `bf840a65`
+(`test(motor-v2): cierra evidencia r2 de preseleccion`):
 
 ```bash
 cd codigoFuente/basegestor && mvn -q clean install
@@ -322,5 +325,5 @@ prueba `AsistenteCurricularV2ResultadoAdapterTest#trayectoriaDistinguePeriodoCal
 | ID | Origen | Acción | Causa | Prueba / evidencia | Estado |
 |---|---|---|---|---|---|
 | R1 | RN v128 / N1 | Semestre de referencia | Fórmula previa por periodos | Pruebas de RN 6.9 indicadas arriba | Corregido |
-| R2 | RN v128 / N2 | Orden de preselección y validación final | Las bajas autorizadas y la omisión se trataban de forma parcial | Pruebas públicas y evidencia real A5/A7 indicadas arriba | Corregido parcialmente |
+| R2 | RN v128 / N2 | Orden de preselección y validación final | Las bajas autorizadas, las obligatorias anteriores y la duplicidad B1/B2 se trataban de forma parcial | Pruebas públicas y evidencia real A5/A7 indicadas arriba | Corregido |
 | 0, R3-R7, 1a-1e, 2f/A6, 3a-3c, 4a-4h/A3, 5a-5h/A1/A4/A5, 6, N4/N6/N7/B1/B2/A9 | Prioridades y Mapa | Pendiente | Requiere ejecución posterior en el orden indicado | No iniciado en este commit | Pendiente |
