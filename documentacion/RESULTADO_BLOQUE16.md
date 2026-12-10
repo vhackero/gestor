@@ -60,6 +60,20 @@ claves. No es un bloqueo meramente visual.
 Falta la ejecución con los expedientes funcionales solicitados y el ajuste de
 la prioridad de optativas pendientes por baja frente a optativas nuevas.
 
+### Regresión del subbloque 16-R2
+
+Ejecutada sobre el commit `47f4205a`:
+
+```bash
+cd codigoFuente/basegestor && mvn -q clean install
+cd codigoFuente/gestorWeb && mvn -q clean test
+```
+
+| Módulo | Resumen Surefire |
+|---|---|
+| `basegestor` | Tests run: 912, Failures: 0, Errors: 0, Skipped: 0 |
+| `gestorWeb` | Tests run: 152, Failures: 0, Errors: 0, Skipped: 0 |
+
 ## Tabla de control 16-7
 
 | ID | Origen | Acción | Causa | Prueba / evidencia | Estado |
