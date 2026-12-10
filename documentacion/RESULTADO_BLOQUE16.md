@@ -133,7 +133,7 @@ Ejecutada sin filtros sobre el commit `897bf258`:
 
 ## 16-R2 - Prioridades y omisión de obligatorias
 
-**Estado:** Corregido.
+**Estado:** Corregido parcialmente.
 
 La preselección del periodo operativo aplica ahora el orden de RN 4.2 b:
 reprobadas vigentes, obligatorias pendientes por baja autorizada y obligatorias
@@ -210,10 +210,31 @@ cd codigoFuente/gestorWeb && mvn -q clean test
 | `basegestor` | Tests run: 914, Failures: 0, Errors: 0, Skipped: 0 |
 | `gestorWeb` | Tests run: 152, Failures: 0, Errors: 0, Skipped: 0 |
 
+### Regresión posterior a R2
+
+Ejecutada sobre `af0a9f52` sin filtros:
+
+```bash
+cd codigoFuente/basegestor && mvn -q clean install
+cd codigoFuente/gestorWeb && mvn -q clean test
+```
+
+| Módulo | Código de salida | Resumen Surefire literal |
+|---|---:|---|
+| `basegestor` | 0 | `Tests run: 917, Failures: 0, Errors: 0, Skipped: 0` |
+| `gestorWeb` | 0 | `Tests run: 151, Failures: 0, Errors: 0, Skipped: 0` |
+
+Ambas salidas imprimen al final avisos heredados de TestNG al intentar ejecutar
+clases JUnit antiguas (incluidos `PersonaServiceFacadeTest`,
+`CrudCatalogoComunGestionEscolarTest`, `TiposTelefonoServiceMockTest` y
+`gestorweb.Test`). No son fallos de Maven ni de Surefire: las dos ejecuciones
+terminan con código `0` y los resúmenes anteriores muestran cero fallos y cero
+errores.
+
 ## Tabla de control 16-7
 
 | ID | Origen | Acción | Causa | Prueba / evidencia | Estado |
 |---|---|---|---|---|---|
 | R1 | RN v128 / N1 | Semestre de referencia | Fórmula previa por periodos | Pruebas de RN 6.9 indicadas arriba | Corregido |
-| R2 | RN v128 / N2 | Orden de preselección y validación final | Las bajas autorizadas y la omisión se trataban de forma parcial | Pruebas y evidencia A5/A7 indicadas arriba | Corregido |
+| R2 | RN v128 / N2 | Orden de preselección y validación final | Las bajas autorizadas y la omisión se trataban de forma parcial | Pruebas y evidencia A5/A7 indicadas arriba | Corregido parcialmente |
 | 0, R3-R7, 1a-1e, 2f/A6, 3a-3c, 4a-4h/A3, 5a-5h/A1/A4/A5, 6, N4/N6/N7/B1/B2/A9 | Prioridades y Mapa | Pendiente | Requiere ejecución posterior en el orden indicado | No iniciado en este commit | Pendiente |
