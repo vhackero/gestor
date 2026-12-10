@@ -123,13 +123,13 @@ Las expresiones visibles son
 `ContratoAtributosV2PantallasTest#mallaYAsistenteMuestranSemestreReferenciaDesdeElResultadoV2`
 verifica esas dos rutas XHTML.
 
-### Regresión del cierre R1
+### Regresión del cierre R1/R2
 
-Ejecutada sin filtros sobre el árbol que cierra R1:
+Ejecutada sin filtros sobre el commit `897bf258`:
 
 | Módulo | Comando | Surefire literal |
 |---|---|---|
-| `basegestor` | `mvn -q clean install` | `Tests run: 913, Failures: 0, Errors: 0, Skipped: 0` |
+| `basegestor` | `mvn -q clean install` | `Tests run: 915, Failures: 0, Errors: 0, Skipped: 0` |
 | `gestorWeb` | `mvn -q clean test` | `Tests run: 152, Failures: 0, Errors: 0, Skipped: 0` |
 
 ## 16-R2 - Prioridades y omisión de obligatorias
