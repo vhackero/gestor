@@ -3,6 +3,14 @@ package mx.gob.sedesol.basegestor.commons.dto.gestionescolar;
 import java.util.List;
 
 public class EstadoAcademicoDTO {
+    private List<String> avisosOfertaPendiente = new java.util.ArrayList<>();
+    public List<String> getAvisosOfertaPendiente() { return avisosOfertaPendiente; }
+    private String mensajeResultadosPendientes;
+    public String getMensajeResultadosPendientes() { return mensajeResultadosPendientes; }
+    public void setMensajeResultadosPendientes(String mensaje) { mensajeResultadosPendientes = mensaje; }
+    private String avisoCadenaOptativas;
+    public String getAvisoCadenaOptativas() { return avisoCadenaOptativas; }
+    public void setAvisoCadenaOptativas(String aviso) { avisoCadenaOptativas = aviso; }
     private boolean restriccionSeriacionIntersemestral;
 
     public boolean isRestriccionSeriacionIntersemestral() {
@@ -22,9 +30,11 @@ public class EstadoAcademicoDTO {
     public String getAvisoCargaMaxima() { return avisoCargaMaxima; }
     public void setAvisoCargaMaxima(String aviso) { avisoCargaMaxima = aviso; }
     private final java.util.List<String> optativasSinCupo = new java.util.ArrayList<>();
+    private final java.util.Map<Long, String> unidadesConCupoOptativoAgotado = new java.util.LinkedHashMap<>();
     private final java.util.List<String> optativasSinCupoConfigurado = new java.util.ArrayList<>();
 
     public java.util.List<String> getOptativasSinCupo() { return optativasSinCupo; }
+    public java.util.Map<Long, String> getUnidadesConCupoOptativoAgotado() { return unidadesConCupoOptativoAgotado; }
     public java.util.List<String> getOptativasSinCupoConfigurado() { return optativasSinCupoConfigurado; }
 
     private String avisoCupoOptativas = "";

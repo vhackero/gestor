@@ -28,7 +28,11 @@ public final class OptativasAdicionalesRepository {
 
     /** Requeridas acreditadas y elegibles en plan/convocatoria; adicionales no cubren otro espacio. */
     public int requeridasAcreditadas(Long persona,Long plan,Long convocatoria) {
-        String sql="SELECT COUNT(*) FROM (SELECT LOWER(TRIM(dest.nombre_tentativo)) identidad "
+        return identidadesAcreditadas(persona, plan, convocatoria).size();
+    }
+
+    private Set<String> identidadesAcreditadas(Long persona, Long plan, Long convocatoria) {
+        String sql="SELECT LOWER(TRIM(dest.nombre_tentativo)) identidad "
             + "FROM rel_grupo_participante gp JOIN tbl_grupos g ON g.id=gp.id_grupo "
             + "JOIN tbl_eventos e ON e.id_evento=g.id_evento JOIN tbl_ficha_descriptiva_programa f ON f.id_programa=e.id_programa "
             + "JOIN tbl_ficha_descriptiva_programa dest ON dest.id_plan=:plan AND "+repo.mismaUnidad("dest","f")
@@ -37,9 +41,38 @@ public final class OptativasAdicionalesRepository {
             + "AND dest.creditos>0 AND g.acta_cerrada=1 AND gp.calificacion_final>=f.calificacion_min_aprobatoria "
             + "AND NULLIF(TRIM(dest.nombre_tentativo),'') IS NOT NULL AND "+repo.participacionSinBaja("gp","g","e","f")
             + " AND "+sinRegistroAdicional("gp.id_persona_participante","e.id_evento","f.id_programa")
-            + " GROUP BY LOWER(TRIM(dest.nombre_tentativo))) acreditadas";
-        return (int)n(repo.entityManager.createNativeQuery(sql).setParameter("plan",plan).setParameter("conv",convocatoria)
-            .setParameter("persona",persona).getSingleResult());
+            + " GROUP BY LOWER(TRIM(dest.nombre_tentativo))";
+        Set<String> acreditadas = new HashSet<>();
+        for (Object nombre : repo.entityManager.createNativeQuery(sql).setParameter("plan",plan).setParameter("conv",convocatoria)
+                .setParameter("persona",persona).getResultList()) {
+            acreditadas.add(nombre.toString());
+        }
+        return acreditadas;
+    }
+
+    private Set<String> espaciosRequeridosOcupados(InscripcionInsertDTO dto, Long nueva, Set<String> acreditadas) {
+        Set<String> ocupados = new HashSet<>(acreditadas);
+        String sql = "SELECT DISTINCT LOWER(TRIM(f.nombre_tentativo)) AS identidad "
+            + "FROM tbl_inscripciones i JOIN rel_inscripcion_optativa o ON o.id_inscripcion=i.id "
+            + "JOIN tbl_ficha_descriptiva_programa f ON f.id_programa=i.idprograma "
+            + "LEFT JOIN tbl_eventos e ON e.id_evento=i.idevento "
+            + "WHERE i.Idpersona=:persona AND i.idplan=:plan AND i.id<>:nueva AND o.caracter='REQUERIDA' "
+            + "AND i.interbloque_pendiente=0 AND NULLIF(TRIM(f.nombre_tentativo),'') IS NOT NULL "
+            + "AND NOT EXISTS (SELECT 1 FROM rel_persona_bajas b JOIN rel_motivo_baja m ON m.id_motivo_baja=b.motivo_baja_id "
+            + "LEFT JOIN tbl_periodos_inscripcion periodo ON periodo.id_periodo=b.id_periodo "
+            + "WHERE b.id_persona=i.Idpersona AND b.id_plan=i.idplan AND b.contabilizar=1 "
+            + "AND ((m.tipo_baja_id IN (1,2,7) AND b.id_programa=i.idprograma AND "
+            + "(b.id_inscripcion=i.id OR (COALESCE(b.id_inscripcion,0)=0 AND b.id_evento=i.idevento AND b.id_evento>0 "
+            + "AND " + repo.periodoBajaCompatible("b", "e") + "))) "
+            + "OR (m.tipo_baja_id IN (2,8) AND COALESCE(b.id_programa,0)=0 AND periodo.nombre_periodo="
+            + "CASE WHEN RIGHT(e.cve_evento_cap,6) REGEXP '^[0-9]{4}-[12]$' THEN RIGHT(e.cve_evento_cap,6) "
+            + "WHEN RIGHT(i.groupbase,6) REGEXP '^[0-9]{4}-[12]$' THEN RIGHT(i.groupbase,6) END)))";
+        for (Object nombre : repo.entityManager.createNativeQuery(sql)
+                .setParameter("persona",dto.getIdPersona()).setParameter("plan",dto.getIdPlan())
+                .setParameter("nueva",nueva).getResultList()) {
+            ocupados.add(nombre.toString());
+        }
+        return ocupados;
     }
 
     @SuppressWarnings("unchecked")
@@ -176,7 +209,8 @@ public final class OptativasAdicionalesRepository {
             + "WHERE f.id_programa=:ud AND f.id_plan=:plan AND f.tipo='Optativa' AND f.creditos>0 AND cp.id_plan=:plan AND cp.id_convocatoria=:conv")
             .setParameter("ud",dto.getIdPrograma()).setParameter("plan",dto.getIdPlan()).setParameter("conv",dto.getIdConvocatoria()).getSingleResult());
         if(elegible==0 || dto.getIdProcesoInscripcion()==null)throw new IllegalArgumentException(repo.textosInscripcion().obtenerTexto("gw.inscripcion.mensaje.la.optativa.no.es.elegible.para.el.plan"));
-        int aprobadas=requeridasAcreditadas(dto.getIdPersona(),dto.getIdPlan(),dto.getIdConvocatoria());
+        Set<String> acreditadas = identidadesAcreditadas(dto.getIdPersona(),dto.getIdPlan(),dto.getIdConvocatoria());
+        int aprobadas = acreditadas.size();
         AdeudoOptativaDTO deuda=null;
         if(dto.getIdAdeudoOptativa()!=null) {
             for(AdeudoOptativaDTO d:adeudos(dto.getIdPersona(),dto.getIdPlan()))if(d.getIdOrigen().equals(dto.getIdAdeudoOptativa()))deuda=d;
@@ -192,6 +226,15 @@ public final class OptativasAdicionalesRepository {
             .setParameter("ud",dto.getIdPrograma()).setParameter("persona",dto.getIdPersona()).setParameter("plan",dto.getIdPlan()).getSingleResult())>0;
         if(deuda!=null && requeridaPrevia)throw new IllegalArgumentException(repo.textosInscripcion().obtenerTexto("gw.inscripcion.mensaje.una.optativa.requerida.no.puede.sustituir.el.adeudo"));
         boolean adicional=deuda!=null || (aprobadas>=configuracionAcademica.getOptativasRequeridasPlan() && !requeridaPrevia && !Integer.valueOf(1).equals(dto.getRecursamiento()));
+        if (!adicional) {
+            Set<String> ocupados = espaciosRequeridosOcupados(dto, idInscripcion, acreditadas);
+            int limite = configuracionAcademica.getOptativasRequeridasPlan();
+            String unidad = dto.getAsignatura() == null ? "" : dto.getAsignatura().trim().toLowerCase(Locale.ROOT);
+            if (!ocupados.contains(unidad) && ocupados.size() >= limite) {
+                throw new IllegalArgumentException(repo.textosInscripcion().obtenerTextoFormateado(
+                    "gw.inscripcion.optativas.espaciosRequeridosOcupados", limite));
+            }
+        }
         if(adicional && deuda==null) {
             long sinClasificar=n(repo.entityManager.createNativeQuery("SELECT COUNT(*) FROM tbl_inscripciones ip JOIN tbl_ficha_descriptiva_programa fp ON fp.id_programa=ip.idprograma "
                 + "JOIN tbl_ficha_descriptiva_programa fd ON fd.id_programa=:ud WHERE ip.Idpersona=:persona AND ip.idplan=:plan AND ip.id<:nueva "

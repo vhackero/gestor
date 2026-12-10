@@ -71,7 +71,7 @@ public class InscripcionBean extends BaseBean {
 			cargarMateriasInscritas(getUsuarioEnSession().getIdPersona());
 			mostrarAviso(ipe.getMessage(), ConstantesGestorWeb.TIPO_AVISO_INFO);
 		} catch (InscripcionException e) {
-			manejarErrorDeInscripcion(e);
+			mostrarAviso(e.getMessage(), ConstantesGestorWeb.TIPO_AVISO_INFO);
 		} catch (Exception e) {
 			manejarErrorGeneral(e);
 		}
@@ -106,6 +106,7 @@ public class InscripcionBean extends BaseBean {
 	public void validarSeleccionMateria(InscripcionMateriasDTO materiaSeleccionada) {
         contextoInscripcion.setAceptaUltimaOportunidad(false);
 		if (esSeleccionEnFalse(materiaSeleccionada)) {
+			inscripcionFacade.actualizarSeleccionInterbloque(contextoInscripcion);
 			return;
 		}
 		try {
@@ -115,6 +116,7 @@ public class InscripcionBean extends BaseBean {
 		} catch (Exception e) {
 			manejarErrorGeneral(materiaSeleccionada, e);
 		}
+		inscripcionFacade.actualizarSeleccionInterbloque(contextoInscripcion);
 
 	}
 
@@ -217,6 +219,7 @@ public class InscripcionBean extends BaseBean {
 				materia.setCheck(Boolean.valueOf(idsSeleccionados.contains(materia.getIdPrograma())));
 			}
 		}
+		inscripcionFacade.actualizarSeleccionInterbloque(contextoInscripcion);
 	}
 
 	private boolean obtenerValorPorDefecto() {

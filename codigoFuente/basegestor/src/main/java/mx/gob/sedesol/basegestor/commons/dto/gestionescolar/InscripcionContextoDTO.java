@@ -56,6 +56,11 @@ public class InscripcionContextoDTO {
     public void setExcepcionCargaMinima(java.util.Map<String, Object> valor) { excepcionCargaMinima = valor; }
     private final java.util.Set<Long> obligatoriasNuncaInscritas = new java.util.HashSet<>();
     public java.util.Set<Long> getObligatoriasNuncaInscritas() { return obligatoriasNuncaInscritas; }
+    private final java.util.Set<Long> unidadesPendientesBajaAutorizada = new java.util.LinkedHashSet<>();
+    public java.util.Set<Long> getUnidadesPendientesBajaAutorizada() { return unidadesPendientesBajaAutorizada; }
+    private boolean baseQuintoAcreditada;
+    public boolean isBaseQuintoAcreditada() { return baseQuintoAcreditada; }
+    public void setBaseQuintoAcreditada(boolean acreditada) { baseQuintoAcreditada = acreditada; }
     private boolean solicitudExtraordinaria;
     private String ticketGlpi;
     private java.util.Map<Long, java.util.Set<Long>> pendientesPorUnidadDeAvance = new java.util.LinkedHashMap<>();
