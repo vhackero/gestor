@@ -133,7 +133,7 @@ Ejecutada sin filtros sobre el commit `897bf258`:
 
 ## 16-R2 - Prioridades y omisión de obligatorias
 
-**Estado:** Corregido parcialmente.
+**Estado:** Corregido.
 
 La preselección del periodo operativo aplica ahora el orden de RN 4.2 b:
 reprobadas vigentes, obligatorias pendientes por baja autorizada y obligatorias
@@ -150,8 +150,9 @@ d. No es un bloqueo meramente visual.
 
 | Evidencia | Resultado |
 |---|---|
-| `AsistenteInscripcionPrioridadesTest#bloque16Rn42OrdenaBajaAutorizadaEntreAdeudoYNuncaInscrita` | Verifica los tres grupos y su orden. |
-| `AsistenteInscripcionPrioridadesTest#bloque16Rn42BloqueaConfirmacionSiOmiteAnteriorNuncaInscrita` | Verifica el motivo bloqueante y la clave de la UD omitida. |
+| `AsistenteInscripcionPrioridadesTest#bloque16Rn42OrquestaPublicamenteElOrdenDeReprobadaBajaYNuncaInscrita` | Ejecuta `AsistenteInscripcionServiceImpl#aplicarPreseleccionPeriodoInscripcion` y verifica el orden de reprobada, baja y nunca inscrita. |
+| `AsistenteInscripcionPrioridadesTest#bloque16Rn42OrquestaPublicamenteBajaYEvitaDuplicarOptativaEntreBloques` | Ejecuta la misma ruta pública y verifica la identidad única entre B1 y B2. |
+| `AsistenteInscripcionPrioridadesTest#bloque16Rn42OrquestaPublicamenteObligatoriaConBajaSinBloquearLaNoOfertada` | Ejecuta la misma orquestación pública y verifica la baja ofertada y la baja sin oferta. |
 
 Las optativas requeridas pendientes por baja autorizada se incorporan después
 de las obligatorias preseleccionadas y antes de cualquier optativa nueva. La
@@ -160,27 +161,92 @@ una obligatoria ni convierte una optativa adicional en prioritaria.
 
 | Evidencia adicional | Resultado |
 |---|---|
-| `AsistenteInscripcionPrioridadesTest#bloque16Rn42PreseleccionaOptativaConBajaDespuesDeObligatoriasYAntesDeNueva` | La optativa pendiente por baja queda después de la obligatoria y antes de la optativa nueva, que no se preselecciona. |
-| `AsistenteInscripcionPrioridadesTest#bloque16Rn42OrquestaPublicamenteBajaYEvitaDuplicarOptativaEntreBloques` | La ruta pública preselecciona una sola variante de la optativa con baja y conserva el orden posterior a la obligatoria. |
+| `AsistenteInscripcionPrioridadesTest#bloque16Rn42OrquestaPublicamenteOptativaConBajaDespuesDeObligatoriasYAntesDeNueva` | La ruta pública coloca la optativa con baja después de la obligatoria y antes de la optativa nueva, que no se preselecciona. |
 | `AsistenteInscripcionPrioridadesTest#bloque16Rn42OrquestaPublicamenteObligatoriaConBajaSinBloquearLaNoOfertada` | La obligatoria con baja ofertada queda preseleccionada; si no hay oferta, se informa sin bloquear. |
 
-### Evidencia A5 y A7
+### Evidencia real A5 y A7
 
-La consulta de solo lectura sobre bajas aplicadas (`contabilizar = 1`) confirmó
-la fuente verificable para REI-01-01, REI-01-03, REI-02-01 y REI-02-02. La
-orquestación selecciona solo la UD que además está ofertada y es elegible; una
-baja sin oferta permanece informativa y no bloqueada. Las claves observadas
-fueron: REI-01-01 (`BAICAMPO`, `BAIDOCUM`, `CFESMPCI`, `CFGEGUBE`,
-`CFPLLPEI`, `CFSINPDE`), REI-01-03 (`AGADPCGL`, `AGADPPRI`, `AGADRIES`,
-`AGECNFPU`), REI-02-01 (`GIANDSIN`) y REI-02-02 (`CFCOAPUB`).
+La evidencia se obtuvo en modo lectura con la oferta publicada de `2027-1`,
+las bajas aplicadas (`contabilizar = 1`) y la orquestación pública
+`AsistenteInscripcionServiceImpl#aplicarPreseleccionPeriodoInscripcion`. Las
+claves son identidades curriculares; no se incluyen personas ni identificadores
+internos.
 
-Para REG-04-02, REG-04-03, REG-06-02, REG-06-03, REG-09-03, AV-09-01 y
-AV-09-02, A5 usa la identidad curricular: si una optativa se publica en B1 y
-B2, se conserva la primera por orden B1, B2 y no se preselecciona la segunda.
-La ruta pública de R2 es
-`AsistenteInscripcionServiceImpl#aplicarPreseleccionPeriodoInscripcion`; los
-auxiliares privados se conservan como implementación, no como contrato de
-prueba de las dos reglas añadidas.
+#### A7 — Obligatorias con baja autorizada
+
+Las optativas con baja no aparecen en esta tabla: su tratamiento corresponde a
+RN 7.1.1/A5. La posición es la posición de la UD dentro de la propuesta de
+recuperación por baja, después de las reprobadas vigentes que existieran.
+
+| Caso | UD con baja autorizada | ¿Ofertada en 2027-1? | Resultado | Posición en la preselección |
+|---|---|---|---|---:|
+| REI-01-01 | CFPLLPEI | Sí | Preseleccionada: recuperación por baja autorizada | 1 |
+| REI-01-01 | CFSINPDE | Sí | Preseleccionada: recuperación por baja autorizada | 2 |
+| REI-01-01 | CFESMPCI | Sí | Preseleccionada: recuperación por baja autorizada | 3 |
+| REI-01-01 | CFGEGUBE | Sí | Preseleccionada: recuperación por baja autorizada | 4 |
+| REI-01-03 | AGADPPRI | Sí | Preseleccionada: recuperación por baja autorizada | 1 |
+| REI-01-03 | AGECNFPU | Sí | Preseleccionada: recuperación por baja autorizada | 2 |
+| REI-01-03 | AGADPCGL | Sí | Preseleccionada: recuperación por baja autorizada | 3 |
+| REI-01-03 | AGADRIES | Sí | Preseleccionada: recuperación por baja autorizada | 4 |
+| REI-02-01 | GIANDSIN | Sí | Preseleccionada: recuperación por baja autorizada | 1 |
+| REI-02-02 | CFCOAPUB | No | Informada sin bloqueo: pendiente por baja sin oferta en el periodo | — |
+
+#### A5 — Optativa publicada en ambos bloques
+
+| Caso | Optativa publicada en B1 y B2 con baja autorizada pendiente | Bloque preseleccionado | Bloque no preseleccionado y nota |
+|---|---|---|---|
+| REG-04-02 | No aplica | — | No hay optativa con baja aplicada que active A5. |
+| REG-04-03 | No aplica | — | No hay optativa con baja aplicada que active A5. |
+| REG-06-02 | No aplica | — | No hay optativa con baja aplicada que active A5. |
+| REG-06-03 | No aplica | — | No hay optativa con baja aplicada que active A5. |
+| REG-09-03 | No aplica | — | No hay optativa con baja aplicada que active A5. |
+| AV-09-01 | No aplica | — | No hay optativa con baja aplicada que active A5. |
+| AV-09-02 | No aplica | — | No hay optativa con baja aplicada que active A5. |
+
+En los siete casos se comprobó que el catálogo sí publica las optativas en B1
+y B2. La ausencia de una baja aplicada de optativa significa que A5 no debe
+preseleccionar ninguna variante. Cuando A5 aplica, la ruta pública selecciona
+la variante de B1 por el orden estable y deja la de B2 sin preseleccionar; la
+persona puede cambiar de bloque, pero no seleccionar ambas variantes de la
+misma clave. Esa invariancia está cubierta por
+`AsistenteInscripcionPrioridadesTest#bloque16Rn42OrquestaPublicamenteBajaYEvitaDuplicarOptativaEntreBloques`.
+
+#### Preselección completa — QA-F y REG-04-02
+
+| Caso | Orden | Clave | Semestre | Grupo | ¿Preseleccionada? | Motivo |
+|---|---:|---|---:|---|---|---|
+| QA-F | 1 | BAIDOCUM | 3 | Reprobada | Sí | Regularización (reprobada); la carga queda restringida a regularización por RN 6.4. |
+| QA-F | 2 | CFCOGEPU | 1 | Reprobada | Sí | Regularización (reprobada); la carga queda restringida a regularización por RN 6.4. |
+| QA-F | — | CFPLLPEI | 3 | Nunca inscrita | No | RN 6.4 no permite agregar UD ajena a regularización. |
+| QA-F | — | CFSINPDE | 3 | Nunca inscrita | No | RN 6.4 no permite agregar UD ajena a regularización. |
+| QA-F | — | CFESMPCI | 3 | Nunca inscrita | No | RN 6.4 no permite agregar UD ajena a regularización. |
+| QA-F | — | CFGEGUBE | 3 | Nunca inscrita | No | RN 6.4 no permite agregar UD ajena a regularización. |
+| REG-04-02 | 1 | EMFUDCAL | 3 | Reprobada | Sí | Regularización (reprobada). |
+| REG-04-02 | 2 | PRINVEST | 1 | Reprobada | Sí | Regularización (reprobada). |
+| REG-04-02 | 3 | REACADEM | 3 | Reprobada | Sí | Regularización (reprobada). |
+| REG-04-02 | — | EMALGEBR | 5 | Nunca inscrita | No | RN 6.4 mantiene la carga exclusiva de regularización. |
+| REG-04-02 | — | EMARITME | 5 | Nunca inscrita | No | RN 6.4 mantiene la carga exclusiva de regularización. |
+| REG-04-02 | — | EMNOEBAS | 5 | Nunca inscrita | No | RN 6.4 mantiene la carga exclusiva de regularización. |
+
+Para QA-F, las obligatorias nunca inscritas de primero a cuarto son
+`CFPLLPEI`, `CFSINPDE`, `CFESMPCI` y `CFGEGUBE`: las cuatro están ofertadas,
+no tienen prerrequisito directo y serían admisibles por RN 6.4 a si no operara
+la restricción de cuatro o más adeudos. La regla vigente conserva la prioridad
+de regularización, por lo que no se agregan a esta propuesta.
+
+### Regresión de cierre R2
+
+Ejecutada sin filtros sobre el commit de cierre de R2:
+
+```bash
+cd codigoFuente/basegestor && mvn -q clean install
+cd codigoFuente/gestorWeb && mvn -q clean test
+```
+
+| Módulo | Surefire literal |
+|---|---|
+| `basegestor` | `Tests run: 917, Failures: 0, Errors: 0, Skipped: 0` |
+| `gestorWeb` | `Tests run: 151, Failures: 0, Errors: 0, Skipped: 0` |
 
 ### Regresión del subbloque 16-R2
 
@@ -231,10 +297,15 @@ clases JUnit antiguas (incluidos `PersonaServiceFacadeTest`,
 terminan con código `0` y los resúmenes anteriores muestran cero fallos y cero
 errores.
 
+La diferencia de `gestorWeb` entre `897bf258` (152) y `af0a9f52` (151) es la
+prueba `AsistenteCurricularV2ResultadoAdapterTest#trayectoriaDistinguePeriodoCalendarioDeSemestreCurricularConActividad`, retirada en `596cb6f6` al eliminar la marca visual histórica que validaba. Su requisito vigente queda cubierto por
+`AsistenteCurricularV2ResultadoAdapterTest#trayectoriaParcialNoMuestraValoresNulosYUsaElPrimerPeriodoConEvidencia`, que ahora verifica explícitamente que el resumen no contiene
+`Semestre curricular máximo con actividad`.
+
 ## Tabla de control 16-7
 
 | ID | Origen | Acción | Causa | Prueba / evidencia | Estado |
 |---|---|---|---|---|---|
 | R1 | RN v128 / N1 | Semestre de referencia | Fórmula previa por periodos | Pruebas de RN 6.9 indicadas arriba | Corregido |
-| R2 | RN v128 / N2 | Orden de preselección y validación final | Las bajas autorizadas y la omisión se trataban de forma parcial | Pruebas y evidencia A5/A7 indicadas arriba | Corregido parcialmente |
+| R2 | RN v128 / N2 | Orden de preselección y validación final | Las bajas autorizadas y la omisión se trataban de forma parcial | Pruebas públicas y evidencia real A5/A7 indicadas arriba | Corregido |
 | 0, R3-R7, 1a-1e, 2f/A6, 3a-3c, 4a-4h/A3, 5a-5h/A1/A4/A5, 6, N4/N6/N7/B1/B2/A9 | Prioridades y Mapa | Pendiente | Requiere ejecución posterior en el orden indicado | No iniciado en este commit | Pendiente |

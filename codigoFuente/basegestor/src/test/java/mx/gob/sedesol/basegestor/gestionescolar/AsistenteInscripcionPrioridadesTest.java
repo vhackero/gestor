@@ -777,12 +777,12 @@ public class AsistenteInscripcionPrioridadesTest {
     }
 
     @Test
-    public void bloque16Rn42OrdenaBajaAutorizadaEntreAdeudoYNuncaInscrita() throws Exception {
+    public void bloque16Rn42OrquestaPublicamenteElOrdenDeReprobadaBajaYNuncaInscrita() {
         AsistenteInscripcionServiceImpl servicio = new AsistenteInscripcionServiceImpl();
         UnidadDecisionInscripcionDTO reprobada = unidadPreseleccion(1L, "R1", "OBLIGATORIA", 2, 1, "REPROBADA");
         UnidadDecisionInscripcionDTO baja = unidadPreseleccion(2L, "B3", "OBLIGATORIA", 3, 1, "POR_CURSAR");
         UnidadDecisionInscripcionDTO nunca = unidadPreseleccion(3L, "N4", "OBLIGATORIA", 4, 1, "POR_CURSAR");
-        AsistenteInscripcionContextoDTO contexto = new AsistenteInscripcionContextoDTO();
+        AsistenteInscripcionContextoDTO contexto = contextoPeriodoOperativoConCincoPeriodosPrevios();
         contexto.setContextoBase(new InscripcionContextoDTO());
         EstadoAcademicoDTO estado = new EstadoAcademicoDTO();
         InscripcionBajasDTO bajaAutorizada = new InscripcionBajasDTO();
@@ -791,21 +791,12 @@ public class AsistenteInscripcionPrioridadesTest {
         bajaAutorizada.setTipoBaja("Baja parcial");
         estado.setMateriasBajas(Collections.singletonList(bajaAutorizada));
         contexto.getContextoBase().setEstadoAcademico(estado);
-
-        Method reprobadas = AsistenteInscripcionServiceImpl.class.getDeclaredMethod(
-                "preseleccionarReprobadasOfertadas", List.class, Integer.TYPE, Integer.TYPE, Map.class);
-        Method bajas = AsistenteInscripcionServiceImpl.class.getDeclaredMethod(
-                "preseleccionarObligatoriasPendientesPorBajaAutorizada", List.class,
-                AsistenteInscripcionContextoDTO.class, Integer.TYPE, Integer.TYPE);
-        Method nuncaInscritas = AsistenteInscripcionServiceImpl.class.getDeclaredMethod(
-                "preseleccionarObligatoriasAnterioresNuncaInscritas", List.class,
-                Integer.TYPE, Integer.TYPE, Integer.TYPE);
-        reprobadas.setAccessible(true); bajas.setAccessible(true); nuncaInscritas.setAccessible(true);
         List<UnidadDecisionInscripcionDTO> unidades = Arrays.asList(reprobada, baja, nunca);
-        int orden = ((Integer) reprobadas.invoke(servicio, unidades, 6, 1,
-                Collections.singletonMap(Long.valueOf(1L), Long.valueOf(2L)))).intValue();
-        orden = ((Integer) bajas.invoke(servicio, unidades, contexto, 6, orden)).intValue();
-        nuncaInscritas.invoke(servicio, unidades, 5, 6, orden);
+        contexto.getUnidadesMapaPlan().addAll(unidades);
+        agregarInscripcionObligatoriaHistorica(contexto, 99L, "H4", 4, "2026-2");
+        contexto.getIntentosReprobadosPorUd().put(Long.valueOf(1L), Long.valueOf(2L));
+
+        servicio.aplicarPreseleccionPeriodoInscripcion(contexto, unidades, Collections.emptyMap());
 
         assertEquals(reprobada.getOrdenPreseleccion(), Integer.valueOf(1));
         assertEquals(baja.getOrdenPreseleccion(), Integer.valueOf(2));
@@ -814,12 +805,12 @@ public class AsistenteInscripcionPrioridadesTest {
     }
 
     @Test
-    public void bloque16Rn42PreseleccionaOptativaConBajaDespuesDeObligatoriasYAntesDeNueva() throws Exception {
+    public void bloque16Rn42OrquestaPublicamenteOptativaConBajaDespuesDeObligatoriasYAntesDeNueva() {
         AsistenteInscripcionServiceImpl servicio = new AsistenteInscripcionServiceImpl();
         UnidadDecisionInscripcionDTO obligatoria = unidadPreseleccion(1L, "OBL", "OBLIGATORIA", 5, 1, "POR_CURSAR");
         UnidadDecisionInscripcionDTO recuperacion = unidadPreseleccion(2L, "OPT-BAJA", "OPTATIVA", 3, 1, "POR_CURSAR");
         UnidadDecisionInscripcionDTO nueva = unidadPreseleccion(3L, "OPT-NUEVA", "OPTATIVA", 5, 2, "POR_CURSAR");
-        AsistenteInscripcionContextoDTO contexto = new AsistenteInscripcionContextoDTO();
+        AsistenteInscripcionContextoDTO contexto = contextoPeriodoOperativoConCincoPeriodosPrevios();
         contexto.setContextoBase(new InscripcionContextoDTO());
         contexto.setPendientesPlan(new mx.gob.sedesol.basegestor.commons.dto.gestionescolar.PendientesPlanDTO());
         contexto.getPendientesPlan().setOptativasFaltantes(Integer.valueOf(1));
@@ -830,16 +821,11 @@ public class AsistenteInscripcionPrioridadesTest {
         bajaAutorizada.setTipoBaja("Baja parcial");
         estado.setMateriasBajas(Collections.singletonList(bajaAutorizada));
         contexto.getContextoBase().setEstadoAcademico(estado);
-
-        Method obligatorias = AsistenteInscripcionServiceImpl.class.getDeclaredMethod(
-                "preseleccionarObligatoriasDelSemestre", List.class, Integer.TYPE, Integer.TYPE, Integer.TYPE);
-        Method optativas = AsistenteInscripcionServiceImpl.class.getDeclaredMethod(
-                "preseleccionarOptativasRequeridasPendientesPorBajaAutorizada", List.class,
-                AsistenteInscripcionContextoDTO.class, Integer.TYPE, Integer.TYPE);
-        obligatorias.setAccessible(true); optativas.setAccessible(true);
         List<UnidadDecisionInscripcionDTO> unidades = Arrays.asList(obligatoria, recuperacion, nueva);
-        int orden = ((Integer) obligatorias.invoke(servicio, unidades, 5, 3, 1)).intValue();
-        optativas.invoke(servicio, unidades, contexto, 3, orden);
+        contexto.getUnidadesMapaPlan().addAll(unidades);
+        agregarInscripcionObligatoriaHistorica(contexto, 99L, "H4", 4, "2026-2");
+
+        servicio.aplicarPreseleccionPeriodoInscripcion(contexto, unidades, Collections.emptyMap());
 
         assertEquals(obligatoria.getOrdenPreseleccion(), Integer.valueOf(1));
         assertEquals(recuperacion.getOrdenPreseleccion(), Integer.valueOf(2));
