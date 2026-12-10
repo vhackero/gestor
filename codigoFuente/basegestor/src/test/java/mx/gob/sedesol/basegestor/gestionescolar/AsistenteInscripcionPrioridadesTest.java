@@ -663,16 +663,9 @@ public class AsistenteInscripcionPrioridadesTest {
     }
 
     @Test
-    public void bloque13CalculaMenorSemestreObligatorioPendienteOfertadoYConservaAlternativaReferencia() throws Exception {
-        AsistenteInscripcionServiceImpl servicio = new AsistenteInscripcionServiceImpl();
-        UnidadDecisionInscripcionDTO s5 = unidadPreseleccion(1L, "S5", "OBLIGATORIA", 5, 1, "POR_CURSAR");
-        UnidadDecisionInscripcionDTO s3 = unidadPreseleccion(2L, "S3", "OBLIGATORIA", 3, 1, "POR_CURSAR");
-        Method menor = AsistenteInscripcionServiceImpl.class.getDeclaredMethod(
-                "menorSemestreObligatoriaPendienteOfertada", List.class, Integer.TYPE);
-        menor.setAccessible(true);
-        assertEquals(((Integer) menor.invoke(servicio, Arrays.asList(s5, s3), 6)).intValue(), 3);
-        assertEquals(((Integer) menor.invoke(servicio, Collections.singletonList(unidadPreseleccion(
-                3L, "OPT", "OPTATIVA", 1, 1, "POR_CURSAR")), 6)).intValue(), 6);
+    public void bloque13NoConservaCriterioAlternoDeSemestreAInscribir() {
+        assertEquals(new ConfiguracionEvaluacionCurricularV2ServiceImpl().obtenerConfiguracion()
+                .getParametrosCurriculares().getSemestreAInscribir(), "REFERENCIA_6_9");
     }
 
     @Test
