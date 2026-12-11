@@ -3449,6 +3449,17 @@ public class TablaCurricularAsistidaBean extends BaseBean {
      * ruta V2 del periodo. Tercera persona en gestor, segunda en estudiante.
      */
     String construirReglaAplicadaV2() {
+        List<String> frases = reglasAplicadasV2();
+        return frases == null ? null : StringUtils.join(frases, " ");
+    }
+
+    /** Regla dominante (primera frase de la Regla aplicada), sin códigos técnicos. */
+    String reglaDominanteV2() {
+        List<String> frases = reglasAplicadasV2();
+        return frases == null || frases.isEmpty() ? null : frases.get(0);
+    }
+
+    private List<String> reglasAplicadasV2() {
         if (resultadoEvaluacionV2 == null) return null;
         int adeudos = resultadoEvaluacionV2.getAdeudosVigentes() == null ? 0 : resultadoEvaluacionV2.getAdeudosVigentes().intValue();
         PendientesRegistroV2 ruta = calcularPendientesRegistroV2();
@@ -3474,7 +3485,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         frases.add(getConteoSeriacionPanel() > 0
                 ? "Bloqueos por seriación: " + clavesBloqueadasSeriacion() + "."
                 : "No se detectan bloqueos por seriación.");
-        return StringUtils.join(frases, " ");
+        return frases;
     }
 
     /** Resumen de la preselección actual por tipo: reprobadas, pendientes por baja, anteriores y nuevas. */
@@ -3602,8 +3613,13 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         return getPeriodoReinscripcionObjetivo();
     }
 
+    /** Misma regla dominante que la pestaña Regla aplicada; termina en punto. */
     public String getReglaAplicadaPanelGestor() {
-        return obtenerCodigoReglaAplicada();
+        String dominante = reglaDominanteV2();
+        if (dominante != null) return dominante;
+        String legado = StringUtils.defaultString(obtenerCodigoReglaAplicada())
+                .replaceAll("\\s*\\((criterio|motivo)=[^)]*\\)", "").replaceAll("\\b[A-Z]+(_[A-Z0-9]+)+\\b", "").trim();
+        return legado.endsWith(".") ? legado : legado + ".";
     }
 
     public String getDetallePaqueteEvidenciaGestor() {
@@ -3614,7 +3630,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
 
     /** Texto común para todas las ramas XHTML del paquete de evidencia. */
     public String getResumenUdPrioritariasEvidenciaGestor() {
-        return describirUdPrioritariasEvidencia();
+        return describirUdPrioritariasEvidencia() + ".";
     }
 
     private String construirTextoPaqueteEvidenciaGestor() {
@@ -3625,7 +3641,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
                 .append("Situación académica: ").append(getSituacionAcademicaVisibleGestor()).append(". ")
                 .append("Riesgo estimado: ").append(obtenerNivelRiesgo()).append(". ")
                 .append(describirUdPrioritariasEvidencia()).append(". ")
-                .append("Regla aplicada: ").append(getReglaAplicadaPanelGestor()).append(". ")
+                .append("Regla aplicada: ").append(getReglaAplicadaPanelGestor()).append(" ")
                 .append(getDetallePaqueteEvidenciaGestor());
         return texto.toString().trim();
     }

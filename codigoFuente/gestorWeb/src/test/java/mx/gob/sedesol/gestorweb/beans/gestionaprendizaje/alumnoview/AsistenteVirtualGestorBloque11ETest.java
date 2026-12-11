@@ -76,7 +76,7 @@ public class AsistenteVirtualGestorBloque11ETest {
     @Test
     public void paqueteDeEvidenciaEnLasRamasXhtmlUsaElResumenComunSinConectorColgante() throws Exception {
         TablaCurricularAsistidaBean bean = crearBean(false, 1, 6);
-        assertEquals(bean.getResumenUdPrioritariasEvidenciaGestor(), "UD prioritarias: 1 (OB-1 – Unidad de prueba)");
+        assertEquals(bean.getResumenUdPrioritariasEvidenciaGestor(), "UD prioritarias: 1 (OB-1 – Unidad de prueba).");
 
         String vista = leer("WebContent/views/private/gestionAprendizaje/alumnoView/tablaCurricularAsistida.xhtml");
         assertEquals(contar(vista, "resumenUdPrioritariasEvidenciaGestor"), 4);

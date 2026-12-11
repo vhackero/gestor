@@ -1459,3 +1459,63 @@ Tests run: 932, Failures: 0, Errors: 0, Skipped: 0
 cd codigoFuente/gestorWeb && mvn -q clean test
 Tests run: 188, Failures: 0, Errors: 0, Skipped: 0
 ```
+
+## RN 6.1 — Diagnóstico con REG-06-02 (sin cambio de motor; requiere aprobación)
+
+Modo lectura, ruta real (`obtenerContextoAsistido` → `evaluarSombra`):
+
+- Las 6 obligatorias de 5.º ofertadas (DEDEAUTO, DEMEARCO, DEPRINDU, DEETPELI,
+  DEINMPDH, DESIPAOR) tienen decisión V2 **HABILITADA, sin motivos**. El
+  Asistente heredado las marca `RECOMENDADA`, prioridad BAJA, no
+  preseleccionadas.
+- RN 6.1 **no se evalúa**: `aplicaCtr01=null`, `estadoControlAvanceAnual=REQUIERE_REVISION`,
+  `decisionGlobalRn61=NO_APLICA`, sin supuestos 6.1.3, sin pendientes 6.1.1 ni
+  decisiones por UD de 5.º.
+- **Causa:** `procedenciaCtr01` requiere `contexto.periodoNormativo`. Ningún
+  código de producción lo asigna (solo tres pruebas sintéticas); el adaptador
+  del Asistente (`construirDesdeAsistente`) no lo llena. Con candidatas de 5.º
+  presentes, la procedencia queda nula y el motor marca "requiere revisión" sin
+  efecto en las decisiones.
+- Obligatorias nunca inscritas de 1.º a 5.º en REG-06-02 (referencia 3): 4 de 3.º
+  ofertadas y preseleccionadas (DEDEPFAM, DESOCIOL, DEDEFBAN, DEECONOM; mismo
+  semestre que la referencia), 4 de 4.º sin oferta (DEANCMEX, DEBADIPU,
+  DEDECOBL, DETEDTRS) y las 6 de 5.º ofertadas.
+
+**Corrección propuesta (pendiente de aprobación):** que el adaptador asigne
+`periodoNormativo` = periodo objetivo de la consulta, para que el motor evalúe
+CTR-01/RN 6.1 (acceso ordinario, avance condicionado con supuesto 6.1.3 o no
+procedente; con RN 6.4 activa, 6.1.5 a). Después se reflejaría en el estatus
+del periodo, el detalle normativo y la Regla aplicada, y se repetirían los 19
+controles.
+
+**Observación adicional:** en REG-06-02 `resultadosReprobatoriosInformativos`
+= 22 (Historial: "Reprobaciones históricas"), con 1 adeudo vigente. Queda por
+revisar contra la exportación oficial antes de validar ese indicador para el
+caso.
+
+## Paquete de evidencia: regla dominante y punto suelto
+
+**Estado:** Pendiente de validación en pantalla.
+
+- La línea «Regla aplicada» del paquete usaba `contexto.reglasActivas[0]` del
+  cálculo heredado (REG-06-02: "RN-4.2 d: semestre de referencia=3
+  (criterio=REFERENCIA_6_9)"). Ahora es la **misma regla dominante** que la
+  pestaña Regla aplicada (primera frase de `reglasAplicadasV2`). Sin V2, el
+  texto heredado se limpia de códigos técnicos (`criterio=…`, `MOTIVO_…`).
+- El "." suelto: la vista agregaba ". " después del `<strong>` de las listas,
+  que se muestra como bloque. El resumen ahora trae su propio punto y se quitó el
+  literal en las cuatro ramas del XHTML.
+
+| Prueba | Criterio |
+|---|---|
+| `AsistenteVirtualGestorPerfilesTest` (3 perfiles) | La línea del paquete es la primera frase de la Regla aplicada; sin `criterio=`; el resumen termina en punto. |
+
+**Regresión** (mismo árbol del commit):
+
+```text
+cd codigoFuente/basegestor && mvn -q clean install
+Tests run: 932, Failures: 0, Errors: 0, Skipped: 0
+
+cd codigoFuente/gestorWeb && mvn -q clean test
+Tests run: 188, Failures: 0, Errors: 0, Skipped: 0
+```

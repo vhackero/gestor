@@ -74,6 +74,10 @@ public class AsistenteVirtualGestorPerfilesTest {
         assertEquals(bean.construirMensajeSugeridoV2(), mensaje);
         assertEquals(invocar(bean, "describirUdPrioritariasEvidencia"), evidencia);
         assertEquals(bean.construirReglaAplicadaV2(), regla);
+        // Paquete de evidencia: la misma regla dominante que la pestaña Regla aplicada, sin códigos técnicos.
+        assertEquals(bean.getReglaAplicadaPanelGestor(), regla.substring(0, regla.indexOf(". ") + 1));
+        assertFalse(bean.getReglaAplicadaPanelGestor().contains("criterio="));
+        assertEquals(bean.getResumenUdPrioritariasEvidenciaGestor(), evidencia + ".");
         if (mensaje == null) assertNull(bean.construirMensajeSugeridoV2());
 
         List<String> ajenas = new ArrayList<String>();
