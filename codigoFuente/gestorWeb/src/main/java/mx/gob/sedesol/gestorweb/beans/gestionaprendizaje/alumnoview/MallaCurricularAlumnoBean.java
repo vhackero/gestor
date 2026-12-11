@@ -863,6 +863,11 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 							+ " para poder registrar esta unidad didáctica. Revisa su elegibilidad, oferta y validación de registro en el Asistente de inscripción y orientación educativa.";
 		}
 		if (programaNodo != null && ESTATUS_NO_ACREDITADA.equals(programaNodo.getEstatus())) {
+			// "Cuando tenga oferta" solo si la UD no está ofertada en el periodo (regla de 9ba1f6a3).
+			if (unidad != null && Boolean.TRUE.equals(unidad.getOfertada())) {
+				return textoPorPerspectiva("Inclúyela en tu carga de regularización.",
+						"Se sugiere incluirla en la carga de regularización del estudiante.");
+			}
 			return textoPorPerspectiva(textoRecomendacionNoAcreditada(),
 					"Se recomienda que el estudiante la inscriba en cuanto tenga oferta para no frenar su trayectoria académica.");
 		}
@@ -1017,7 +1022,8 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 		if (ESTATUS_NO_ACREDITADA.equals(programaNodo.getEstatus())) {
 			return "No acreditada";
 		}
-		return ESTATUS_NO_INSCRITA.equals(programaNodo.getEstatus()) ? "No inscrita" : "Por cursar";
+		// Una obligatoria nunca inscrita y su par bloqueada por seriación comparten la etiqueta.
+		return "Por cursar";
 	}
 
 	private String normalizarEstadoDetalleContextual(String estado, MallaDiagramaNodoDTO programaNodo) {

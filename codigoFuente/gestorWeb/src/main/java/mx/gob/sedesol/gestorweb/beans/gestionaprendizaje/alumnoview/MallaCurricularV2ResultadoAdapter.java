@@ -88,11 +88,9 @@ public class MallaCurricularV2ResultadoAdapter {
 			if (decision.getEstadosSombra().contains(EstadoDecisionUnidadCurricularV2.REQUIERE_REVISION)) {
 				aplicacion.requiereRevision++;
 			}
-			// El panel de una UD ya acreditada, regularizada o en curso explica su
-			// situación académica; no se sustituye por restricciones de una oferta futura.
-			if (!conservaEstatusHistorico(nodo.getEstatus()) && !decision.getMotivos().isEmpty()) {
-				nodo.setDetalleMotivoPrincipal(construirMotivoVisible(decision, nodo));
-			}
+			// 11-G.1: la Situación académica describe el estado de la UD (acreditada,
+			// en curso o por cursar); la restricción (antecedente, RN 6.4) se explica en
+			// la recomendación del panel. No se sustituye por motivos de oferta o revisión.
 			if (Boolean.TRUE.equals(decision.getPrioritaria())) {
 				String recomendacion = StringUtils.defaultString(nodo.getDetalleAccionSugerida());
 				nodo.setDetalleAccionSugerida((recomendacion + " UD prioritaria para regularización según las reglas aplicables.").trim());

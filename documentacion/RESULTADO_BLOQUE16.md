@@ -1981,3 +1981,42 @@ Tests run: 944, Failures: 0, Errors: 0, Skipped: 0
 cd codigoFuente/gestorWeb && mvn -q clean test
 Tests run: 194, Failures: 0, Errors: 0, Skipped: 0
 ```
+
+## B1/B2 — Validación del usuario y panel de GISTIT03 (11-G.1)
+
+- **B2: Corregido** (validado en pantalla: AV-09-03, panel DEDEAUTO con N3).
+- **B1:** DETELEGI y GISTIT02 ya no muestran antecedente inexistente (GMMT y
+  GISTIT01 no aparecen). El panel de GISTIT03 (AV-02-01) había vuelto al texto
+  genérico. **Causa:** `MallaCurricularV2ResultadoAdapter#aplicar` sustituía la
+  Situación académica de toda UD pendiente con los motivos V2 ("no tiene oferta…",
+  "requiere acreditar previamente…", "requiere revisión…").
+  **Corrección (11-G.1):**
+  - la Situación de una UD por cursar es «Unidad didáctica por cursar y acreditar
+    en próximos periodos.»;
+  - la restricción se explica en la recomendación con el antecedente directo
+    («…acreditar la unidad didáctica antecedente GISTIT02 – Seminario de titulación
+    02…») o con N3 si aplica RN 6.4;
+  - sin texto de oferta ni "requiere revisión" en la Situación.
+
+  Pendiente de validación en pantalla.
+- **Menores:**
+  - una obligatoria nunca inscrita y su par bloqueada por seriación comparten la
+    etiqueta "Por cursar" (antes GISTIT02 "No inscrita" y GISTIT03 "Por cursar");
+  - una no acreditada con oferta recomienda «Inclúyela en tu carga de
+    regularización.» (gestor: «Se sugiere incluirla en la carga de regularización
+    del estudiante.»); "cuando tenga oferta" solo sin oferta (regla de `9ba1f6a3`).
+
+| Prueba | Criterio |
+|---|---|
+| `MapaPanelDetalle11GTest#udPorCursarConAntecedenteConservaSituacionYExplicaElAntecedente` | Con motivos SIN_OFERTA, SERIACION_DIRECTA y DATOS_INSUFICIENTES, la Situación conserva el texto 11-G.1 y la recomendación nombra GISTIT02. |
+| `MapaPanelDetalle11GTest#noInscritaYPorCursarCompartenEtiquetaYNoAcreditadaOfertadaUsaReglaDeOferta` | "Por cursar" en ambos casos; no acreditada ofertada con la regla de oferta. |
+
+**Regresión** (mismo árbol del commit):
+
+```text
+cd codigoFuente/basegestor && mvn -q clean install
+Tests run: 944, Failures: 0, Errors: 0, Skipped: 0
+
+cd codigoFuente/gestorWeb && mvn -q clean test
+Tests run: 196, Failures: 0, Errors: 0, Skipped: 0
+```
