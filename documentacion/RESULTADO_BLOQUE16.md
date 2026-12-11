@@ -477,6 +477,53 @@ Los mensajes `cannot retrieve JUnit method` provienen del descubrimiento mixto
 JUnit/TestNG ya presente en el entorno; Maven concluyó correctamente y Surefire
 no registra fallas ni errores.
 
+## 16-1 - Situación académica
+
+**Estado:** Corregido con texto por omisión para D1 y D2.
+
+La pestaña conserva el avance acreditado, el anillo de tiempo transcurrido del
+plan y la línea de tiempo. Se retiraron el anillo de porcentaje contra el plazo
+máximo, la leyenda técnica de periodos calendario, la línea de plazo máximo
+total y el texto de revisión del calendario. La línea de tiempo continúa
+mostrando los hechos verificables (`En curso`, `Baja temporal`, `No cursado` o
+`Acta pendiente`) y el aviso RN 6.9 aparece encima mediante el texto común de
+semestre de referencia.
+
+El Resumen global conserva la fuente V2 de 16-0. La tarjeta de pendientes se
+resalta con borde y fondo de atención cuando hay adeudos vigentes. Debajo se
+muestra una orientación de regularización, sin la clasificación de trayectoria
+pendiente de D2:
+
+1. Tener UD reprobadas o pendientes restringe la inscripción mientras se
+   regularizan mediante recursamiento y acreditación.
+2. Acumular pendientes reduce las posibilidades de avance y se recomienda dar
+   prioridad a las UD pendientes.
+3. Con cuatro o más adeudos se usa el texto RN 6.4/N3; con uno a tres y falta
+   de oferta se explica la opción de obligatorias no seriadas y optativas, sin
+   desplazar obligatorias anteriores nunca inscritas.
+
+En vista gestor se usa tercera persona. Con QA-F, la alerta se activa por los
+cuatro adeudos vigentes y muestra el texto N3; las cifras del Resumen global
+son las mismas de 16-0.
+
+| Prueba | Criterio |
+|---|---|
+| `AsistenteCurricularV2ResultadoAdapterTest#bloque16SituacionMuestraAlertaDeRegularizacionV2YRetiraIndicadoresDescartados` | Ruta del bean: muestra N3 con cuatro adeudos, adapta a tercera persona y verifica que el XHTML no conserva los indicadores retirados. |
+
+### Regresión 16-1
+
+Ejecutada sin filtros antes del commit de cierre:
+
+```bash
+cd codigoFuente/basegestor && mvn -q clean install
+cd codigoFuente/gestorWeb && mvn -q clean test
+```
+
+| Módulo | Resultado Maven | Surefire literal |
+|---|---|---|
+| `basegestor` | `EXIT=0` | `Tests run: 928, Failures: 0, Errors: 0, Skipped: 3` |
+| `gestorWeb` | `EXIT=0` | `Tests run: 157, Failures: 0, Errors: 0, Skipped: 1` |
+
 ## 16-R3 - RN 6.4 en Motor V2, Simulador y Validación
 
 **Estado:** Corregido. La regla se resuelve en el Motor V2 y se conserva en la
@@ -545,4 +592,5 @@ cd codigoFuente/gestorWeb && mvn -q clean test
 | R2 | RN v128 / N2 | Orden de preselección y validación final | Las bajas autorizadas, las obligatorias anteriores y la duplicidad B1/B2 se trataban de forma parcial | Pruebas públicas y evidencia real A5/A7 indicadas arriba | Corregido |
 | 0 / N4 | Fuente única de cifras y contador de adeudos del Mapa | El conteo incluía indisponibilidad de la malla | Resumen V2 normalizado y pruebas 16-0 | Corregido |
 | R3 | RN v128 / N3 | Ruta RN 6.4 en Motor, Simulador y Validación | La presentación podía anteponer seriación a la causa de rezago severo | Pruebas y evidencia 16-R3 indicadas arriba | Corregido |
-| R4-R7, 1a-1e, 2f/A6, 3a-3c, 4a-4h/A3, 5a-5h/A1/A4/A5, 6, N6/N7/B1/B2/A9 | Prioridades y Mapa | Pendiente | Requiere ejecución posterior en el orden indicado | No iniciado en este commit | Pendiente |
+| 1a-1e | Prioridades | Situación académica | Indicadores de plazo y narrativa técnica dificultaban la lectura de la trayectoria | Prueba de bean/XHTML 16-1 indicada arriba | Corregido con texto por omisión (pendiente D1/D2) |
+| R4-R7, 2f/A6, 3a-3c, 4a-4h/A3, 5a-5h/A1/A4/A5, 6, N6/N7/B1/B2/A9 | Prioridades y Mapa | Pendiente | Requiere ejecución posterior en el orden indicado | No iniciado en este commit | Pendiente |

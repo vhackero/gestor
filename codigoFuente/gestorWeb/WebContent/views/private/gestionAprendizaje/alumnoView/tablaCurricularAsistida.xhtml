@@ -351,6 +351,13 @@
                 background: #fff0d9;
                 border: 1px solid #e8bd79;
             }
+            .kpi-card-alert {
+                background: #fff4d7;
+                border: 2px solid #d8b55c;
+            }
+            .alerta-regularizacion-v16 ul {
+                margin: 10px 0 0 18px;
+            }
             .consulta-fuentes {
                 color: #6a7780;
                 font-size: 11px;
@@ -2151,15 +2158,11 @@
                                                     <span><strong>#{tablaCurricularAsistidaBean.contexto.trayectoriaPermanencia.tiempoCalendarioTranscurrido}</strong> del plazo establecido de #{tablaCurricularAsistidaBean.contexto.trayectoriaPermanencia.duracionNominalSemestres} semestres para el Plan de estudios</span>
                                                     Faltan #{tablaCurricularAsistidaBean.contexto.trayectoriaPermanencia.plazoRestanteCalendario}<small class="texto-secundario"> para el plazo máximo</small>
                                                 </div>
-                                                <div class="avance-anillo" style="--progreso: #{tablaCurricularAsistidaBean.porcentajePlazoMaximoTranscurrido};">
-                                                    <div class="avance-anillo-contenido">#{tablaCurricularAsistidaBean.porcentajePlazoMaximoTranscurrido}%<small>transcurrido<br />del plazo<br />máximo</small></div>
-                                                </div>
                                             </div>
                                         </div>
 
                                         <div class="trayectoria-encabezado">
                                             <h3>Trayectoria y permanencia</h3>
-                                            <span>#{tablaCurricularAsistidaBean.resumenTrayectoriaPermanencia}</span>
                                         </div>
                                         <div class="trayectoria-linea">
                                             <ui:repeat value="#{tablaCurricularAsistidaBean.hitosTrayectoria}" var="semestreTrayectoria">
@@ -2171,13 +2174,6 @@
                                             <ui:repeat value="#{tablaCurricularAsistidaBean.hitosTrayectoria}" var="semestreTrayectoria"><div class="trayectoria-periodo">#{tablaCurricularAsistidaBean.getEtiquetaPeriodoTrayectoria(semestreTrayectoria)}<ui:fragment rendered="#{tablaCurricularAsistidaBean.getEstadoHitoTrayectoria(semestreTrayectoria) eq 'actual'}"><span class="en-curso">En curso</span></ui:fragment><ui:fragment rendered="#{tablaCurricularAsistidaBean.getEstadoHitoTrayectoria(semestreTrayectoria) eq 'baja-temporal'}"><span class="baja-temporal">Baja temporal</span></ui:fragment><ui:fragment rendered="#{tablaCurricularAsistidaBean.getEstadoHitoTrayectoria(semestreTrayectoria) eq 'no-cursado'}"><span class="no-cursado">No cursado</span></ui:fragment><ui:fragment rendered="#{tablaCurricularAsistidaBean.getEstadoHitoTrayectoria(semestreTrayectoria) eq 'pendiente-acta'}"><span class="pendiente-acta">Acta pendiente</span></ui:fragment><ui:fragment rendered="#{semestreTrayectoria eq tablaCurricularAsistidaBean.contexto.trayectoriaPermanencia.duracionNominalSemestres}"><span class="duracion-plan">Duración del plan</span></ui:fragment></div></ui:repeat>
                                             <ui:fragment rendered="#{tablaCurricularAsistidaBean.semestresAdicionalesMaximo gt 0}"><div class="trayectoria-periodo adicional">Plazo adicional máximo</div></ui:fragment>
                                         </div>
-                                        <div class="kpi-inline-note">Los periodos calendario transcurridos no equivalen al semestre curricular más alto cursado ni a UD acreditadas.</div>
-                                        <div class="kpi-inline-note"><strong>Plazo máximo total para concluir:</strong> #{tablaCurricularAsistidaBean.contexto.trayectoriaPermanencia.plazoMaximoAnios} años, incluidos los #{tablaCurricularAsistidaBean.contexto.trayectoriaPermanencia.duracionNominalAnios} años de duración nominal del plan.</div>
-                                        <ui:fragment rendered="#{not empty tablaCurricularAsistidaBean.contexto.trayectoriaPermanencia.mensajeRevision}">
-                                            <div class="kpi-inline-note">
-                                                <strong>Plazo de estudios:</strong> #{tablaCurricularAsistidaBean.contexto.trayectoriaPermanencia.mensajeRevision}
-                                            </div>
-                                        </ui:fragment>
                                         <ui:fragment rendered="#{tablaCurricularAsistidaBean.contexto.trayectoriaPermanencia.plazoAgotado}">
                                             <div class="kpi-inline-note">
                                                 <strong>Plazo máximo:</strong> se requiere validación del procedimiento institucional; una solicitud no representa una prórroga automática.
@@ -2213,37 +2209,16 @@
                                             <div class="kpi-card kpi-card-blue"><div class="kpi-title">UD obligatorias acreditadas</div><div class="kpi-value" data-asistente-tooltip="#{tablaCurricularAsistidaBean.detalleUnidadesObligatoriasAcreditadasResumen}">#{tablaCurricularAsistidaBean.unidadesObligatoriasAcreditadasResumen} <span class="kpi-total">de <span class="kpi-total-numero">#{tablaCurricularAsistidaBean.totalUnidadesObligatoriasPlanResumen}</span></span></div></div>
                                             <div class="kpi-card kpi-card-blue"><div class="kpi-title">UD optativas requeridas acreditadas</div><div class="kpi-value" data-asistente-tooltip="#{tablaCurricularAsistidaBean.detalleUnidadesOptativasRequeridasAcreditadasResumen}">#{tablaCurricularAsistidaBean.unidadesOptativasRequeridasAcreditadasResumen} <span class="kpi-total">de <span class="kpi-total-numero">#{tablaCurricularAsistidaBean.totalUnidadesOptativasRequeridasPlanResumen}</span></span></div></div>
                                             <div class="kpi-card kpi-card-blue"><div class="kpi-title">UD optativas adicionales acreditadas</div><div class="kpi-value" data-asistente-tooltip="#{tablaCurricularAsistidaBean.detalleUnidadesOptativasAdicionalesAcreditadasResumen}">#{tablaCurricularAsistidaBean.unidadesOptativasAdicionalesAcreditadasResumen}</div></div>
-                                            <div class="kpi-card kpi-card-blue"><div class="kpi-title">UD pendientes de regularizar</div><div class="kpi-value" data-asistente-tooltip="#{tablaCurricularAsistidaBean.detalleUnidadesPendientesRegularizarResumen}">#{tablaCurricularAsistidaBean.conteoUdPendientesPanel}</div></div>
+                                            <div class="kpi-card #{tablaCurricularAsistidaBean.conteoUdPendientesPanel gt 0 ? 'kpi-card-alert' : 'kpi-card-blue'}"><div class="kpi-title">UD pendientes de regularizar</div><div class="kpi-value" data-asistente-tooltip="#{tablaCurricularAsistidaBean.detalleUnidadesPendientesRegularizarResumen}">#{tablaCurricularAsistidaBean.conteoUdPendientesPanel}</div></div>
                                         </div>
                                         <div class="kpi-resumen-note">Las claves muestran el nombre completo al pasar el cursor o seleccionarlas.</div>
 
-                                        <div class="riesgo-box #{tablaCurricularAsistidaBean.obtenerClaseRiesgo()}">
-                                            <div class="riesgo-nivel">
-                                                <i class="fa fa-warning" /> #{tablaCurricularAsistidaBean.etiquetaNivelRiesgoPanel}
+                                        <ui:fragment rendered="#{tablaCurricularAsistidaBean.mostrarAlertaRegularizacionV16}">
+                                            <div class="riesgo-box riesgo-box-medio alerta-regularizacion-v16">
+                                                <div class="riesgo-nivel"><i class="fa fa-warning" /> #{tablaCurricularAsistidaBean.tituloAlertaRegularizacionV16}</div>
+                                                <ul><ui:repeat value="#{tablaCurricularAsistidaBean.mensajesAlertaRegularizacionV16}" var="mensajeRegularizacion"><li>#{mensajeRegularizacion}</li></ui:repeat></ul>
                                             </div>
-                                            <ui:fragment rendered="#{tablaCurricularAsistidaBean.mostrarFactoresAtencionDiagnostico}">
-                                                <h3>Factores de atención</h3>
-                                                <div>#{tablaCurricularAsistidaBean.resumenFactoresAtencionVisible}</div>
-                                            </ui:fragment>
-
-                                            <ui:fragment rendered="#{not empty tablaCurricularAsistidaBean.factoresAtencionRiesgo}">
-                                                <div style="margin-top:18px;"><strong>#{tablaCurricularAsistidaBean.tituloFactoresAtencionRiesgo}</strong></div>
-                                                <ul>
-                                                    <ui:repeat value="#{tablaCurricularAsistidaBean.factoresAtencionRiesgoVisibles}" var="factorAtencion">
-                                                        <li>#{factorAtencion}</li>
-                                                    </ui:repeat>
-                                                </ul>
-                                            </ui:fragment>
-
-                                            <ui:fragment rendered="#{tablaCurricularAsistidaBean.mostrarAspectosContinuidadDiagnostico and not empty tablaCurricularAsistidaBean.aspectosContinuidadRiesgo}">
-                                                <div style="margin-top:18px;"><strong>#{tablaCurricularAsistidaBean.tituloContinuidadRiesgo}</strong></div>
-                                                <ul>
-                                                    <ui:repeat value="#{tablaCurricularAsistidaBean.aspectosContinuidadRiesgoVisibles}" var="aspectoContinuidad">
-                                                        <li>#{aspectoContinuidad}</li>
-                                                    </ui:repeat>
-                                                </ul>
-                                            </ui:fragment>
-                                        </div>
+                                        </ui:fragment>
                                     </div>
 
                                     <div class="assistant-right-rail asistente-plegable #{tablaCurricularAsistidaBean.vistaGestor ? 'gestor' : ''}" data-v2-consumidor="asistente-virtual"

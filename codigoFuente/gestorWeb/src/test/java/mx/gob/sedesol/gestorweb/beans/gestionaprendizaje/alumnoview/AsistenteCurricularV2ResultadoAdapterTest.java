@@ -473,6 +473,28 @@ public class AsistenteCurricularV2ResultadoAdapterTest {
 	}
 
 	@Test
+	public void bloque16SituacionMuestraAlertaDeRegularizacionV2YRetiraIndicadoresDescartados() throws Exception {
+		TablaCurricularAsistidaBean bean = Mockito.mock(TablaCurricularAsistidaBean.class, Mockito.CALLS_REAL_METHODS);
+		ResultadoEvaluacionCurricularV2DTO resultado = new ResultadoEvaluacionCurricularV2DTO();
+		resultado.setAdeudosVigentes(Integer.valueOf(4));
+		inyectar(bean, "resultadoEvaluacionV2", resultado);
+
+		assertTrue(bean.isMostrarAlertaRegularizacionV16());
+		assertEquals(bean.getMensajesAlertaRegularizacionV16().size(), 3);
+		assertEquals(bean.getMensajesAlertaRegularizacionV16().get(2),
+				"Tienes 4 o más unidades reprobadas. En este periodo solo puedes inscribir unidades para regularizarte: reprobadas, pendientes por baja y obligatorias de semestres anteriores.");
+		inyectar(bean, "vistaGestor", Boolean.TRUE);
+		assertTrue(bean.getMensajesAlertaRegularizacionV16().get(2).startsWith("El estudiante tiene"));
+
+		String xhtml = new String(Files.readAllBytes(Paths.get("WebContent/views/private/gestionAprendizaje/alumnoView/tablaCurricularAsistida.xhtml")), StandardCharsets.UTF_8);
+		assertTrue(xhtml.contains("mensajesAlertaRegularizacionV16"));
+		assertTrue(xhtml.contains("kpi-card-alert"));
+		assertFalse(xhtml.contains("Plazo máximo total para concluir:"));
+		assertFalse(xhtml.contains("transcurrido<br />del plazo<br />máximo"));
+		assertFalse(xhtml.contains("Los periodos calendario transcurridos no equivalen"));
+	}
+
+	@Test
 	public void bloque16Rn64NoBloqueaLaRutaDeObligatoriaAnteriorNuncaInscrita() {
 		TablaCurricularAsistidaBean.FilaAsistidaDTO fila = new TablaCurricularAsistidaBean.FilaAsistidaDTO();
 		DecisionUnidadCurricularV2DTO decision = new DecisionUnidadCurricularV2DTO();

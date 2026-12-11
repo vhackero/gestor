@@ -2309,6 +2309,74 @@ public class TablaCurricularAsistidaBean extends BaseBean {
                 + ". Inclúyelas en tu siguiente inscripción " + periodo + " cuando tengan oferta.";
     }
 
+    /**
+     * Prioridades 16-1e. La alerta usa los adeudos vigentes de V2, no el
+     * diagnóstico histórico de riesgo que mezclaba causas de trayectoria.
+     */
+    public boolean isMostrarAlertaRegularizacionV16() {
+        return getAdeudosVigentesParaAlertaV16() > 0;
+    }
+
+    public String getTituloAlertaRegularizacionV16() {
+        return vistaGestor ? "Atención para la inscripción del estudiante" : "Atención para tu inscripción";
+    }
+
+    public List<String> getMensajesAlertaRegularizacionV16() {
+        int adeudos = getAdeudosVigentesParaAlertaV16();
+        if (adeudos <= 0) return Collections.emptyList();
+        List<String> mensajes = new ArrayList<String>();
+        if (vistaGestor) {
+            mensajes.add("Tener unidades didácticas reprobadas o pendientes restringe la inscripción del estudiante, en tanto no regularice su situación mediante recursamiento y acreditación.");
+            mensajes.add("Acumular unidades didácticas pendientes reduce las posibilidades de avance; se recomienda dar prioridad a las unidades pendientes en la inscripción del estudiante.");
+        } else {
+            mensajes.add("Tener UD reprobadas o pendientes restringe tu inscripción, en tanto no regularices tu situación recursando y aprobando.");
+            mensajes.add("Acumular UD pendientes reduce tus posibilidades de avance; por lo que se recomienda dar prioridad en tu inscripción a UD pendientes.");
+        }
+        if (adeudos >= 4) {
+            mensajes.add(vistaGestor
+                    ? "El estudiante tiene 4 o más unidades reprobadas. En este periodo solo puede inscribir unidades para regularizarse: reprobadas, pendientes por baja y obligatorias de semestres anteriores."
+                    : "Tienes 4 o más unidades reprobadas. En este periodo solo puedes inscribir unidades para regularizarte: reprobadas, pendientes por baja y obligatorias de semestres anteriores.");
+        } else if (hayAdeudoSinOfertaParaAlertaV16()) {
+            if (hayObligatoriaAnteriorAdmisibleV16()) {
+                mensajes.add(vistaGestor
+                        ? "Primero el estudiante deberá incluir las obligatorias de semestres anteriores que nunca inscribió; si las UD pendientes no se ofertan en el siguiente periodo, puede elegir obligatorias no seriadas y optativas para avanzar en sus créditos."
+                        : "Primero deberás incluir las obligatorias de semestres anteriores que nunca inscribiste; si las UD pendientes no se ofertan en el siguiente periodo, puedes elegir obligatorias no seriadas y optativas para avanzar en tus créditos.");
+            } else {
+                mensajes.add(vistaGestor
+                        ? "Si las UD pendientes del estudiante no se ofertan en el siguiente periodo, puede elegir obligatorias no seriadas y optativas para avanzar en sus créditos."
+                        : "Si las UD pendientes no se ofertan en el siguiente periodo, puedes elegir obligatorias no seriadas y optativas para avanzar en tus créditos.");
+            }
+        }
+        return mensajes;
+    }
+
+    private int getAdeudosVigentesParaAlertaV16() {
+        if (resultadoEvaluacionV2 != null && resultadoEvaluacionV2.getAdeudosVigentes() != null) {
+            return Math.max(0, resultadoEvaluacionV2.getAdeudosVigentes().intValue());
+        }
+        return Math.max(0, getConteoUdPendientesPanel());
+    }
+
+    private boolean hayAdeudoSinOfertaParaAlertaV16() {
+        for (FilaAsistidaDTO fila : obtenerFilasPlanas()) {
+            if (fila != null && esAdeudoVigente(fila) && !Boolean.TRUE.equals(fila.getOfertada())) return true;
+        }
+        return false;
+    }
+
+    private boolean hayObligatoriaAnteriorAdmisibleV16() {
+        if (resultadoEvaluacionV2 == null || resultadoEvaluacionV2.getDecisiones() == null) return false;
+        for (DecisionUnidadCurricularV2DTO decision : resultadoEvaluacionV2.getDecisiones()) {
+            if (decision != null && decision.getMotivos().contains(CodigoMotivoCurricularV2.RUTA_REGULARIZACION_NUNCA_INSCRITA)) return true;
+        }
+        return false;
+    }
+
+    private boolean esAdeudoVigente(FilaAsistidaDTO fila) {
+        return fila != null && ("REPROBADA".equalsIgnoreCase(fila.getEstatusHistorico())
+                || "NO_ACREDITADA".equalsIgnoreCase(fila.getEstatusHistorico()));
+    }
+
     private String clavesAdeudosVigentes() {
         List<String> claves = new ArrayList<String>();
         for (FilaAsistidaDTO fila : obtenerFilasPlanas()) {
