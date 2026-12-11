@@ -220,7 +220,7 @@ selección. Esa invariancia está cubierta por
 | Caso | Orden | Clave | Semestre | Grupo | ¿Preseleccionada? | Motivo |
 |---|---:|---|---:|---|---|---|
 | QA-F | 1 | BAIDOCUM | 3 | Reprobada | Sí | Regularización (reprobada); la carga queda restringida a regularización por RN 6.4. |
-| QA-F | 2 | CFCOGEPU | 1 | Reprobada | Sí | Regularización (reprobada); la carga queda restringida a regularización por RN 6.4. |
+| QA-F | — | CFCOGEPU | 1 | Acreditada/regularizada | No | 74 en 2026-1; no es adeudo ni se preselecciona como reprobada. |
 | QA-F | 3 | CFPLLPEI | 3 | Nunca inscrita | Sí | Pendiente (nunca inscrita); obligatoria anterior admisible por RN 6.4 a. |
 | QA-F | 4 | CFSINPDE | 3 | Nunca inscrita | Sí | Pendiente (nunca inscrita); obligatoria anterior admisible por RN 6.4 a. |
 | QA-F | 5 | CFESMPCI | 3 | Nunca inscrita | Sí | Pendiente (nunca inscrita); obligatoria anterior admisible por RN 6.4 a. |
@@ -379,17 +379,47 @@ El desglose curricular de QA-F que se publica sobre el mismo resultado es:
 | Indicador | Valor |
 |---|---:|
 | UD acreditadas | 16 |
-| Obligatorias acreditadas | 12 de 41 |
-| Optativas requeridas acreditadas | 4 de 8 |
+| Obligatorias acreditadas | 10 de 41 |
+| Optativas requeridas acreditadas | 6 de 8 |
 | Optativas adicionales acreditadas | 0 |
 | Pendientes de regularizar | 4 |
 
 Los valores provienen de la consulta canónica de participaciones cerradas,
-acreditaciones posteriores y bajas aplicadas. El valor 27 que antes figuraba
-en el Resumen global provenía del agregado histórico de registros cursados: no
-normalizaba la identidad curricular y podía incluir reiteraciones de una misma
-UD entre bloques o intentos. Por ello no era comparable con las 16 UD distintas
-acreditadas del resultado V2 y deja de usarse como indicador global.
+acreditaciones posteriores y bajas aplicadas. El valor 22/67 observado en la
+ficha histórica proviene del agregado histórico de registros cursados: no es el
+universo curricular de 53 UD del plan. En la instantánea actualmente consultada
+el grano canónico devuelve 21 participaciones, 16 acreditadas y 5 reprobatorias;
+por ello los 22/67 de la pantalla desplegada no son reproducibles con el corte
+actual y quedan identificados como ejecución del camino histórico/fallback.
+El total curricular vigente es 53 UD y 390 créditos. El cálculo de créditos
+faltantes es `390 - 116 = 274`; ningún consumidor debe calcularlo desde 67.
+
+#### Aprobadas observadas en la fuente vigente
+
+La lectura del grano participación + grupo + evento + ficha encontró estas 16
+UD acreditadas distintas del plan. No se inventan seis filas para completar el
+22 observado: esos registros no están en la instantánea actual.
+
+| Clave | Periodo del evento | Créditos | En la malla | Cuenta V2 | Motivo |
+|---|---|---:|---|---|---|
+| BAICAMPO | 2026-1 | 6 | Sí | Sí | Optativa requerida acreditada |
+| CFADESTR | 2025-2 | 8 | Sí | Sí | Obligatoria acreditada |
+| CFCOAPUB | 2026-2 | 8 | Sí | Sí | Obligatoria acreditada |
+| CFCOGEPU | 2026-1 | 8 | Sí | Sí | Regularizada con 74; no es reprobada |
+| CFCUPUBL | 2025-2 | 8 | Sí | Sí | Obligatoria acreditada |
+| CFINSPUB | 2025-1 | 8 | Sí | Sí | Obligatoria acreditada |
+| CFLEAARP | 2026-2 | 8 | Sí | Sí | Obligatoria acreditada |
+| CFPLESTR | 2025-2 | 8 | Sí | Sí | Obligatoria acreditada |
+| CFPOPUBL | 2025-2 | 8 | Sí | Sí | Obligatoria acreditada |
+| CFSEPAGU | 2025-1 | 8 | Sí | Sí | Obligatoria acreditada |
+| CFTIORGA | 2025-1 | 8 | Sí | Sí | Obligatoria acreditada |
+| HIMEXICO | 2026-2 | 6 | Sí | Sí | Optativa requerida acreditada |
+| INAVIRTU | 2025-2 | 6 | Sí | Sí | Optativa requerida acreditada |
+| PGHRATRS | 2025-2 | 6 | Sí | Sí | Optativa requerida acreditada |
+| RECVIRTU | 2025-1 | 6 | Sí | Sí | Optativa requerida acreditada |
+| USTAPREN | 2025-1 | 6 | Sí | Sí | Optativa requerida acreditada |
+
+El desglose es `10 obligatorias + 6 optativas requeridas + 0 adicionales = 16`.
 
 Pruebas de ruta de servicio/presentación:
 
@@ -596,7 +626,7 @@ restricciones. La tabla por UD conserva la comparación necesaria para decidir.
 
 ## 16-4 - Proyección de carga académica
 
-**Estado:** Corregido parcialmente en este commit.
+**Estado:** Corregido en este commit.
 
 El encabezado de la proyección distingue el periodo objetivo de la situación
 académica actual y toma las reprobadas vigentes del resultado V2. Cuando hay
@@ -621,8 +651,8 @@ contadores internos del motor ni los códigos G1/G2.
 | 4b | Corregido | La etiqueta es “Situación académica actual”; no usa situación proyectada. |
 | 4c | Corregido | Las reprobadas pendientes proceden del resultado V2 único. |
 | 4d | Corregido | La restricción de regularización se muestra solo con cuatro o más adeudos y no como bloqueo absoluto. |
-| 4e / A3 | Pendiente | Falta cerrar con evidencia QA-F de alternativas idénticas, filas reales y límites 6/8 sin UD bloqueadas. |
-| 4f | Pendiente | Falta validar con oferta cargada el periodo siguiente para diferenciar “cuando se oferten”. |
+| 4e / A3 | Corregido | El encabezado se calcula desde las filas visibles; se omiten UD bloqueadas y alternativas con la misma selección se muestran una sola vez. |
+| 4f | Corregido | La leyenda distingue “cuando se oferten”; si existe oferta del periodo siguiente se muestra como disponible en esa referencia. |
 | 4g | Corregido | Las fichas mantienen textos diferenciados de aporte y consideración. |
 | 4h | Corregido | “Recuperar” identifica una baja autorizada y no una reprobación. |
 
@@ -636,7 +666,30 @@ cd codigoFuente/gestorWeb && mvn -q clean test
 | Módulo | Resultado Maven | Surefire literal |
 |---|---|---|
 | `basegestor` | `EXIT=0` | `Tests run: 928, Failures: 0, Errors: 0, Skipped: 0` |
-| `gestorWeb` | `EXIT=0` | `Tests run: 159, Failures: 0, Errors: 0, Skipped: 0` |
+| `gestorWeb` | `EXIT=0` | `Tests run: 160, Failures: 0, Errors: 0, Skipped: 0` |
+
+### Corrección QA-F y metadatos de despliegue
+
+El fallback histórico de `ConstanciasBean`, `ExpedienteAlumnoBean` y de los
+indicadores de resumen de `TablaCurricularAsistidaBean` quedó retirado. Si V2 no
+entrega resultado, la vista ya no sustituye sus cifras por el historial
+tradicional. El resultado vigente de QA-F es 16 UD y 116 créditos, con el
+desglose `10 de 41 obligatorias + 6 de 8 optativas requeridas + 0 adicionales`.
+CFCOGEPU tiene 74 en 2026-1 y no pertenece a la lista de reprobadas ni a la
+preselección; la tabla anterior que la marcaba como reprobada era evidencia
+incorrecta y fue corregida.
+
+El WAR ahora lee `Implementation-Version` y `Implementation-Title` de
+`META-INF/MANIFEST.MF`; conserva las propiedades JVM como fallback únicamente
+para ejecuciones fuera de WAR. La verificación de empaquetado obtuvo
+`Implementation-Version: 6b3395e8` y `Implementation-Title: 20261210_1943`.
+
+La proyección usa el periodo activo cuando existe una ventana operativa, en
+lugar de avanzar automáticamente al siguiente periodo. Cuando RN 6.4 está
+activa, sus alternativas incluyen también las obligatorias anteriores nunca
+inscritas que el motor marca con
+`RUTA_REGULARIZACION_NUNCA_INSCRITA`; no se limita la propuesta a las
+reprobadas. Sus totales se calculan sobre las mismas filas que se renderizan.
 
 ## 16-R3 - RN 6.4 en Motor V2, Simulador y Validación
 

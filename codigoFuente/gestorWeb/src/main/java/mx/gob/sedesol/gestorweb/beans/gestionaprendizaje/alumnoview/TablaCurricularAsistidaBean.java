@@ -1030,7 +1030,10 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     }
 
     public String getPeriodoProyectadoExpectativa() {
-        return calcularPeriodoProyectado(resolverPeriodoResumenActual());
+        String periodoActual = resolverPeriodoResumenActual();
+        // Durante una ventana operativa la proyección compara la oferta que se
+        // está consultando; sólo durante cursamiento se proyecta al siguiente periodo.
+        return isEstadoOperativoInscripcion() ? periodoActual : calcularPeriodoProyectado(periodoActual);
     }
 
     /** La expectativa sólo compara resultados mientras existen UD en curso y no hay ventana operativa. */
@@ -4356,7 +4359,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         if (resultadoEvaluacionV2 != null && resultadoEvaluacionV2.getUnidadesAcreditadas() != null) {
             return resultadoEvaluacionV2.getUnidadesAcreditadas().intValue();
         }
-        return obtenerCreditosResumenMalla().getAcreditadas();
+        return 0;
     }
 
     public int getTotalUnidadesPlanResumen() {
@@ -4364,14 +4367,15 @@ public class TablaCurricularAsistidaBean extends BaseBean {
                 && resultadoEvaluacionV2.getTotalUnidadesPlan().intValue() > 0) {
             return resultadoEvaluacionV2.getTotalUnidadesPlan().intValue();
         }
-        return obtenerCreditosResumenMalla().getTotalUnidadesPlan();
+        return resultadoEvaluacionV2 == null || resultadoEvaluacionV2.getTotalUnidadesPlan() == null
+                ? 0 : resultadoEvaluacionV2.getTotalUnidadesPlan().intValue();
     }
 
     public int getCreditosAcreditadosResumenV2() {
         if (resultadoEvaluacionV2 != null && resultadoEvaluacionV2.getCreditosAcreditados() != null) {
             return resultadoEvaluacionV2.getCreditosAcreditados().intValue();
         }
-        return contexto == null || contexto.getCreditosAcumulados() == null ? 0 : contexto.getCreditosAcumulados().intValue();
+        return 0;
     }
 
     public int getCreditosTotalesResumenV2() {
@@ -4379,35 +4383,40 @@ public class TablaCurricularAsistidaBean extends BaseBean {
                 && resultadoEvaluacionV2.getCreditosTotalesPlan().intValue() > 0) {
             return resultadoEvaluacionV2.getCreditosTotalesPlan().intValue();
         }
-        return contexto == null || contexto.getCreditosTotalesPlan() == null ? 0 : contexto.getCreditosTotalesPlan().intValue();
+        return 0;
     }
 
     public int getUnidadesObligatoriasAcreditadasResumen() {
-        return obtenerCreditosResumenMalla().getObligatoriasAcreditadas();
+        return resultadoEvaluacionV2 == null || resultadoEvaluacionV2.getEvaluacionCargaAcademica() == null
+                || resultadoEvaluacionV2.getEvaluacionCargaAcademica().getObligatoriasAcreditadasRn94() == null
+                ? 0 : resultadoEvaluacionV2.getEvaluacionCargaAcademica().getObligatoriasAcreditadasRn94().intValue();
     }
 
     public int getTotalUnidadesObligatoriasPlanResumen() {
-        return obtenerCreditosResumenMalla().getTotalObligatoriasPlan();
+        return resultadoEvaluacionV2 == null || resultadoEvaluacionV2.getEvaluacionCargaAcademica() == null
+                || resultadoEvaluacionV2.getEvaluacionCargaAcademica().getObligatoriasRequeridasRn94() == null
+                ? 0 : resultadoEvaluacionV2.getEvaluacionCargaAcademica().getObligatoriasRequeridasRn94().intValue();
     }
 
     public int getUnidadesOptativasRequeridasAcreditadasResumen() {
-        return Math.min(MINIMO_OPTATIVAS_REQUERIDAS_PROGRAMA,
-                obtenerCreditosResumenMalla().getOptativasAcreditadas());
+        return resultadoEvaluacionV2 == null || resultadoEvaluacionV2.getEvaluacionCargaAcademica() == null
+                || resultadoEvaluacionV2.getEvaluacionCargaAcademica().getCantidadOptativasAcreditadasRn711() == null
+                ? 0 : Math.min(MINIMO_OPTATIVAS_REQUERIDAS_PROGRAMA,
+                        resultadoEvaluacionV2.getEvaluacionCargaAcademica().getCantidadOptativasAcreditadasRn711().intValue());
     }
 
     public int getTotalUnidadesOptativasRequeridasPlanResumen() {
-        return Math.min(MINIMO_OPTATIVAS_REQUERIDAS_PROGRAMA,
-                obtenerCreditosResumenMalla().getTotalOptativasPlan());
+        return MINIMO_OPTATIVAS_REQUERIDAS_PROGRAMA;
     }
 
     public int getUnidadesOptativasAdicionalesAcreditadasResumen() {
-        return Math.max(0, obtenerCreditosResumenMalla().getOptativasAcreditadas()
-                - MINIMO_OPTATIVAS_REQUERIDAS_PROGRAMA);
+        return resultadoEvaluacionV2 == null || resultadoEvaluacionV2.getEvaluacionCargaAcademica() == null
+                || resultadoEvaluacionV2.getEvaluacionCargaAcademica().getCantidadOptativasAdicionalesRn711() == null
+                ? 0 : resultadoEvaluacionV2.getEvaluacionCargaAcademica().getCantidadOptativasAdicionalesRn711().intValue();
     }
 
     public int getTotalUnidadesOptativasAdicionalesPlanResumen() {
-        return Math.max(0, obtenerCreditosResumenMalla().getTotalOptativasPlan()
-                - getTotalUnidadesOptativasRequeridasPlanResumen());
+        return 0;
     }
 
     public int getUnidadesActualesRegistradasResumen() {
