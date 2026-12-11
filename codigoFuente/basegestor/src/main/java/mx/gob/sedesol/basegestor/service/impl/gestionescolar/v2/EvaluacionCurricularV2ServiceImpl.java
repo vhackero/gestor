@@ -145,6 +145,7 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
         boolean datosInsuficientesSituacion = false;
         List<UnidadEvaluacionCurricularV2DTO> unidadesNormalizadas = normalizarUnidades(contexto.getUnidades());
         aplicarTratamientoCeroSinBaja(contexto, unidadesNormalizadas);
+        consolidarEstadoPorIdentidadCurricular(unidadesNormalizadas);
         registrarResumenAvance(resultado, contexto, unidadesNormalizadas);
         for (UnidadEvaluacionCurricularV2DTO unidad : unidadesNormalizadas) {
             DecisionUnidadCurricularV2DTO decision = crearDecisionSombra(unidad);
@@ -363,6 +364,63 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
         resultado.setCreditosAcreditados(Integer.valueOf(creditosAcreditados));
         resultado.setCreditosTotalesPlan(Integer.valueOf(contexto.getCreditosTotalesPrograma() == null ? 0
                 : contexto.getCreditosTotalesPrograma().intValue()));
+    }
+
+    /**
+     * El historial se asocia a un solo id_programa; la fila de la misma UD en el
+     * otro bloque llega sin historial ("No inscrita"). Esa fila comparte el estado
+     * curricular de su gemela (acreditada, adeudo vigente, baja o en curso) para
+     * que no se trate como una UD nueva, por ejemplo bloqueada por RN 6.4.
+     */
+    private void consolidarEstadoPorIdentidadCurricular(List<UnidadEvaluacionCurricularV2DTO> unidades) {
+        Map<String, List<UnidadEvaluacionCurricularV2DTO>> grupos =
+                new LinkedHashMap<String, List<UnidadEvaluacionCurricularV2DTO>>();
+        for (UnidadEvaluacionCurricularV2DTO unidad : unidades) {
+            if (unidad == null) continue;
+            String identidad = obtenerIdentidadCurricular(unidad);
+            List<UnidadEvaluacionCurricularV2DTO> grupo = grupos.get(identidad);
+            if (grupo == null) {
+                grupo = new ArrayList<UnidadEvaluacionCurricularV2DTO>();
+                grupos.put(identidad, grupo);
+            }
+            grupo.add(unidad);
+        }
+        for (List<UnidadEvaluacionCurricularV2DTO> grupo : grupos.values()) {
+            if (grupo.size() < 2) continue;
+            UnidadEvaluacionCurricularV2DTO referencia = null;
+            for (UnidadEvaluacionCurricularV2DTO unidad : grupo) {
+                if (prioridadEstadoCompartido(unidad) > prioridadEstadoCompartido(referencia)) referencia = unidad;
+            }
+            if (referencia == null || prioridadEstadoCompartido(referencia) == 0) continue;
+            for (UnidadEvaluacionCurricularV2DTO unidad : grupo) {
+                if (unidad == referencia || !esEstadoSinHistorialPropio(unidad)) continue;
+                unidad.setEstado(referencia.getEstado());
+                unidad.setCausa(referencia.getCausa());
+                unidad.setReprobacionVigenteConocida(referencia.getReprobacionVigenteConocida());
+                unidad.setReprobacionPeriodoPrevioConocida(referencia.getReprobacionPeriodoPrevioConocida());
+                unidad.setIntentos(referencia.getIntentos());
+                unidad.setIntentosFallidosHistoricosConfiables(referencia.getIntentosFallidosHistoricosConfiables());
+                unidad.getIntentosAcreditacion().addAll(referencia.getIntentosAcreditacion());
+                unidad.getReferenciasHistoricas().add("IDENTIDAD_CURRICULAR:ESTADO_DE_" + obtenerLlaveUnidad(referencia));
+            }
+        }
+    }
+
+    private int prioridadEstadoCompartido(UnidadEvaluacionCurricularV2DTO unidad) {
+        if (unidad == null || unidad.getEstado() == null) return 0;
+        if (unidad.getEstado() == EstadoUnidadCurricularV2.ACREDITADA) return 4;
+        if (esAdeudoVigente(unidad)) return 3;
+        if (unidad.getEstado() == EstadoUnidadCurricularV2.BAJA_PARCIAL
+                || unidad.getEstado() == EstadoUnidadCurricularV2.BAJA_TEMPORAL) return 2;
+        if (unidad.getEstado() == EstadoUnidadCurricularV2.EN_CURSO) return 1;
+        return 0;
+    }
+
+    private boolean esEstadoSinHistorialPropio(UnidadEvaluacionCurricularV2DTO unidad) {
+        return unidad.getIntentosAcreditacion().isEmpty()
+                && (unidad.getEstado() == EstadoUnidadCurricularV2.NO_INSCRITA
+                        || unidad.getEstado() == EstadoUnidadCurricularV2.NO_DETERMINADO
+                        || unidad.getEstado() == EstadoUnidadCurricularV2.NO_CURSADA);
     }
 
     private int creditos(UnidadEvaluacionCurricularV2DTO unidad) {
@@ -1615,11 +1673,13 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
     }
 
     private int contarResultadosReprobatorios(List<UnidadEvaluacionCurricularV2DTO> unidades) {
-        int total = 0;
+        // Un intento compartido entre filas B1/B2 de la misma UD se cuenta una vez.
+        Set<IntentoAcreditacionUnidadV2DTO> contados = java.util.Collections.newSetFromMap(
+                new java.util.IdentityHashMap<IntentoAcreditacionUnidadV2DTO, Boolean>());
         for (UnidadEvaluacionCurricularV2DTO unidad : unidades)
             for (IntentoAcreditacionUnidadV2DTO intento : unidad.getIntentosAcreditacion())
-                if (intento != null && intento.getEstado() == EstadoIntentoAcreditacionV2.REPROBADO) total++;
-        return total;
+                if (intento != null && intento.getEstado() == EstadoIntentoAcreditacionV2.REPROBADO) contados.add(intento);
+        return contados.size();
     }
 
     private boolean hayFalloAnteriorAlPeriodoNormativo(UnidadEvaluacionCurricularV2DTO unidad,

@@ -1098,3 +1098,64 @@ Tests run: 931, Failures: 0, Errors: 0, Skipped: 0
 cd codigoFuente/gestorWeb && mvn -q clean test
 Tests run: 169, Failures: 0, Errors: 0, Skipped: 0
 ```
+
+## Pendiente 4 del relevo — Simulador: acción de obligatorias anteriores y fila B2
+
+**Estado:** Pendiente de validación en pantalla.
+
+**Causas (verificadas en modo lectura con QA-F):**
+
+1. La acción "Revisa el motivo de bloqueo y regulariza la condición requerida."
+   viene del texto heredado de `AsistenteInscripcionServiceImpl` para UD
+   bloqueadas por el cálculo heredado. La decisión V2 de esas obligatorias es
+   `HABILITADA` con `RUTA_REGULARIZACION_NUNCA_INSCRITA`.
+2. BAIDOCUM B2 mostraba el detalle N3. El historial se asocia a un solo
+   `id_programa` (el de B1), así que la fila B2 llegaba como "No inscrita". El
+   motor la trataba como optativa nueva y la bloqueaba por RN 6.4
+   (`REZAGO_SEVERO_SOLO_REGULARIZACION`).
+
+**Corrección:**
+
+- Motor V2 (`consolidarEstadoPorIdentidadCurricular`): las filas de la misma
+  clave comparten el estado curricular de la fila con historial (acreditada,
+  adeudo vigente, baja o en curso). Los conteos siguen siendo por identidad, y
+  los resultados reprobatorios informativos no se duplican.
+- Bean: para una decisión V2 habilitada con `RUTA_REGULARIZACION_NUNCA_INSCRITA`,
+  la acción es "Inclúyela en tu carga de regularización." (gestor: "Se sugiere
+  incluirla en la carga de regularización del estudiante.").
+- La casilla B2 ya estaba deshabilitada mientras B1 estuviera marcada ("Ya
+  seleccionada en B1", `isSeleccionableEnSimulador`). Ahora tiene prueba
+  explícita, y se libera al desmarcar B1.
+- **Preselección modificable (RN 4.2):** las reprobadas y obligatorias
+  anteriores preseleccionadas siguen siendo seleccionables/desmarcables. La
+  validación final aplica 4.1 (mínimo) y 4.2 e (no omitir anteriores para
+  inscribir UD nuevas).
+
+**Evidencia QA-F (modo lectura):**
+
+| UD | Antes | Después |
+|---|---|---|
+| BAIDOCUM B1 | Habilitada: REPROBACION_ACUMULADA, OPTATIVA_REQUERIDA_SIN_SUSTITUCION | Igual |
+| BAIDOCUM B2 | Bloqueada: REZAGO_SEVERO_SOLO_REGULARIZACION (N3) | Habilitada: mismos motivos que B1 |
+| CFPLLPEI y otras S3 | Acción "Revisa el motivo de bloqueo…" | "Inclúyela en tu carga de regularización." |
+
+**No regresión** (19 casos, modo lectura): las referencias (5/3/7), N4
+(AV-04-02 = 3, REG-06-02 = 1, REG-06-03 = 1, REG-04-02 = 5, QA-F = 4), los
+resúmenes del pendiente 1 y la preselección de QA-F no cambian.
+
+| Prueba | Criterio |
+|---|---|
+| `IdentidadCurricularResumenV2Test#filaGemelaDeOtroBloqueCompartePermisoDeRegularizacionConRn64` | Reprobada con historial en B1 y fila B2 "No inscrita": B2 no queda bloqueada por RN 6.4 y comparte motivos. Fallaba antes. |
+| `SimuladorRegularizacionBloquesTest#obligatoriaAnteriorAdmisibleSugiereIncluirlaEnLaCargaDeRegularizacion` | Acción de estudiante y gestor. Fallaba antes (texto heredado). |
+| `SimuladorRegularizacionBloquesTest#filaB2QuedaDeshabilitadaMientrasB1EsteMarcadaYSeLiberaAlDesmarcar` | Confirmación del comportamiento existente. |
+| `SimuladorRegularizacionBloquesTest#preseleccionDeRegularizacionEsModificable` | Confirmación RN 4.2. |
+
+**Regresión** (mismo árbol del commit):
+
+```text
+cd codigoFuente/basegestor && mvn -q clean install
+Tests run: 932, Failures: 0, Errors: 0, Skipped: 0
+
+cd codigoFuente/gestorWeb && mvn -q clean test
+Tests run: 172, Failures: 0, Errors: 0, Skipped: 0
+```

@@ -1027,6 +1027,13 @@ public class TablaCurricularAsistidaBean extends BaseBean {
 
     public String getAccionSugeridaVisible(FilaAsistidaDTO fila) {
         if (esDuplicadaBloque2SeleccionadaEnBloque1(fila)) return "Ya seleccionada en B1.";
+        // RN 4.2 e / 6.4 a: la obligatoria anterior nunca inscrita admisible no está
+        // bloqueada; forma parte de la carga de regularización.
+        DecisionUnidadCurricularV2DTO decision = decisionV2(fila);
+        if (decision != null && Boolean.TRUE.equals(decision.getHabilitada()) && decision.getMotivos() != null
+                && decision.getMotivos().contains(CodigoMotivoCurricularV2.RUTA_REGULARIZACION_NUNCA_INSCRITA)) {
+            return "Inclúyela en tu carga de regularización.";
+        }
         return fila == null ? "" : fila.getAccionSugerida();
     }
 
@@ -2398,6 +2405,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         return accion.replace("Acredita tus UD", "El estudiante debe acreditar las UD")
                 .replace("Conviene incluirla para fortalecer tu avance curricular.",
                         "Se sugiere incluirla para fortalecer el avance curricular del estudiante.")
+                .replace("en tu carga de regularización", "en la carga de regularización del estudiante")
                 .replace("Inclúyela", "Se sugiere incluirla")
                 .replace("Inclúyelo", "Se sugiere incluirlo")
                 .replace("Incluye", "Se sugiere incluir")
