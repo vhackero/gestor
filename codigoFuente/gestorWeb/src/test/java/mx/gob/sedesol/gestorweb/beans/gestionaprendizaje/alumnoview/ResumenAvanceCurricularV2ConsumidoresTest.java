@@ -15,23 +15,24 @@ public class ResumenAvanceCurricularV2ConsumidoresTest {
     @Test
     public void situacionYMapaConsumenElMismoResumenV2() throws Exception {
         ResultadoEvaluacionCurricularV2DTO resultado = new ResultadoEvaluacionCurricularV2DTO();
-        resultado.setUnidadesAcreditadas(Integer.valueOf(27));
+        resultado.setUnidadesAcreditadas(Integer.valueOf(16));
         resultado.setTotalUnidadesPlan(Integer.valueOf(53));
-        resultado.setCreditosAcreditados(Integer.valueOf(182));
-        resultado.setCreditosTotalesPlan(Integer.valueOf(340));
-        resultado.setAdeudosVigentes(Integer.valueOf(5));
+        resultado.setCreditosAcreditados(Integer.valueOf(116));
+        resultado.setCreditosTotalesPlan(Integer.valueOf(390));
+        resultado.setAdeudosVigentes(Integer.valueOf(4));
 
         TablaCurricularAsistidaBean asistente = Mockito.mock(TablaCurricularAsistidaBean.class, Mockito.CALLS_REAL_METHODS);
         MallaCurricularAlumnoBean mapa = Mockito.mock(MallaCurricularAlumnoBean.class, Mockito.CALLS_REAL_METHODS);
         asignar(asistente, "resultadoEvaluacionV2", resultado);
         asignar(mapa, "resultadoEvaluacionV2", resultado);
 
-        assertEquals(asistente.getUnidadesAcreditadasResumen(), 27);
+        assertEquals(asistente.getUnidadesAcreditadasResumen(), 16);
         assertEquals(asistente.getTotalUnidadesPlanResumen(), 53);
-        assertEquals(asistente.getCreditosAcreditadosResumenV2(), 182);
-        assertEquals(asistente.getCreditosTotalesResumenV2(), 340);
-        assertEquals(mapa.getCreditosAprobadosTotal(), 182);
-        assertEquals(mapa.getV2AdeudosVigentes(), "5");
+        assertEquals(asistente.getCreditosAcreditadosResumenV2(), 116);
+        assertEquals(asistente.getCreditosTotalesResumenV2(), 390);
+        assertEquals(asistente.getConteoUdPendientesPanel(), 4);
+        assertEquals(mapa.getCreditosAprobadosTotal(), 116);
+        assertEquals(mapa.getV2AdeudosVigentes(), "4");
     }
 
     private void asignar(Object bean, String campo, Object valor) throws Exception {

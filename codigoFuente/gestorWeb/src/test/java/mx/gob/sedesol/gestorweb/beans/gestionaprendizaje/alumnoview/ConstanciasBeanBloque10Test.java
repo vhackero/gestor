@@ -84,6 +84,7 @@ public class ConstanciasBeanBloque10Test {
 		assertTrue(fuente.contains("META-INF/MANIFEST.MF"));
 		assertTrue(fuente.contains("Implementation-Version"));
 		assertTrue(fuente.contains("Implementation-Title"));
+		assertTrue(fuente.contains("getServletContext().getResourceAsStream"));
 		assertFalse(fuente.contains("return \"sin-identificar-sin-fecha\""));
 	}
 }

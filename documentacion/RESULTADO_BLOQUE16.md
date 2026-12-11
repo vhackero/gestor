@@ -795,3 +795,42 @@ No se considera `@Ignore` de clases de integración manual una prueba omitida de
 la suite: esas clases no se descubren en el `TestSuite` ejecutado y no forman
 parte del total literal. No se modificaron ni se desactivaron pruebas para
 obtener el cero.
+
+## Corrección QA-F posterior al despliegue
+
+### Situación académica y asistente virtual
+
+La ruta real de `tablaCurricularAsistida.xhtml` usa los getters de
+`TablaCurricularAsistidaBean` para el anillo, el Resumen global y el panel del
+Asistente virtual. Esos getters ahora toman los agregados raíz de
+`ResultadoEvaluacionCurricularV2DTO`: UD acreditadas, total de UD del plan,
+créditos acreditados, créditos totales y adeudos vigentes. El contador del
+panel ya no suma filas históricas duplicadas. La prueba
+`ResumenAvanceCurricularV2ConsumidoresTest#situacionYMapaConsumenElMismoResumenV2`
+falla si reaparecen los valores 27/182/340 o 5 adeudos y verifica 16/116/390 y
+4 adeudos en la ruta del bean.
+
+El faltante de créditos se calcula como `creditosTotalesPlan -
+creditosAcreditados`; para QA-F corresponde a 274. También se eliminó el
+formato técnico `4-UD` de las viñetas de la vista.
+
+### Data-build
+
+`BaseBean#getDataBuild` lee ahora `/META-INF/MANIFEST.MF` mediante
+`ServletContext#getResourceAsStream`, evitando el manifiesto de una librería de
+WildFly. La prueba `ConstanciasBeanBloque10Test#dataBuildLeeLaIdentidadDelManifestDelWar`
+verifica la fuente y los atributos `Implementation-Version` e
+`Implementation-Title`; el valor `sin-identificar-sin-fecha` no es válido.
+
+### Proyección y Simulador
+
+Las decisiones V2 con motivo `RUTA_REGULARIZACION_NUNCA_INSCRITA` se presentan
+como `Regularizar`, no como `Avanzar`. La restricción de la proyección conserva
+concordancia gramatical para una o varias UD reprobadas. Las consideraciones
+son: “Menos UD al mismo tiempo: más tiempo para cada una.” para la alternativa
+reducida y “Más UD al mismo tiempo: mayor carga de trabajo; considera tu
+disponibilidad.” para la intensiva. El pie de `Recuperar` solo se renderiza si
+alguna fila visible tiene esa finalidad.
+
+Estas correcciones quedan pendientes de confirmación visual en el despliegue;
+no se marca como conformidad de pantalla hasta comprobar QA-F en la ruta real.

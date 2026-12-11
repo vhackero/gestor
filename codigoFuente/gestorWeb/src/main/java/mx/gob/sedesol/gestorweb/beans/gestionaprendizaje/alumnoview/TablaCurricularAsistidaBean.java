@@ -1144,8 +1144,18 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     /** Aclara el alcance común de las alternativas sin exponer reglas internas al usuario. */
     public String getNotaComunProyeccion() {
         return vistaGestor
-                ? "En todas las propuestas, si el estudiante tiene 4 o más UD reprobadas vigentes, su carga se limitará a regularización. Cuando se mencione recuperar, corresponde a una UD pendiente por baja autorizada y no a una reprobación."
-                : "En todas las propuestas, si tienes 4 o más UD reprobadas vigentes, tu carga se limitará a regularización. Cuando se mencione recuperar, corresponde a una UD pendiente por baja autorizada y no a una reprobación.";
+                ? "En todas las propuestas, si el estudiante tiene 4 o más UD reprobadas vigentes, su carga se limitará a regularización."
+                : "En todas las propuestas, si tienes 4 o más UD reprobadas vigentes, tu carga se limitará a regularización.";
+    }
+
+    public boolean isMostrarNotaRecuperarProyeccion() {
+        if (contexto == null || contexto.getEscenarios() == null) return false;
+        for (EscenarioCargaDTO escenario : contexto.getEscenarios()) {
+            for (FilaAsistidaDTO fila : getFilasProyeccion(escenario)) {
+                if ("Recuperar".equals(getFinalidadProyeccion(fila))) return true;
+            }
+        }
+        return false;
     }
 
     public String getNotaAlternativasProyeccion() {
@@ -1167,9 +1177,12 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         long regularizables = getFilasProyeccion(escenario).stream()
                 .filter(fila -> "Regularizar".equals(getFinalidadProyeccion(fila)))
                 .count();
+        String disponibles = regularizables == 1 ? "está disponible" : "están disponibles";
+        String pendientes = reprobadas == 1 ? "UD reprobada" : "UD reprobadas";
         return (vistaGestor ? "Restricción: el estudiante solo puede inscribir UD para regularizar; "
                 : "Restricción: solo puedes inscribir UD para regularizar; ")
-                + regularizables + " UD de " + reprobadas + " UD reprobadas están disponibles en el periodo objetivo.";
+                + regularizables + " UD de " + reprobadas + " " + pendientes
+                + " " + disponibles + " en el periodo objetivo.";
     }
 
     public String getFinalidadProyeccion(FilaAsistidaDTO fila) {
@@ -1178,6 +1191,12 @@ public class TablaCurricularAsistidaBean extends BaseBean {
                 || "NO_ACREDITADA".equalsIgnoreCase(fila.getEstatusHistorico())) return "Regularizar";
         if ("BAJA".equalsIgnoreCase(fila.getEstatusHistorico())
                 || !StringUtils.isBlank(fila.getAcreditacionActualBajaParcial())) return "Recuperar";
+        DecisionUnidadCurricularV2DTO decision = fila.getUdId() == null ? null
+                : decisionesV2PorPrograma.get(fila.getUdId());
+        if (decision != null && decision.getMotivos() != null
+                && decision.getMotivos().contains(CodigoMotivoCurricularV2.RUTA_REGULARIZACION_NUNCA_INSCRITA)) {
+            return "Regularizar";
+        }
         return "Avanzar";
     }
 
@@ -1355,10 +1374,14 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     }
 
     public String getConsideracionProyeccion(EscenarioCargaDTO escenario) {
+        if (escenario != null && "MINIMO".equals(escenario.getTipoEscenario())) {
+            return vistaGestor ? "Menos UD al mismo tiempo: más tiempo para cada una."
+                    : "Menos UD al mismo tiempo: más tiempo para cada una.";
+        }
         if (escenario != null && "MAXIMO".equals(escenario.getTipoEscenario())) {
             return vistaGestor
-                    ? "Implica mayor carga de trabajo simultáneo; se considera el límite aplicable a la trayectoria del estudiante."
-                    : "Implica mayor carga de trabajo simultáneo; considera el límite aplicable a tu trayectoria.";
+                    ? "Más UD al mismo tiempo: mayor carga de trabajo; considera la disponibilidad del estudiante."
+                    : "Más UD al mismo tiempo: mayor carga de trabajo; considera tu disponibilidad.";
         }
         return escenario == null ? "" : escenario.getRiesgoGeneral();
     }
@@ -2785,6 +2808,9 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     }
 
     public int getConteoUdPendientesPanel() {
+        if (resultadoEvaluacionV2 != null && resultadoEvaluacionV2.getAdeudosVigentes() != null) {
+            return Math.max(0, resultadoEvaluacionV2.getAdeudosVigentes().intValue());
+        }
         // materiasCriticas incluye UD estratégicas o que desbloquean otras;
         // no representa una deuda de regularización.
         if (esResultadoV2RegularSinPendientes()) {
@@ -4198,6 +4224,9 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     }
 
     private int getConteoUdNoAcreditadasPanel() {
+        if (resultadoEvaluacionV2 != null && resultadoEvaluacionV2.getAdeudosVigentes() != null) {
+            return Math.max(0, resultadoEvaluacionV2.getAdeudosVigentes().intValue());
+        }
         int total = 0;
         for (FilaAsistidaDTO fila : getFilasUdPrioritarias()) {
             if (fila != null && fila.getEstatusHistorico() != null

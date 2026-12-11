@@ -99,8 +99,11 @@ public class TablaCurricularAsistidaBloque10CTest {
         assertTrue(bean.contains("Mientras no acredites una unidad didáctica antecedente, no podrás inscribir las unidades didácticas que dependen de ella."));
         assertTrue(bean.contains("Reincorporarte de forma continua te ayuda a concluir tu plan de estudios dentro del plazo máximo."));
 		assertTrue(vista.contains("mostrarAvisoRegularizacionPrioritarias"));
-		assertTrue(vista.contains("abrirSimuladorDesdePrioritarias"));
-		assertTrue(bean.contains("Oportunidades agotadas: se canaliza a la DAEAE (RN 1.4)"));
+        assertTrue(vista.contains("abrirSimuladorDesdePrioritarias"));
+        assertTrue(vista.contains("mostrarNotaRecuperarProyeccion"));
+        assertTrue(bean.contains("Menos UD al mismo tiempo: más tiempo para cada una."));
+        assertTrue(bean.contains("RUTA_REGULARIZACION_NUNCA_INSCRITA"));
+        assertTrue(bean.contains("Oportunidades agotadas: se canaliza a la DAEAE (RN 1.4)"));
     }
 
     private TablaCurricularAsistidaBean beanConContexto(AsistenteInscripcionContextoDTO contexto) throws Exception {

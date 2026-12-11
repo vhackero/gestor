@@ -52,7 +52,7 @@ public class TablaCurricularAsistidaBloque10DTest {
         intensiva.setRiesgoGeneral("Texto anterior");
 
         assertEquals(bean.getConsideracionProyeccion(intensiva),
-                "Implica mayor carga de trabajo simultáneo; considera el límite aplicable a tu trayectoria.");
+                "Más UD al mismo tiempo: mayor carga de trabajo; considera tu disponibilidad.");
     }
 
     @Test

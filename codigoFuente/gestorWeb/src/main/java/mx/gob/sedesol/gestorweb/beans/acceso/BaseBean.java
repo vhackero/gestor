@@ -69,7 +69,9 @@ public abstract class BaseBean implements Serializable {
 	public String getDataBuild() {
 		String commit = null;
 		String fecha = null;
-		try (InputStream entrada = getClass().getClassLoader().getResourceAsStream("META-INF/MANIFEST.MF")) {
+		// El classloader puede devolver primero el MANIFEST de una libreria del
+		// contenedor. El recurso del ServletContext identifica el WAR propio.
+		try (InputStream entrada = getServletContext().getResourceAsStream("/META-INF/MANIFEST.MF")) {
 			if (entrada != null) {
 				Attributes atributos = new Manifest(entrada).getMainAttributes();
 				commit = atributos.getValue("Implementation-Version");

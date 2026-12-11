@@ -2511,6 +2511,9 @@
                                         <div class="proyeccion-aviso">#{tablaCurricularAsistidaBean.notaAlternativasProyeccion}</div>
                                     </ui:fragment>
                                     <div class="proyeccion-aviso">#{tablaCurricularAsistidaBean.notaComunProyeccion}</div>
+                                    <ui:fragment rendered="#{tablaCurricularAsistidaBean.mostrarNotaRecuperarProyeccion}">
+                                        <div class="proyeccion-aviso"><strong>Recuperar</strong> indica una UD que quedó pendiente por una baja autorizada; no es una reprobación.</div>
+                                    </ui:fragment>
                                 </ui:fragment>
                             </div>
                         </p:tab>

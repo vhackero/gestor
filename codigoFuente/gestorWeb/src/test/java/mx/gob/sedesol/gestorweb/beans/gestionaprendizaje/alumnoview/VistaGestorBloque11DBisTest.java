@@ -45,7 +45,7 @@ public class VistaGestorBloque11DBisTest {
         assertEquals(bean.getSubtituloProyeccion(),
                 "Esta vista funciona para comparar las propuestas de carga académica que tiene el estudiante de acuerdo con su trayectoria.");
         assertEquals(bean.getNotaComunProyeccion(),
-                "En todas las propuestas, si el estudiante tiene 4 o más UD reprobadas vigentes, su carga se limitará a regularización. Cuando se mencione recuperar, corresponde a una UD pendiente por baja autorizada y no a una reprobación.");
+                "En todas las propuestas, si el estudiante tiene 4 o más UD reprobadas vigentes, su carga se limitará a regularización.");
         assertEquals(invocarResumenDiagnostico(bean),
                 "El estudiante conserva una situación académica regular sin unidades didácticas pendientes. El objetivo es orientar la selección de la carga del siguiente periodo para dar continuidad a su trayectoria académica.");
     }
