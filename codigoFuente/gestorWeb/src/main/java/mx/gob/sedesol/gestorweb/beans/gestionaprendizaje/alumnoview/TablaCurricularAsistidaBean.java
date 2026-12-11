@@ -2926,7 +2926,11 @@ public class TablaCurricularAsistidaBean extends BaseBean {
                 && valor(resultadoEvaluacionV2.getCantidadReprobadasVigentes()) == 0;
     }
 
+    /** Con resultado V2, mismo conteo que el Hub (IdentidadCurricularV2Util); sin V2, el diagnóstico heredado. */
     public int getConteoSeriacionPanel() {
+        if (resultadoEvaluacionV2 != null) {
+            return IdentidadCurricularV2Util.bloqueadasPorSeriacion(resultadoEvaluacionV2).size();
+        }
         if (contexto == null || contexto.getDiagnosticoActual() == null) {
             return 0;
         }
@@ -3523,6 +3527,10 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     }
 
     private String clavesBloqueadasSeriacion() {
+        if (resultadoEvaluacionV2 != null) {
+            List<String> v2 = IdentidadCurricularV2Util.bloqueadasPorSeriacion(resultadoEvaluacionV2);
+            return v2.isEmpty() ? "las UD involucradas" : StringUtils.join(v2, ", ");
+        }
         LinkedHashSet<String> claves = new LinkedHashSet<String>();
         for (FilaAsistidaDTO fila : obtenerFilasPlanas()) {
             if (fila != null && Boolean.TRUE.equals(fila.getBloqueada()) && !StringUtils.isBlank(fila.getClave())) {
@@ -4011,6 +4019,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     }
 
     public int getUdBloqueadasSeriacionDiagnosticoV2() {
+        if (resultadoEvaluacionV2 != null) return getConteoSeriacionPanel();
         // El diagnóstico del contexto se recalcula en cada apertura de la
         // vista. Debe prevalecer sobre un expediente V2 persistido, pues la
         // seriación puede cambiar inmediatamente cuando se acredita o se
@@ -4198,6 +4207,10 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         // contener toda una cadena curricular. Para el indicador visible se
         // debe explicar sólo la UD actualmente bloqueada por un antecedente
         // no acreditado, con el mismo contexto que genera el contador.
+        if (resultadoEvaluacionV2 != null) {
+            List<String> v2 = IdentidadCurricularV2Util.bloqueadasPorSeriacion(resultadoEvaluacionV2);
+            return v2.isEmpty() ? "Sin UD relacionadas." : formatearDetalleAyuda(v2, "Sin UD relacionadas.");
+        }
         String detalleActual = obtenerDetalleBloqueadasPorSeriacionContexto();
         if (getUdBloqueadasSeriacionDiagnosticoV2() > 0 && !"Sin UD relacionadas.".equals(detalleActual)) {
             return detalleActual;

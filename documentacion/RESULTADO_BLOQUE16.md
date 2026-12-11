@@ -1384,3 +1384,43 @@ Tests run: 932, Failures: 0, Errors: 0, Skipped: 0
 cd codigoFuente/gestorWeb && mvn -q clean test
 Tests run: 185, Failures: 0, Errors: 0, Skipped: 0
 ```
+
+### Hallazgo en a9b30360 — UD bloqueadas por seriación: Hub y Asistente
+
+**Estado:** Pendiente de validación en pantalla.
+
+**Qué consideraba bloqueada el Hub (QA-F, modo lectura):** 35 decisiones V2 no
+habilitadas con `SERIACION_DIRECTA`, **todas sin oferta en 2027-1**
+(`SIN_OFERTA`) y casi todas con `REZAGO_SEVERO_SOLO_REGULARIZACION`. Incluían
+UD ya acreditadas de 1.º y 2.º (CFINSPUB, CFTIORGA, CFSEPAGU, CFCOGEPU,
+CFADESTR, CFPLESTR, CFCUPUBL, CFPOPUBL), de 4.º (CFCOAPUB, CFLEAARP) y las
+obligatorias de 5.º a 8.º. En esas decisiones, el motivo de seriación solo
+describe la relación con el antecedente; no es un bloqueo del periodo. El
+Asistente contaba con el diagnóstico heredado (`diagnosticoActual`), que daba 0.
+
+**Unificación:** `IdentidadCurricularV2Util#bloqueadasPorSeriacion`. Una UD
+está bloqueada por seriación si es distinta por clave, ofertada en el periodo y
+no habilitada, tiene motivo de seriación y la RN 6.4 no es la causa dominante
+(prioridad 6.4 > 4.2 e > 6.1 > seriación). La usan el Hub ("Puntos para
+orientar") y el Asistente (contador "UD bloqueadas por seriación", detalle
+emergente, Regla aplicada, viñetas y mensajes que dependen de
+`getConteoSeriacionPanel`). Sin resultado V2 se conserva el diagnóstico
+heredado. QA-F: 0 en ambos. REG-06-02: 0 en ambos.
+
+| Prueba | Criterio |
+|---|---|
+| `SeriacionBloqueadasHubAsistenteTest#sinOfertaOConRn64ElMotivoDeSeriacionNoEsBloqueo` | UD sin oferta o con RN 6.4: 0 en el Asistente y sin viñeta en el Hub. |
+| `SeriacionBloqueadasHubAsistenteTest#udOfertadaBloqueadaPorSuAntecedenteCuentaIgualEnHubYAsistente` | UD ofertada en B1/B2 bloqueada por su antecedente: 1 en el Asistente y viñeta en el Hub. |
+
+`HubTrayectoriaOrientacionV2Test`: la UD bloqueada del escenario se marca
+ofertada, como exige la definición común.
+
+**Regresión** (mismo árbol del commit):
+
+```text
+cd codigoFuente/basegestor && mvn -q clean install
+Tests run: 932, Failures: 0, Errors: 0, Skipped: 0
+
+cd codigoFuente/gestorWeb && mvn -q clean test
+Tests run: 187, Failures: 0, Errors: 0, Skipped: 0
+```

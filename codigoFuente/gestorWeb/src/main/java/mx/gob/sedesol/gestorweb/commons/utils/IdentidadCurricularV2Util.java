@@ -6,6 +6,7 @@ import java.util.TreeSet;
 
 import org.apache.commons.lang3.StringUtils;
 
+import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.CodigoMotivoCurricularV2;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.DecisionUnidadCurricularV2DTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.ResultadoEvaluacionCurricularV2DTO;
 
@@ -25,6 +26,29 @@ public final class IdentidadCurricularV2Util {
         if (resultado == null || resultado.getDecisiones() == null) return new ArrayList<String>(claves);
         for (DecisionUnidadCurricularV2DTO decision : resultado.getDecisiones()) {
             if (decision == null || !Boolean.TRUE.equals(decision.getPrioritaria())) continue;
+            claves.add(StringUtils.isBlank(decision.getClave())
+                    ? "ID " + decision.getIdPrograma() : decision.getClave().trim().toUpperCase());
+        }
+        return new ArrayList<String>(claves);
+    }
+
+    /**
+     * UD bloqueadas por seriación en el periodo, distintas por clave: ofertadas,
+     * no habilitadas, con motivo de seriación y sin RN 6.4 como causa dominante
+     * (prioridad 6.4 > 4.2 e > 6.1 > seriación). El motivo de seriación en una UD
+     * sin oferta o acreditada sólo describe la relación con su antecedente.
+     */
+    public static List<String> bloqueadasPorSeriacion(ResultadoEvaluacionCurricularV2DTO resultado) {
+        TreeSet<String> claves = new TreeSet<String>();
+        if (resultado == null || resultado.getDecisiones() == null) return new ArrayList<String>(claves);
+        for (DecisionUnidadCurricularV2DTO decision : resultado.getDecisiones()) {
+            if (decision == null || decision.getMotivos() == null || Boolean.TRUE.equals(decision.getHabilitada())
+                    || !Boolean.TRUE.equals(decision.getOfertaOrigen())) continue;
+            boolean seriacion = decision.getMotivos().contains(CodigoMotivoCurricularV2.SERIACION_DIRECTA)
+                    || decision.getMotivos().contains(CodigoMotivoCurricularV2.SERIACION_INDIRECTA);
+            boolean rn64 = decision.getMotivos().contains(CodigoMotivoCurricularV2.REZAGO_SEVERO_SOLO_REGULARIZACION)
+                    || decision.getMotivos().contains(CodigoMotivoCurricularV2.REZAGO_SEVERO);
+            if (!seriacion || rn64) continue;
             claves.add(StringUtils.isBlank(decision.getClave())
                     ? "ID " + decision.getIdPrograma() : decision.getClave().trim().toUpperCase());
         }

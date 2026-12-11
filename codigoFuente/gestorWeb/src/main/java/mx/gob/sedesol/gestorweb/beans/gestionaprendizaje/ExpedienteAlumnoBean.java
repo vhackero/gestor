@@ -368,14 +368,9 @@ public class ExpedienteAlumnoBean extends BaseBean {
 		return new ArrayList<String>(temas);
 	}
 
-	/** Hay al menos una UD no habilitada por su antecedente de seriación. */
+	/** Mismo conteo que el Asistente: UD del periodo bloqueadas por seriación (IdentidadCurricularV2Util). */
 	private boolean hayBloqueoPorSeriacionV2() {
-		for (DecisionUnidadCurricularV2DTO decision : resumenOrientacionCurricularV2.getDecisiones()) {
-			if (decision == null || Boolean.TRUE.equals(decision.getHabilitada()) || decision.getMotivos() == null) continue;
-			if (decision.getMotivos().contains(CodigoMotivoCurricularV2.SERIACION_DIRECTA)
-					|| decision.getMotivos().contains(CodigoMotivoCurricularV2.SERIACION_INDIRECTA)) return true;
-		}
-		return false;
+		return !IdentidadCurricularV2Util.bloqueadasPorSeriacion(resumenOrientacionCurricularV2).isEmpty();
 	}
 
 	private String etiquetaMotivoOrientacionCurricularV2(CodigoMotivoCurricularV2 motivo) {
