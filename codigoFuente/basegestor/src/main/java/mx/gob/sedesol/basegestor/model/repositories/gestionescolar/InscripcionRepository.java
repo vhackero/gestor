@@ -137,6 +137,31 @@ public class InscripcionRepository implements IinscripcionRepository {
 	 * El grano es estudiante + UD (id_programa) + periodo; no se une con
 	 * evaluaciones parciales, por lo que no multiplica intentos por evaluación.
 	 */
+	/**
+	 * RN 6.1.5: impedimentos de avance activos de la persona o del plan, con la
+	 * misma vigencia que la evidencia de Inscripción. Solo lectura.
+	 */
+	@Override
+	@SuppressWarnings("unchecked")
+	public List<String> obtenerImpedimentosAvanceV2(Long idPersona, Long idPlan) {
+		if (idPersona == null || idPlan == null) return null;
+		try {
+			List<Object[]> filas = entityManager.createNativeQuery(
+					"SELECT causa, CASE WHEN causa IN ('GRUPO_NO_ABIERTO','GRUPO_CANCELADO') THEN 'VIGENTE' "
+					+ "WHEN fecha_inicio IS NULL OR (fecha_fin IS NULL AND NULLIF(TRIM(condicion_fin),'') IS NULL) THEN 'POR_CONFIRMAR' "
+					+ "WHEN fecha_inicio<=CURDATE() AND (fecha_fin IS NULL OR CURDATE()<=fecha_fin) THEN 'VIGENTE' "
+					+ "ELSE 'FUERA_DE_VIGENCIA' END AS vigencia, referencia "
+					+ "FROM rel_impedimento_avance_inscripcion WHERE id_plan=:plan AND activo=1 "
+					+ "AND (id_persona IS NULL OR id_persona=:persona) ORDER BY id")
+					.setParameter("plan", idPlan).setParameter("persona", idPersona).getResultList();
+			List<String> resultado = new ArrayList<String>();
+			for (Object[] fila : filas) resultado.add(fila[0] + "|" + fila[1] + "|" + (fila[2] == null ? "" : fila[2]));
+			return resultado;
+		} catch (RuntimeException e) {
+			return null;
+		}
+	}
+
 	@SuppressWarnings("unchecked")
 	@Override
 	public List<IntentoAcreditacionUnidadV2DTO> obtenerIntentosCurricularesV2(Long idPersona, Long idPlan) {

@@ -1813,3 +1813,101 @@ Tests run: 936, Failures: 0, Errors: 0, Skipped: 0
 cd codigoFuente/gestorWeb && mvn -q clean test
 Tests run: 192, Failures: 0, Errors: 0, Skipped: 0
 ```
+
+## RN 6.1 — Paso 2: impedimentos institucionales y restricción concurrente (motor)
+
+**Estado:** Cerrado con commit. Falta mostrar el resultado en el Asistente (paso 3) y la decisión sobre las condiciones 6.1.2.
+
+**Cambios:**
+
+1. **Impedimentos (RN 6.1.5).** El motor exigía `sancionImpedimentoConocida` y
+   `restriccionPeNormativaConocida`, que nunca se llenaban: toda resolución de
+   avance quedaba "requiere revisión". Ahora el Asistente lee, en modo lectura,
+   `rel_impedimento_avance_inscripcion` (misma consulta y vigencia que la
+   evidencia de Inscripción) y el adaptador marca:
+   - conocidos, si la consulta respondió;
+   - impeditivos, si hay una medida administrativa o una restricción de plan **vigente**;
+   - "por confirmar", que mantiene la revisión.
+
+   La tabla hoy está vacía.
+2. **Restricción concurrente.** La condición global `SERIACION`, activada por
+   cualquier UD con relación de seriación (incluidas las acreditadas), bloqueaba
+   el Control de Avance Anual. RN 6.1.2 b evalúa la seriación **por UD de 5.º**
+   (`NO_PROCEDE_POR_SERIACION_DIRECTA`); se retiró del bloqueo global.
+3. **RN 6.4 con 1.º–4.º acreditadas.** Por la RN 6.4 (último párrafo), una
+   obligatoria de 5.º puede admitirse con 6.4 activa si todas las obligatorias de
+   1.º a 4.º están acreditadas. El motor revisaba la restricción concurrente antes
+   de la base 6.1.1; ahora da acceso ordinario en ese caso. La 6.4 sigue
+   limitando qué UD son admisibles.
+
+**19 controles (modo lectura).** Referencia, N4, resúmenes y preselección
+idénticos en todos los casos; cambia solo RN 6.1:
+
+| Caso | Ref | N4 | Preselección | 6.1 antes | 6.1 después | Supuestos | UD de 5.º | Justificación |
+|---|---|---:|---|---|---|---|---|---|
+| QA-F | 5.º | 4 | igual | NO_APLICA | NO_APLICA | — | — | Sin UD de 5.º ofertada: RN 6.1 no se evalúa (RN 6.9). Con 6.4 tampoco procedería (6.1.5 a). |
+| QA-D | 5.º | 5 | igual | NO_APLICA | AVANCE_CONDICIONADO_NO_PROCEDE | NO_OFERTADA_EN_PERIODO, PENDIENTE_BASE_RN611 | 5: NO_PROCEDE_POR_SERIACION_DIRECTA | RN 6.4 activa con pendientes de 1.º–4.º: no procede (6.1.5 a). |
+| AV-01-01 | 5.º | 0 | igual | NO_APLICA | ACCESO_ORDINARIO_PROCEDE_EN_SOMBRA | — | — | 1.º–4.º acreditadas: acceso ordinario (6.1.1). |
+| AV-03-02 | 5.º | 2 | igual | NO_APLICA | REQUIERE_REVISION | PENDIENTE_BASE_RN611, RN_5_1_REUTILIZADO | 6: REQUIERE_REVISION | Pendiente de 1.º–4.º con supuestos 6.1.3/5.1: las condiciones comunes 6.1.2 se verifican contra la carga elegida (ver pendiente). |
+| REI-02-02 | 5.º | 1 | igual | NO_APLICA | REQUIERE_REVISION | BAJA_PARCIAL, NO_OFERTADA_EN_PERIODO, RN_5_1_REUTILIZADO | 8: REQUIERE_REVISION | Pendientes por baja y sin oferta (6.1.4): igual que AV-03-02. |
+| REG-06-02 | 3.º | 1 | igual | NO_APLICA | REQUIERE_REVISION | NO_OFERTADA_EN_PERIODO, RN_5_1_REUTILIZADO | 6: REQUIERE_REVISION | 4 de 3.º ofertadas y 4 de 4.º sin oferta (6.1.4 a): igual que AV-03-02. |
+| REG-06-03 | 3.º | 1 | igual | NO_APLICA | REQUIERE_REVISION | NO_OFERTADA_EN_PERIODO, RN_5_1_REUTILIZADO | 6: REQUIERE_REVISION | Igual que REG-06-02. |
+| REG-09-01 | 3.º | 4 | igual | NO_APLICA | NO_APLICA | — | — | Sin UD de 5.º ofertada; 6.4 activa. |
+| REG-09-02 | 3.º | 3 | igual | NO_APLICA | REQUIERE_REVISION | NO_OFERTADA_EN_PERIODO, RN_5_1_REUTILIZADO | 8: REQUIERE_REVISION | Igual que REG-06-02. |
+| REG-09-03 | 3.º | 5 | igual | NO_APLICA | NO_APLICA | — | — | Sin UD de 5.º ofertada; 6.4 activa. |
+| REG-10-02 | 7.º | 5 | igual | NO_APLICA | ACCESO_ORDINARIO_PROCEDE_EN_SOMBRA | — | — | RN 6.4 activa pero 1.º–4.º acreditadas: 5.º admisible (6.4, último párrafo; 6.1.1). |
+| AV-04-02 | 5.º | 3 | igual | NO_APLICA | AVANCE_CONDICIONADO_PROCEDE_PARA_UD_COMPATIBLES | NO_OFERTADA_EN_PERIODO, PENDIENTE_BASE_RN611, RN_5_1_REUTILIZADO | 6: NO_PROCEDE_POR_SERIACION_DIRECTA | Avance condicionado por supuestos 6.1.3/6.1.4; cada UD de 5.º no procede por seriación directa (6.1.2 b). |
+| QA-A | 5.º | 3 | igual | NO_APLICA | AVANCE_CONDICIONADO_PROCEDE_PARA_UD_COMPATIBLES | NO_OFERTADA_EN_PERIODO, RN_5_1_REUTILIZADO | 5: NO_PROCEDE_POR_SERIACION_DIRECTA | Igual que AV-04-02. |
+| QA-B | 5.º | 0 | igual | NO_APLICA | REQUIERE_REVISION | PENDIENTE_BASE_RN611 | 6: REQUIERE_REVISION | Pendiente de base 6.1.1 (sin adeudos): condiciones 6.1.2 contra la carga elegida. |
+| QA-C | 5.º | 1 | igual | NO_APLICA | REQUIERE_REVISION | PENDIENTE_BASE_RN611, RN_5_1_REUTILIZADO | 5: REQUIERE_REVISION | Igual que QA-B. |
+| QA-E | 5.º | 0 | igual | NO_APLICA | REQUIERE_REVISION | BAJA_PARCIAL, NO_OFERTADA_EN_PERIODO | 6: REQUIERE_REVISION | Pendientes por baja / sin oferta: condiciones 6.1.2 contra la carga elegida. |
+| AV-09-01 | 5.º | 2 | igual | NO_APLICA | ACCESO_ORDINARIO_PROCEDE_EN_SOMBRA | — | — | 1.º–4.º obligatorias acreditadas (los adeudos son optativas): acceso ordinario (6.1.1). |
+| AV-09-03 | 5.º | 5 | igual | NO_APLICA | AVANCE_CONDICIONADO_NO_PROCEDE | NO_OFERTADA_EN_PERIODO, PENDIENTE_BASE_RN611 | 6: NO_PROCEDE_POR_SERIACION_DIRECTA | RN 6.4 activa con pendientes de 1.º–4.º: no procede (6.1.5 a). |
+| REG-04-03 | 5.º | 3 | igual | NO_APLICA | ACCESO_ORDINARIO_PROCEDE_EN_SOMBRA | — | — | 1.º–4.º obligatorias acreditadas: acceso ordinario (6.1.1). |
+
+**Hallazgo para decisión (condiciones comunes 6.1.2).** En los casos con
+pendientes de 1.º–4.º sin 6.4 (REG-06-02, AV-03-02, QA-B…), el motor queda en
+"requiere revisión" porque RN 6.1.2 evalúa contra la **carga pretendida**:
+
+- carga ≤ máximo (`cargaEvaluada`);
+- pendientes ofertadas incluidas (ruta 6.3, `aplicaRn63`);
+- estructura del PE comprobada.
+
+En la consulta del Asistente todavía no hay selección. Propuesta: en la
+consulta, presentar «avance condicionado posible por {supuesto}, sujeto a:
+incluir {pendientes ofertadas}, no exceder {carga} UD y prerrequisitos de cada
+UD de 5.º»; y en "Validar selección" del Simulador, evaluar las condiciones
+6.1.2 con la carga elegida (la ruta del Simulador sí entrega las UD
+pretendidas).
+
+| Prueba | Criterio |
+|---|---|
+| `ControlAvanceAnualRn61RutaRealTest#seriacionDeUnaUdAcreditadaNoBloqueaElAccesoOrdinario` | 1.º–4.º acreditadas con una UD seriada: acceso ordinario. |
+| `ControlAvanceAnualRn61RutaRealTest#conRn64YPrimerosCuatroSemestresAcreditadosQuintoTieneAccesoOrdinario` | RN 6.4 activa y 1.º–4.º acreditadas: acceso ordinario. |
+| `ControlAvanceAnualRn61RutaRealTest#obligatoriaPendienteDeCuartoRequiereEvaluarAvanceCondicionado` | Obligatoria de 4.º pendiente: evaluación de avance condicionado. |
+
+Estas pruebas pasan con la corrección; no se ejecutaron contra el código anterior.
+
+**Regresión** (mismo árbol del commit):
+
+```text
+cd codigoFuente/basegestor && mvn -q clean install
+Tests run: 939, Failures: 0, Errors: 0, Skipped: 0
+
+cd codigoFuente/gestorWeb && mvn -q clean test
+Tests run: 192, Failures: 0, Errors: 0, Skipped: 0
+```
+
+## Estado de los puntos (12-12-2026)
+
+| Punto | Estado |
+|---|---|
+| 1a Inventario `periodoNormativo` | Cerrado (`8bb6df2a`) |
+| 1b Adaptador `periodoNormativo` | Cerrado (`8bb6df2a`) |
+| 1c Tabla 19 casos antes/después | Cerrado (este commit) |
+| 1d REG-06-02 por UD (Estatus del periodo, detalle, Regla aplicada) | **Pendiente**: requiere la decisión sobre las condiciones 6.1.2 (consulta frente a validación de la carga) |
+| 1e Textos RN 6.1 por estudiante | **Pendiente** (depende de 1d) |
+| 2 R5 (7.1 e, límite de optativas) | Pendiente |
+| 3 R4 (8.1 interbloque) y R6 (causas con 0 UD disponibles) | Pendiente |
+| B1 | Pendiente de captura del usuario |
+| Observación: "Reprobaciones históricas" = 22 en REG-06-02 | Pendiente de revisar contra la exportación oficial |

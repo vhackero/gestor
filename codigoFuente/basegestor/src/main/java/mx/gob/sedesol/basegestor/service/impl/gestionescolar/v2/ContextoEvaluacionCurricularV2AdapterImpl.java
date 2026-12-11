@@ -94,6 +94,7 @@ public class ContextoEvaluacionCurricularV2AdapterImpl implements ContextoEvalua
             // obligatorias del plan; sólo el mapa completo lo representa.
             resultado.setIdsObligatoriasRequeridasEgreso(idsObligatoriasPorClave(resultado.getUnidades()));
         }
+        aplicarImpedimentosAvance(resultado, contextoAsistente.getImpedimentosAvanceV2());
         resultado.setPeriodosTrayectoria(contextoAsistente.getPeriodosTrayectoriaV2());
         aplicarBajasTemporalesAcumuladas(resultado);
         resultado.setHistorialCompleto(Boolean.valueOf(contextoAsistente.getPeriodosTrayectoriaV2() != null
@@ -367,6 +368,41 @@ public class ContextoEvaluacionCurricularV2AdapterImpl implements ContextoEvalua
             contexto.setBajaTemporalFormalComprobada(Boolean.TRUE);
             contexto.setPeriodosBajaTemporalTranscurridos(Integer.valueOf(acumuladas));
             contexto.getEvidenciasActividad().add("REL_PERSONA_BAJAS_CONTABILIZAR_1:TEMPORALES_ACUMULADAS=" + acumuladas);
+        }
+    }
+
+    /**
+     * RN 6.1.5: la fuente institucional de impedimentos (rel_impedimento_avance_inscripcion)
+     * se consultó. Medida administrativa o restricción de plan vigentes son impeditivas;
+     * un registro "por confirmar" deja el dato como no conocido (revisión). Sin consulta,
+     * los indicadores quedan nulos y el motor conserva "requiere revisión".
+     */
+    static void aplicarImpedimentosAvance(ContextoEvaluacionCurricularV2DTO contexto, List<String> impedimentos) {
+        if (impedimentos == null) return;
+        boolean porConfirmar = false;
+        boolean medida = false;
+        boolean restriccionPlan = false;
+        String referenciaPlan = null;
+        for (String impedimento : impedimentos) {
+            if (impedimento == null) continue;
+            String[] partes = impedimento.split("\\|", -1);
+            String causa = partes.length > 0 ? partes[0] : "";
+            String vigencia = partes.length > 1 ? partes[1] : "";
+            if ("POR_CONFIRMAR".equals(vigencia)) porConfirmar = true;
+            if (!"VIGENTE".equals(vigencia)) continue;
+            if ("MEDIDA_ADMINISTRATIVA".equals(causa)) medida = true;
+            if ("RESTRICCION_PLAN".equals(causa)) {
+                restriccionPlan = true;
+                if (referenciaPlan == null && partes.length > 2) referenciaPlan = partes[2];
+            }
+        }
+        contexto.setSancionImpedimentoConocida(Boolean.valueOf(!porConfirmar));
+        contexto.setSancionImpedimentoRegistrada(Boolean.valueOf(medida));
+        contexto.setRestriccionPeNormativaConocida(Boolean.valueOf(!porConfirmar));
+        contexto.setRestriccionPeNormativaImpeditiva(Boolean.valueOf(restriccionPlan));
+        if (restriccionPlan) {
+            contexto.setCodigoRestriccionPeNormativa("RESTRICCION_PLAN");
+            contexto.setFuenteRestriccionPeNormativa(referenciaPlan);
         }
     }
 

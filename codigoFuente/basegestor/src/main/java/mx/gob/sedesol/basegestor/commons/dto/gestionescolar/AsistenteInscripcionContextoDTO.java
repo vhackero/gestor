@@ -389,4 +389,9 @@ public class AsistenteInscripcionContextoDTO implements Serializable {
     public void setAuditoriaDecisionId(String auditoriaDecisionId) {
         this.auditoriaDecisionId = auditoriaDecisionId;
     }
+
+    /** RN 6.1.5: impedimentos de avance (CAUSA|VIGENCIA|referencia); null si no se pudieron consultar. */
+    private List<String> impedimentosAvanceV2;
+    public List<String> getImpedimentosAvanceV2() { return impedimentosAvanceV2; }
+    public void setImpedimentosAvanceV2(List<String> valores) { impedimentosAvanceV2 = valores; }
 }

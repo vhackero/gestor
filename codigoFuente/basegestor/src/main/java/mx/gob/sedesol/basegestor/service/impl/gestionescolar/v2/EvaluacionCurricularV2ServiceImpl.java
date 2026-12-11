@@ -2680,9 +2680,15 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
         }
 
         boolean rn64Activa = Boolean.TRUE.equals(control.getAplicaRn64());
-        boolean restriccionConcurrente = rn64Activa || Boolean.TRUE.equals(contexto.getBajaDefinitivaRegistrada())
-                || resultado.getCondicionesDetectadas().contains(CondicionCurricularV2.SERIACION);
-        if (rn64Activa || restriccionConcurrente) {
+        // RN 6.1.5: impiden el acceso a 5.º la RN 6.4 y la baja definitiva. La seriación
+        // no es restricción global: RN 6.1.2 b la evalúa por cada UD de 5.º.
+        boolean restriccionConcurrente = rn64Activa || Boolean.TRUE.equals(contexto.getBajaDefinitivaRegistrada());
+        // RN 6.4 (último párrafo): con todas las obligatorias de 1.º a 4.º acreditadas, una
+        // obligatoria de 5.º puede admitirse (6.4 a y 6.1.1) aunque la RN 6.4 esté activa;
+        // la 6.4 sigue limitando qué UD son admisibles. La baja definitiva sí impide.
+        boolean accesoOrdinarioCon64 = rn64Activa && !Boolean.TRUE.equals(contexto.getBajaDefinitivaRegistrada())
+                && Boolean.TRUE.equals(control.getTodasObligatoriasPreviasAcreditadas());
+        if (!accesoOrdinarioCon64 && (rn64Activa || restriccionConcurrente)) {
             control.setAccesoOrdinarioQuinto(Boolean.FALSE);
             // La restricción impide conceder avance, pero conserva la delegación para
             // que RN-6.1.2 pueda trazar concurrentemente por qué no cumple.

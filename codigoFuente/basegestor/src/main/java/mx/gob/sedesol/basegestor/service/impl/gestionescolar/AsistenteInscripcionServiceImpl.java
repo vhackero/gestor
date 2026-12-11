@@ -142,6 +142,8 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
                 contextoBase.getInscripcionPersona().getIdPlan()));
         dto.setHistorialIntentosV2(inscripcionService.obtenerIntentosCurricularesV2(idPersona,
                 contextoBase.getInscripcionPersona().getIdPlan()));
+        dto.setImpedimentosAvanceV2(inscripcionService.obtenerImpedimentosAvanceV2(idPersona,
+                contextoBase.getInscripcionPersona().getIdPlan()));
         dto.setPromedioPronosticado(calcularPromedioPronosticado(contextoBase));
         mapearPendientesYReglas(dto, contextoBase);
         mapearUnidades(dto, contextoBase, programasPlan, cobertura, materiasEnCurso, ubicacionesPlan);

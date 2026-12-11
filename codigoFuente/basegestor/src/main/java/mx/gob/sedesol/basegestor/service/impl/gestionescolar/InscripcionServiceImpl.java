@@ -406,6 +406,11 @@ private static final Logger logger = Logger.getLogger(InscripcionServiceImpl.cla
 	}
 
 	@Override
+	public List<String> obtenerImpedimentosAvanceV2(Long idPersona, Long idPlan) {
+		return inscripcionesRepository.obtenerImpedimentosAvanceV2(idPersona, idPlan);
+	}
+
+	@Override
 	public Boolean consultarNuevoIngreso(String id_persona) {
 		return inscripcionesRepository.consultarNuevoIngreso(id_persona);
 
