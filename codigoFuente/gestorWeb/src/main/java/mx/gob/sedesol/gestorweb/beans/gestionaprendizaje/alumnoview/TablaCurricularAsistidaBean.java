@@ -3698,8 +3698,12 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     }
 
     public int getCreditosPendientesDiagnosticoV2() {
-        return contexto != null && contexto.getPendientesPlan() != null
-                ? valor(contexto.getPendientesPlan().getCreditosFaltantes()) : 0;
+        if (resultadoEvaluacionV2 != null && resultadoEvaluacionV2.getCreditosTotalesPlan() != null
+                && resultadoEvaluacionV2.getCreditosAcreditados() != null) {
+            return Math.max(0, resultadoEvaluacionV2.getCreditosTotalesPlan().intValue()
+                    - resultadoEvaluacionV2.getCreditosAcreditados().intValue());
+        }
+        return 0;
     }
 
     public String getDetalleUdPendientesAcreditarDiagnosticoV2() {

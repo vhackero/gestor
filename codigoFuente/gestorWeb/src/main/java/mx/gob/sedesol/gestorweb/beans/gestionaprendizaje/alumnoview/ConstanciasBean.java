@@ -132,33 +132,27 @@ public class ConstanciasBean extends BaseBean {
 	}
 
 	public Number getCreditosResumenHistorialV2() {
-		return resumenHistorialV2 != null && resumenHistorialV2.getCreditosAcreditados() != null
-				? resumenHistorialV2.getCreditosAcreditados() : historialAcademico == null ? Integer.valueOf(0)
-						: historialAcademico.getCreditos();
+		return resumenHistorialV2 == null || resumenHistorialV2.getCreditosAcreditados() == null
+				? Integer.valueOf(0) : resumenHistorialV2.getCreditosAcreditados();
 	}
 
 	public Number getTotalCreditosResumenHistorialV2() {
-		return resumenHistorialV2 != null && resumenHistorialV2.getCreditosTotalesPlan() != null
-				? resumenHistorialV2.getCreditosTotalesPlan() : historialAcademico == null ? null
-						: historialAcademico.getTotalCreditos();
+		return resumenHistorialV2 == null ? null : resumenHistorialV2.getCreditosTotalesPlan();
 	}
 
 	public Number getAprobadasResumenHistorialV2() {
-		return resumenHistorialV2 != null && resumenHistorialV2.getUnidadesAcreditadas() != null
-				? resumenHistorialV2.getUnidadesAcreditadas() : historialAcademico == null ? Integer.valueOf(0)
-						: historialAcademico.getAprobadas();
+		return resumenHistorialV2 == null || resumenHistorialV2.getUnidadesAcreditadas() == null
+				? Integer.valueOf(0) : resumenHistorialV2.getUnidadesAcreditadas();
 	}
 
 	public Number getReprobadasResumenHistorialV2() {
-		return resumenHistorialV2 != null && resumenHistorialV2.getAdeudosVigentes() != null
-				? resumenHistorialV2.getAdeudosVigentes() : historialAcademico == null ? Integer.valueOf(0)
-						: historialAcademico.getReprobadas();
+		return resumenHistorialV2 == null || resumenHistorialV2.getAdeudosVigentes() == null
+				? Integer.valueOf(0) : resumenHistorialV2.getAdeudosVigentes();
 	}
 
 	public Number getTotalUnidadesResumenHistorialV2() {
-		return resumenHistorialV2 != null && resumenHistorialV2.getTotalUnidadesPlan() != null
-				? resumenHistorialV2.getTotalUnidadesPlan() : historialAcademico == null ? Integer.valueOf(0)
-						: historialAcademico.getTotal();
+		return resumenHistorialV2 == null || resumenHistorialV2.getTotalUnidadesPlan() == null
+				? Integer.valueOf(0) : resumenHistorialV2.getTotalUnidadesPlan();
 	}
 
 	public List<EventoConstanciaDTO> getEventosAdmin( Long id){

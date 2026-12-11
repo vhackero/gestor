@@ -262,33 +262,28 @@ public class ExpedienteAlumnoBean extends BaseBean {
 
 	/** La ficha de historial usa el mismo avance V2 que Mapa y Asistente. */
 	public Number getCreditosResumenHistorialV2() {
-		return resumenOrientacionCurricularV2 != null && resumenOrientacionCurricularV2.getCreditosAcreditados() != null
-				? resumenOrientacionCurricularV2.getCreditosAcreditados() : historial == null ? Integer.valueOf(0)
-						: historial.getCreditos();
+		return resumenOrientacionCurricularV2 == null || resumenOrientacionCurricularV2.getCreditosAcreditados() == null
+				? Integer.valueOf(0) : resumenOrientacionCurricularV2.getCreditosAcreditados();
 	}
 
 	public Number getTotalCreditosResumenHistorialV2() {
 		return resumenOrientacionCurricularV2 != null && resumenOrientacionCurricularV2.getCreditosTotalesPlan() != null
-				? resumenOrientacionCurricularV2.getCreditosTotalesPlan() : historial == null ? null
-						: historial.getTotalCreditos();
+				? resumenOrientacionCurricularV2.getCreditosTotalesPlan() : null;
 	}
 
 	public Number getAprobadasResumenHistorialV2() {
-		return resumenOrientacionCurricularV2 != null && resumenOrientacionCurricularV2.getUnidadesAcreditadas() != null
-				? resumenOrientacionCurricularV2.getUnidadesAcreditadas() : historial == null ? Integer.valueOf(0)
-						: historial.getAprobadas();
+		return resumenOrientacionCurricularV2 == null || resumenOrientacionCurricularV2.getUnidadesAcreditadas() == null
+				? Integer.valueOf(0) : resumenOrientacionCurricularV2.getUnidadesAcreditadas();
 	}
 
 	public Number getReprobadasResumenHistorialV2() {
-		return resumenOrientacionCurricularV2 != null && resumenOrientacionCurricularV2.getAdeudosVigentes() != null
-				? resumenOrientacionCurricularV2.getAdeudosVigentes() : historial == null ? Integer.valueOf(0)
-						: historial.getReprobadas();
+		return resumenOrientacionCurricularV2 == null || resumenOrientacionCurricularV2.getAdeudosVigentes() == null
+				? Integer.valueOf(0) : resumenOrientacionCurricularV2.getAdeudosVigentes();
 	}
 
 	public Number getTotalUnidadesResumenHistorialV2() {
-		return resumenOrientacionCurricularV2 != null && resumenOrientacionCurricularV2.getTotalUnidadesPlan() != null
-				? resumenOrientacionCurricularV2.getTotalUnidadesPlan() : historial == null ? Integer.valueOf(0)
-						: historial.getTotal();
+		return resumenOrientacionCurricularV2 == null || resumenOrientacionCurricularV2.getTotalUnidadesPlan() == null
+				? Integer.valueOf(0) : resumenOrientacionCurricularV2.getTotalUnidadesPlan();
 	}
 
 	public String getErrorResumenOrientacionCurricularV2() {
