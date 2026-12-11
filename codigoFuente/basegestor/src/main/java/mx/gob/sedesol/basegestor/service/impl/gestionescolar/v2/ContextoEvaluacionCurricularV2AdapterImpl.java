@@ -85,6 +85,10 @@ public class ContextoEvaluacionCurricularV2AdapterImpl implements ContextoEvalua
                 universo, contextoAsistente.getPeriodoActivo(),
                 contextoAsistente.getIdProcesoInscripcion());
         resultado.setUniversoMapaCompleto(Boolean.valueOf(mapa != null && !mapa.isEmpty()));
+        // CTR-01 / RN 6.1, comunicados y excepciones por periodo se evalúan contra
+        // el periodo objetivo de la consulta (el siguiente durante el cursamiento).
+        resultado.setPeriodoNormativo(periodoObjetivo(contextoAsistente.getPeriodoActivo(),
+                Boolean.TRUE.equals(contextoAsistente.getInscripcionVigente())));
         if (mapa != null && !mapa.isEmpty()) {
             // RN 9.4 y el desglose "obligatorias x de y" requieren el universo de
             // obligatorias del plan; sólo el mapa completo lo representa.
@@ -364,6 +368,15 @@ public class ContextoEvaluacionCurricularV2AdapterImpl implements ContextoEvalua
             contexto.setPeriodosBajaTemporalTranscurridos(Integer.valueOf(acumuladas));
             contexto.getEvidenciasActividad().add("REL_PERSONA_BAJAS_CONTABILIZAR_1:TEMPORALES_ACUMULADAS=" + acumuladas);
         }
+    }
+
+    /** Periodo objetivo: el activo, o el siguiente cuando la inscripción está vigente (cursamiento). */
+    static String periodoObjetivo(String periodoActivo, boolean cursamiento) {
+        if (periodoActivo == null || !periodoActivo.trim().matches("\\d{4}-[12]")) return null;
+        String periodo = periodoActivo.trim();
+        if (!cursamiento) return periodo;
+        int anio = Integer.parseInt(periodo.substring(0, 4));
+        return periodo.endsWith("-1") ? anio + "-2" : (anio + 1) + "-1";
     }
 
     /** Una obligatoria por clave del plan, aunque se publique con más de un id_programa. */

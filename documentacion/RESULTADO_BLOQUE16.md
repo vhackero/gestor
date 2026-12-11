@@ -1736,3 +1736,80 @@ Tests run: 935, Failures: 0, Errors: 0, Skipped: 0
 cd codigoFuente/gestorWeb && mvn -q clean test
 Tests run: 192, Failures: 0, Errors: 0, Skipped: 0
 ```
+
+## RN 6.1 — Paso 1: el adaptador asigna `periodoNormativo` (aprobado 11-12-2026)
+
+**Estado:** En curso. El adaptador está cerrado con commit; falta corregir la condición concurrente del motor y los textos.
+
+### Inventario: qué lee `periodoNormativo` y qué cambia al llenarlo
+
+| Lector | Regla / fase | Efecto al asignar el periodo objetivo |
+|---|---|---|
+| `EvaluacionCurricularV2ServiceImpl#procedenciaCtr01` | CTR-01 / RN 6.1 (Control de Avance Anual) | **Cambia:** con candidata de 5.º y periodo ≥ 2027-1, RN 6.1 se evalúa (antes quedaba "requiere revisión" sin efecto). |
+| `#agregarAvisoComunicadoInstitucional20271` y `#marcadorComunicado20271` | Comunicado institucional 2027-1 | **Cambia potencialmente:** en 2027-1 se agrega el aviso solo si hay oportunidades agotadas o incorporación diferida sin referencia; marcador en el aviso de límite de intentos. |
+| `#excepcionInstitucionalVigente` | RN 2.3, excepciones con periodo de aplicación | Una excepción con periodo distinto al objetivo deja de considerarse vigente (antes, con periodo nulo, nunca coincidía). Hoy no hay excepciones cargadas en la ruta del Asistente. |
+| `#agregarAvisoEscenarioPrueba` y `EscenariosPruebaCurricularV2ServiceImpl#aplicarSiCorresponde` | Escenarios sintéticos (solo con propiedad de pruebas) | Sin efecto en producción. |
+| `AsistenteInscripcionServiceImpl` (`periodoSimulado` / `periodoElegibilidad` de la Expectativa) | Escenarios de expectativa | Se llena con el periodo objetivo. |
+| `#hayFalloAnteriorAlPeriodoNormativo` | Sin llamadas | Ninguno (código sin uso). |
+
+No hay lectura de `periodoNormativo` para la vigencia del catálogo 7.1.1.
+
+**Periodo objetivo:** el periodo activo de la consulta; con inscripción vigente
+(cursamiento), el siguiente (misma regla que el Asistente).
+
+### Resultado intermedio (solo adaptador), modo lectura
+
+Referencia, N4, resúmenes y preselección: **idénticos** en los 19 casos.
+RN 6.1 ya se evalúa:
+
+| Caso | Ref | N4 | Global 6.1 antes | Estado CAA después | Global 6.1 después | UD de 5.º después |
+|---|---|---:|---|---|---|---|
+| QA-F | 5.º | 4 | NO_APLICA | NO_APLICA | NO_APLICA | sin decisiones |
+| QA-D | 5.º | 5 | NO_APLICA | BLOQUEADO_POR_RESTRICCION_CONCURRENTE | REQUIERE_REVISION | 5 UD: NO_PROCEDE_POR_SERIACION_DIRECTA |
+| AV-01-01 | 5.º | 0 | NO_APLICA | BLOQUEADO_POR_RESTRICCION_CONCURRENTE | REQUIERE_REVISION | sin decisiones |
+| AV-03-02 | 5.º | 2 | NO_APLICA | REQUIERE_EVALUACION_AVANCE_CONDICIONADO | REQUIERE_REVISION | 6 UD: REQUIERE_REVISION |
+| REI-02-02 | 5.º | 1 | NO_APLICA | BLOQUEADO_POR_RESTRICCION_CONCURRENTE | REQUIERE_REVISION | 8 UD: REQUIERE_REVISION |
+| REG-06-02 | 3.º | 1 | NO_APLICA | REQUIERE_EVALUACION_AVANCE_CONDICIONADO | REQUIERE_REVISION | 6 UD: REQUIERE_REVISION |
+| REG-06-03 | 3.º | 1 | NO_APLICA | BLOQUEADO_POR_RESTRICCION_CONCURRENTE | REQUIERE_REVISION | 6 UD: REQUIERE_REVISION |
+| REG-09-01 | 3.º | 4 | NO_APLICA | NO_APLICA | NO_APLICA | sin decisiones |
+| REG-09-02 | 3.º | 3 | NO_APLICA | BLOQUEADO_POR_RESTRICCION_CONCURRENTE | REQUIERE_REVISION | 8 UD: REQUIERE_REVISION |
+| REG-09-03 | 3.º | 5 | NO_APLICA | NO_APLICA | NO_APLICA | sin decisiones |
+| REG-10-02 | 7.º | 5 | NO_APLICA | BLOQUEADO_POR_RESTRICCION_CONCURRENTE | NO_DETERMINADO | sin decisiones |
+| AV-04-02 | 5.º | 3 | NO_APLICA | BLOQUEADO_POR_RESTRICCION_CONCURRENTE | REQUIERE_REVISION | 6 UD: NO_PROCEDE_POR_SERIACION_DIRECTA |
+| QA-A | 5.º | 3 | NO_APLICA | BLOQUEADO_POR_RESTRICCION_CONCURRENTE | REQUIERE_REVISION | 5 UD: NO_PROCEDE_POR_SERIACION_DIRECTA |
+| QA-B | 5.º | 0 | NO_APLICA | BLOQUEADO_POR_RESTRICCION_CONCURRENTE | REQUIERE_REVISION | 6 UD: REQUIERE_REVISION |
+| QA-C | 5.º | 1 | NO_APLICA | BLOQUEADO_POR_RESTRICCION_CONCURRENTE | REQUIERE_REVISION | 5 UD: REQUIERE_REVISION |
+| QA-E | 5.º | 0 | NO_APLICA | REQUIERE_EVALUACION_AVANCE_CONDICIONADO | REQUIERE_REVISION | 6 UD: REQUIERE_REVISION |
+| AV-09-01 | 5.º | 2 | NO_APLICA | BLOQUEADO_POR_RESTRICCION_CONCURRENTE | REQUIERE_REVISION | sin decisiones |
+| AV-09-03 | 5.º | 5 | NO_APLICA | BLOQUEADO_POR_RESTRICCION_CONCURRENTE | REQUIERE_REVISION | 6 UD: NO_PROCEDE_POR_SERIACION_DIRECTA |
+| REG-04-03 | 5.º | 3 | NO_APLICA | BLOQUEADO_POR_RESTRICCION_CONCURRENTE | REQUIERE_REVISION | sin decisiones |
+
+**Diagnóstico del resultado intermedio:**
+
+1. `evaluarControlAvanceAnualBase` trata como restricción concurrente global
+   la condición `SERIACION`, que se activa con cualquier UD con relación de
+   seriación, incluidas las acreditadas (observación técnica anterior). Así,
+   AV-01-01 (sin pendientes de 1.º–4.º) y QA-B (sin adeudos) quedan "bloqueados".
+   RN 6.1.2 b exige prerrequisitos **por UD de 5.º**, no un bloqueo global; las
+   UD de 5.º con antecedente no acreditado ya se marcan por UD
+   (`NO_PROCEDE_POR_SERIACION_DIRECTA`).
+2. QA-F, REG-09-01 y REG-09-03: `NO_APLICA` porque no tienen UD de 5.º ofertada
+   (RN 6.9: la 6.1 se evalúa cuando se pretende inscribir una UD de 5.º). Con RN
+   6.4 activa, además, no procedería (6.1.5 a).
+3. REG-06-02, AV-03-02 y QA-E llegan a "requiere evaluación de avance
+   condicionado", pero la resolución queda "requiere revisión". Se analiza en
+   el paso 2.
+
+| Prueba | Criterio |
+|---|---|
+| `PeriodoNormativoAdaptadorTest#consultaUsaElPeriodoActivoYCursamientoElSiguiente` | 2027-1 consulta → 2027-1; cursamiento 2026-2 → 2027-1; 2027-1 → 2027-2; sin periodo → nulo. |
+
+**Regresión** (mismo árbol del commit):
+
+```text
+cd codigoFuente/basegestor && mvn -q clean install
+Tests run: 936, Failures: 0, Errors: 0, Skipped: 0
+
+cd codigoFuente/gestorWeb && mvn -q clean test
+Tests run: 192, Failures: 0, Errors: 0, Skipped: 0
+```
