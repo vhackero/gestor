@@ -75,4 +75,14 @@ public class ConstanciasBeanBloque10Test {
 			assertTrue(vista.contains("ResumenHistorialV2"));
 		}
 	}
+
+	@Test
+	public void dataBuildLeeLaIdentidadDelManifestDelWar() throws Exception {
+		String fuente = new String(Files.readAllBytes(Paths.get(
+				"src/main/java/mx/gob/sedesol/gestorweb/beans/acceso/BaseBean.java")), StandardCharsets.UTF_8);
+		assertTrue(fuente.contains("META-INF/MANIFEST.MF"));
+		assertTrue(fuente.contains("Implementation-Version"));
+		assertTrue(fuente.contains("Implementation-Title"));
+		assertFalse(fuente.contains("return \"sin-identificar-sin-fecha\""));
+	}
 }

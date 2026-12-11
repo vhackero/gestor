@@ -4,6 +4,9 @@
 package mx.gob.sedesol.gestorweb.beans.acceso;
 
 import java.io.Serializable;
+import java.io.InputStream;
+import java.util.jar.Attributes;
+import java.util.jar.Manifest;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
@@ -64,9 +67,17 @@ public abstract class BaseBean implements Serializable {
 
 	/** Metadato no visible del WAR para comprobar el despliegue de vistas curriculares. */
 	public String getDataBuild() {
-		Package paquete = getClass().getPackage();
-		String commit = paquete == null ? null : paquete.getImplementationVersion();
-		String fecha = paquete == null ? null : paquete.getImplementationTitle();
+		String commit = null;
+		String fecha = null;
+		try (InputStream entrada = getClass().getClassLoader().getResourceAsStream("META-INF/MANIFEST.MF")) {
+			if (entrada != null) {
+				Attributes atributos = new Manifest(entrada).getMainAttributes();
+				commit = atributos.getValue("Implementation-Version");
+				fecha = atributos.getValue("Implementation-Title");
+			}
+		} catch (Exception ex) {
+			// El fallback permite ejecutar pruebas fuera de un WAR.
+		}
 		if (commit == null || commit.trim().isEmpty()) {
 			commit = System.getProperty("gestor.build.commit", "sin-identificar");
 		}
