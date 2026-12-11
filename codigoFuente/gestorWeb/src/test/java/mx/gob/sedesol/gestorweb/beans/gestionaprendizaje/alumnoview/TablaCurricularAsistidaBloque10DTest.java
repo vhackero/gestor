@@ -68,7 +68,10 @@ public class TablaCurricularAsistidaBloque10DTest {
 		assertTrue(vista.contains("notaComunProyeccion"));
 		assertTrue(bean.contains("si tienes 4 o más UD reprobadas vigentes"));
 		assertTrue(bean.contains("si el estudiante tiene 4 o más UD reprobadas vigentes"));
-        assertTrue(vista.contains("textoRestriccionesExpectativa"));
+        assertTrue(vista.contains("getResumenRestriccionesExpectativa"));
+        assertFalse(vista.contains("materiasEvaluadas"));
+        assertFalse(vista.contains("cargaMaximaNormativa"));
+        assertFalse(vista.contains(".supuestos"));
         assertTrue(bean.contains("Si la unidad didáctica antecedente no tiene oferta en el periodo, podrás inscribir otras unidades didácticas que no dependan de ella para mantener la continuidad de tu trayectoria."));
         assertTrue(bean.contains("Sin efecto en seriación\""));
         assertFalse(bean.contains("Sin efecto en seriación.\""));

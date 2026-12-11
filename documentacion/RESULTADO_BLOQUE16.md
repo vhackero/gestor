@@ -571,7 +571,7 @@ cd codigoFuente/gestorWeb && mvn -q clean test
 
 ## 16-3 - Expectativa de logro
 
-**Estado:** Corregido parcialmente.
+**Estado:** Corregido con texto por omisión para D3/D4.
 
 La pestaña se muestra únicamente si hay UD en curso y el contexto no corresponde
 a una ventana operativa de inscripción. El encabezado usa `Periodo en curso`,
@@ -583,8 +583,15 @@ evitar que el TabView abra una pestaña incorrecta.
 |---|---|
 | `AsistenteCurricularV2ResultadoAdapterTest#bloque16ExpectativaSoloSeMuestraDuranteCursamientoSinVentanaOperativa` | La ruta del bean muestra Expectativa sólo durante cursamiento sin proceso operativo y ajusta el índice del Simulador. |
 
-La simplificación completa de los paneles por escenario y sus textos N4 queda
-pendiente dentro de este mismo subbloque.
+Los paneles ya no exponen contadores internos (`materiasEvaluadas`,
+`materiasHabilitadas`, `materiasBloqueadas`, `cargaMaximaNormativa`) ni la lista
+de supuestos/códigos G1-G2. Cada escenario comunica únicamente la situación
+hipotética, las UD reprobadas vigentes y la explicación legible de sus
+restricciones. La tabla por UD conserva la comparación necesaria para decidir.
+
+| Prueba | Criterio |
+|---|---|
+| `TablaCurricularAsistidaBloque10DTest#vistaConservaTextosYTablaSinPuntosFinales` | Confirma que la vista conserva la advertencia normativa, muestra el resumen legible y no renderiza los contadores técnicos ni `.supuestos`. |
 
 ## 16-R3 - RN 6.4 en Motor V2, Simulador y Validación
 
@@ -644,7 +651,7 @@ cd codigoFuente/gestorWeb && mvn -q clean test
 | Módulo | Resultado Maven | Surefire literal |
 |---|---|---|
 | `basegestor` | `EXIT=0` | `Tests run: 928, Failures: 0, Errors: 0, Skipped: 0` |
-| `gestorWeb` | `EXIT=0` | `Tests run: 156, Failures: 0, Errors: 0, Skipped: 0` |
+| `gestorWeb` | `EXIT=0` | `Tests run: 159, Failures: 0, Errors: 0, Skipped: 0` |
 
 ## Tabla de control 16-7
 
