@@ -23,6 +23,12 @@ public class ResultadoEvaluacionCurricularV2DTO implements Serializable {
     private Integer totalUnidadesPlan = Integer.valueOf(0);
     private Integer creditosAcreditados = Integer.valueOf(0);
     private Integer creditosTotalesPlan = Integer.valueOf(0);
+    /** Desglose de avance para todos los consumidores, sobre el mismo universo V2. */
+    private Integer obligatoriasAcreditadas = Integer.valueOf(0);
+    private Integer obligatoriasRequeridas = Integer.valueOf(0);
+    private Integer optativasRequeridasAcreditadas = Integer.valueOf(0);
+    private Integer optativasRequeridas = Integer.valueOf(8);
+    private Integer optativasAdicionalesAcreditadas = Integer.valueOf(0);
     /** Semestre de referencia que utilizó la evaluación; no se recalcula en consumidores. */
     private Integer semestreReferencia;
     private Integer cargaMaximaFuturaSombra;
@@ -80,6 +86,16 @@ public class ResultadoEvaluacionCurricularV2DTO implements Serializable {
     public void setCreditosAcreditados(Integer valor) { creditosAcreditados = valor; }
     public Integer getCreditosTotalesPlan() { return creditosTotalesPlan; }
     public void setCreditosTotalesPlan(Integer valor) { creditosTotalesPlan = valor; }
+    public Integer getObligatoriasAcreditadas() { return obligatoriasAcreditadas; }
+    public void setObligatoriasAcreditadas(Integer valor) { obligatoriasAcreditadas = valor; }
+    public Integer getObligatoriasRequeridas() { return obligatoriasRequeridas; }
+    public void setObligatoriasRequeridas(Integer valor) { obligatoriasRequeridas = valor; }
+    public Integer getOptativasRequeridasAcreditadas() { return optativasRequeridasAcreditadas; }
+    public void setOptativasRequeridasAcreditadas(Integer valor) { optativasRequeridasAcreditadas = valor; }
+    public Integer getOptativasRequeridas() { return optativasRequeridas; }
+    public void setOptativasRequeridas(Integer valor) { optativasRequeridas = valor; }
+    public Integer getOptativasAdicionalesAcreditadas() { return optativasAdicionalesAcreditadas; }
+    public void setOptativasAdicionalesAcreditadas(Integer valor) { optativasAdicionalesAcreditadas = valor; }
     public Integer getSemestreReferencia() { return semestreReferencia; }
     public void setSemestreReferencia(Integer valor) { semestreReferencia = valor; }
     public Integer getCargaMaximaFuturaSombra() { return cargaMaximaFuturaSombra; }

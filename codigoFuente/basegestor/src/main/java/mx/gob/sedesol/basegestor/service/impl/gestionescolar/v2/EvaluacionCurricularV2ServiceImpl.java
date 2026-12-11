@@ -260,6 +260,7 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
         aplicarOfertaYPreseleccionBloque3(resultado, contexto, unidadesNormalizadas);
         evaluarAvanceUltimosSemestresRn93(resultado, contexto, unidadesNormalizadas);
         evaluarRequisitosAcreditacionEgresoRn94(resultado, contexto, unidadesNormalizadas);
+        sincronizarDesgloseAvance(resultado);
         evaluarReinscripcionExtemporaneaRn91(resultado, contexto);
         agregarAvisoEscenarioPrueba(resultado, contexto);
         auditarCoberturaTrazabilidadRn95(resultado, contexto, unidadesNormalizadas);
@@ -273,6 +274,17 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
         if (Boolean.FALSE.equals(contexto.getUniversoMapaCompleto()) || Boolean.FALSE.equals(contexto.getHistorialCompleto()))
             resultado.getMensajes().add("Evaluación parcial: falta integrar el mapa completo del plan o el historial completo; no equivale a ausencia de pendientes.");
         return resultado;
+    }
+
+    /** Publica el desglose ya resuelto por RN-7.1/RN-9.4 sin que cada vista lo recalcule. */
+    private void sincronizarDesgloseAvance(ResultadoEvaluacionCurricularV2DTO resultado) {
+        EvaluacionCargaAcademicaV2DTO carga = resultado.getEvaluacionCargaAcademica();
+        if (carga == null) return;
+        resultado.setObligatoriasAcreditadas(carga.getObligatoriasAcreditadasRn94());
+        resultado.setObligatoriasRequeridas(carga.getObligatoriasRequeridasRn94());
+        resultado.setOptativasRequeridasAcreditadas(carga.getCantidadOptativasAcreditadasRn711());
+        resultado.setOptativasAdicionalesAcreditadas(carga.getCantidadOptativasAdicionalesRn711());
+        resultado.setOptativasRequeridas(carga.getCantidadOptativasRequeridasRn711());
     }
 
     /**

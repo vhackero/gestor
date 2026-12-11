@@ -834,3 +834,41 @@ alguna fila visible tiene esa finalidad.
 
 Estas correcciones quedan pendientes de confirmación visual en el despliegue;
 no se marca como conformidad de pantalla hasta comprobar QA-F en la ruta real.
+
+## Corrección posterior: conciliación de Situación, asistente y simulador
+
+La ruta de Situación académica ahora consume también el desglose publicado en
+`ResultadoEvaluacionCurricularV2DTO`; no vuelve a calcular obligatorias ni
+optativas desde el historial. El contrato expone obligatorias acreditadas y
+requeridas, optativas requeridas acreditadas y optativas adicionales. Esto evita
+la salida 22/67/152 o 0/0 cuando el resultado V2 disponible es 16/53/116/390.
+
+El asistente calcula los créditos faltantes como total del plan menos créditos
+acreditados y presenta las pendientes ofertadas a partir de las decisiones V2.
+Las viñetas usan `UD` como texto separado, sin el formato técnico `4-UD`. En
+rezago severo, el aviso del Simulador usa la explicación de RN 6.4 y no el aviso
+genérico de UD sin oferta.
+
+En duplicados de una misma UD publicada en B1 y B2, la fila B2 refleja el estado
+histórico de B1 y, si B1 está seleccionada, muestra “Ya seleccionada en B1” y
+queda no seleccionable. La Proyección oculta “Qué considerar” cuando solo existe
+una alternativa; el pie de Recuperar permanece condicionado a que exista una
+fila con esa finalidad.
+
+La comprobación de build sigue leyendo el manifiesto propio del WAR mediante
+`ServletContext#getResourceAsStream`; no utiliza el manifiesto de una librería
+de WildFly.
+
+Regresión de esta corrección:
+
+```text
+cd codigoFuente/basegestor && mvn -q clean install
+Tests run: 928, Failures: 0, Errors: 0, Skipped: 0
+
+cd codigoFuente/gestorWeb && mvn -q clean test
+Tests run: 160, Failures: 0, Errors: 0, Skipped: 0
+```
+
+La confirmación final de los valores visibles en QA-F requiere recompilar y
+desplegar este commit; no se ejecutaron escrituras ni se incluyeron datos
+personales en el reporte.

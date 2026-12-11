@@ -895,6 +895,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
 
     public boolean isSeleccionableEnSimulador(FilaAsistidaDTO fila) {
         if (fila == null || isSimuladorSoloConsulta()) return false;
+        if (esDuplicadaBloque2SeleccionadaEnBloque1(fila)) return false;
         String estado = fila.getEstatusPeriodo();
         return !Boolean.FALSE.equals(fila.getSeleccionable())
                 && !Boolean.TRUE.equals(fila.getSeleccionBloqueada())
@@ -1001,10 +1002,15 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     }
 
     public String getEstatusHistoricoVisible(FilaAsistidaDTO fila) {
+        FilaAsistidaDTO bloque1 = buscarDuplicadaBloque1(fila);
+        if (bloque1 != null && StringUtils.isNotBlank(bloque1.getEstatusHistorico())) {
+            return etiquetaEstadoVisible(bloque1.getEstatusHistorico());
+        }
         return etiquetaEstadoVisible(fila == null ? null : fila.getEstatusHistorico());
     }
 
     public String getEstatusPeriodoVisible(FilaAsistidaDTO fila) {
+        if (esDuplicadaBloque2SeleccionadaEnBloque1(fila)) return "Ya seleccionada en B1";
         String estado = fila == null ? null : fila.getEstatusPeriodo();
         if ("EN_CURSO".equalsIgnoreCase(estado) || "EN CURSO".equalsIgnoreCase(estado)) {
             return "En curso - resultado pendiente";
@@ -1017,6 +1023,27 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         if ("BLOQUEADA".equalsIgnoreCase(estado)) return "Bloqueada";
         if ("NINGUNA".equalsIgnoreCase(estado)) return "Sin prioridad";
         return etiquetaEstadoVisible(estado);
+    }
+
+    public String getAccionSugeridaVisible(FilaAsistidaDTO fila) {
+        if (esDuplicadaBloque2SeleccionadaEnBloque1(fila)) return "Ya seleccionada en B1.";
+        return fila == null ? "" : fila.getAccionSugerida();
+    }
+
+    private FilaAsistidaDTO buscarDuplicadaBloque1(FilaAsistidaDTO fila) {
+        if (fila == null || fila.getBloque() == null || fila.getBloque().intValue() != 2
+                || StringUtils.isBlank(fila.getClave())) return null;
+        for (FilaAsistidaDTO candidata : obtenerFilasPlanas()) {
+            if (candidata != null && Integer.valueOf(1).equals(candidata.getBloque())
+                    && fila.getClave().equalsIgnoreCase(candidata.getClave())
+                    && (fila.getSemestre() == null || fila.getSemestre().equals(candidata.getSemestre()))) return candidata;
+        }
+        return null;
+    }
+
+    private boolean esDuplicadaBloque2SeleccionadaEnBloque1(FilaAsistidaDTO fila) {
+        FilaAsistidaDTO bloque1 = buscarDuplicadaBloque1(fila);
+        return bloque1 != null && Boolean.TRUE.equals(bloque1.getSeleccionada());
     }
 
     public String getPrioridadVisible(FilaAsistidaDTO fila) {
@@ -1384,6 +1411,10 @@ public class TablaCurricularAsistidaBean extends BaseBean {
                     : "Más UD al mismo tiempo: mayor carga de trabajo; considera tu disponibilidad.";
         }
         return escenario == null ? "" : escenario.getRiesgoGeneral();
+    }
+
+    public boolean isMostrarConsideracionProyeccion() {
+        return contexto != null && contexto.getEscenarios() != null && contexto.getEscenarios().size() > 1;
     }
 
     public String getEfectoExpectativaUnidad(ExpectativaUnidadDTO unidad, boolean acredita) {
@@ -2874,6 +2905,11 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     }
 
     public String getAvisoPendientesSinOfertaSimulador() {
+        if (getAdeudosVigentesParaAlertaV16() >= 4) {
+            return vistaGestor
+                    ? "El estudiante tiene 4 o más unidades reprobadas. En este periodo solo puede inscribir unidades para regularizarse: reprobadas, pendientes por baja y obligatorias de semestres anteriores."
+                    : "Tienes 4 o más unidades reprobadas. En este periodo solo puedes inscribir unidades para regularizarte: reprobadas, pendientes por baja y obligatorias de semestres anteriores.";
+        }
         int pendientes = getConteoPendientesSinOfertaSimulador();
         String unidad = pendientes == 1 ? "UD pendiente" : "UD pendientes";
         return "Tienes " + pendientes + " " + unidad + " sin oferta en "
@@ -3737,9 +3773,18 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     }
 
     public int getUdPendientesRegistroOfertadasDiagnosticoV2() {
-        // La oferta vigente es seleccionable, no una omisión. Las omisiones
-        // se muestran únicamente como pendientes históricos del plan.
-        return 0;
+        Set<String> claves = new LinkedHashSet<String>();
+        for (FilaAsistidaDTO fila : obtenerFilasPlanas()) {
+            if (fila == null || !Boolean.TRUE.equals(fila.getOfertada()) || !esFilaRegularizacion(fila)) continue;
+            DecisionUnidadCurricularV2DTO decision = decisionV2(fila);
+            if (decision != null && decision.getMotivos() != null
+                    && (decision.getMotivos().contains(CodigoMotivoCurricularV2.REPROBACION_ACUMULADA)
+                    || decision.getMotivos().contains(CodigoMotivoCurricularV2.RUTA_REGULARIZACION_NUNCA_INSCRITA)
+                    || decision.getMotivos().contains(CodigoMotivoCurricularV2.BAJA_PARCIAL))) {
+                claves.add(StringUtils.defaultString(fila.getClave(), "ID:" + fila.getUdId()));
+            }
+        }
+        return claves.size();
     }
 
     public int getUdPendientesRegistroPreviasDiagnosticoV2() {
@@ -4437,22 +4482,19 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     }
 
     public int getUnidadesObligatoriasAcreditadasResumen() {
-        return resultadoEvaluacionV2 == null || resultadoEvaluacionV2.getEvaluacionCargaAcademica() == null
-                || resultadoEvaluacionV2.getEvaluacionCargaAcademica().getObligatoriasAcreditadasRn94() == null
-                ? 0 : resultadoEvaluacionV2.getEvaluacionCargaAcademica().getObligatoriasAcreditadasRn94().intValue();
+        return resultadoEvaluacionV2 == null || resultadoEvaluacionV2.getObligatoriasAcreditadas() == null
+                ? 0 : resultadoEvaluacionV2.getObligatoriasAcreditadas().intValue();
     }
 
     public int getTotalUnidadesObligatoriasPlanResumen() {
-        return resultadoEvaluacionV2 == null || resultadoEvaluacionV2.getEvaluacionCargaAcademica() == null
-                || resultadoEvaluacionV2.getEvaluacionCargaAcademica().getObligatoriasRequeridasRn94() == null
-                ? 0 : resultadoEvaluacionV2.getEvaluacionCargaAcademica().getObligatoriasRequeridasRn94().intValue();
+        return resultadoEvaluacionV2 == null || resultadoEvaluacionV2.getObligatoriasRequeridas() == null
+                ? 0 : resultadoEvaluacionV2.getObligatoriasRequeridas().intValue();
     }
 
     public int getUnidadesOptativasRequeridasAcreditadasResumen() {
-        return resultadoEvaluacionV2 == null || resultadoEvaluacionV2.getEvaluacionCargaAcademica() == null
-                || resultadoEvaluacionV2.getEvaluacionCargaAcademica().getCantidadOptativasAcreditadasRn711() == null
+        return resultadoEvaluacionV2 == null || resultadoEvaluacionV2.getOptativasRequeridasAcreditadas() == null
                 ? 0 : Math.min(MINIMO_OPTATIVAS_REQUERIDAS_PROGRAMA,
-                        resultadoEvaluacionV2.getEvaluacionCargaAcademica().getCantidadOptativasAcreditadasRn711().intValue());
+                        resultadoEvaluacionV2.getOptativasRequeridasAcreditadas().intValue());
     }
 
     public int getTotalUnidadesOptativasRequeridasPlanResumen() {
@@ -4460,9 +4502,8 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     }
 
     public int getUnidadesOptativasAdicionalesAcreditadasResumen() {
-        return resultadoEvaluacionV2 == null || resultadoEvaluacionV2.getEvaluacionCargaAcademica() == null
-                || resultadoEvaluacionV2.getEvaluacionCargaAcademica().getCantidadOptativasAdicionalesRn711() == null
-                ? 0 : resultadoEvaluacionV2.getEvaluacionCargaAcademica().getCantidadOptativasAdicionalesRn711().intValue();
+        return resultadoEvaluacionV2 == null || resultadoEvaluacionV2.getOptativasAdicionalesAcreditadas() == null
+                ? 0 : resultadoEvaluacionV2.getOptativasAdicionalesAcreditadas().intValue();
     }
 
     public int getTotalUnidadesOptativasAdicionalesPlanResumen() {
