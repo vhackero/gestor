@@ -1303,3 +1303,39 @@ Tests run: 932, Failures: 0, Errors: 0, Skipped: 0
 cd codigoFuente/gestorWeb && mvn -q clean test
 Tests run: 182, Failures: 0, Errors: 0, Skipped: 0
 ```
+
+## 16-M — N6 y N7 (diagnóstico en modo lectura)
+
+### N6 — Total de créditos del plan
+
+**Estado:** Corregido por commits previos; falta validación en pantalla con REG-04-02.
+
+`MallaCurricularAlumnoBean#getCreditosPlanTotal` usa
+`AsistenteInscripcionContextoDTO#getCreditosTotalesPlan`, que sale de
+`rel_creditos_totales_por_plan`. "Créditos acumulados" sale del resultado V2
+(`b9f4dece`, `888ec774`). REG-04-02 en modo lectura: **162 / 340** (antes
+"162 / 366"). El caso "154 / 372" del documento del Mapa no tiene variable
+de entorno: queda como "Requiere dato".
+
+### N7 — Estatus del Mapa sin respaldo en el historial (AV-01-01)
+
+**Estado:** Requiere dato (no se cambió código).
+
+El documento usa abreviaturas (EEE, EFDC, EH, EFDP, EHM) que no existen como
+`cve_programa`. Las claves del plan de AV-01-01 que corresponden por nombre
+tienen participación con **acta cerrada** y calificación aprobatoria en
+`rel_grupo_participante`:
+
+| Clave probable | Periodo | Calificación | Acta |
+|---|---|---:|---|
+| EMTEEENS | 2024-1 | 64 | Cerrada |
+| EMFUDCAL | 2025-1 | 83 | Cerrada |
+| EMFUDPRO | 2025-1 | 86 | Cerrada |
+| EMHEBEGO | 2025-1 | 88 | Cerrada |
+| EMHIMATE | 2024-1 / 2025-1 | 59 / 100 | Cerradas (regularizada por recursamiento, no por REC) |
+
+Con la fuente vigente, el Mapa no inventa el estatus. Para cerrar N7 se
+requiere: (a) la correspondencia exacta abreviatura → clave del documento y
+(b) la fuente de la exportación oficial del Historial donde no aparecen. Si la
+exportación filtra por constancia u otro criterio, se reporta la diferencia de
+fuentes; no se oculta un acreditado con acta cerrada.
