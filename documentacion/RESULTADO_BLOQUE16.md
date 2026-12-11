@@ -1667,3 +1667,38 @@ Tests run: 934, Failures: 0, Errors: 0, Skipped: 0
 cd codigoFuente/gestorWeb && mvn -q clean test
 Tests run: 192, Failures: 0, Errors: 0, Skipped: 0
 ```
+
+### A9 — Datos inconsistentes del Mapa
+
+**Estado:** Corregido por commits previos (16-0, R1, `b9f4dece`, `b6f0b744`); pendiente de validación en pantalla.
+
+- «No se identifica actividad curricular» y «2 UD reprobadas (DPI)» ya no existen
+  en el código ni en `tbl_textos_sistema` (búsqueda en modo lectura).
+- Situación regular/irregular: `aplicarSituacionAcademicaV2` usa el resultado
+  V2 (irregular con adeudos vigentes > 0).
+- La referencia se muestra con el texto N1 (`getTextoSemestreReferenciaV2`).
+- Las cifras de UD, créditos y adeudos salen del resultado V2 por identidad
+  curricular.
+
+Valores actuales del Mapa por caso (modo lectura, misma ruta que la vista; QA-D = REG-04-02):
+
+| Caso | Situación | Adeudos vigentes | Semestre de referencia | UD acreditadas | Créditos |
+|---|---|---:|---|---|---|
+| QA-F | Irregular | 4 | 5.º | 16 de 49 | 116 / 390 |
+| QA-D | Irregular | 5 | 5.º | 22 de 44 | 162 / 340 |
+| AV-01-01 | Regular | 0 | 5.º | 24 de 44 | 176 / 340 |
+| AV-03-02 | Irregular | 2 | 5.º | 22 de 40 | 162 / 326 |
+| REI-02-02 | Irregular | 1 | 5.º | 22 de 49 | 160 / 390 |
+| REG-06-02 | Irregular | 1 | 3.º | 12 de 40 | 88 / 326 |
+| REG-06-03 | Irregular | 1 | 3.º | 12 de 45 | 88 / 350 |
+| REG-09-01 | Irregular | 4 | 3.º | 9 de 45 | 66 / 350 |
+| REG-09-02 | Irregular | 3 | 3.º | 10 de 49 | 74 / 390 |
+| REG-09-03 | Irregular | 5 | 3.º | 8 de 40 | 60 / 326 |
+| REG-10-02 | Irregular | 5 | 7.º | 27 de 42 | 200 / 326 |
+| AV-04-02 | Irregular | 3 | 5.º | 23 de 40 | 168 / 326 |
+| AV-09-01 | Irregular | 2 | 5.º | 24 de 44 | 176 / 340 |
+| AV-09-03 | Irregular | 5 | 5.º | 22 de 40 | 162 / 326 |
+| REG-04-03 | Irregular | 3 | 5.º | 24 de 42 | 176 / 326 |
+
+Los textos anteriores por caso no se persistían como traza de la vista; no se
+reconstruyen.
