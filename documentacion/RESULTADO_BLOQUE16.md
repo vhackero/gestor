@@ -1193,3 +1193,31 @@ Tests run: 932, Failures: 0, Errors: 0, Skipped: 0
 cd codigoFuente/gestorWeb && mvn -q clean test
 Tests run: 176, Failures: 0, Errors: 0, Skipped: 0
 ```
+
+## Validación de 169bb149 — Punto 2: Hub gestor (Situación del estudiante)
+
+**Estado:** Pendiente de validación en pantalla.
+
+| Indicador | Antes | Causa | Ahora |
+|---|---|---|---|
+| UD prioritarias | 6 | Contaba decisiones V2 por `id_programa`. QA-F (modo lectura): BAIDOCUM B1/B2, PECRITIC B1/B2, CFCRVPUB y CFDEPUBL | **4**: UD distintas por clave del plan. La decisión V2 publica ahora `clave` (dato, sin cambio de lógica). PECRITIC también está en ambos bloques, por eso no son 5 |
+| Resumen académico "Unidades didácticas: 21" | 21 | `historial.getTotal()`: participaciones cursadas del historial | «UD acreditadas: 16 de 49» desde `ResultadoEvaluacionCurricularV2DTO` (fuente única). Sin V2 se conserva «Unidades didácticas cursadas» |
+| "Carga máxima evaluada: 6 UD" | 6 UD | Correcto. Sale de `cargaMaximaFuturaSombra` del motor V2 (`determinarSituacionAcademica`): 6 con situación irregular y 8 regular, RN 4.2 (carga máxima) | Etiqueta «Límite de carga del periodo» y nota: «RN 4.2: 8 UD con situación regular y 6 UD con situación irregular. La propuesta de carga puede ser menor según la oferta y las restricciones.» La intensiva de QA-F tiene 5 UD porque solo hay 5 admisibles ofertadas (1 reprobada + 4 obligatorias anteriores) |
+
+**No regresión** (el motor cambió solo para publicar la clave): los 19 casos en
+modo lectura dan resultados idénticos a la corrida de `169bb149` (resumen,
+adeudos, referencia, créditos por tipo y preselección).
+
+| Prueba | Criterio |
+|---|---|
+| `HubResumenIdentidadCurricularTest#prioritariasPorClaveYResumenAcademicoDesdeV2` | Decisiones reales de QA-F (6): 4 prioritarias; «16 de 49»; «6 UD». |
+
+**Regresión** (mismo árbol del commit):
+
+```text
+cd codigoFuente/basegestor && mvn -q clean install
+Tests run: 932, Failures: 0, Errors: 0, Skipped: 0
+
+cd codigoFuente/gestorWeb && mvn -q clean test
+Tests run: 177, Failures: 0, Errors: 0, Skipped: 0
+```

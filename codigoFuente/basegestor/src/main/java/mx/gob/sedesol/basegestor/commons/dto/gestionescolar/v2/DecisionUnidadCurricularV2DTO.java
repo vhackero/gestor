@@ -10,6 +10,8 @@ public class DecisionUnidadCurricularV2DTO implements Serializable {
     private static final long serialVersionUID = 1L;
 
     private Long idPrograma;
+    /** Clave de la UD en el plan: identidad curricular para contar UD distintas (B1/B2). */
+    private String clave;
     private Boolean habilitada;
     private Boolean prioritaria;
     private Boolean ofertaOrigen;
@@ -48,4 +50,6 @@ public class DecisionUnidadCurricularV2DTO implements Serializable {
     public List<CodigoExcepcionCurricularV2> getExcepcionesRelacionadas() { return excepcionesRelacionadas; }
     public List<String> getReferenciasFuente() { return referenciasFuente; }
     public List<TrazaReglaAplicadaV2DTO> getTrazas() { return trazas; }
+    public String getClave() { return clave; }
+    public void setClave(String clave) { this.clave = clave; }
 }

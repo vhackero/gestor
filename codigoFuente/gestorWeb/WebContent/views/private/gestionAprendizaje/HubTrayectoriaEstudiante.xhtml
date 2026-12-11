@@ -314,8 +314,9 @@
 							</span>
 						</div>
 						<div class="hub-kpi-box">
-							<span class="hub-kpi-label">Unidades didácticas</span>
-							<span class="hub-kpi-value">#{expedienteAlumnoBean.totalUnidadesDidacticasTrayectoria}</span>
+							<!-- Fuente única: resultado V2 (UD acreditadas contra el total del plan). -->
+							<span class="hub-kpi-label">#{expedienteAlumnoBean.resumenOrientacionCurricularV2Disponible ? 'UD acreditadas' : 'Unidades didácticas cursadas'}</span>
+							<span class="hub-kpi-value">#{expedienteAlumnoBean.unidadesResumenHub}</span>
 						</div>
 					</div>
 				</div>
@@ -376,8 +377,9 @@
 							<strong>#{empty expedienteAlumnoBean.resumenOrientacionCurricularV2.semestreReferencia ? 'Por determinar' : expedienteAlumnoBean.resumenOrientacionCurricularV2.semestreReferencia}</strong>
 						</div>
 						<div class="hub-orientation-card">
-							<span class="hub-kpi-label">Carga máxima evaluada</span>
+							<span class="hub-kpi-label">Límite de carga del periodo</span>
 							<strong>#{expedienteAlumnoBean.cargaMaximaOrientacionCurricularV2}</strong>
+							<span class="hub-microcopy">RN 4.2: 8 UD con situación regular y 6 UD con situación irregular. La propuesta de carga puede ser menor según la oferta y las restricciones.</span>
 						</div>
 						<div class="hub-orientation-card">
 							<span class="hub-kpi-label">UD prioritarias</span>

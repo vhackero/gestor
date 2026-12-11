@@ -5292,6 +5292,7 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
     private DecisionUnidadCurricularV2DTO crearDecisionSombra(UnidadEvaluacionCurricularV2DTO unidad) {
         DecisionUnidadCurricularV2DTO decision = new DecisionUnidadCurricularV2DTO();
         decision.setIdPrograma(unidad.getIdPrograma());
+        decision.setClave(unidad.getClave());
         decision.setOfertaOrigen(unidad.getOfertada());
         decision.setOfertaEvaluadaV2(unidad.getOfertada());
         decision.setSeleccionableOrigen(unidad.getSeleccionableOrigen());

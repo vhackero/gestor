@@ -307,13 +307,27 @@ public class ExpedienteAlumnoBean extends BaseBean {
 		return carga == null ? "Por determinar" : carga + " UD";
 	}
 
-	public int getUnidadesPrioritariasOrientacionCurricularV2() {
-		int total = 0;
-		if (resumenOrientacionCurricularV2 == null) return total;
-		for (DecisionUnidadCurricularV2DTO decision : resumenOrientacionCurricularV2.getDecisiones()) {
-			if (decision != null && Boolean.TRUE.equals(decision.getPrioritaria())) total++;
+	/**
+	 * Resumen académico del Hub. Con resultado V2 (fuente única) muestra UD
+	 * acreditadas contra el total del plan; sin V2 conserva las UD cursadas.
+	 */
+	public String getUnidadesResumenHub() {
+		if (isResumenOrientacionCurricularV2Disponible()) {
+			return getAprobadasResumenHistorialV2() + " de " + getTotalUnidadesResumenHistorialV2();
 		}
-		return total;
+		return String.valueOf(getTotalUnidadesDidacticasTrayectoria());
+	}
+
+	/** UD distintas por clave del plan: la misma UD publicada en B1 y B2 cuenta una vez. */
+	public int getUnidadesPrioritariasOrientacionCurricularV2() {
+		if (resumenOrientacionCurricularV2 == null) return 0;
+		LinkedHashSet<String> identidades = new LinkedHashSet<String>();
+		for (DecisionUnidadCurricularV2DTO decision : resumenOrientacionCurricularV2.getDecisiones()) {
+			if (decision == null || !Boolean.TRUE.equals(decision.getPrioritaria())) continue;
+			identidades.add(ObjectUtils.isNullOrEmpty(decision.getClave())
+					? "ID:" + decision.getIdPrograma() : "CLAVE:" + decision.getClave().trim().toUpperCase());
+		}
+		return identidades.size();
 	}
 
 	public List<String> getTemasOrientacionCurricularV2() {
