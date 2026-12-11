@@ -102,6 +102,24 @@ public class AsistenteCurricularV2ResultadoAdapterTest {
 	}
 
 	@Test
+	public void bloque16PrioritariasNoMarcaNiPermiteSeleccionarUnaUdConOportunidadesAgotadas() {
+		TablaCurricularAsistidaBean.FilaAsistidaDTO fila = new TablaCurricularAsistidaBean.FilaAsistidaDTO();
+		fila.setPrioritaria(Boolean.TRUE);
+		fila.setSeleccionable(Boolean.TRUE);
+		DecisionUnidadCurricularV2DTO decision = new DecisionUnidadCurricularV2DTO();
+		decision.setHabilitada(Boolean.FALSE);
+		decision.setPrioritaria(Boolean.TRUE);
+		decision.getMotivos().add(CodigoMotivoCurricularV2.LIMITE_INTENTOS);
+
+		new AsistenteCurricularV2ResultadoAdapter().aplicar(fila, decision);
+
+		assertFalse(fila.getPrioritaria());
+		assertFalse(fila.getSeleccionable());
+		assertTrue(fila.getBloqueada());
+		assertEquals(fila.getMotivoPrincipal(), "Oportunidades agotadas: se canaliza a la DAEAE (RN 1.4).");
+	}
+
+	@Test
 	public void d15UsaSingularYPluralEnLosMensajesDeUnidades() {
 		assertEquals(TablaCurricularAsistidaBean.describirUnidades(0), "0 unidades didácticas");
 		assertEquals(TablaCurricularAsistidaBean.describirUnidades(1), "1 unidad didáctica");

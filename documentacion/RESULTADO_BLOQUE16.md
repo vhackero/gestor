@@ -524,6 +524,37 @@ cd codigoFuente/gestorWeb && mvn -q clean test
 | `basegestor` | `EXIT=0` | `Tests run: 928, Failures: 0, Errors: 0, Skipped: 3` |
 | `gestorWeb` | `EXIT=0` | `Tests run: 157, Failures: 0, Errors: 0, Skipped: 1` |
 
+## 16-2 - UD prioritarias
+
+**Estado:** Corregido con texto por omisión.
+
+La tarjeta de reprobadas pendientes muestra un aviso cuando existen cuatro o
+más adeudos vigentes: la siguiente carga se limita a UD de regularización y el
+enlace AJAX abre la pestaña Simulador sin navegar fuera de la consulta. El
+texto se adapta a tercera persona para gestor.
+
+Una UD con `LIMITE_INTENTOS` deja de presentarse como prioritaria o
+seleccionable. Se conserva en la tarjeta de oportunidades con el estado:
+`Oportunidades agotadas: se canaliza a la DAEAE (RN 1.4)`. La decisión proviene
+del resultado V2, no del conteo visual de intentos.
+
+| Prueba | Criterio |
+|---|---|
+| `AsistenteCurricularV2ResultadoAdapterTest#bloque16PrioritariasNoMarcaNiPermiteSeleccionarUnaUdConOportunidadesAgotadas` | Una decisión V2 con `LIMITE_INTENTOS` desactiva prioridad y selección, y muestra la canalización institucional. |
+| `TablaCurricularAsistidaBloque10CTest#vistaConservaTextosAprobadosDelBloque10C` | La ruta XHTML contiene el aviso de RN 6.4 y la acción que abre el Simulador. |
+
+### Regresión 16-2
+
+```bash
+cd codigoFuente/basegestor && mvn -q clean install
+cd codigoFuente/gestorWeb && mvn -q clean test
+```
+
+| Módulo | Resultado Maven | Surefire literal |
+|---|---|---|
+| `basegestor` | `EXIT=0` | `Tests run: 928, Failures: 0, Errors: 0, Skipped: 3` |
+| `gestorWeb` | `EXIT=0` | `Tests run: 158, Failures: 0, Errors: 0, Skipped: 1` |
+
 ## 16-R3 - RN 6.4 en Motor V2, Simulador y Validación
 
 **Estado:** Corregido. La regla se resuelve en el Motor V2 y se conserva en la
@@ -593,4 +624,5 @@ cd codigoFuente/gestorWeb && mvn -q clean test
 | 0 / N4 | Fuente única de cifras y contador de adeudos del Mapa | El conteo incluía indisponibilidad de la malla | Resumen V2 normalizado y pruebas 16-0 | Corregido |
 | R3 | RN v128 / N3 | Ruta RN 6.4 en Motor, Simulador y Validación | La presentación podía anteponer seriación a la causa de rezago severo | Pruebas y evidencia 16-R3 indicadas arriba | Corregido |
 | 1a-1e | Prioridades | Situación académica | Indicadores de plazo y narrativa técnica dificultaban la lectura de la trayectoria | Prueba de bean/XHTML 16-1 indicada arriba | Corregido con texto por omisión (pendiente D1/D2) |
-| R4-R7, 2f/A6, 3a-3c, 4a-4h/A3, 5a-5h/A1/A4/A5, 6, N6/N7/B1/B2/A9 | Prioridades y Mapa | Pendiente | Requiere ejecución posterior en el orden indicado | No iniciado en este commit | Pendiente |
+| 2f, A6 | Prioridades | UD prioritarias | Faltaba explicar la restricción de cuatro adeudos y se priorizaba una UD con oportunidades agotadas | Pruebas 16-2 indicadas arriba | Corregido con texto por omisión |
+| R4-R7, 3a-3c, 4a-4h/A3, 5a-5h/A1/A4/A5, 6, N6/N7/B1/B2/A9 | Prioridades y Mapa | Pendiente | Requiere ejecución posterior en el orden indicado | No iniciado en este commit | Pendiente |

@@ -97,6 +97,9 @@ public class TablaCurricularAsistidaBloque10CTest {
         assertTrue(bean.contains("El semestre autorizado, la vigencia y la reincorporación se consultan en tu historial o con la instancia académica correspondiente."));
         assertTrue(bean.contains("Mientras no acredites una unidad didáctica antecedente, no podrás inscribir las unidades didácticas que dependen de ella."));
         assertTrue(bean.contains("Reincorporarte de forma continua te ayuda a concluir tu plan de estudios dentro del plazo máximo."));
+		assertTrue(vista.contains("mostrarAvisoRegularizacionPrioritarias"));
+		assertTrue(vista.contains("abrirSimuladorDesdePrioritarias"));
+		assertTrue(bean.contains("Oportunidades agotadas: se canaliza a la DAEAE (RN 1.4)"));
     }
 
     private TablaCurricularAsistidaBean beanConContexto(AsistenteInscripcionContextoDTO contexto) throws Exception {

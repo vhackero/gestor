@@ -4911,7 +4911,19 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         // La regularización debe usar el contexto curricular completo, no sólo
         // las filas que la vista agrupó por semestre. Así una reprobada sin
         // oferta o sin ubicación visual completa sigue siendo visible.
+        return filtrarFilasReprobadasPrioritarias(obtenerFilasContextoParaRegularizacion()).stream()
+                .filter(fila -> !tieneOportunidadesAgotadasV2(fila))
+                .collect(Collectors.toList());
+    }
+
+    private List<FilaAsistidaDTO> getFilasReprobadasParaOportunidades() {
         return filtrarFilasReprobadasPrioritarias(obtenerFilasContextoParaRegularizacion());
+    }
+
+    private boolean tieneOportunidadesAgotadasV2(FilaAsistidaDTO fila) {
+        if (fila == null || fila.getUdId() == null) return false;
+        DecisionUnidadCurricularV2DTO decision = decisionesV2PorPrograma.get(fila.getUdId());
+        return decision != null && decision.getMotivos().contains(CodigoMotivoCurricularV2.LIMITE_INTENTOS);
     }
 
     private List<FilaAsistidaDTO> obtenerFilasContextoParaRegularizacion() {
@@ -5175,7 +5187,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         oportunidadesAcreditacionPrioritarias = new LinkedHashMap<String, OportunidadAcreditacionDTO>();
         Set<Long> programasEnCurso = obtenerProgramasConInscripcionVigente();
         Map<String, List<EventoConstanciaDTO>> eventosPorClave = obtenerEventosHistorialPorClave();
-        for (FilaAsistidaDTO fila : getFilasReprobadasPrioritarias()) {
+        for (FilaAsistidaDTO fila : getFilasReprobadasParaOportunidades()) {
             if (fila == null || fila.getUdId() == null) continue;
             List<EventoConstanciaDTO> eventos = eventosPorClave.get(normalizaClaveCurricular(fila.getClave()));
             int cerradosComputables = contarEventosComputables(eventos);
@@ -5828,6 +5840,9 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     }
 
     public String getSituacionOportunidadesFilaPrioritaria(FilaAsistidaDTO fila) {
+		if (tieneOportunidadesAgotadasV2(fila)) {
+			return "Oportunidades agotadas: se canaliza a la DAEAE (RN 1.4)";
+		}
         OportunidadAcreditacionDTO oportunidad = obtenerOportunidadesAcreditacionPrioritarias()
                 .get(claveUnicaFilaPrioritaria(fila));
         if (oportunidad == null) return situacionOportunidadesNoDisponible();
@@ -5859,6 +5874,21 @@ public class TablaCurricularAsistidaBean extends BaseBean {
 
     static String situacionOportunidadesNoDisponible() {
         return "Cómputo de oportunidades no disponible";
+    }
+
+    public boolean isMostrarAvisoRegularizacionPrioritarias() {
+        return resultadoEvaluacionV2 != null && resultadoEvaluacionV2.getAdeudosVigentes() != null
+                && resultadoEvaluacionV2.getAdeudosVigentes().intValue() >= 4;
+    }
+
+    public String getAvisoRegularizacionPrioritarias() {
+        return vistaGestor
+                ? "Con 4 o más UD reprobadas vigentes, la carga para la próxima inscripción del estudiante se limitará a inscribir UD para regularizar."
+                : "Con 4 o más UD reprobadas vigentes, la carga para tu próxima inscripción se limitará a solo inscribir UD para regularizar.";
+    }
+
+    public void abrirSimuladorDesdePrioritarias() {
+        indicePestanaActiva = getIndicePestanaSimulador();
     }
 
     public int getUnidadesDisponiblesParaRegistrarSituacion() {

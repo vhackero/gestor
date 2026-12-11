@@ -2278,6 +2278,9 @@
                                                 <ui:fragment rendered="#{empty tablaCurricularAsistidaBean.filasReprobadasPrioritarias}"><div class="prioridad-vacia">No se identifican adeudos vigentes por reprobación en la consulta disponible.</div></ui:fragment>
                                             </div>
                                             <div class="prioridad-nota">#{tablaCurricularAsistidaBean.notaReprobadasPrioritarias}</div>
+                                            <ui:fragment rendered="#{tablaCurricularAsistidaBean.mostrarAvisoRegularizacionPrioritarias}">
+                                                <div class="prioridad-nota" style="margin-top:10px; border-left:4px solid #d89a1d; padding-left:10px;"><strong>#{tablaCurricularAsistidaBean.avisoRegularizacionPrioritarias}</strong> <p:commandLink value="#{tablaCurricularAsistidaBean.vistaGestor ? 'Revisar en el Simulador.' : 'Revisa en el Simulador si las UD pendientes están disponibles.'}" actionListener="#{tablaCurricularAsistidaBean.abrirSimuladorDesdePrioritarias}" process="@this" update="@form" oncomplete="if (PF('asistenteTabsWidget')) { PF('asistenteTabsWidget').select(#{tablaCurricularAsistidaBean.indicePestanaSimulador}); }" /></div>
+                                            </ui:fragment>
                                         </div>
                                         <div class="prioridad-card">
                                             <h3>Oportunidades de acreditación</h3>

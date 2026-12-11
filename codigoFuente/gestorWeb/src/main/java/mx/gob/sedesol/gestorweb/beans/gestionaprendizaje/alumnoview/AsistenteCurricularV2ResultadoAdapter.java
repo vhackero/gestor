@@ -18,6 +18,18 @@ public class AsistenteCurricularV2ResultadoAdapter {
 
 	public void aplicar(FilaAsistidaDTO fila, DecisionUnidadCurricularV2DTO decision, boolean vistaGestor) {
 		if (fila == null || decision == null) return;
+		if (decision.getMotivos().contains(CodigoMotivoCurricularV2.LIMITE_INTENTOS)) {
+			fila.setBloqueada(Boolean.TRUE);
+			fila.setSeleccionable(Boolean.FALSE);
+			fila.setPrioritaria(Boolean.FALSE);
+			fila.setRecomendada(Boolean.FALSE);
+			fila.setPrioridad("REQUIERE_REVISION");
+			fila.setMotivoPrincipal("Oportunidades agotadas: se canaliza a la DAEAE (RN 1.4).");
+			fila.setAccionSugerida("Consulta la orientación institucional para revisar tu caso.");
+			fila.getMotivos().clear();
+			fila.getMotivos().add(crearMotivo("RN_1_4", "RESTRICCION", fila.getMotivoPrincipal(), true));
+			return;
+		}
 		// Una UD ya inscrita no es una candidata de selección. Su resultado
 		// pendiente prevalece sobre restricciones de una carga futura.
 		if ("EN_CURSO".equalsIgnoreCase(fila.getEstatusPeriodo())
