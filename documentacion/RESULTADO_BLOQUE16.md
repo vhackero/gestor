@@ -2379,6 +2379,33 @@ Comprobación con datos reales (solo lectura, ruta `simularSombra`):
   estudiante» como acción de optativas nuevas del semestre de referencia: la
   causa es esa.
 
+## Ajuste previo al tag (validación de e45df462)
+
+**Estado:** Cerrado con commit; pendiente de validación en pantalla.
+
+`e45df462` validado en pantalla (11-12-2026):
+
+- prueba C y prueba B;
+- QA-F en vistas gestor y estudiante;
+- AV-03-02;
+- sin la etiqueta «INFORMACION»;
+- sin el aviso de PRINVEST.
+
+| # | Dónde | Antes | Después |
+|---|---|---|---|
+| 1 | Asistente virtual, «Simular carga» | Texto fijo: «Utiliza el simulador para integrar primero tus unidades didácticas no acreditadas, si no se ofertan, puedes registrar optativas…» (falso con RN 6.4) | Por caso, con los adeudos V2 (RN 6.4 > reincorporación > 1–3 adeudos > seriación > carga ordinaria). Con RN 6.4: «Integra primero tus UD reprobadas con oferta y tus obligatorias de semestres anteriores; no puedes inscribir UD nuevas mientras tengas 4 o más reprobadas.» Con 1–3 adeudos: «Integra primero tus UD reprobadas con oferta; si no se ofertan, puedes completar tu carga con obligatorias no seriadas u optativas elegibles.», más la condición RN 6.1 si aplica. Sin adeudos: «…proyectar tus UD del próximo periodo {periodo} con una carga equilibrada, sin exceder {n} UD.» Cada caso tiene versión gestor en 3.ª persona. |
+| 1 | Asistente virtual, «Confirmar selección» | Textos fijos por escenario local (seriación antes que adeudos) | Por caso. Con RN 6.4: «Confirma que tu selección incluya solo UD de regularización…». Con 1–3 adeudos: «…incluya primero tus UD reprobadas con oferta, sin exceder {n} UD.», más la condición RN 6.1. Versión gestor en 3.ª persona. |
+| 1 | Asistente virtual, «¿Qué debo elegir?» | La lista de regularización comparaba la etiqueta exacta «Regularización»; con las etiquetas actuales quedaba vacía y omitía las reprobadas | Usa las etiquetas vigentes (incluye prioritarias V2), por clave y con lista natural; agrega la condición RN 6.1 cuando aplica. Con RN 6.4 ya usaba el texto N3. |
+| 1 | Asistente virtual, «Validar seriación» / «Paquete de evidencia» / panel «Escalar caso» | Regla de respaldo cruda: «RN-4.2 d: semestre de referencia=5 (criterio=REFERENCIA_6_9)» | «RN 4.2 d: semestre de referencia 5.º (RN 6.9).» La respuesta principal sigue siendo la regla dominante V2. |
+| 2 | Simulador, detalle de la UD (ícono del ojo) | El motivo salía dos veces (título en negritas y la misma descripción) | Si título y descripción son iguales, solo se muestra la descripción. |
+
+| Prueba | Criterio |
+|---|---|
+| `AsistenteVirtualAccionesPorCasoTest` (3) | «Simular carga» y «Confirmar selección» con 4, 2 y 0 adeudos, estudiante y gestor; la vista no repite el motivo. |
+| `BarridoTextosVisiblesTest` (ampliada) | Recorre además las respuestas de cada acción del Asistente virtual (salvo el Mensaje sugerido) en los tres perfiles y las dos vistas. Al ampliarla encontró la regla cruda del respaldo del Paquete de evidencia (corregida). |
+
+**Regresión** (mismo árbol del commit): basegestor `Tests run: 955, Failures: 0, Errors: 0, Skipped: 0`; gestorWeb `Tests run: 214, Failures: 0, Errors: 0, Skipped: 0`.
+
 ## Tabla de estado del Bloque 16 (única; al 11-12-2026)
 
 Estados: **Corregido** (validado en pantalla por el usuario) · **Cerrado,
@@ -2419,7 +2446,8 @@ dato** · **Pendiente**.
 | Hallazgo 3: BAIDOCUM B1 desmarcable con RN 6.4; B2 al desmarcar | `913560e9` | Corregido (validado 11-12-2026: QA-F desmarca B1 y elige B2) |
 | Hallazgo 4: Recomendación de GISTIT03 con GISTIT02 | `9b507434` | Corregido (validado 11-12-2026) |
 | Hallazgo 5: acción de UD de 5.º condicionadas | `2944175d` | Cerrado, pendiente de pantalla (REG-06-02); redacción final en el barrido |
-| Barrido final de redacción (liberación sin R4/R6) | este commit | Cerrado, pendiente de pantalla (QA-F, REG-06-02, AV-01-01; vistas estudiante y gestor) |
+| Barrido final de redacción (liberación sin R4/R6) | `e45df462` | Corregido (validado 11-12-2026: C, B, QA-F gestor/estudiante, AV-03-02, sin «INFORMACION», sin aviso de PRINVEST) |
+| Ajuste previo al tag: Asistente virtual por caso; motivo sin repetir | este commit | Cerrado, pendiente de pantalla |
 | RN 6.1 en Proyección | `3fed92db` | Corregido (validado 11-12-2026: AV-03-02, tres tarjetas) |
 | Preselección desmarcable con 6.4; orden de reprobadas | `a77a1e33` | Orden: Corregido. Desmarcable: obligatorias de 3.º Corregido; BAIDOCUM B1 → hallazgo 3 |
 | R5 (RN 7.1.1) | `cc973109` | Corregido (prueba D de optativas, REG-06-02) |

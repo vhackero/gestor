@@ -151,6 +151,16 @@ public class BarridoTextosVisiblesTest {
                 revisar(fuente + " motivo", bean.textoVisible(mv.getMensajeDetallado()), gestor);
             }
         }
+        // Asistente virtual: respuestas de cada acción (estudiante y gestor), salvo el Mensaje sugerido.
+        for (String accion : Arrays.asList("¿Qué debo elegir?", "Validar seriación", "Simular carga", "Confirmar selección",
+                "Preparar próximo período", "Resumen técnico", "Regla aplicada", "Paquete de evidencia")) {
+            try {
+                bean.seleccionarAccionPanel(accion);
+                revisar(vista + " Asistente virtual «" + accion + "»", bean.getRespuestaAccionPanel(), gestor);
+            } catch (RuntimeException e) {
+                hallazgos.add("error al construir «" + accion + "» en " + vista + ": " + e);
+            }
+        }
         // Mensajes de validación de las reglas reales (RN 6.1.2, RN 7.1) y de carga.
         ResultadoSimulacionDTO resultado = new ResultadoSimulacionDTO();
         resultado.setValida(Boolean.FALSE);
@@ -249,6 +259,8 @@ public class BarridoTextosVisiblesTest {
         contexto.setUnidades(unidades);
         contexto.setUnidadesMapaPlan(unidades);
         contexto.setCargaMaxima(Integer.valueOf("REGULAR".equals(perfil) ? 8 : 6));
+        contexto.setEstadoOperativoSimulador("INSCRIPCION_REINSCRIPCION_OPERATIVA");
+        contexto.setPeriodoActivo("2027-1");
         contexto.setSemestreAInscribir(v2.getSemestreReferencia());
         contexto.getReglasActivas().add("RN-4.2 d: semestre de referencia=" + v2.getSemestreReferencia() + " (criterio=REFERENCIA_6_9)");
         EscenarioCargaDTO escenario = new EscenarioCargaDTO();

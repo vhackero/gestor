@@ -3880,11 +3880,12 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         return base + " de " + IdentidadCurricularV2Util.unir(semestres) + (semestres.size() == 1 ? " semestre" : " semestres");
     }
 
-    private List<String> clavesPreseleccionadas(String prioridad) {
+    /** Preseleccionadas de regularización con las etiquetas actuales (P-7 y prioritarias V2), por clave. */
+    private List<String> clavesPreseleccionadasRegularizacion() {
         List<String> claves = new ArrayList<String>();
         for (FilaAsistidaDTO fila : obtenerFilasPlanas()) {
-            if (fila != null && Boolean.TRUE.equals(fila.getPreseleccionada())
-                    && prioridad.equalsIgnoreCase(fila.getPrioridad()) && !StringUtils.isBlank(fila.getClave())) {
+            if (fila != null && Boolean.TRUE.equals(fila.getPreseleccionada()) && esFilaRegularizacionPropia(fila)
+                    && !StringUtils.isBlank(fila.getClave()) && !claves.contains(fila.getClave())) {
                 claves.add(fila.getClave());
             }
         }
@@ -4192,12 +4193,12 @@ public class TablaCurricularAsistidaBean extends BaseBean {
                         ? "El estudiante tiene 4 o más unidades reprobadas. En este periodo solo puede inscribir unidades para regularizarse: reprobadas, pendientes por baja y obligatorias de semestres anteriores."
                         : "Tienes 4 o más unidades reprobadas. En este periodo solo puedes inscribir unidades para regularizarte: reprobadas, pendientes por baja y obligatorias de semestres anteriores.";
             }
-            List<String> regularizacion = clavesPreseleccionadas("Regularización");
+            List<String> regularizacion = clavesPreseleccionadasRegularizacion();
             StringBuilder respuesta = new StringBuilder();
             if (!regularizacion.isEmpty()) {
                 respuesta.append(vistaGestor ? "Primero se preseleccionan las UD del estudiante por regularizar ("
                         : "Primero se preseleccionan tus UD por regularizar (")
-                        .append(StringUtils.join(regularizacion, ", ")).append(") y después ");
+                        .append(IdentidadCurricularV2Util.unir(regularizacion)).append(") y después ");
             } else {
                 respuesta.append(vistaGestor ? "Se preseleccionan primero " : "Primero se preseleccionan ");
             }
@@ -4205,7 +4206,8 @@ public class TablaCurricularAsistidaBean extends BaseBean {
                     .append(contexto.getSemestreAInscribir()).append(vistaGestor ? ", hasta " : ".º semestre ofertadas, hasta ")
                     .append(getCargaMaximaPanel()).append(" UD. ")
                     .append(vistaGestor ? "La selección puede ajustarse; también puede incluir UD posteriores si cumple sus requisitos y hay espacio."
-                            : "Puedes cambiar la selección; también puedes elegir UD posteriores si cumples sus requisitos y tienes espacio.");
+                            : "Puedes cambiar la selección; también puedes elegir UD posteriores si cumples sus requisitos y tienes espacio.")
+                    .append(condicionRn61Orientacion());
             return respuesta.toString();
         }
         switch (resolverEscenarioRiesgoPanel()) {
@@ -4251,17 +4253,56 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         return texto.toString();
     }
 
+    /**
+     * Escenario del Asistente virtual con datos V2 (no con la regla local de seriación):
+     * RN 6.4 > reincorporación > 1–3 adeudos > seriación > carga ordinaria.
+     */
+    String escenarioOrientacionV2() {
+        int adeudos = getAdeudosVigentesParaAlertaV16();
+        if (adeudos >= 4) return "RN64";
+        if (isEscenarioBajaTemporalOParcial()) return "BAJA";
+        if (adeudos > 0) return "ADEUDOS";
+        if (getConteoSeriacionPanel() > 0) return "SERIACION";
+        return "REGULAR";
+    }
+
+    private String sinExcederCarga() {
+        return getCargaMaximaPanel() > 0 ? ", sin exceder " + getCargaMaximaPanel() + " UD" : "";
+    }
+
+    /** RN 6.1 condicionado: condición para UD de 5.º, o vacío si no aplica. */
+    private String condicionRn61Orientacion() {
+        String condicion = getTextoCondicionRn61();
+        return condicion == null ? "" : " " + condicion;
+    }
+
+    /** "Simular carga" / "Preparar próximo período", construido por caso. */
     private String construirRespuestaPreparacionPeriodo() {
         String periodo = getPeriodoReinscripcionObjetivo();
-        switch (resolverEscenarioRiesgoPanel()) {
-        case "REGULAR":
-            return "Tu trayectoria se mantiene regular. Utiliza el simulador para proyectar tus unidades didácticas del próximo periodo " + periodo + ", asegurando una distribución equilibrada de tu carga académica.";
-        case "SERIACION":
-            return "El simulador reflejará únicamente las unidades didácticas disponibles que no requieran la seriación pendiente. Si la unidad didáctica antecedente no se oferta, puedes simular la carga con unidades didácticas optativas disponibles.";
+        switch (escenarioOrientacionV2()) {
+        case "RN64":
+            return vistaGestor
+                    ? "El estudiante debe integrar primero sus UD reprobadas con oferta y sus obligatorias de semestres anteriores; no puede inscribir UD nuevas mientras tenga 4 o más reprobadas."
+                    : "Integra primero tus UD reprobadas con oferta y tus obligatorias de semestres anteriores; no puedes inscribir UD nuevas mientras tengas 4 o más reprobadas.";
+        case "ADEUDOS":
+            return (vistaGestor
+                    ? "El estudiante debe integrar primero sus UD reprobadas con oferta; si no se ofertan, puede completar su carga con obligatorias no seriadas u optativas elegibles."
+                    : "Integra primero tus UD reprobadas con oferta; si no se ofertan, puedes completar tu carga con obligatorias no seriadas u optativas elegibles.")
+                    + condicionRn61Orientacion();
         case "BAJA":
-            return "Proyecta una carga académica de acuerdo con tu disponibilidad para asegurar una reincorporación continua.";
+            return vistaGestor
+                    ? "Se sugiere proyectar una carga académica acorde con la disponibilidad del estudiante para asegurar una reincorporación continua."
+                    : "Proyecta una carga académica de acuerdo con tu disponibilidad para asegurar una reincorporación continua.";
+        case "SERIACION":
+            return vistaGestor
+                    ? "El simulador refleja solo las UD disponibles que no requieren la seriación pendiente. Si la UD antecedente no se oferta, la carga puede simularse con optativas disponibles."
+                    : "El simulador refleja solo las UD disponibles que no requieren la seriación pendiente. Si la UD antecedente no se oferta, puedes simular la carga con optativas disponibles.";
         default:
-            return "Utiliza el simulador para integrar primero tus unidades didácticas no acreditadas, si no se ofertan, puedes registrar optativas. Considera que acumular unidades didácticas pendientes puede limitar la selección de unidades didácticas en periodos posteriores.";
+            return vistaGestor
+                    ? "La trayectoria del estudiante se mantiene regular. El simulador permite proyectar sus UD del próximo periodo " + periodo
+                            + " con una carga equilibrada" + sinExcederCarga() + "."
+                    : "Tu trayectoria se mantiene regular. Utiliza el simulador para proyectar tus UD del próximo periodo " + periodo
+                            + " con una carga equilibrada" + sinExcederCarga() + ".";
         }
     }
 
@@ -4289,16 +4330,30 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         }
     }
 
+    /** "Confirmar selección", construido por caso. */
     private String construirRespuestaConfirmacionSeleccion() {
-        switch (resolverEscenarioRiesgoPanel()) {
-        case "REGULAR":
-            return "Verifica que la carga proyectada cumpla con los créditos del periodo activo. Al estar al corriente, tu selección asegura el cumplimiento en tiempo y forma de tu Programa educativo.";
+        switch (escenarioOrientacionV2()) {
+        case "RN64":
+            return vistaGestor
+                    ? "Se confirma que la selección del estudiante incluya solo UD de regularización: sus reprobadas con oferta y sus obligatorias de semestres anteriores."
+                    : "Confirma que tu selección incluya solo UD de regularización: tus reprobadas con oferta y tus obligatorias de semestres anteriores.";
+        case "ADEUDOS":
+            return (vistaGestor
+                    ? "Se confirma que la selección del estudiante incluya primero sus UD reprobadas con oferta" + sinExcederCarga() + "."
+                    : "Confirma que tu selección incluya primero tus UD reprobadas con oferta" + sinExcederCarga() + ".")
+                    + condicionRn61Orientacion();
         case "SERIACION":
-            return "Valida que hayas incluido la unidad didáctica seriada pendiente. Acreditar esta unidad didáctica te permitirá avanzar en tu trayectoria.";
+            return vistaGestor
+                    ? "Se valida que la selección del estudiante incluya la UD seriada pendiente; acreditarla le permitirá avanzar en su trayectoria."
+                    : "Valida que hayas incluido la UD seriada pendiente; acreditarla te permitirá avanzar en tu trayectoria.";
         case "BAJA":
-            return "Valida que hayas incluido las unidades didácticas pendientes por reincorporación. Acreditarlas te permitirá avanzar en tu trayectoria.";
+            return vistaGestor
+                    ? "Se valida que la selección del estudiante incluya las UD pendientes por reincorporación; acreditarlas le permitirá avanzar en su trayectoria."
+                    : "Valida que hayas incluido las UD pendientes por reincorporación; acreditarlas te permitirá avanzar en tu trayectoria.";
         default:
-            return "Confirma que tu selección priorice las unidades didácticas pendientes por regularizar.";
+            return vistaGestor
+                    ? "Se verifica que la carga proyectada del estudiante cumpla con los créditos del periodo" + sinExcederCarga() + "."
+                    : "Verifica que tu carga proyectada cumpla con los créditos del periodo" + sinExcederCarga() + ".";
         }
     }
 
@@ -7378,7 +7433,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
 
     private String obtenerCodigoReglaAplicada() {
         if (contexto != null && contexto.getReglasActivas() != null && !contexto.getReglasActivas().isEmpty()) {
-            return contexto.getReglasActivas().get(0);
+            return reglaActivaVisible(contexto.getReglasActivas().get(0));
         }
         return "Cupo y carga máxima";
     }

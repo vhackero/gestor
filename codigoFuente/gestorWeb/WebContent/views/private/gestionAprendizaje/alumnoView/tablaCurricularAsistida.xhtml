@@ -2728,8 +2728,10 @@
                                                                                 <ul>
                                                                                     <ui:repeat value="#{fila.motivos}" var="motivo">
                                                                                         <li>
-                                                                                            <strong>#{tablaCurricularAsistidaBean.textoVisible(motivo.mensajeCorto)}</strong>
-                                                                                            <br />
+                                                                                            <ui:fragment rendered="#{not empty motivo.mensajeCorto and motivo.mensajeCorto ne motivo.mensajeDetallado}">
+                                                                                                <strong>#{tablaCurricularAsistidaBean.textoVisible(motivo.mensajeCorto)}</strong>
+                                                                                                <br />
+                                                                                            </ui:fragment>
                                                                                             #{tablaCurricularAsistidaBean.textoVisible(motivo.mensajeDetallado)}
                                                                                             <ui:fragment rendered="#{not empty motivo.accionSugerida}">
                                                                                                 <br />
