@@ -2406,6 +2406,127 @@ Comprobación con datos reales (solo lectura, ruta `simularSombra`):
 
 **Regresión** (mismo árbol del commit): basegestor `Tests run: 955, Failures: 0, Errors: 0, Skipped: 0`; gestorWeb `Tests run: 214, Failures: 0, Errors: 0, Skipped: 0`.
 
+## Integración con sandbox (origin/sandbox e494d9ce)
+
+**Estado:** Merge local `a35a1b37`. **Sin tag ni push**: los 19 controles no coinciden con la línea base (condición 5 no cumplida). Se requiere coordinar con Inscripción.
+
+### Cambio de ambiente (informativo)
+
+- **BD local:** MySQL 5.7.42 → **8.0.45** (Docker), misma base y usuario, igual que desarrollo y producción.
+  - Collation `utf8mb4_0900_ai_ci` (NO PAD).
+  - `sql_mode` agrega `ONLY_FULL_GROUP_BY` a `STRICT_TRANS_TABLES`.
+- **Datos:** dump productivo. Para pruebas, solo en local, se abrió la ventana 2027-1. No se lleva a scripts ni al repositorio.
+- **Driver JDBC del módulo `com.mysql` de WildFly:** 5.1.23 → 5.1.49.
+- **Arnés de solo lectura (fuera del repo):**
+  - usa el driver 5.1.49;
+  - usa `sessionVariables=transaction_read_only=1`, porque MySQL 8 eliminó `tx_read_only`.
+  - Esto no afecta el código de la aplicación.
+
+### 1. Línea base en MySQL 8 (b623d85d, solo lectura)
+
+| Control | Resultado |
+|---|---|
+| 19 controles: cifras, preselección, referencia y reprobaciones históricas | Idénticos a la corrida en 5.7. Única diferencia: la columna `REPROB_HIST`, que el arnés agregó después; sus valores coinciden con los registrados (REG-06-02 = 22). |
+| Detalle: escenarios, seriación, RN 6.1, pendientes, simulación (668 líneas) | Dos corridas iguales; sin efecto de orden sin `ORDER BY`. |
+| Diferencias por datos (dump más reciente) | Ninguna |
+| Diferencias por MySQL 8 (`sql_mode`, NO PAD, orden) | Ninguna |
+| Variables de los casos | Los 29 ids existen en el dump. Las de QA-A, QA-B, QA-C y QA-E se recuperaron de sesiones anteriores y se agregaron al archivo de variables. |
+
+### 2. Reporte previo al merge
+
+**a. `git diff --stat 9446d4a4..origin/sandbox`:** 18 archivos, +3236/−71.
+
+- Archivos de Asistente, Mapa, Historial, Hub, Motor V2 o sus xhtml: **ninguno**.
+- Archivos que tocaron las dos ramas: `InscripcionRepository.java` e `InscripcionFacadeImpl.java`.
+
+| Archivo de sandbox | Dueño |
+|---|---|
+| `EvaluacionInscripcionRepository`, `OptativasAdicionalesRepository`, `ControlAvanceInscripcion`, `EstadoAcademicoDTO`, `InscripcionContextoDTO`, `InscripcionFacade` | Inscripción |
+| `InscripcionRepository` (+1 línea), `InscripcionFacadeImpl` | Compartidos: Inscripción, más nuestra ruta de consulta |
+| `inscripcion.xhtml`, `inscripcionManual.xhtml`, `InscripcionBean`, `InscripcionManualBean` | Inscripción |
+| `AuthSuccessHandler`, `VistaInicialLogin`, `ParametroSistemaBean`, `ParametrosSistema.xhtml` | Plataforma (login y parámetros) |
+| `R101_validacion_cambios_rn_inscripcion.sql`, `actualizacion_claves_pe2024.sql` | Inscripción y BD; no se ejecutaron |
+
+**b. 2e82becb, semestre de referencia.**
+
+- El algoritmo coincide con RN 6.9 y con `SemestreReferenciaV2`: mayor semestre de obligatoria con inscripción formal + 1, con tope en el mapa y exclusiones por baja temporal completa e interbloque.
+- En MySQL 8 la consulta de 7c065eac, que fallaba en 5.7, ya corre sin ajuste.
+
+Con datos reales, solo lectura:
+
+| Caso | Motor V2 (RN 6.9) | Inscripción en sandbox | Inscripción en b623d85d |
+|---|---|---|---|
+| QA-F | 5 | sin referencia («periodo académico no comprobado») | 5 |
+| REG-06-02 | 3 | 3 | 7 |
+| REG-04-02 | 5 | sin referencia (mismo motivo) | 7 |
+| AV-03-02 | 5 | sin referencia (mismo motivo) | 7 |
+| REG-10-02 | 7 | sin referencia (mismo motivo) | 7 |
+
+En los cuatro casos sin referencia hay una inscripción cuyo evento no existe en `tbl_eventos`. El `groupbase` de esa inscripción termina en código de periodo `…-2403-…` (tres casos) o `…-2401-…` (uno). No se modificó su código: se reporta para coordinar.
+
+**c. 50c2544a.** Toca solo `alumnoView/inscripcion.xhtml`, la pantalla de Inscripción: quita «Semestre de referencia: N». El texto N1 del Asistente y del Mapa sigue en `tablaCurricularAsistida.xhtml` y `mallaCurricularAlumno.xhtml`. **No detiene el merge.**
+
+**d. caa84f88.**
+
+- Cambia `AuthSuccessHandler`: después del login envía `302` con `Location` relativa al contexto, en vez de `DefaultRedirectStrategy`.
+- Cubre la entrada al sistema.
+- Nuestras pantallas (Hub, Historial, Mapa, Asistente) ya usaban navegación relativa (pendiente 14-7, cerrado), así que no requieren nada adicional.
+
+**e. Push fast-forward.** `origin/feature/integracion-ajustes-motor-v2-sandbox-20261206` = `b623d85d`, ancestro de HEAD: **sí**.
+
+### 3. Merge y conflictos
+
+- Comando: `git merge --no-ff origin/sandbox` → commit `a35a1b37`, padres `b623d85d` y `e494d9ce`.
+- `InscripcionRepository.java` se mezcló sin conflicto y conserva `obtenerImpedimentosAvanceV2`.
+- Los 4 archivos sin rastrear de `documentacion/` no se agregaron.
+
+`InscripcionFacadeImpl.java`, 3 bloques:
+
+| Bloque | Motor V2 (HEAD) | Inscripción (sandbox) | Quedó |
+|---|---|---|---|
+| `obtenerContextoInscripcion` (apertura) | `construirContextoInscripcion(id, true, false)` y luego `validarVigenciaProcesos(actual, false)` | `construirContextoInscripcion(id, true)`; la vigencia se valida dentro | `construirContextoInscripcion(id, true, false)`, sin la validación aparte (lógica de Inscripción, firma de 3 parámetros) |
+| `construirContextoInscripcion` | `validarOmisionReinscripcion(contexto, false, modoConsulta)` | `if (validarInscripcionPrevia) validarVigenciaProcesos(contexto, false);` y luego `validarOmisionReinscripcion(contexto, false)` | El orden de Inscripción, más `modoConsulta`. La consulta (`validarInscripcionPrevia=false`) no valida vigencia y conserva la política del incidente 10-12. |
+| Validación al finalizar | Omisión `(contexto, true, false)` antes de la vigencia | Vigencia y después omisión `(contexto, true)` | Vigencia y después `validarOmisionReinscripcion(contexto, true, false)` |
+
+Respecto de `origin/sandbox`, el archivo resultante solo difiere en la ruta de consulta: el parámetro `modoConsulta`, `debeEvaluarOmisionEnConsulta` y `debeMostrarAvisoActualizacionConsulta`. No hay llamadas de 2 argumentos pendientes.
+
+### 4. Regresión y controles sobre el merge
+
+**Regresión** (mismo árbol que `a35a1b37`): basegestor `Tests run: 955, Failures: 0, Errors: 0, Skipped: 0`; gestorWeb `Tests run: 214, Failures: 0, Errors: 0, Skipped: 0`.
+
+**19 controles: NO coinciden con la línea base.** 10 de 19 casos cambian. La causa es la oferta que entrega el contexto de consulta de Inscripción (`obtenerContextoInscripcionConsulta`): el Motor V2 la consume y no se modificó.
+
+| Caso | Oferta de Inscripción (UD): b623d85d → merge | Referencia de Inscripción | Efecto en V2 |
+|---|---|---|---|
+| QA-F | 6 → 2 (solo BAIDOCUM) | 5 → sin referencia | Las 4 obligatorias de 3.º pasan de «Recomendada» a «Bloqueada» (sin oferta); la preselección queda en BAIDOCUM/B1 |
+| QA-D | 9 → 4 | 7 → sin referencia | Las UD de 5.º quedan sin oferta; RN 6.1 deja de aplicar (CTR01 sin periodo) |
+| REG-10-02 | 6 → 0 | 7 → sin referencia | Sin oferta ni periodo: referencia V2 nula, sin preselección, RN 6.1 no aplica |
+| REG-09-01, REG-09-03 | 6 → 2 | 5 → 3 | Las obligatorias de 3.º (RN 6.4) quedan sin oferta |
+| AV-09-03 | 10 → 4 | 7 → 5 | Las UD de 5.º quedan sin oferta; RN 6.1 deja de aplicar |
+| AV-01-01, AV-09-01, QA-A, QA-C | +1 (EMNOEMSU) y otras UD preseleccionadas | varía | EMNOEMSU pasa a ofertada: «Condicionada», con bloqueo por seriación |
+| Los otros 9 | sin cambio en el conteo | varía | Sin diferencias en V2 |
+
+**Lectura.** Las reglas nuevas de Inscripción filtran la oferta:
+
+- referencia nula por «periodo no comprobado»;
+- prioridad de obligatorias anteriores;
+- `antecedentesElegibles`;
+- preselección de pendientes.
+
+Esto es lógica de su equipo. No es un error de la resolución de conflictos: el resultado reproduce su código. El Motor V2 depende de esa oferta, así que el Asistente, el Mapa y el Hub mostrarían estos cambios.
+
+### 5. Tag y push
+
+No se hicieron. Falla la condición «los 19 controles coinciden con la línea base». Merge, regresión y fast-forward sí se cumplen.
+
+### Para coordinar con Inscripción
+
+1. **Referencia «pendiente de conciliación».** Ocurre en 4 de 5 casos de control. La causa es una inscripción con evento inexistente y `groupbase` con código de periodo `…-2403-…`/`…-2401-…`. Con referencia nula, su oferta se reduce o desaparece (REG-10-02 queda con 0 UD).
+2. **Confirmar si la reducción de oferta es intencional.** Afecta a QA-F, QA-D, REG-09-01, REG-09-03, REG-10-02 y AV-09-03. Ocurre en la consulta que usan el Asistente, el Mapa y el Hub.
+3. **Decidir el criterio para los 19 controles.** Opciones:
+   - aceptar las cifras nuevas como línea base, lo que requiere validación en pantalla;
+   - que el Motor V2 deje de depender de la oferta filtrada, lo que sería un cambio de diseño para la segunda entrega.
+
 ## Tabla de estado del Bloque 16 (única; al 11-12-2026)
 
 Estados: **Corregido** (validado en pantalla por el usuario) · **Cerrado,
@@ -2447,7 +2568,8 @@ dato** · **Pendiente**.
 | Hallazgo 4: Recomendación de GISTIT03 con GISTIT02 | `9b507434` | Corregido (validado 11-12-2026) |
 | Hallazgo 5: acción de UD de 5.º condicionadas | `2944175d` | Cerrado, pendiente de pantalla (REG-06-02); redacción final en el barrido |
 | Barrido final de redacción (liberación sin R4/R6) | `e45df462` | Corregido (validado 11-12-2026: C, B, QA-F gestor/estudiante, AV-03-02, sin «INFORMACION», sin aviso de PRINVEST) |
-| Ajuste previo al tag: Asistente virtual por caso; motivo sin repetir | este commit | Cerrado, pendiente de pantalla |
+| Ajuste previo al tag: Asistente virtual por caso; motivo sin repetir | `b623d85d` | Cerrado, pendiente de pantalla |
+| Integración con sandbox (e494d9ce) y cambio a MySQL 8.0.45 | `a35a1b37` (merge local) | Pendiente: los 19 controles difieren por la oferta de Inscripción; sin tag ni push |
 | RN 6.1 en Proyección | `3fed92db` | Corregido (validado 11-12-2026: AV-03-02, tres tarjetas) |
 | Preselección desmarcable con 6.4; orden de reprobadas | `a77a1e33` | Orden: Corregido. Desmarcable: obligatorias de 3.º Corregido; BAIDOCUM B1 → hallazgo 3 |
 | R5 (RN 7.1.1) | `cc973109` | Corregido (prueba D de optativas, REG-06-02) |
