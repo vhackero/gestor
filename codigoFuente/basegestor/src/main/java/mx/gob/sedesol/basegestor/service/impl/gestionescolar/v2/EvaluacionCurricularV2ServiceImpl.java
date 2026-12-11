@@ -423,6 +423,16 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
                         || unidad.getEstado() == EstadoUnidadCurricularV2.NO_CURSADA);
     }
 
+    /** Intentos reprobados verificables de la UD; sin intentos, el conteo histórico confiable del origen. */
+    private int contarReprobacionesVerificables(UnidadEvaluacionCurricularV2DTO unidad) {
+        int total = 0;
+        for (IntentoAcreditacionUnidadV2DTO intento : unidad.getIntentosAcreditacion())
+            if (intento != null && intento.getEstado() == EstadoIntentoAcreditacionV2.REPROBADO) total++;
+        if (total == 0 && unidad.getIntentosFallidosHistoricosConfiables() != null)
+            total = unidad.getIntentosFallidosHistoricosConfiables().intValue();
+        return total;
+    }
+
     private int creditos(UnidadEvaluacionCurricularV2DTO unidad) {
         return unidad.getCreditosCurriculares() == null ? 0 : unidad.getCreditosCurriculares().intValue();
     }
@@ -5293,6 +5303,8 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
         DecisionUnidadCurricularV2DTO decision = new DecisionUnidadCurricularV2DTO();
         decision.setIdPrograma(unidad.getIdPrograma());
         decision.setClave(unidad.getClave());
+        decision.setSemestre(unidad.getSemestre());
+        decision.setReprobaciones(Integer.valueOf(contarReprobacionesVerificables(unidad)));
         decision.setOfertaOrigen(unidad.getOfertada());
         decision.setOfertaEvaluadaV2(unidad.getOfertada());
         decision.setSeleccionableOrigen(unidad.getSeleccionableOrigen());

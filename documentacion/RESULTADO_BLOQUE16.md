@@ -1424,3 +1424,38 @@ Tests run: 932, Failures: 0, Errors: 0, Skipped: 0
 cd codigoFuente/gestorWeb && mvn -q clean test
 Tests run: 187, Failures: 0, Errors: 0, Skipped: 0
 ```
+
+## Orden de las UD prioritarias (RN 6.3 b / 4.2)
+
+**Estado:** Pendiente de validación en pantalla.
+
+Las listas de prioritarias y adeudos (Hub, Paquete de evidencia, Mensaje
+sugerido y Factores de atención) seguían orden alfabético. Ahora siguen el
+orden normativo: **más reprobaciones primero, luego semestre del mapa
+ascendente, luego clave**. La decisión V2 publica `semestre` y
+`reprobaciones` (intentos reprobados verificables), solo como dato; la lógica
+del motor no cambia. La ruta de regularización del Asistente conserva primero
+el orden de la preselección vigente y luego aplica el mismo criterio.
+
+| Caso (modo lectura) | Orden alfabético anterior | Orden RN |
+|---|---|---|
+| QA-F | BAIDOCUM, CFCRVPUB, CFDEPUBL, PECRITIC | BAIDOCUM (S3), CFCRVPUB, CFDEPUBL, PECRITIC (S4); todas con 1 reprobación |
+| REG-04-02 | EMHEUTAG, HIMEXICO, PECRITIC, PRINVEST, REACADEM | EMHEUTAG (2, S4), PECRITIC (2, S4), PRINVEST (1, S1), REACADEM (1, S3), HIMEXICO (1, S4) |
+
+**No regresión** (el motor cambió solo para publicar datos): los 19 casos en
+modo lectura dan resultados idénticos (resumen, adeudos, referencia, créditos
+por tipo y preselección).
+
+| Prueba | Criterio |
+|---|---|
+| `OrdenPrioritariasRn63Test#hubYPaqueteDeEvidenciaUsanElOrdenNormativoNoElAlfabetico` | Utilidad común, Hub y Paquete de evidencia: ZZZZ (2 reprobaciones), MMMM (S2), AAAA (S5), frente al orden alfabético AAAA, MMMM, ZZZZ; ZZZZ en B1/B2 una vez. |
+
+**Regresión** (mismo árbol del commit):
+
+```text
+cd codigoFuente/basegestor && mvn -q clean install
+Tests run: 932, Failures: 0, Errors: 0, Skipped: 0
+
+cd codigoFuente/gestorWeb && mvn -q clean test
+Tests run: 188, Failures: 0, Errors: 0, Skipped: 0
+```

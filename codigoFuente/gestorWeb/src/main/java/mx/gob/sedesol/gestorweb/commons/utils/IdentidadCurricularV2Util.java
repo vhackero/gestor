@@ -20,16 +20,37 @@ public final class IdentidadCurricularV2Util {
     private IdentidadCurricularV2Util() {
     }
 
-    /** UD prioritarias distintas por clave, en orden alfabético de clave. */
+    /**
+     * UD prioritarias distintas por clave, en el orden de RN 6.3 b / 4.2: mayor
+     * número de reprobaciones, luego semestre del mapa ascendente, luego clave.
+     */
     public static List<String> prioritariasPorClave(ResultadoEvaluacionCurricularV2DTO resultado) {
-        TreeSet<String> claves = new TreeSet<String>();
-        if (resultado == null || resultado.getDecisiones() == null) return new ArrayList<String>(claves);
+        java.util.Map<String, int[]> porClave = new java.util.LinkedHashMap<String, int[]>();
+        if (resultado == null || resultado.getDecisiones() == null) return new ArrayList<String>();
         for (DecisionUnidadCurricularV2DTO decision : resultado.getDecisiones()) {
             if (decision == null || !Boolean.TRUE.equals(decision.getPrioritaria())) continue;
-            claves.add(StringUtils.isBlank(decision.getClave())
-                    ? "ID " + decision.getIdPrograma() : decision.getClave().trim().toUpperCase());
+            String clave = StringUtils.isBlank(decision.getClave())
+                    ? "ID " + decision.getIdPrograma() : decision.getClave().trim().toUpperCase();
+            int reprobaciones = decision.getReprobaciones() == null ? 0 : decision.getReprobaciones().intValue();
+            int semestre = decision.getSemestre() == null ? Integer.MAX_VALUE : decision.getSemestre().intValue();
+            int[] actual = porClave.get(clave);
+            if (actual == null) porClave.put(clave, new int[] { reprobaciones, semestre });
+            else {
+                actual[0] = Math.max(actual[0], reprobaciones);
+                actual[1] = Math.min(actual[1], semestre);
+            }
         }
-        return new ArrayList<String>(claves);
+        List<java.util.Map.Entry<String, int[]>> entradas = new ArrayList<java.util.Map.Entry<String, int[]>>(porClave.entrySet());
+        java.util.Collections.sort(entradas, new java.util.Comparator<java.util.Map.Entry<String, int[]>>() {
+            public int compare(java.util.Map.Entry<String, int[]> a, java.util.Map.Entry<String, int[]> b) {
+                if (a.getValue()[0] != b.getValue()[0]) return b.getValue()[0] - a.getValue()[0];
+                if (a.getValue()[1] != b.getValue()[1]) return a.getValue()[1] < b.getValue()[1] ? -1 : 1;
+                return a.getKey().compareTo(b.getKey());
+            }
+        });
+        List<String> claves = new ArrayList<String>();
+        for (java.util.Map.Entry<String, int[]> entrada : entradas) claves.add(entrada.getKey());
+        return claves;
     }
 
     /**

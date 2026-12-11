@@ -2549,6 +2549,10 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     }
 
     private String clavesAdeudosVigentes() {
+        if (resultadoEvaluacionV2 != null) {
+            // Adeudos vigentes en el orden de RN 6.3 b / 4.2 (mismo cálculo que el Hub).
+            return StringUtils.join(IdentidadCurricularV2Util.prioritariasPorClave(resultadoEvaluacionV2), ", ");
+        }
         List<String> claves = new ArrayList<String>();
         for (FilaAsistidaDTO fila : obtenerFilasPlanas()) {
             if (fila != null && ("REPROBADA".equalsIgnoreCase(fila.getEstatusHistorico())
@@ -4076,6 +4080,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         boolean ofertada;
         Integer orden;
         Integer semestre;
+        int reprobaciones;
     }
 
     PendientesRegistroV2 calcularPendientesRegistroV2() {
@@ -4112,13 +4117,17 @@ public class TablaCurricularAsistidaBean extends BaseBean {
                 porClave.put(clave, ud);
             }
             ud.ofertada = ud.ofertada || Boolean.TRUE.equals(unidad.getOfertada());
+            if (decision != null && decision.getReprobaciones() != null)
+                ud.reprobaciones = Math.max(ud.reprobaciones, decision.getReprobaciones().intValue());
             if (unidad.getOrdenPreseleccion() != null && (ud.orden == null || unidad.getOrdenPreseleccion() < ud.orden))
                 ud.orden = unidad.getOrdenPreseleccion();
             if (unidad.getSemestre() != null && (ud.semestre == null || unidad.getSemestre() < ud.semestre))
                 ud.semestre = unidad.getSemestre();
         }
         List<UdRutaV2> ordenadas = new ArrayList<UdRutaV2>(porClave.values());
+        // Preselección vigente; después RN 6.3 b / 4.2: más reprobaciones, semestre y clave.
         ordenadas.sort(Comparator.comparing((UdRutaV2 ud) -> ud.orden, Comparator.nullsLast(Integer::compareTo))
+                .thenComparing((UdRutaV2 ud) -> -ud.reprobaciones)
                 .thenComparing(ud -> ud.semestre, Comparator.nullsLast(Integer::compareTo))
                 .thenComparing(ud -> ud.clave));
         for (UdRutaV2 ud : ordenadas) {
