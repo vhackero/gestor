@@ -2058,3 +2058,51 @@ Tests run: 198, Failures: 0, Errors: 0, Skipped: 0
 | B1 panel GISTIT03 / B2 | B2 Corregido; B1 cerrado con commit, pendiente de validación |
 | Hallazgos (a) y (b) | Cerrado con commit; pendiente de validación |
 | R5, R4, R6 | Pendientes |
+
+## R5 — Límite de optativas (RN 7.1 / 7.1.1)
+
+**Estado:** Cerrado con commit; pendiente de validación en pantalla (REG-06-02).
+
+Regla común `ReglaOptativasRn711`, usada por "Validar selección"
+(`AsistenteInscripcionServiceImpl`) y por el Simulador V2
+(`SimuladorCurricularV2ServiceImpl`):
+
+- **Una optativa nueva por bloque del periodo** (máximo dos por periodo). Una
+  segunda optativa nueva en el mismo bloque genera el motivo
+  `OPTATIVA_DUPLICADA_EN_BLOQUE`, con las claves. Antes se contaban por
+  semestre-bloque e incluían los recursamientos.
+- **Recursamientos aparte:** RN 7.1, «Los recursamientos y las sustituciones
+  destinados a regularizar adeudos se evaluarán por separado del máximo de dos
+  optativas de selección ordinaria». Esto responde la pregunta abierta: el
+  recursamiento de PRINVEST no ocupa el lugar de "una nueva por bloque". Se deja
+  anotado para las áreas.
+- **Ocho espacios (RN 7.1.1):** mientras falten requeridas, acreditadas +
+  reprobadas con adeudo + en curso (por clave) + nuevas ≤ 8; si se rebasa,
+  `OPTATIVAS_REQUERIDAS_SIN_ESPACIO` con los espacios ocupados y disponibles.
+  REG-06-02: 4 acreditadas + PRINVEST = 5 ocupados; quedan 3.
+- La misma UD no se repite (`OPTATIVA_MISMA_CLAVE`).
+- Las cifras de requeridas y adicionales no cambian (la regla valida la
+  selección, no el resultado V2): QA-F 6 de 8 y 16 de 49; REG-06-02 4 de 8 y
+  12 de 40.
+
+| Prueba | Criterio |
+|---|---|
+| `ReglaOptativasRn711Test#segundaOptativaNuevaEnElMismoBloqueSeAlertaYElRecursamientoCuentaAparte` | PRINVEST (recursamiento) + BAICAMPO + BAIDOCUM en B1: alerta solo por BAICAMPO, BAIDOCUM. |
+| `ReglaOptativasRn711Test#unaNuevaPorBloqueMasElRecursamientoEsValida` | PRINVEST + BAICAMPO (B1) + REACADEM (B2): válida. |
+| `ReglaOptativasRn711Test#noSeRebasanLosOchoEspacios` | 7 de 8 ocupados + 2 nuevas: sin espacio; 5 de 8 + 2 nuevas: válida. |
+| `SimuladorCurricularV2ServiceTest#f12A1B08…` | Se conserva (misma clave y dos nuevas en bloque). |
+
+**Regresión** (mismo árbol del commit):
+
+```text
+cd codigoFuente/basegestor && mvn -q clean install
+Tests run: 947, Failures: 0, Errors: 0, Skipped: 0
+
+cd codigoFuente/gestorWeb && mvn -q clean test
+Tests run: 198, Failures: 0, Errors: 0, Skipped: 0
+```
+
+| Punto (estado al 11-12-2026) | Estado |
+|---|---|
+| R5 | Cerrado con commit; pendiente de validación |
+| R4 (8.1 interbloque), R6 (causas con 0 UD disponibles) | Pendientes |

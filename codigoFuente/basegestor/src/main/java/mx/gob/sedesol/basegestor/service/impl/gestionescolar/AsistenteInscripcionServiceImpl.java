@@ -3810,10 +3810,10 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
             validarSeleccionable(seleccion, resultado);
             validarRangosCarga(contexto, seleccion, resultado);
             validarCargaFijaNuevoIngreso(contexto, seleccion, resultado);
-            validarSeleccionOptativasSimulacion(seleccion, resultado);
             validarSeleccionElectivasSimulacion(contexto, seleccion, resultado);
             validarMotivosBloqueantesSeleccion(seleccion, resultado);
         }
+        ReglaOptativasRn711.validar(contexto, seleccion, resultado);
         advertirPrioritariasOmitidas(contexto, idsSeleccionados, resultado);
         advertirRezagosPendientes(contexto, seleccion, resultado);
         if (validacionFinal) {

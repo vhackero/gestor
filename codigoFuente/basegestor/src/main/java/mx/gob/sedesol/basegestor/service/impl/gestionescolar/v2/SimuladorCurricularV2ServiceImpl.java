@@ -144,7 +144,7 @@ public class SimuladorCurricularV2ServiceImpl implements SimuladorCurricularV2Se
     private void aplicarValidacionesComplementarias(AsistenteInscripcionContextoDTO fuente,
             List<UnidadDecisionInscripcionDTO> seleccion, List<Long> seleccionados,
             ResultadoSimulacionDTO resultado) {
-        validarOptativasComplementarias(seleccion, resultado);
+        mx.gob.sedesol.basegestor.service.impl.gestionescolar.ReglaOptativasRn711.validar(fuente, seleccion, resultado);
         advertirPrioritariasOmitidas(fuente, seleccionados, resultado);
     }
 
