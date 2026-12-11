@@ -838,8 +838,8 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 					"Se recomienda que el estudiante acredite esta unidad didáctica para no frenar su trayectoria académica.");
 		}
 		if (programaNodo != null && ESTATUS_EN_CURSO.equals(programaNodo.getEstatus())) {
-			return textoPorPerspectiva("Continúa revisando a detalle cada unidad didáctica para que tengas conocimiento del impacto que tiene en tu trayectoria académica.",
-					"Revisar a detalle cada unidad didáctica permite conocer su impacto en la trayectoria académica del estudiante.");
+			return textoPorPerspectiva("No requiere acción: espera el resultado de la unidad didáctica.",
+					"No requiere acción: el resultado de la unidad didáctica está pendiente.");
 		}
 		if (programaNodo != null && ESTATUS_APROBADA.equals(programaNodo.getEstatus())) {
 			return textoPorPerspectiva("Tus créditos ya forman parte de tu avance. Puedes consultar tu calificación registrada en el Historial Académico.",
@@ -875,8 +875,12 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 			return textoPorPerspectiva(textoRecomendacionNoAcreditada(),
 					"Se recomienda que el estudiante la inscriba en cuanto tenga oferta para no frenar su trayectoria académica.");
 		}
-		return textoPorPerspectiva("Continúa revisando a detalle cada unidad didáctica para que tengas conocimiento del impacto que tiene en tu trayectoria académica.",
-				"Revisar a detalle cada unidad didáctica permite conocer su impacto en la trayectoria académica del estudiante.");
+		if (esPorCursar(programaNodo)) {
+			return textoPorPerspectiva("Podrás inscribirla cuando tenga oferta y corresponda a tu carga del periodo.",
+					"Puede inscribirse cuando tenga oferta y corresponda a la carga del periodo del estudiante.");
+		}
+		return textoPorPerspectiva("Consulta su detalle en el Asistente de inscripción y orientación educativa.",
+				"Su detalle se consulta en el Asistente de inscripción y orientación educativa.");
 	}
 
 	private boolean puedeRegistrarsePendienteInterbloque(MallaDiagramaNodoDTO nodo,

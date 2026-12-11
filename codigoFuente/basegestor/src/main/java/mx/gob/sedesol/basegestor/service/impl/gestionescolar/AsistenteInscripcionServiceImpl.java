@@ -3965,17 +3965,9 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
 
     private void advertirPrioritariasOmitidas(AsistenteInscripcionContextoDTO contexto, List<Long> idsSeleccionados,
             ResultadoSimulacionDTO resultado) {
-        List<UnidadDecisionInscripcionDTO> omitidas = contexto.getUnidades().stream()
-                .filter(u -> Boolean.TRUE.equals(u.getPrioritaria()))
-                .filter(u -> u.getUdId() != null && !idsSeleccionados.contains(u.getUdId()))
-                .collect(java.util.stream.Collectors.toList());
-        if (omitidas.isEmpty()) return;
-        List<String> claves = omitidas.stream().map(UnidadDecisionInscripcionDTO::getClave)
-                .filter(StringUtils::isNotBlank).distinct().collect(java.util.stream.Collectors.toList());
-        resultado.getAdvertencias().add("No seleccionaste "
-                + (omitidas.size() == 1 ? "la UD prioritaria" : "UD prioritarias")
-                + (claves.isEmpty() ? " ofertada" : " ofertadas: " + StringUtils.join(claves, ", "))
-                + ". Revisa la recomendación de regularización.");
+        if (contexto == null || contexto.getUnidades() == null) return;
+        resultado.getAdvertencias().addAll(ReglaOptativasRn711.advertirPrioritariasOmitidas(contexto.getUnidades(),
+                idsSeleccionados == null ? Collections.<Long>emptyList() : idsSeleccionados));
     }
 
     private void advertirRezagosPendientes(AsistenteInscripcionContextoDTO contexto,

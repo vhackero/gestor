@@ -33,7 +33,7 @@ public class ReglaOptativasRn711Test {
         List<MotivoDecisionDTO> motivos = validar(Arrays.asList(prinvest, baicampo, baidocum));
         assertEquals(motivos.size(), 1);
         assertEquals(motivos.get(0).getCodigo(), "OPTATIVA_DUPLICADA_EN_BLOQUE");
-        assertTrue(motivos.get(0).getMensajeDetallado().contains("BAICAMPO, BAIDOCUM"));
+        assertTrue(motivos.get(0).getMensajeDetallado().contains("BAICAMPO y BAIDOCUM"));
     }
 
     @Test
@@ -50,7 +50,7 @@ public class ReglaOptativasRn711Test {
         ReglaOptativasRn711.validar(contexto, Arrays.asList(baicampo, reacademB2), resultado);
         assertEquals(resultado.getMotivos().size(), 1);
         assertEquals(resultado.getMotivos().get(0).getCodigo(), "OPTATIVAS_REQUERIDAS_SIN_ESPACIO");
-        assertTrue(resultado.getMotivos().get(0).getMensajeDetallado().contains("tienes 7 de 8"));
+        assertTrue(resultado.getMotivos().get(0).getMensajeDetallado().contains("hay 7 de 8"));
         assertTrue(validar(Arrays.asList(baicampo, inartifiB2)).isEmpty(), "5 + 2 = 7 de 8");
     }
 

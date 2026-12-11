@@ -2620,7 +2620,7 @@
                                                 <strong>Advertencias</strong>
                                                 <ul>
                                                     <ui:repeat value="#{tablaCurricularAsistidaBean.resultadoSimulacion.advertencias}" var="advertencia">
-                                                        <li>#{advertencia}</li>
+                                                        <li>#{tablaCurricularAsistidaBean.textoVisible(advertencia)}</li>
                                                     </ui:repeat>
                                                 </ul>
                                             </div>
@@ -2728,12 +2728,9 @@
                                                                                 <ul>
                                                                                     <ui:repeat value="#{fila.motivos}" var="motivo">
                                                                                         <li>
-                                                                                            <strong>#{motivo.mensajeCorto}</strong>
-                                                                                            <span class="motivo-tag #{motivo.severidad eq 'ALTA' ? 'motivo-tag-alta' : (motivo.severidad eq 'MEDIA' ? 'motivo-tag-media' : 'motivo-tag-baja')}">
-                                                                                                #{empty motivo.severidad ? 'Informativo' : motivo.severidad}
-                                                                                            </span>
+                                                                                            <strong>#{tablaCurricularAsistidaBean.textoVisible(motivo.mensajeCorto)}</strong>
                                                                                             <br />
-                                                                                            #{motivo.mensajeDetallado}
+                                                                                            #{tablaCurricularAsistidaBean.textoVisible(motivo.mensajeDetallado)}
                                                                                             <ui:fragment rendered="#{not empty motivo.accionSugerida}">
                                                                                                 <br />
                                                                                                 <strong>Acción:</strong> #{tablaCurricularAsistidaBean.adaptarAccionSugeridaGestor(motivo.accionSugerida)}
@@ -2944,7 +2941,7 @@
                                                                 <strong>Recomendaciones</strong>
                                                                 <ul>
                                                                     <ui:repeat value="#{tablaCurricularAsistidaBean.resultadoSimulacion.advertencias}" var="advertencia">
-                                                                        <li>#{advertencia}</li>
+                                                                        <li>#{tablaCurricularAsistidaBean.textoVisible(advertencia)}</li>
                                                                     </ui:repeat>
                                                                 </ul>
                                                             </div>

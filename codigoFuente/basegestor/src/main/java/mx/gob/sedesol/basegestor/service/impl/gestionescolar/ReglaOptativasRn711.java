@@ -65,9 +65,9 @@ public final class ReglaOptativasRn711 {
         for (Map.Entry<String, List<String>> entrada : nuevasPorBloque.entrySet()) {
             if (entrada.getValue().size() <= 1) continue;
             resultado.getMotivos().add(new MotivoDecisionDTO("OPTATIVA_DUPLICADA_EN_BLOQUE", "ALTA",
-                    "Más de una optativa nueva en el bloque",
-                    "RN 7.1: en cada bloque del periodo solo puedes inscribir una optativa por primera vez; en el bloque "
-                            + entrada.getKey() + " seleccionaste " + String.join(", ", entrada.getValue())
+                    "Optativas nuevas (RN 7.1)",
+                    "RN 7.1: en cada bloque del periodo solo se puede inscribir una optativa por primera vez; en el bloque "
+                            + entrada.getKey() + " se seleccionaron " + unir(entrada.getValue())
                             + ". Los recursamientos de optativas reprobadas se cuentan aparte.",
                     "Deja una sola optativa nueva en ese bloque.", Boolean.TRUE));
         }
@@ -83,8 +83,8 @@ public final class ReglaOptativasRn711 {
             int disponibles = Math.max(0, ESPACIOS_REQUERIDOS - ocupadas.size());
             resultado.getMotivos().add(new MotivoDecisionDTO("OPTATIVAS_REQUERIDAS_SIN_ESPACIO", "ALTA",
                     "Se rebasan los ocho espacios de optativas",
-                    "RN 7.1.1: tienes " + ocupadas.size() + " de 8 espacios de optativas requeridas ocupados (acreditadas,"
-                            + " reprobadas con adeudo y en curso); solo puedes inscribir " + disponibles
+                    "RN 7.1.1: hay " + ocupadas.size() + " de 8 espacios de optativas requeridas ocupados (acreditadas,"
+                            + " reprobadas con adeudo y en curso); solo se pueden inscribir " + disponibles
                             + (disponibles == 1 ? " optativa nueva." : " optativas nuevas."),
                     "Retira optativas nuevas hasta no rebasar los ocho espacios.", Boolean.TRUE));
         }
@@ -130,19 +130,50 @@ public final class ReglaOptativasRn711 {
         if (!disponiblesReferencia.isEmpty()) {
             resultado.getMotivos().add(new MotivoDecisionDTO("OPTATIVA_SEMESTRE_REFERENCIA_OMITIDA", "ALTA",
                     "Optativa de otro semestre con opciones del semestre de referencia disponibles",
-                    "RN 7.1 d: no puedes dejar sin seleccionar una optativa disponible de tu semestre de referencia ("
-                            + String.join(", ", disponiblesReferencia) + ") para elegir, en su lugar, una de otro semestre ("
-                            + String.join(", ", otrasNuevas) + ").",
+                    "RN 7.1 d: no se puede dejar sin seleccionar una optativa disponible del semestre de referencia ("
+                            + unir(disponiblesReferencia) + ") para elegir, en su lugar, una de otro semestre ("
+                            + unir(otrasNuevas) + ").",
                     "Elige primero las optativas disponibles de tu semestre de referencia.", Boolean.TRUE));
         }
         if (!otrasNoPermitidas.isEmpty()) {
             resultado.getMotivos().add(new MotivoDecisionDTO("OPTATIVA_OTRO_SEMESTRE_NO_PERMITIDA", "ALTA",
                     "Optativa de otro semestre no permitida",
-                    "RN 7.1 e: con adeudos vigentes solo puedes elegir optativas de otros semestres cuando tu semestre de"
-                            + " referencia es quinto o posterior, y únicamente optativas requeridas de semestres anteriores ("
-                            + String.join(", ", otrasNoPermitidas) + ").",
+                    "RN 7.1 e: con adeudos vigentes, las optativas de otros semestres solo proceden cuando el semestre de"
+                            + " referencia es quinto o posterior y son requeridas de semestres anteriores ("
+                            + unir(otrasNoPermitidas) + ").",
                     "Retira esas optativas o elige optativas de tu semestre de referencia.", Boolean.TRUE));
         }
+    }
+
+    /**
+     * Advertencia de prioritarias omitidas (RN 6.3 b): solo las que tienen oferta en el
+     * periodo y cuya clave no se eligió en ningún bloque (B2 cubre a B1). Impersonal.
+     */
+    public static List<String> advertirPrioritariasOmitidas(List<UnidadDecisionInscripcionDTO> unidades,
+            java.util.Collection<Long> seleccionados) {
+        List<String> advertencias = new ArrayList<String>();
+        if (unidades == null) return advertencias;
+        Set<String> clavesElegidas = new LinkedHashSet<String>();
+        for (UnidadDecisionInscripcionDTO unidad : unidades)
+            if (unidad != null && unidad.getUdId() != null && unidad.getClave() != null && seleccionados.contains(unidad.getUdId()))
+                clavesElegidas.add(unidad.getClave().trim());
+        Set<String> omitidas = new LinkedHashSet<String>();
+        for (UnidadDecisionInscripcionDTO unidad : unidades)
+            if (unidad != null && Boolean.TRUE.equals(unidad.getPrioritaria()) && Boolean.TRUE.equals(unidad.getOfertada())
+                    && unidad.getClave() != null && !clavesElegidas.contains(unidad.getClave().trim()))
+                omitidas.add(unidad.getClave().trim());
+        if (omitidas.isEmpty()) return advertencias;
+        advertencias.add(omitidas.size() == 1
+                ? "La UD prioritaria ofertada " + unir(omitidas) + " no está en la selección; se recomienda incluirla para regularizar."
+                : "Las UD prioritarias ofertadas " + unir(omitidas) + " no están en la selección; se recomienda incluirlas para regularizar.");
+        return advertencias;
+    }
+
+    /** Lista natural: "A", "A y B", "A, B y C". */
+    static String unir(java.util.Collection<String> claves) {
+        List<String> lista = new ArrayList<String>(claves);
+        if (lista.size() <= 1) return lista.isEmpty() ? "" : lista.get(0);
+        return String.join(", ", lista.subList(0, lista.size() - 1)) + " y " + lista.get(lista.size() - 1);
     }
 
     private static boolean esOptativa(UnidadDecisionInscripcionDTO unidad) {

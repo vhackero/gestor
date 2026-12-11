@@ -205,8 +205,23 @@ public class TablaCurricularAsistidaBean extends BaseBean {
                     .collect(Collectors.toList()));
             semestres.add(semestre);
         }
+        heredarTextosGemeloRegularizacion();
         inicializarSeleccionSugerida();
         actualizarSeleccionInterbloque();
+    }
+
+    /**
+     * El gemelo B2 de una UD de regularización (misma clave) se elige al desmarcar B1:
+     * conserva el detalle y la acción de la regularización, no los textos genéricos.
+     */
+    private void heredarTextosGemeloRegularizacion() {
+        for (FilaAsistidaDTO fila : obtenerFilasPlanas()) {
+            FilaAsistidaDTO bloque1 = buscarDuplicadaBloque1(fila);
+            if (bloque1 == null || !esFilaRegularizacionPropia(bloque1)) continue;
+            fila.setMotivoPrincipal(bloque1.getMotivoPrincipal());
+            fila.setAccionSugerida(bloque1.getAccionSugerida());
+            fila.setRiesgoSiNoSeInscribe(bloque1.getRiesgoSiNoSeInscribe());
+        }
     }
 
     private String tituloSemestreMapa(Integer semestre) {
@@ -938,41 +953,6 @@ public class TablaCurricularAsistidaBean extends BaseBean {
                 fila.setSeleccionBloqueada(Boolean.FALSE);
             }
         }
-        actualizarBloqueoPendientesPorQuinto();
-    }
-
-    /**
-     * RN-6.1.2 d: una pendiente ofertada de regularización no puede omitirse
-     * cuando la selección incluye quinto. Si se retiran todas las UD de quinto,
-     * la propuesta vuelve a poder modificarse.
-     */
-    private void actualizarBloqueoPendientesPorQuinto() {
-        boolean hayQuintoSeleccionado = false;
-        for (FilaAsistidaDTO fila : obtenerFilasPlanas()) {
-            if (fila != null && Integer.valueOf(5).equals(fila.getSemestre())
-                    && Boolean.TRUE.equals(fila.getSeleccionada())) {
-                hayQuintoSeleccionado = true;
-                break;
-            }
-        }
-        List<String> bloqueadas = new ArrayList<String>();
-        List<String> liberadas = new ArrayList<String>();
-        for (FilaAsistidaDTO fila : obtenerFilasPlanas()) {
-            if (fila == null || !Boolean.TRUE.equals(fila.getPreseleccionada())
-                    || !esFilaRegularizacion(fila)) continue;
-            boolean antes = Boolean.TRUE.equals(fila.getBloqueadaPorQuinto());
-            fila.setBloqueadaPorQuinto(Boolean.valueOf(hayQuintoSeleccionado));
-            if (hayQuintoSeleccionado && !antes) bloqueadas.add(valorTexto(fila.getClave(), "la UD pendiente"));
-            if (!hayQuintoSeleccionado && antes) liberadas.add(valorTexto(fila.getClave(), "la UD pendiente"));
-        }
-        if (!bloqueadas.isEmpty()) {
-            avisoSeleccionInterbloque = "Para incluir UD de quinto debes conservar "
-                    + unirNaturalmente(bloqueadas)
-                    + " en tu selección, porque es una UD pendiente de regularización ofertada.";
-        } else if (!liberadas.isEmpty()) {
-            avisoSeleccionInterbloque = "Ya puedes modificar " + unirNaturalmente(liberadas)
-                    + " porque no tienes UD de quinto seleccionadas.";
-        }
     }
 
     /**
@@ -1047,7 +1027,17 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         if (esDuplicadaBloque2SeleccionadaEnBloque1(fila)) {
             return "Misma UD seleccionada en el bloque 1; se regulariza una sola vez.";
         }
-        return fila == null ? "" : fila.getMotivoPrincipal();
+        return fila == null ? "" : textoVisible(fila.getMotivoPrincipal());
+    }
+
+    /**
+     * Texto visible con la perspectiva de la vista: en vista gestor, todo texto generado
+     * en segunda persona (detalle normativo, motivos, acción, riesgo, validación) se
+     * expresa en tercera persona. El Mensaje sugerido no pasa por aquí: va al estudiante.
+     */
+    public String textoVisible(String texto) {
+        if (!vistaGestor || StringUtils.isBlank(texto)) return texto;
+        return adaptarNarrativaGestor(adaptarAccionSugeridaGestor(texto));
     }
 
     public String getEstatusPeriodoVisible(FilaAsistidaDTO fila) {
@@ -1074,9 +1064,9 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         DecisionUnidadCurricularV2DTO decision = decisionV2(fila);
         if (decision != null && Boolean.TRUE.equals(decision.getHabilitada()) && decision.getMotivos() != null
                 && decision.getMotivos().contains(CodigoMotivoCurricularV2.RUTA_REGULARIZACION_NUNCA_INSCRITA)) {
-            return "Inclúyela en tu carga de regularización.";
+            return textoVisible("Inclúyela en tu carga de regularización.");
         }
-        return fila == null ? "" : fila.getAccionSugerida();
+        return fila == null ? "" : textoVisible(fila.getAccionSugerida());
     }
 
     private FilaAsistidaDTO buscarDuplicadaBloque1(FilaAsistidaDTO fila) {
@@ -1097,7 +1087,8 @@ public class TablaCurricularAsistidaBean extends BaseBean {
 
     public String getPrioridadVisible(FilaAsistidaDTO fila) {
         if (fila == null) return "Ordinaria";
-        if ("PRIORITARIA".equalsIgnoreCase(fila.getPrioridad()) || Boolean.TRUE.equals(fila.getPrioritaria())) {
+        if ("PRIORITARIA".equalsIgnoreCase(fila.getPrioridad()) || Boolean.TRUE.equals(fila.getPrioritaria())
+                || PRIORIDAD_PENDIENTE_RN611.equals(fila.getPrioridad())) {
             return "Prioritaria";
         }
         String finalidad = getFinalidadProyeccion(fila);
@@ -1219,12 +1210,9 @@ public class TablaCurricularAsistidaBean extends BaseBean {
 
     /** Aclara el alcance común de las alternativas sin exponer reglas internas al usuario. */
     public String getNotaComunProyeccion() {
-        // Con RN 6.4 vigente la restricción ya aparece en cada alternativa.
-        if (resultadoEvaluacionV2 != null && resultadoEvaluacionV2.getAdeudosVigentes() != null
-                && resultadoEvaluacionV2.getAdeudosVigentes().intValue() >= 4) return null;
-        return vistaGestor
-                ? "En todas las propuestas, si el estudiante tiene 4 o más UD reprobadas vigentes, su carga se limitará a regularización."
-                : "En todas las propuestas, si tienes 4 o más UD reprobadas vigentes, tu carga se limitará a regularización.";
+        // La nota hipotética de RN 6.4 solo aplica con 4 o más adeudos, y entonces la
+        // restricción ya aparece en cada alternativa: no se repite como pie común.
+        return null;
     }
 
     public boolean isMostrarNotaRecuperarProyeccion() {
@@ -1740,7 +1728,9 @@ public class TablaCurricularAsistidaBean extends BaseBean {
 
     public String getResumenDiagnosticoSituacion() {
         if (isEstudianteRegularContexto()) {
-            return "Situación académica regular. No presentas unidades didácticas pendientes de acreditar. Continúa así para no afectar tu trayectoria académica.";
+            return vistaGestor
+                    ? "Situación académica regular. El estudiante no presenta unidades didácticas pendientes de acreditar."
+                    : "Situación académica regular. No presentas unidades didácticas pendientes de acreditar. Continúa así para no afectar tu trayectoria académica.";
         }
         if (vistaGestor) {
             int pendientes = getConteoUdPendientesPanel();
@@ -1947,7 +1937,9 @@ public class TablaCurricularAsistidaBean extends BaseBean {
 
     public String getMensajePeriodoValidacion() {
         if (isEstadoOperativoInscripcion()) {
-            return "El periodo de inscripción o reinscripción está activo: puedes validar y confirmar tu selección.";
+            return vistaGestor
+                    ? "El periodo de inscripción o reinscripción está activo: el estudiante puede validar y confirmar su selección."
+                    : "El periodo de inscripción o reinscripción está activo: puedes validar y confirmar tu selección.";
         }
         if (isEstadoOperativoBajaTemporal()) {
             return vistaGestor
@@ -2032,11 +2024,11 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         if (vistaGestor) {
             return isResultadoSimulacionEnRevision()
                     ? "La selección del estudiante requiere revisión: falta información para evaluar algunas UD."
-                    : "La selección del estudiante tiene restricciones que deben revisarse.";
+                    : "La selección del estudiante tiene restricciones; se detallan a continuación.";
         }
         return isResultadoSimulacionEnRevision()
                 ? "Tu selección requiere revisión: falta información para evaluar algunas UD."
-                : "Tu selección tiene restricciones que debes revisar.";
+                : "Tu selección tiene restricciones; se detallan a continuación.";
     }
 
     public String getClaseResultadoSimulacion() {
@@ -2150,7 +2142,6 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         if ("REPROBACION_ACUMULADA".equals(codigo)) return "REGULARIZACION";
         if ("SIN_OFERTA".equals(codigo)) return "SIN_OFERTA";
         if ("OPTATIVA_MISMA_CLAVE".equals(codigo)) return "OPTATIVA_REPETIDA";
-        if ("OPTATIVA_DUPLICADA_EN_BLOQUE".equals(codigo)) return "OPTATIVA_BLOQUE_REPETIDO";
         if (codigo.contains("DATOS_INSUFICIENTES") || codigo.contains("NO_DETERMINADO")
                 || codigo.contains("REVISION") || detalle.contains("NO FUE POSIBLE CONFIRMAR")
                 || detalle.contains("NO FUE POSIBLE DETERMINAR")) return "REVISION";
@@ -2218,12 +2209,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         }
         if ("OPTATIVA_REPETIDA".equals(categoria)) {
             return new ResumenResultadoSimulacionDTO("Optativa repetida",
-                    "no puedes inscribir la misma UD optativa más de una vez en este periodo",
-                    false, clavesVisibles);
-        }
-        if ("OPTATIVA_BLOQUE_REPETIDO".equals(categoria)) {
-            return new ResumenResultadoSimulacionDTO("Más de una optativa en el mismo bloque",
-                    "solo puedes inscribir una UD optativa por bloque y semestre",
+                    "la misma UD optativa no puede inscribirse más de una vez en el periodo",
                     false, clavesVisibles);
         }
         return new ResumenResultadoSimulacionDTO("Restricción curricular",
@@ -2495,6 +2481,8 @@ public class TablaCurricularAsistidaBean extends BaseBean {
                 .replace("Inclúyelas ", "Se sugiere incluirlas ")
                 .replace("Inclúyela ", "Se sugiere incluirla ")
                 .replace("Te faltan ", "Al estudiante le faltan ")
+                .replace("a tu regularización", "a la regularización del estudiante")
+                .replace("regularizarte", "regularizarse")
                 .replace("Seleccionaste ", "El estudiante seleccionó ")
                 .replace("tus pendientes", "sus pendientes")
                 .replace("tu semestre de referencia", "su semestre de referencia")
@@ -3074,19 +3062,53 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     }
 
     public boolean isMostrarAvisoPendientesSinOfertaSimulador() {
-        return getConteoPendientesSinOfertaSimulador() > 0;
+        return getAdeudosVigentesParaAlertaV16() >= 4 || getConteoPendientesSinOfertaSimulador() > 0;
     }
 
     public String getAvisoPendientesSinOfertaSimulador() {
         if (getAdeudosVigentesParaAlertaV16() >= 4) {
-            return vistaGestor
+            String n3 = vistaGestor
                     ? "El estudiante tiene 4 o más unidades reprobadas. En este periodo solo puede inscribir unidades para regularizarse: reprobadas, pendientes por baja y obligatorias de semestres anteriores."
                     : "Tienes 4 o más unidades reprobadas. En este periodo solo puedes inscribir unidades para regularizarte: reprobadas, pendientes por baja y obligatorias de semestres anteriores.";
+            String datos = datosReprobadasOfertaRn64();
+            return datos.isEmpty() ? n3 : n3 + " " + datos;
         }
         int pendientes = getConteoPendientesSinOfertaSimulador();
         String unidad = pendientes == 1 ? "UD pendiente" : "UD pendientes";
-        return "Tienes " + pendientes + " " + unidad + " sin oferta en "
-                + getPeriodoReinscripcionObjetivo() + "; puedes consultarlas en UD prioritarias.";
+        String consulta = pendientes == 1 ? "consultarla" : "consultarlas";
+        return vistaGestor
+                ? "El estudiante tiene " + pendientes + " " + unidad + " sin oferta en " + getPeriodoReinscripcionObjetivo()
+                        + "; puede " + consulta + " en UD prioritarias."
+                : "Tienes " + pendientes + " " + unidad + " sin oferta en " + getPeriodoReinscripcionObjetivo()
+                        + "; puedes " + consulta + " en UD prioritarias.";
+    }
+
+    /**
+     * Prioridades (áreas), punto 5: con RN 6.4, «{n} UD de las {m} reprobadas está(n)
+     * disponible(s) en {periodo}. {k} UD no se ofertan en {periodo}; revisa el Mapa
+     * curricular dinámico.» n: reprobadas con oferta por clave (B1/B2 cuentan una vez);
+     * m: adeudos vigentes V2; k = m − n. Se omiten las partes en cero.
+     */
+    String datosReprobadasOfertaRn64() {
+        int m = getAdeudosVigentesParaAlertaV16();
+        Set<String> ofertadas = new LinkedHashSet<String>();
+        for (FilaAsistidaDTO fila : obtenerFilasPlanas())
+            if (fila != null && Boolean.TRUE.equals(fila.getOfertada()) && esFilaReprobada(fila))
+                ofertadas.add(StringUtils.defaultIfBlank(fila.getClave(), String.valueOf(fila.getUdId())));
+        int n = Math.min(ofertadas.size(), m);
+        int k = Math.max(0, m - n);
+        String periodo = getPeriodoReinscripcionObjetivo();
+        StringBuilder texto = new StringBuilder();
+        if (n > 0) {
+            texto.append(n).append(" UD de las ").append(m).append(" reprobadas ")
+                    .append(n == 1 ? "está disponible" : "están disponibles").append(" en ").append(periodo).append(".");
+        }
+        if (k > 0) {
+            if (texto.length() > 0) texto.append(" ");
+            texto.append(k).append(k == 1 ? " UD no se oferta en " : " UD no se ofertan en ").append(periodo)
+                    .append(vistaGestor ? "; puede revisarse en el Mapa curricular dinámico." : "; revisa el Mapa curricular dinámico.");
+        }
+        return texto.toString();
     }
 
     public String getMarcaOfertaPrioritaria(FilaAsistidaDTO fila) {
@@ -3119,15 +3141,39 @@ public class TablaCurricularAsistidaBean extends BaseBean {
 
     public String getResumenReglaAplicada() {
         if (contexto != null && contexto.getReglasActivas() != null && !contexto.getReglasActivas().isEmpty()) {
-            return contexto.getReglasActivas().get(0);
+            return reglaActivaVisible(contexto.getReglasActivas().get(0));
         }
         return "Priorizar UD pendientes ofertadas antes de completar la carga con UD disponibles.";
     }
 
     public String getResumenEstadoPeriodo() {
+        if (vistaGestor) {
+            return esPeriodoCursamiento()
+                    ? "En cursamiento activo el estudiante puede revisar su trayectoria y preparar su siguiente reinscripción."
+                    : "En periodo activo el estudiante puede simular, validar y confirmar su selección final.";
+        }
         return esPeriodoCursamiento()
                 ? "En cursamiento activo puedes revisar tu trayectoria y preparar tu siguiente reinscripción."
                 : "En periodo activo puedes simular, validar y confirmar tu selección final.";
+    }
+
+    /**
+     * Regla activa del contexto en lenguaje institucional: "RN-4.2 d: semestre de
+     * referencia=3 (criterio=REFERENCIA_6_9)" → "RN 4.2 d: semestre de referencia 3.º
+     * (RN 6.9)." Sin códigos técnicos.
+     */
+    static String reglaActivaVisible(String regla) {
+        if (StringUtils.isBlank(regla)) return regla;
+        java.util.regex.Matcher m = java.util.regex.Pattern
+                .compile("RN-?\\s*(\\d+\\.\\d+)\\s*([a-z])?\\s*:\\s*semestre de referencia\\s*=\\s*(\\d+).*")
+                .matcher(regla.trim());
+        if (m.matches()) {
+            return "RN " + m.group(1) + (m.group(2) == null ? "" : " " + m.group(2)) + ": semestre de referencia "
+                    + m.group(3) + ".º (RN 6.9).";
+        }
+        String texto = regla.replaceAll("\\s*\\(criterio=[^)]*\\)", "").replaceAll("RN-(\\d)", "RN $1")
+                .replaceAll("\\b[A-Z][A-Z0-9]*_[A-Z0-9_]+\\b", "").replace("=", " ").replaceAll("\\s{2,}", " ").trim();
+        return texto.endsWith(".") ? texto : texto + ".";
     }
 
     public String getMensajePanelLateral() {
@@ -3689,14 +3735,35 @@ public class TablaCurricularAsistidaBean extends BaseBean {
             fila.setMotivoPrincipal(condicion);
             fila.setAccionSugerida(accionCondicionRn61());
         }
+        // RN 6.1.2 d: las obligatorias pendientes de 1.º a 4.º ofertadas van antes que cualquier UD de 5.º.
+        Set<Long> pendientes611 = new HashSet<Long>(resultadoEvaluacionV2.getEvaluacionCargaAcademica().getObligatoriasPendientesRn611());
+        for (FilaAsistidaDTO fila : obtenerFilasPlanas()) {
+            if (fila == null || fila.getUdId() == null || !pendientes611.contains(fila.getUdId())
+                    || !Boolean.TRUE.equals(fila.getOfertada())) continue;
+            fila.setEstatusPeriodo("RECOMENDADA");
+            fila.setRecomendada(Boolean.TRUE);
+            fila.setPrioridad(PRIORIDAD_PENDIENTE_RN611);
+            fila.setMotivoPrincipal(motivoPendienteRn611());
+            fila.setAccionSugerida("Inclúyela en tu carga antes de cualquier UD de 5.º.");
+        }
     }
 
     /** Acción de una UD de 5.º con avance condicionado (RN 6.1.2), por perspectiva. */
     String accionCondicionRn61() {
         List<String> pendientes = pendientesOfertadasRn61();
-        String condicion = (pendientes.isEmpty() ? "" : "incluye primero " + IdentidadCurricularV2Util.unir(pendientes) + " y ")
-                + "no excede " + getCargaMaximaPanel() + " UD.";
-        return (vistaGestor ? "Puede incluirse si la carga " : "Puedes incluirla si la carga ") + condicion;
+        String carga = "sin exceder " + getCargaMaximaPanel() + " UD.";
+        if (pendientes.isEmpty()) return (vistaGestor ? "Puede incluirse " : "Puedes incluirla ") + carga;
+        String lista = IdentidadCurricularV2Util.unir(pendientes);
+        return vistaGestor ? "Puede incluirse si la carga incluye antes " + lista + ", " + carga
+                : "Puedes incluirla si antes incluyes " + lista + ", " + carga;
+    }
+
+    /** Texto de una obligatoria pendiente de 1.º a 4.º con avance condicionado (RN 6.1.2 d). */
+    static final String PRIORIDAD_PENDIENTE_RN611 = "Pendiente de 1.º a 4.º (RN 6.1.2)";
+
+    private String motivoPendienteRn611() {
+        return vistaGestor ? "Pendiente de 1.º a 4.º: debe incluirse antes de cualquier UD de 5.º (RN 6.1.2)."
+                : "Pendiente de 1.º a 4.º: inclúyela antes de cualquier UD de 5.º (RN 6.1.2).";
     }
 
     /** Condición RN 6.1 por alternativa de la Proyección (llave: tipo de escenario). */
@@ -6635,11 +6702,10 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         if (!StringUtils.isBlank(fila.getAsignatura())) {
             detalle.append(" - ").append(fila.getAsignatura());
         }
-        detalle.append(". Estado: ").append(valorTexto(fila.getEstatusHistorico(), "No determinado"));
+        // Etiquetas visibles, no códigos internos (NO_ACREDITADA, PRIORITARIA, BAJA).
+        detalle.append(". Estado: ").append(valorTexto(getEstatusHistoricoVisible(fila), "No determinado"));
         detalle.append(". Oferta: ").append(Boolean.TRUE.equals(fila.getOfertada()) ? "disponible" : "no disponible");
-        if (!StringUtils.isBlank(fila.getPrioridad())) {
-            detalle.append(". Prioridad: ").append(fila.getPrioridad());
-        }
+        detalle.append(". Prioridad: ").append(getPrioridadVisible(fila)).append(".");
         return detalle.toString();
     }
 
@@ -7348,7 +7414,8 @@ public class TablaCurricularAsistidaBean extends BaseBean {
             return "Obligatoria por plan de estudios.";
         }
         if (esUnidadOpcionalLibre(fila)) {
-            return "Optativa opcional; puedes cursarla para ampliar tu trayectoria académica.";
+            return vistaGestor ? "Optativa opcional; el estudiante puede cursarla para ampliar su trayectoria académica."
+                    : "Optativa opcional; puedes cursarla para ampliar tu trayectoria académica.";
         }
         return "Optativa del área de formación.";
     }

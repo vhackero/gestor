@@ -2293,6 +2293,92 @@ carga…».
 
 **Regresión** (mismo árbol del commit): basegestor `Tests run: 953, Failures: 0, Errors: 0, Skipped: 0`; gestorWeb `Tests run: 206, Failures: 0, Errors: 0, Skipped: 0`.
 
+## Barrido final de redacción (liberación sin R4/R6)
+
+**Estado:** Cerrado con commit; pendiente de validación en pantalla. R4 y R6
+quedan fuera de esta liberación (segunda entrega).
+
+**Método:**
+
+1. Barrido de solo lectura con datos reales, fuera del repositorio. Instancia los
+   beans del Asistente, el Hub y el Mapa con los servicios reales y corre los
+   mismos pasos de `init`. Perfiles QA-F (RN 6.4), REG-06-02 (RN 6.1
+   condicionado) y AV-01-01 (regular), en vista estudiante y gestor. Incluye
+   "Validar selección" con la preselección y con una variante.
+2. Revisión de los textos enlazados en las vistas con las reglas del punto 4.
+3. Prueba permanente `BarridoTextosVisiblesTest`. En su primera corrida, antes
+   de la segunda ronda de correcciones, falló con 25 textos.
+
+Cobertura del Hub en el barrido real: solo dos getters de primer nivel; los
+demás dependen del expediente. Los textos V2 del Hub siguen cubiertos por la
+prueba (temas de orientación) y por sus pruebas propias.
+
+### Textos corregidos (antes → después)
+
+| # | Dónde | Antes | Después |
+|---|---|---|---|
+| 1 | Simulador, acción de UD de 5.º condicionada | «Puedes incluirla si la carga incluye primero PRINVEST, …, DEDEFBAN y DEECONOM y no excede 6 UD.» | «Puedes incluirla si antes incluyes PRINVEST, DEDEPFAM, DESOCIOL, DEDEFBAN y DEECONOM, sin exceder 6 UD.» / gestor: «Puede incluirse si la carga incluye antes …, sin exceder 6 UD.» |
+| 2 | Simulador, detalle normativo (gestor) | «Obligatoria pendiente de un semestre anterior: se integra a tu regularización.» | «…se integra a la regularización del estudiante.» Todo texto visible del Simulador en vista gestor pasa por `textoVisible` (detalle normativo, motivos, acción y advertencias de validación). |
+| 3 | Simulador, obligatorias de 1.º a 4.º con avance condicionado (REG-06-02) | «Disponible para inscripción.»; prioridad «Ordinaria» | «Pendiente de 1.º a 4.º: inclúyela antes de cualquier UD de 5.º (RN 6.1.2).» (gestor: «…debe incluirse…»); estatus «Recomendada»; prioridad «Prioritaria»; acción «Inclúyela en tu carga antes de cualquier UD de 5.º.» |
+| 4 | Diagnóstico, UD reprobadas pendientes | «Estado: NO_ACREDITADA. … Prioridad: PRIORITARIA» (también «BAJA», «Pendiente (nunca inscrita)») | «Estado: No acreditada. … Prioridad: Prioritaria.» (etiquetas visibles) |
+| 5 | Diagnóstico, Regla aplicada | «RN-4.2 d: semestre de referencia=3 (criterio=REFERENCIA_6_9)» | «RN 4.2 d: semestre de referencia 3.º (RN 6.9).» |
+| 6 | Simulador, periodo activo (gestor) | «…está activo: puedes validar y confirmar tu selección.» | «…está activo: el estudiante puede validar y confirmar su selección.» |
+| 7 | Diagnóstico, estado del periodo (gestor) | «En periodo activo puedes simular, validar y confirmar tu selección final.» | «En periodo activo el estudiante puede simular, validar y confirmar su selección final.» (y su variante de cursamiento) |
+| 8 | Simulador, aviso de pendientes sin oferta | «Tienes 1 UD pendiente sin oferta…; puedes consultarlas…» (gestor igual) | «…puedes consultarla…» (concordancia); gestor: «El estudiante tiene N UD pendientes sin oferta…; puede consultarlas…» |
+| 9 | Asistente virtual, diagnóstico regular (gestor) | «No presentas unidades didácticas pendientes… Continúa así…» | «Situación académica regular. El estudiante no presenta unidades didácticas pendientes de acreditar.» |
+| 10 | Validación, encabezado | «La selección del estudiante tiene restricciones que deben revisarse.» / «Tu selección tiene restricciones que debes revisar.» | «…tiene restricciones; se detallan a continuación.» |
+| 11 | Validación, optativa repetida | «no puedes inscribir la misma UD optativa más de una vez en este periodo» | «la misma UD optativa no puede inscribirse más de una vez en el periodo» |
+| 12 | Validación, mensajes de RN 7.1 / 7.1.1 | «solo puedes…», «tienes 7 de 8…», «no puedes dejar…», listas «A, B» y «…, y únicamente…» | Impersonales: «solo se puede inscribir…», «hay 7 de 8…», «no se puede dejar…»; listas «A, B y C» |
+| 13 | Validación, mensaje general del Simulador | «reglas academicas» | «reglas académicas» |
+| 14 | Mapa, Recomendación de UD en curso | «Revisar a detalle cada unidad didáctica permite conocer su impacto…» / «Continúa revisando…» | «No requiere acción: espera el resultado de la unidad didáctica.» (gestor: «…el resultado… está pendiente.») |
+| 15 | Mapa, Recomendación de UD por cursar sin antecedente | «Continúa revisando a detalle cada unidad didáctica…» | «Podrás inscribirla cuando tenga oferta y corresponda a tu carga del periodo.» (gestor: «Puede inscribirse…») |
+| a | Validación, prueba C (REG-06-02) | Dos restricciones: «Restricción curricular: Se rebasa el máximo… (BAICAMPO)» y «Más de una optativa en el mismo bloque: solo puedes… por bloque y semestre (PRINVEST, BAIDOCUM, DEDEPFAM…)» | Una sola: «Optativas nuevas (RN 7.1): RN 7.1: en cada bloque del periodo solo se puede inscribir una optativa por primera vez; en el bloque 1 se seleccionaron BAIDOCUM y BAICAMPO. Los recursamientos…». El Simulador ya no agrega los motivos por UD del motor que duplican la regla común (`OPTATIVA_LIMITE_SELECCION`, `…_SEMESTRE_REFERENCIA_PRIMERO`, `…_OTRO_SEMESTRE_SOLO_REGULAR`). Los demás motivos V2 tienen título propio. |
+| b | Simulador, aviso amarillo y bloqueo con UD de 5.º | «Para incluir UD de quinto debes conservar PRINVEST…» / «Ya puedes modificar PRINVEST…»; casilla de PRINVEST bloqueada | Sin bloqueo y sin aviso (RN 6.3 b); la omisión la rechaza "Validar selección" (RN 6.1.2 d). |
+| c | Validación, prioritarias omitidas (QA-F con BAIDOCUM B2) | «No seleccionaste UD prioritarias ofertadas: CFCRVPUB, CFDEPUBL.» (sin oferta) | Sin advertencia. Solo prioritarias ofertadas cuya clave no se eligió en ningún bloque. Texto impersonal: «La UD prioritaria ofertada X no está en la selección; se recomienda incluirla para regularizar.» |
+| d | Simulador, BAIDOCUM B2 con B1 desmarcada (QA-F) | «La prioridad actual es regularizar…» / «…fortalecer el avance curricular…» | Hereda de B1: «Adeudo vigente: se regulariza recursando la misma UD.» / «Se sugiere incluirla en la carga de regularización del estudiante.» |
+| e | Proyección, pie común (AV-03-02, 2 adeudos) | «En todas las propuestas, si el estudiante tiene 4 o más UD reprobadas…» | Se retira: sin RN 6.4 no aplica y con RN 6.4 ya está en cada tarjeta. |
+| f | Simulador, aviso con RN 6.4 (Prioridades, punto 5) | Solo el texto N3 | N3 + datos del estudiante. QA-F: «1 UD de las 4 reprobadas está disponible en 2027-1. 3 UD no se ofertan en 2027-1; revisa el Mapa curricular dinámico.» (gestor: «…puede revisarse en el Mapa curricular dinámico.»). Las partes en cero se omiten; el aviso se muestra siempre que aplique RN 6.4. |
+| g | Simulador, detalle de la UD (ícono del ojo) | Etiqueta «INFORMACION» / «ALTA» / «MEDIA» con estilo de botón junto a cada motivo | Se retira la etiqueta. |
+| 16 | Validación final, observación de optativa opcional (gestor, AV-01-01) | «Optativa opcional; puedes cursarla para ampliar tu trayectoria académica.» | «Optativa opcional; el estudiante puede cursarla para ampliar su trayectoria académica.» (hallado por el barrido con datos reales) |
+
+Comprobación con datos reales (solo lectura, ruta `simularSombra`):
+
+- Prueba C de REG-06-02: RN 4.2 (7 UD) y una sola restricción «Optativas nuevas (RN 7.1)» con BAIDOCUM y BAICAMPO.
+- QA-F con BAIDOCUM B2 y las 4 obligatorias de 3.º: «Escenario académico válido», sin advertencias.
+
+### Pruebas
+
+| Prueba | Criterio |
+|---|---|
+| `BarridoTextosVisiblesTest` | Textos enlazados del Asistente (generales, por fila, por alternativa), detalle normativo, acción, riesgo, motivos, mensajes de validación de las reglas reales, panel del Mapa y temas del Hub. Perfiles RN 6.4, RN 6.1 condicionado y regular; vistas estudiante y gestor. Falla con: código técnico, mensaje genérico conocido, concordancia, lista con dos «y» o «, y», cifra pegada a «UD», palabra sin acento o segunda persona en gestor (excepto Mensaje sugerido). |
+| `AccionQuintoCondicionadoRn61Test` (2) | Puntos 1 y 3, estudiante y gestor. |
+| `PruebaCOptativasYPrioritariasTest` (2) | (a) ruta del botón con el motivo del motor; (c) prioritarias sin oferta y B2 que cubre a B1. |
+| `GemeloB2HeredaRegularizacionTest` | (d) ruta real `construirSemestres` con el adaptador V2. |
+| `PreseleccionPeriodoInscripcionBloque13Test#rutaRealDelBeanNoBloqueaPendienteAlSeleccionarQuinto` | (b) sustituye a la prueba que fijaba el bloqueo. |
+| `AvisoRn64SimuladorDatosTest` (2) | (f) QA-F 1 de 4 y 3 sin oferta, estudiante y gestor; omisión de partes en cero. (g) la vista no conserva la etiqueta. |
+| Actualizadas por texto reemplazado | `Bloque10ETest` (encabezado y optativa repetida), `Bloque10DTest` y `TextosOfertaYPerspectivaGestorTest` (nota común), `VistaGestorBloque11DBisTest` (Mapa), `Bloque11BTest` (concordancia «consultarla»), `ReglaOptativasRn711Test` y `SimuladorCurricularV2ServiceTest#f14B25` (listas con «y»). |
+
+**Regresión** (mismo árbol del commit): basegestor `Tests run: 955, Failures: 0, Errors: 0, Skipped: 0`; gestorWeb `Tests run: 211, Failures: 0, Errors: 0, Skipped: 0`.
+
+**Barrido con datos reales sobre el árbol corregido** (antes de f, g y del punto 16):
+
+- Cobertura: QA-F, REG-06-02 y AV-01-01, vistas estudiante y gestor. Unos 19 700
+  textos, sin errores de ejecución.
+- Único hallazgo real: el punto 16, que se corrigió. Se agregó al perfil regular
+  de la prueba; con el texto anterior la prueba falla.
+- Los demás hallazgos del verificador se revisaron uno por uno y no requieren
+  cambio:
+  - textos crudos de `contexto` y campos de las filas de Proyección que la vista
+    no pinta (`estatusPeriodo`, `accionSugerida`);
+  - «1 UD de 4 UD reprobadas está disponible» (concordancia correcta);
+  - «agrega» y «reduce» en tercera persona;
+  - la lista exterior de la plantilla aprobada de RN 6.1 («incluir A, B y C, no
+    exceder 6 UD y tener…»);
+  - el Mensaje sugerido, que va al estudiante.
+- Se conserva «Se sugiere incluirla para fortalecer el avance curricular del
+  estudiante» como acción de optativas nuevas del semestre de referencia: la
+  causa es esa.
+
 ## Tabla de estado del Bloque 16 (única; al 11-12-2026)
 
 Estados: **Corregido** (validado en pantalla por el usuario) · **Cerrado,
@@ -2313,32 +2399,33 @@ dato** · **Pendiente**.
 | Historial: reprobaciones históricas / adeudos; aviso único | `ca6a81ff` | Corregido |
 | Reprobaciones históricas = 22 (REG-06-02) | — | Corregido / validado |
 | Asistente virtual gestor desde la ruta V2 (a–e) | `a9b30360` | Corregido |
-| Bloqueadas por seriación Hub = Asistente | `d24291c0` | Cerrado, pendiente de pantalla |
+| Bloqueadas por seriación Hub = Asistente | `d24291c0` | Corregido (validado en pantalla 11-12-2026: QA-F sin la viñeta y 0 en el Asistente) |
 | Orden RN de prioritarias | `cfcad9ae` | Corregido (Hub y tabla de reprobadas de REG-04-02) |
-| Paquete de evidencia: regla dominante | `a55bbfe1` | Cerrado, pendiente de pantalla |
-| Optativas "Opcional": texto y persona | `9a74ddc4` | Cerrado, pendiente de pantalla |
+| Paquete de evidencia: regla dominante | `a55bbfe1` | Corregido (validado en pantalla 11-12-2026: REG-06-02 con «RN 6.3…» y sin "." suelto) |
+| Optativas "Opcional": texto y persona | `9a74ddc4` | Cerrado, sin caso visible (con las 8 requeridas sin cubrir ya no aparece "Opcional" en los casos de prueba) |
 | Resumen técnico sin partes en cero | `09953512` | Cerrado, pendiente de pantalla |
-| Optativas gemelas "Recomendada" | `22d620bb` | Cerrado, pendiente de pantalla |
+| Optativas gemelas "Recomendada" | `22d620bb` | Corregido (validado en pantalla 11-12-2026: B1 y B2 en REG-06-02) |
 | Observación técnica: seriación en UD acreditadas | `a0018803` | Registrada (mejora del motor) |
 | 16-M N6 (total del plan) | previos | Cerrado, pendiente de pantalla (REG-04-02 162/340) |
 | 16-M N7 (AV-01-01) | `b51b2d93` | Requiere dato (correspondencia de abreviaturas y fuente de la exportación) |
-| 16-M B1 | `a0c0841b`, `9b507434` | DETELEGI y GISTIT02 Corregido; GISTIT03: Situación Corregido, Recomendación pendiente de pantalla |
+| 16-M B1 | `a0c0841b`, `9b507434` | Corregido (DETELEGI, GISTIT02 y GISTIT03 validados 11-12-2026) |
 | 16-M B2 (RN 6.4 en el Mapa) | `b6f0b744` | Corregido |
 | 16-M A9 | `9fbdddf0` | Cerrado, pendiente de pantalla |
 | R7 terminología | `92b61552` | Cerrado, pendiente de pantalla |
 | RN 6.1: periodo normativo, impedimentos, seriación por UD | `8bb6df2a`, `2b4f6b64`, `80b1df6c` | Cerrado (revisado conforme) |
 | RN 6.1: consulta (5.º «Condicionada (RN 6.1)», lista, Regla aplicada) | `75bf0439` | Corregido (REG-06-02, AV-03-02) |
-| Hallazgo 1: "Validar selección" aplica RN 6.1.2 d | `2f7803d0` | Cerrado, pendiente de pantalla (REG-06-02 sin DESOCIOL) |
-| Hallazgo 2: restricciones con texto propio (carga RN 4.2) | `edbbff00` | Cerrado, pendiente de pantalla (REG-06-02, 7 UD) |
-| Hallazgo 3: BAIDOCUM B1 desmarcable con RN 6.4; B2 al desmarcar | `913560e9` | Cerrado, pendiente de pantalla (QA-F) |
-| Hallazgo 4: Recomendación de GISTIT03 con GISTIT02 | `9b507434` | Cerrado, pendiente de pantalla (AV-02-01) |
-| Hallazgo 5: acción de UD de 5.º condicionadas | este commit | Cerrado, pendiente de pantalla (REG-06-02) |
-| RN 6.1 en Proyección | `3fed92db` | Cerrado, pendiente de pantalla |
+| Hallazgo 1: "Validar selección" aplica RN 6.1.2 d | `2f7803d0` | Corregido (validado 11-12-2026: prueba B sin DESOCIOL rechazada, gestor en 3.ª persona; prueba A válida con 6 UD) |
+| Hallazgo 2: restricciones con texto propio (carga RN 4.2) | `edbbff00` | Corregido (validado 11-12-2026: 7 UD con texto RN 4.2) |
+| Hallazgo 3: BAIDOCUM B1 desmarcable con RN 6.4; B2 al desmarcar | `913560e9` | Corregido (validado 11-12-2026: QA-F desmarca B1 y elige B2) |
+| Hallazgo 4: Recomendación de GISTIT03 con GISTIT02 | `9b507434` | Corregido (validado 11-12-2026) |
+| Hallazgo 5: acción de UD de 5.º condicionadas | `2944175d` | Cerrado, pendiente de pantalla (REG-06-02); redacción final en el barrido |
+| Barrido final de redacción (liberación sin R4/R6) | este commit | Cerrado, pendiente de pantalla (QA-F, REG-06-02, AV-01-01; vistas estudiante y gestor) |
+| RN 6.1 en Proyección | `3fed92db` | Corregido (validado 11-12-2026: AV-03-02, tres tarjetas) |
 | Preselección desmarcable con 6.4; orden de reprobadas | `a77a1e33` | Orden: Corregido. Desmarcable: obligatorias de 3.º Corregido; BAIDOCUM B1 → hallazgo 3 |
 | R5 (RN 7.1.1) | `cc973109` | Corregido (prueba D de optativas, REG-06-02) |
 | R5 complemento RN 7.1 d/e | `80e9548d` | Cerrado, pendiente de pantalla |
-| R4 (RN 8.1 interbloque) | — | Pendiente |
-| R6 (causas con 0 UD disponibles) | — | Pendiente |
+| R4 (RN 8.1 interbloque) | — | Fuera de esta liberación (segunda entrega) |
+| R6 (causas con 0 UD disponibles) | — | Fuera de esta liberación (segunda entrega) |
 | Pendientes del Bloque 14 (14-3 a 14-5, 14-8) | — | Pendiente (parte absorbida por el 16) |
 | Decisiones de áreas D1–D8 | — | Textos por omisión; pendientes de decisión |
 | Cierre: tabla para QA, push con autorización, manual | — | Pendiente |

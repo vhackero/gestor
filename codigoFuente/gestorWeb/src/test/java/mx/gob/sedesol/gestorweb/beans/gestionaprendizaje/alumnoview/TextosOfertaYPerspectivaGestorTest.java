@@ -70,8 +70,8 @@ public class TextosOfertaYPerspectivaGestorTest {
 
         TablaCurricularAsistidaBean estudiante = bean(false);
         asignar(estudiante, "resultadoEvaluacionV2", resultado(2));
-        assertEquals(estudiante.getNotaComunProyeccion(),
-                "En todas las propuestas, si tienes 4 o más UD reprobadas vigentes, tu carga se limitará a regularización.");
+        // Barrido (e): AV-03-02 (2 adeudos) no muestra la nota de 4 o más reprobadas.
+        assertNull(estudiante.getNotaComunProyeccion(), "Sin RN 6.4 la nota no aplica");
     }
 
     @Test

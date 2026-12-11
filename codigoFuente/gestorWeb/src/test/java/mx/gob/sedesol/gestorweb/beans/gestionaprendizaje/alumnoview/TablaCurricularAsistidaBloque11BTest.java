@@ -47,7 +47,7 @@ public class TablaCurricularAsistidaBloque11BTest {
         assertEquals(bean.getConteoPendientesSinOfertaSimulador(), 1);
         assertTrue(bean.isMostrarAvisoPendientesSinOfertaSimulador());
         assertEquals(bean.getAvisoPendientesSinOfertaSimulador(),
-                "Tienes 1 UD pendiente sin oferta en 2027-1; puedes consultarlas en UD prioritarias.");
+                "Tienes 1 UD pendiente sin oferta en 2027-1; puedes consultarla en UD prioritarias.");
     }
 
     @Test

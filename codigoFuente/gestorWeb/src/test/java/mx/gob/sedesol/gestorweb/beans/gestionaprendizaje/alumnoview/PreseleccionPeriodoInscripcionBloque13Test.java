@@ -48,7 +48,9 @@ public class PreseleccionPeriodoInscripcionBloque13Test {
     }
 
     @Test
-    public void rutaRealDelBeanBloqueaPendienteAlSeleccionarQuintoYLaLiberaAlRetirarlo() throws Exception {
+    public void rutaRealDelBeanNoBloqueaPendienteAlSeleccionarQuinto() throws Exception {
+        // Barrido 11-12-2026 (b): RN 6.3 b, la preselección es modificable; la omisión de
+        // una pendiente con UD de 5.º la rechaza "Validar selección" (RN 6.1.2 d).
         UnidadDecisionInscripcionDTO adeudo = unidad(1L, "EBID", "OBLIGATORIA", 3, 1, true, 1, true);
         adeudo.setPrioridad("Regularización");
         UnidadDecisionInscripcionDTO quinto = unidad(2L, "EAA", "OBLIGATORIA", 5, 1, true, 2, true);
@@ -57,17 +59,13 @@ public class PreseleccionPeriodoInscripcionBloque13Test {
         TablaCurricularAsistidaBean.FilaAsistidaDTO pendiente = bean.getSemestres().get(0).getFilas().get(0);
         TablaCurricularAsistidaBean.FilaAsistidaDTO filaQuinto = bean.getSemestres().get(1).getFilas().get(0);
 
-        // La pendiente ya incluida permite explorar quinto; el bloqueo se aplica
-        // sobre la pendiente para impedir que se omita mientras quinto siga elegido.
         assertTrue(bean.isSeleccionableEnSimulador(filaQuinto));
-        assertFalse(bean.isSeleccionableEnSimulador(pendiente));
-        assertTrue(bean.getAvisoSeleccionInterbloque().contains("EBID"));
-
+        assertTrue(bean.isSeleccionableEnSimulador(pendiente));
+        assertTrue(bean.getAvisoSeleccionInterbloque() == null || !bean.getAvisoSeleccionInterbloque().contains("quinto"));
         filaQuinto.setSeleccionada(Boolean.FALSE);
         bean.actualizarSeleccionInterbloque();
-
         assertTrue(bean.isSeleccionableEnSimulador(pendiente));
-        assertTrue(bean.getAvisoSeleccionInterbloque().contains("Ya puedes modificar"));
+        assertTrue(bean.getAvisoSeleccionInterbloque() == null || !bean.getAvisoSeleccionInterbloque().contains("Ya puedes modificar"));
     }
 
     @Test

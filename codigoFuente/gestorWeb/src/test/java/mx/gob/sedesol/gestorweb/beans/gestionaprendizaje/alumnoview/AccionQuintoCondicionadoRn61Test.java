@@ -34,13 +34,46 @@ public class AccionQuintoCondicionadoRn61Test {
         TablaCurricularAsistidaBean.FilaAsistidaDTO quinto = filaQuinto(estudiante);
         estudiante.aplicarCondicionRn61Simulador();
         assertEquals(estudiante.getAccionSugeridaVisible(quinto),
-                "Puedes incluirla si la carga incluye primero " + pendientes + " y no excede 6 UD.");
+                "Puedes incluirla si antes incluyes " + pendientes + ", sin exceder 6 UD.");
 
         TablaCurricularAsistidaBean gestor = bean(true);
         TablaCurricularAsistidaBean.FilaAsistidaDTO quintoGestor = filaQuinto(gestor);
         gestor.aplicarCondicionRn61Simulador();
         assertEquals(gestor.adaptarAccionSugeridaGestor(gestor.getAccionSugeridaVisible(quintoGestor)),
-                "Puede incluirse si la carga incluye primero " + pendientes + " y no excede 6 UD.");
+                "Puede incluirse si la carga incluye antes " + pendientes + ", sin exceder 6 UD.");
+    }
+
+    /**
+     * Barrido, punto 3: las obligatorias pendientes de 1.º a 4.º con avance condicionado
+     * (DEDEPFAM, DESOCIOL, DEDEFBAN, DEECONOM) decían «Disponible para inscripción.» con
+     * prioridad "Ordinaria".
+     */
+    @Test
+    public void obligatoriaPendienteDePrimeroACuartoVaAntesDeQuinto() throws Exception {
+        for (boolean gestor : new boolean[] { false, true }) {
+            TablaCurricularAsistidaBean bean = bean(gestor);
+            TablaCurricularAsistidaBean.FilaAsistidaDTO quinto = filaQuinto(bean);
+            TablaCurricularAsistidaBean.FilaAsistidaDTO desociol = new TablaCurricularAsistidaBean.FilaAsistidaDTO();
+            desociol.setUdId(Long.valueOf(3L));
+            desociol.setClave("DESOCIOL");
+            desociol.setSemestre(Integer.valueOf(3));
+            desociol.setOfertada(Boolean.TRUE);
+            desociol.setEstatusHistorico("NO_INSCRITA");
+            desociol.setEstatusPeriodo("DISPONIBLE");
+            desociol.setPrioridad("BAJA");
+            desociol.setMotivoPrincipal("Disponible para inscripción.");
+            bean.getSemestres().get(0).getFilas().add(desociol);
+            bean.aplicarCondicionRn61Simulador();
+            assertEquals(bean.getMotivoPrincipalVisible(desociol), gestor
+                    ? "Pendiente de 1.º a 4.º: debe incluirse antes de cualquier UD de 5.º (RN 6.1.2)."
+                    : "Pendiente de 1.º a 4.º: inclúyela antes de cualquier UD de 5.º (RN 6.1.2).");
+            assertEquals(bean.getEstatusPeriodoVisible(desociol), "Recomendada");
+            assertEquals(bean.getPrioridadVisible(desociol), "Prioritaria");
+            assertEquals(bean.getAccionSugeridaVisible(desociol), gestor
+                    ? "Se sugiere incluirla en la carga del estudiante antes de cualquier UD de 5.º."
+                    : "Inclúyela en tu carga antes de cualquier UD de 5.º.");
+            assertEquals(bean.getEstatusPeriodoVisible(quinto), "Condicionada (RN 6.1)");
+        }
     }
 
     private TablaCurricularAsistidaBean.FilaAsistidaDTO filaQuinto(TablaCurricularAsistidaBean bean) throws Exception {

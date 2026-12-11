@@ -108,7 +108,7 @@ public class SimuladorCurricularV2ServiceTest {
   f.getUnidades().get(2).setPrioritaria(Boolean.TRUE);f.getUnidades().get(2).setClave("PRI-3");
   mx.gob.sedesol.basegestor.commons.dto.gestionescolar.ResultadoSimulacionDTO r=servicio(f,resultadoConCarga(true,8,"REGULAR")).simularSombra(9L,Arrays.asList(1L));
   assertTrue(r.getValida());assertEquals(r.getAdvertencias().size(),1);
-  assertTrue(r.getAdvertencias().get(0).contains("PRI-2, PRI-3"));
+  assertTrue(r.getAdvertencias().get(0).contains("PRI-2 y PRI-3"));
  }
  @Test public void gc19SimuladorMuestraUnaSolaNotaDelResultadoSinCambiarLaValidez() throws Exception {
   ResultadoEvaluacionCurricularV2DTO v2=resultadoConCarga(true,8,"REGULAR");AvisoEvaluacionCurricularV2DTO aviso=new AvisoEvaluacionCurricularV2DTO();aviso.setCodigo(CodigoAvisoEvaluacionCurricularV2.AVISO_COMUNICADO_2027_1);aviso.setTexto("Esta simulación aplica las reglas generales. Para el proceso de Inscripción puede aplicar autorizaciones institucionales específicas. La inscripción efectiva puede diferir del resultado que se muestra aquí.");v2.getAvisos().add(aviso);v2.getAvisos().add(aviso);
