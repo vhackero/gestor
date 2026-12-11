@@ -70,6 +70,7 @@ import mx.gob.sedesol.basegestor.service.gestionescolar.v2.SimuladorCurricularV2
 import mx.gob.sedesol.basegestor.service.impl.planesyprogramas.FECServiceFacade;
 import mx.gob.sedesol.basegestor.service.inscripcion.InscripcionPreviaMateriasService;
 import mx.gob.sedesol.gestorweb.beans.acceso.BaseBean;
+import mx.gob.sedesol.gestorweb.commons.utils.IdentidadCurricularV2Util;
 import mx.gob.sedesol.gestorweb.commons.utils.NavegacionCurricularUtil;
 import mx.gob.sedesol.gestorweb.beans.gestionaprendizaje.TrayectoriaAcademicaContextoBean;
 
@@ -3398,6 +3399,8 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     }
 
     private String construirRespuestaReglaAplicada() {
+        String reglaV2 = construirReglaAplicadaV2();
+        if (reglaV2 != null) return reglaV2;
         StringBuilder texto = new StringBuilder();
         if (vistaGestor) {
             texto.append("Reglas aplicadas RN-6.3 y RN-4.2 d: prioriza las UD pendientes ofertadas antes de completar la carga con UD disponibles. ");
@@ -3431,6 +3434,81 @@ public class TablaCurricularAsistidaBean extends BaseBean {
                     : "No se detectan bloqueos de seriación en tu selección actual.");
         }
         return texto.toString().trim();
+    }
+
+    /**
+     * Regla aplicada con la prioridad RN 6.4 > 4.2 e > 6.3 > seriación, desde la
+     * ruta V2 del periodo. Tercera persona en gestor, segunda en estudiante.
+     */
+    String construirReglaAplicadaV2() {
+        if (resultadoEvaluacionV2 == null) return null;
+        int adeudos = resultadoEvaluacionV2.getAdeudosVigentes() == null ? 0 : resultadoEvaluacionV2.getAdeudosVigentes().intValue();
+        PendientesRegistroV2 ruta = calcularPendientesRegistroV2();
+        List<String> frases = new ArrayList<String>();
+        if (adeudos >= 4) {
+            frases.add(vistaGestor
+                    ? "RN 6.4: con 4 o más UD reprobadas, el estudiante solo puede inscribir UD de regularización (reprobadas, pendientes por baja y obligatorias de semestres anteriores)."
+                    : "RN 6.4: con 4 o más UD reprobadas, solo puedes inscribir UD de regularización (reprobadas, pendientes por baja y obligatorias de semestres anteriores).");
+        }
+        if (!ruta.anterioresOfertadas.isEmpty() || !ruta.anterioresSinOferta.isEmpty()) {
+            frases.add("RN 4.2 e: las obligatorias anteriores nunca inscritas van antes que cualquier UD nueva.");
+        }
+        if (adeudos > 0 && adeudos < 4) {
+            frases.add("RN 6.3: las UD reprobadas con oferta se preseleccionan y se inscriben con prioridad.");
+        }
+        frases.add("Carga máxima: " + getCargaMaximaPanel() + " UD (RN 4.2).");
+        String propuesta = describirPreseleccionPropuesta(ruta);
+        if (propuesta != null) {
+            frases.add("La preselección propone " + propuesta + (vistaGestor
+                    ? "; el estudiante puede ajustarla dentro de estas restricciones."
+                    : "; puedes ajustarla dentro de estas restricciones."));
+        }
+        frases.add(getConteoSeriacionPanel() > 0
+                ? "Bloqueos por seriación: " + clavesBloqueadasSeriacion() + "."
+                : "No se detectan bloqueos por seriación.");
+        return StringUtils.join(frases, " ");
+    }
+
+    /** Resumen de la preselección actual por tipo: reprobadas, pendientes por baja, anteriores y nuevas. */
+    private String describirPreseleccionPropuesta(PendientesRegistroV2 ruta) {
+        Set<String> reprobadas = new LinkedHashSet<String>(ruta.reprobadasOfertadas);
+        Set<String> bajas = new LinkedHashSet<String>(ruta.bajasOfertadas);
+        Set<String> anteriores = new LinkedHashSet<String>(ruta.anterioresOfertadas);
+        List<String> repSel = new ArrayList<String>();
+        List<String> bajSel = new ArrayList<String>();
+        java.util.TreeMap<Integer, Integer> antPorSemestre = new java.util.TreeMap<Integer, Integer>();
+        java.util.TreeMap<Integer, Integer> nuevasPorSemestre = new java.util.TreeMap<Integer, Integer>();
+        Set<String> vistas = new LinkedHashSet<String>();
+        for (FilaAsistidaDTO fila : obtenerFilasPlanas()) {
+            if (fila == null || !Boolean.TRUE.equals(fila.getPreseleccionada()) || StringUtils.isBlank(fila.getClave())) continue;
+            String clave = fila.getClave().trim();
+            if (!vistas.add(clave)) continue;
+            int semestre = fila.getSemestre() == null ? 0 : fila.getSemestre().intValue();
+            if (reprobadas.contains(clave)) repSel.add(clave);
+            else if (bajas.contains(clave)) bajSel.add(clave);
+            else if (anteriores.contains(clave)) antPorSemestre.merge(semestre, 1, Integer::sum);
+            else nuevasPorSemestre.merge(semestre, 1, Integer::sum);
+        }
+        List<String> partes = new ArrayList<String>();
+        if (!repSel.isEmpty()) partes.add(repSel.size() <= 3 ? IdentidadCurricularV2Util.unir(repSel)
+                : repSel.size() + " UD reprobadas");
+        if (!bajSel.isEmpty()) partes.add(bajSel.size() <= 3 ? IdentidadCurricularV2Util.unir(bajSel)
+                : bajSel.size() + " UD pendientes por baja");
+        if (!antPorSemestre.isEmpty()) partes.add(describirPorSemestre(antPorSemestre, "obligatoria", "obligatorias"));
+        if (!nuevasPorSemestre.isEmpty()) partes.add(describirPorSemestre(nuevasPorSemestre, "UD nueva", "UD nuevas"));
+        return partes.isEmpty() ? null : IdentidadCurricularV2Util.unir(partes);
+    }
+
+    private static String describirPorSemestre(java.util.TreeMap<Integer, Integer> conteo, String singular, String plural) {
+        int total = 0;
+        List<String> semestres = new ArrayList<String>();
+        for (Map.Entry<Integer, Integer> entrada : conteo.entrySet()) {
+            total += entrada.getValue().intValue();
+            if (entrada.getKey().intValue() > 0) semestres.add(IdentidadCurricularV2Util.ordinalSemestre(entrada.getKey().intValue()));
+        }
+        String base = total + " " + (total == 1 ? singular : plural);
+        if (semestres.isEmpty()) return base;
+        return base + " de " + IdentidadCurricularV2Util.unir(semestres) + (semestres.size() == 1 ? " semestre" : " semestres");
     }
 
     private List<String> clavesPreseleccionadas(String prioridad) {
@@ -3540,7 +3618,19 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         return texto.toString().trim();
     }
 
+    /** Paquete de evidencia: misma cifra y lista que el Hub, más la ruta de regularización con oferta. */
     private String describirUdPrioritariasEvidencia() {
+        if (resultadoEvaluacionV2 != null) {
+            List<String> prioritarias = IdentidadCurricularV2Util.prioritariasPorClave(resultadoEvaluacionV2);
+            StringBuilder texto = new StringBuilder("UD prioritarias: ").append(prioritarias.size());
+            if (!prioritarias.isEmpty()) texto.append(" (").append(StringUtils.join(prioritarias, ", ")).append(")");
+            List<String> conOferta = calcularPendientesRegistroV2().regularizacionOfertada();
+            if (!conOferta.isEmpty()) {
+                texto.append(". UD de regularización con oferta: ").append(conOferta.size())
+                        .append(" (").append(StringUtils.join(conOferta, ", ")).append(")");
+            }
+            return texto.toString();
+        }
         List<FilaAsistidaDTO> pendientes = obtenerFilasPlanas().stream().filter(this::esFilaNoAcreditada)
                 .sorted(Comparator.comparing(FilaAsistidaDTO::getClave, Comparator.nullsLast(String::compareTo)))
                 .collect(Collectors.toList());
@@ -3577,6 +3667,8 @@ public class TablaCurricularAsistidaBean extends BaseBean {
             return "Apreciable estudiante: Te informamos que actualmente te encuentras en periodo de cursamiento y se identifican "
                     + describirUnidades(pendientes) + " pendientes en tu trayectoria académica. En este momento no es posible realizar modificaciones a tu carga académica vigente. Para preparar tu siguiente reinscripción, te recomendamos:";
         }
+        String mensajeV2 = construirMensajeSugeridoV2();
+        if (mensajeV2 != null) return mensajeV2;
         if (pendientes <= 0) {
             String texto = "Apreciable estudiante: te sugerimos priorizar las unidades didácticas recomendadas que cumplen la seriación, sin exceder "
                     + cargaMaxima + " UD.";
@@ -3594,6 +3686,72 @@ public class TablaCurricularAsistidaBean extends BaseBean {
                 + cargaMaxima + " UD.";
         String condicionada = detalleSeriacionCondicionada();
         return condicionada == null ? texto : texto + " Ten en cuenta que " + condicionada + ".";
+    }
+
+    /**
+     * Mensaje sugerido dirigido al estudiante (segunda persona), construido con
+     * la ruta de regularización V2 del periodo. Cada frase sólo si aplica.
+     * Devuelve null si no hay adeudos ni obligatorias anteriores pendientes.
+     */
+    String construirMensajeSugeridoV2() {
+        if (resultadoEvaluacionV2 == null) return null;
+        int adeudos = resultadoEvaluacionV2.getAdeudosVigentes() == null ? 0 : resultadoEvaluacionV2.getAdeudosVigentes().intValue();
+        PendientesRegistroV2 ruta = calcularPendientesRegistroV2();
+        if (adeudos <= 0 && ruta.anterioresOfertadas.isEmpty()) return null;
+        boolean aplicaRn64 = adeudos >= 4;
+        StringBuilder texto = new StringBuilder("Apreciable estudiante: ");
+        if (aplicaRn64) {
+            texto.append("tienes ").append(adeudos).append(" unidades didácticas reprobadas, por lo que en ")
+                    .append(getPeriodoReinscripcionObjetivo()).append(" solo puedes inscribir unidades para regularizarte.");
+        } else if (adeudos > 0) {
+            texto.append("tienes ").append(adeudos).append(adeudos == 1
+                    ? " unidad didáctica pendiente de regularizar." : " unidades didácticas pendientes de regularizar.");
+        } else {
+            texto.append("tienes obligatorias de semestres anteriores pendientes de inscribir.");
+        }
+        List<String> partes = new ArrayList<String>();
+        if (!ruta.reprobadasOfertadas.isEmpty()) {
+            partes.add(IdentidadCurricularV2Util.unir(ruta.reprobadasOfertadas) + (ruta.reprobadasOfertadas.size() == 1
+                    ? " (reprobada, con oferta en este periodo)" : " (reprobadas, con oferta en este periodo)"));
+        }
+        if (!ruta.bajasOfertadas.isEmpty()) {
+            partes.add(IdentidadCurricularV2Util.unir(ruta.bajasOfertadas) + (ruta.bajasOfertadas.size() == 1
+                    ? " (pendiente por baja, con oferta en este periodo)" : " (pendientes por baja, con oferta en este periodo)"));
+        }
+        if (!ruta.anterioresOfertadas.isEmpty()) {
+            partes.add((ruta.anterioresOfertadas.size() == 1 ? "la obligatoria de semestres anteriores "
+                    : "las obligatorias de semestres anteriores ") + IdentidadCurricularV2Util.unir(ruta.anterioresOfertadas));
+        }
+        List<String> otras = aplicaRn64 ? Collections.<String>emptyList() : otrasPreseleccionadas(ruta);
+        if (!partes.isEmpty() || !otras.isEmpty()) {
+            texto.append(" Te sugerimos inscribir ").append(IdentidadCurricularV2Util.unir(partes));
+            if (!otras.isEmpty()) {
+                texto.append(partes.isEmpty() ? "" : " y, después, ").append(IdentidadCurricularV2Util.unir(otras));
+            }
+            texto.append(", sin exceder ").append(getCargaMaximaPanel()).append(" UD.");
+        }
+        if (!ruta.adeudosSinOferta.isEmpty()) {
+            texto.append(" ").append(IdentidadCurricularV2Util.unir(ruta.adeudosSinOferta))
+                    .append(ruta.adeudosSinOferta.size() == 1
+                            ? " no tiene oferta en este periodo; inscríbela en cuanto se oferte."
+                            : " no tienen oferta en este periodo; inscríbelas en cuanto se oferten.");
+        }
+        String condicionada = detalleSeriacionCondicionada();
+        if (condicionada != null) texto.append(" Ten en cuenta que ").append(condicionada).append(".");
+        return texto.toString();
+    }
+
+    /** UD preseleccionadas que no son de regularización (avance), por clave y en orden de la tabla. */
+    private List<String> otrasPreseleccionadas(PendientesRegistroV2 ruta) {
+        Set<String> regularizacion = new LinkedHashSet<String>(ruta.regularizacionOfertada());
+        regularizacion.addAll(ruta.adeudosSinOferta);
+        List<String> otras = new ArrayList<String>();
+        for (FilaAsistidaDTO fila : obtenerFilasPlanas()) {
+            if (fila == null || !Boolean.TRUE.equals(fila.getPreseleccionada()) || StringUtils.isBlank(fila.getClave())) continue;
+            String clave = fila.getClave().trim();
+            if (!regularizacion.contains(clave) && !otras.contains(clave)) otras.add(clave);
+        }
+        return otras;
     }
 
     private String detalleSeriacionCondicionada() {
@@ -3633,9 +3791,15 @@ public class TablaCurricularAsistidaBean extends BaseBean {
             vinetas.add("Selecciona primero las unidades didácticas obligatorias correspondientes a tu avance y, posteriormente, verifica si cuentas con margen disponible para agregar unidades didácticas optativas o adicionales.");
             return vinetas;
         }
-        if ((!esPeriodoCursamiento() && pendientes >= 4) || (esPeriodoCursamiento() && pendientes >= 4)) {
+        // Cada viñeta sólo si su condición se cumple.
+        if (getUnidadesActualesRegistradasResumen() > 0) {
             vinetas.add("Concluye las unidades didácticas activas del periodo.");
-            vinetas.add("Reporta cualquier incidencia académica a la instancia institucional correspondiente.");
+        }
+        if (getConteoSeriacionPanel() > 0) {
+            vinetas.add("Antes de inscribir " + clavesBloqueadasSeriacion()
+                    + ", acredita sus unidades didácticas antecedentes.");
+        }
+        if (esPeriodoCursamiento() && pendientes >= 4) {
             vinetas.add("Prepara la reinscripción priorizando las unidades didácticas pendientes.");
         }
         return vinetas;
@@ -3828,7 +3992,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
                     : AsistenteCurricularV2ResultadoAdapter.MENSAJE_RN_6_4;
             return StringUtils.removeEnd(n3, ".");
         }
-        if (calcularPendientesRegistroV2().anterioresOfertadas > 0) {
+        if (!calcularPendientesRegistroV2().anterioresOfertadas.isEmpty()) {
             return vistaGestor
                     ? "Antes de inscribir UD nuevas, el estudiante debe incluir las obligatorias pendientes de semestres anteriores"
                     : "Antes de inscribir UD nuevas, debes incluir las obligatorias pendientes de semestres anteriores";
@@ -3872,16 +4036,37 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         return claves.size();
     }
 
-    /** Conteo por clave del plan, desde las decisiones V2 y el mapa del plan. */
+    /**
+     * Ruta de regularización del periodo, por clave del plan, desde las
+     * decisiones V2 y el mapa del plan (misma fuente que Simulador y Hub).
+     * Orden: preselección, semestre y clave.
+     */
     static final class PendientesRegistroV2 {
-        int reprobadasOfertadas;
-        int bajasOfertadas;
-        int anterioresOfertadas;
-        int sinOferta;
+        final List<String> reprobadasOfertadas = new ArrayList<String>();
+        final List<String> bajasOfertadas = new ArrayList<String>();
+        final List<String> anterioresOfertadas = new ArrayList<String>();
+        final List<String> adeudosSinOferta = new ArrayList<String>();
+        final List<String> anterioresSinOferta = new ArrayList<String>();
+        final java.util.TreeSet<Integer> semestresAnteriores = new java.util.TreeSet<Integer>();
         final List<String> detalle = new ArrayList<String>();
+        int sinOferta;
 
-        int ofertadas() { return reprobadasOfertadas + bajasOfertadas + anterioresOfertadas; }
+        int ofertadas() { return reprobadasOfertadas.size() + bajasOfertadas.size() + anterioresOfertadas.size(); }
         int total() { return ofertadas() + sinOferta; }
+        List<String> regularizacionOfertada() {
+            List<String> todas = new ArrayList<String>(reprobadasOfertadas);
+            todas.addAll(bajasOfertadas);
+            todas.addAll(anterioresOfertadas);
+            return todas;
+        }
+    }
+
+    private static final class UdRutaV2 {
+        String clave;
+        String categoria;
+        boolean ofertada;
+        Integer orden;
+        Integer semestre;
     }
 
     PendientesRegistroV2 calcularPendientesRegistroV2() {
@@ -3891,11 +4076,10 @@ public class TablaCurricularAsistidaBean extends BaseBean {
                 || contexto.getUnidadesMapaPlan().isEmpty() ? contexto.getUnidades() : contexto.getUnidadesMapaPlan();
         if (universo == null) return resumen;
         Integer referencia = resultadoEvaluacionV2.getSemestreReferencia();
-        Map<String, String> categoria = new LinkedHashMap<String, String>();
-        Map<String, Boolean> ofertada = new LinkedHashMap<String, Boolean>();
+        Map<String, UdRutaV2> porClave = new LinkedHashMap<String, UdRutaV2>();
         for (UnidadDecisionInscripcionDTO unidad : universo) {
             if (unidad == null) continue;
-            String clave = StringUtils.isBlank(unidad.getClave()) ? "ID:" + unidad.getUdId() : unidad.getClave().trim();
+            String clave = StringUtils.isBlank(unidad.getClave()) ? "ID " + unidad.getUdId() : unidad.getClave().trim();
             DecisionUnidadCurricularV2DTO decision = unidad.getUdId() == null ? null : decisionesV2PorPrograma.get(unidad.getUdId());
             String tipo = null;
             if (decision != null && decision.getMotivos() != null
@@ -3911,19 +4095,42 @@ public class TablaCurricularAsistidaBean extends BaseBean {
                 tipo = "ANTERIOR";
             }
             if (tipo == null) continue;
-            if (!categoria.containsKey(clave)) categoria.put(clave, tipo);
-            ofertada.put(clave, Boolean.valueOf(Boolean.TRUE.equals(ofertada.get(clave))
-                    || Boolean.TRUE.equals(unidad.getOfertada())));
+            UdRutaV2 ud = porClave.get(clave);
+            if (ud == null) {
+                ud = new UdRutaV2();
+                ud.clave = clave;
+                ud.categoria = tipo;
+                porClave.put(clave, ud);
+            }
+            ud.ofertada = ud.ofertada || Boolean.TRUE.equals(unidad.getOfertada());
+            if (unidad.getOrdenPreseleccion() != null && (ud.orden == null || unidad.getOrdenPreseleccion() < ud.orden))
+                ud.orden = unidad.getOrdenPreseleccion();
+            if (unidad.getSemestre() != null && (ud.semestre == null || unidad.getSemestre() < ud.semestre))
+                ud.semestre = unidad.getSemestre();
         }
-        for (Map.Entry<String, String> entrada : categoria.entrySet()) {
-            boolean conOferta = Boolean.TRUE.equals(ofertada.get(entrada.getKey()));
-            if (!conOferta) resumen.sinOferta++;
-            else if ("REPROBADA".equals(entrada.getValue())) resumen.reprobadasOfertadas++;
-            else if ("BAJA".equals(entrada.getValue())) resumen.bajasOfertadas++;
-            else resumen.anterioresOfertadas++;
-            resumen.detalle.add(entrada.getKey() + " – " + ("REPROBADA".equals(entrada.getValue()) ? "reprobada"
-                    : "BAJA".equals(entrada.getValue()) ? "pendiente por baja" : "obligatoria de semestre anterior")
-                    + (conOferta ? ", ofertada" : ", sin oferta"));
+        List<UdRutaV2> ordenadas = new ArrayList<UdRutaV2>(porClave.values());
+        ordenadas.sort(Comparator.comparing((UdRutaV2 ud) -> ud.orden, Comparator.nullsLast(Integer::compareTo))
+                .thenComparing(ud -> ud.semestre, Comparator.nullsLast(Integer::compareTo))
+                .thenComparing(ud -> ud.clave));
+        for (UdRutaV2 ud : ordenadas) {
+            if ("ANTERIOR".equals(ud.categoria)) {
+                if (ud.ofertada) {
+                    resumen.anterioresOfertadas.add(ud.clave);
+                    if (ud.semestre != null) resumen.semestresAnteriores.add(ud.semestre);
+                } else {
+                    resumen.anterioresSinOferta.add(ud.clave);
+                }
+            } else if (!ud.ofertada) {
+                resumen.adeudosSinOferta.add(ud.clave);
+            } else if ("REPROBADA".equals(ud.categoria)) {
+                resumen.reprobadasOfertadas.add(ud.clave);
+            } else {
+                resumen.bajasOfertadas.add(ud.clave);
+            }
+            if (!ud.ofertada) resumen.sinOferta++;
+            resumen.detalle.add(ud.clave + " – " + ("REPROBADA".equals(ud.categoria) ? "reprobada"
+                    : "BAJA".equals(ud.categoria) ? "pendiente por baja" : "obligatoria de semestre anterior")
+                    + (ud.ofertada ? ", ofertada" : ", sin oferta"));
         }
         return resumen;
     }
@@ -3938,13 +4145,13 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         int ofertadas = resumen.ofertadas();
         texto.append(ofertadas).append(ofertadas == 1 ? " ofertada en este periodo" : " ofertadas en este periodo");
         List<String> partes = new ArrayList<String>();
-        if (resumen.reprobadasOfertadas > 0)
-            partes.add(resumen.reprobadasOfertadas + (resumen.reprobadasOfertadas == 1 ? " reprobada" : " reprobadas"));
-        if (resumen.bajasOfertadas > 0)
-            partes.add(resumen.bajasOfertadas + (resumen.bajasOfertadas == 1 ? " pendiente por baja" : " pendientes por baja"));
-        if (resumen.anterioresOfertadas > 0)
-            partes.add(resumen.anterioresOfertadas + (resumen.anterioresOfertadas == 1
-                    ? " obligatoria de semestres anteriores" : " obligatorias de semestres anteriores"));
+        int reprobadas = resumen.reprobadasOfertadas.size();
+        int bajas = resumen.bajasOfertadas.size();
+        int anteriores = resumen.anterioresOfertadas.size();
+        if (reprobadas > 0) partes.add(reprobadas + (reprobadas == 1 ? " reprobada" : " reprobadas"));
+        if (bajas > 0) partes.add(bajas + (bajas == 1 ? " pendiente por baja" : " pendientes por baja"));
+        if (anteriores > 0) partes.add(anteriores + (anteriores == 1
+                ? " obligatoria de semestres anteriores" : " obligatorias de semestres anteriores"));
         if (!partes.isEmpty()) texto.append(" (").append(unirNaturalmente(partes)).append(")");
         texto.append(" y ").append(resumen.sinOferta).append(" sin oferta.");
         return texto.toString();

@@ -14,6 +14,7 @@ import javax.faces.bean.ManagedBean;
 import javax.faces.bean.ManagedProperty;
 import javax.faces.bean.SessionScoped;
 import javax.faces.context.FacesContext;
+import mx.gob.sedesol.gestorweb.commons.utils.IdentidadCurricularV2Util;
 import mx.gob.sedesol.gestorweb.sistema.SistemaBean;
 
 import org.apache.log4j.Logger;
@@ -327,31 +328,54 @@ public class ExpedienteAlumnoBean extends BaseBean {
 
 	/** UD distintas por clave del plan: la misma UD publicada en B1 y B2 cuenta una vez. */
 	public int getUnidadesPrioritariasOrientacionCurricularV2() {
-		if (resumenOrientacionCurricularV2 == null) return 0;
-		LinkedHashSet<String> identidades = new LinkedHashSet<String>();
-		for (DecisionUnidadCurricularV2DTO decision : resumenOrientacionCurricularV2.getDecisiones()) {
-			if (decision == null || !Boolean.TRUE.equals(decision.getPrioritaria())) continue;
-			identidades.add(ObjectUtils.isNullOrEmpty(decision.getClave())
-					? "ID:" + decision.getIdPrograma() : "CLAVE:" + decision.getClave().trim().toUpperCase());
-		}
-		return identidades.size();
+		return IdentidadCurricularV2Util.prioritariasPorClave(resumenOrientacionCurricularV2).size();
 	}
 
+	/**
+	 * Puntos para orientar: cada viñeta es condicional y se construye con las
+	 * decisiones V2 del estudiante consultado.
+	 */
 	public List<String> getTemasOrientacionCurricularV2() {
 		LinkedHashSet<String> temas = new LinkedHashSet<String>();
 		if (resumenOrientacionCurricularV2 == null) return new ArrayList<String>(temas);
+		boolean aplicaRn64 = resumenOrientacionCurricularV2.getAdeudosVigentes() != null
+				&& resumenOrientacionCurricularV2.getAdeudosVigentes().intValue() >= 4;
+		if (aplicaRn64) {
+			temas.add("Con " + resumenOrientacionCurricularV2.getAdeudosVigentes()
+					+ " UD reprobadas, el estudiante solo puede inscribir UD de regularización: reprobadas, pendientes por baja"
+					+ " y obligatorias de semestres anteriores (RN 6.4).");
+		}
+		boolean haySeriacionBloqueante = hayBloqueoPorSeriacionV2();
 		for (CodigoMotivoCurricularV2 motivo : resumenOrientacionCurricularV2.getRestricciones()) {
+			if ((motivo == CodigoMotivoCurricularV2.SERIACION_DIRECTA || motivo == CodigoMotivoCurricularV2.SERIACION_INDIRECTA)
+					&& !haySeriacionBloqueante) continue;
+			if (aplicaRn64 && (motivo == CodigoMotivoCurricularV2.REZAGO_SEVERO
+					|| motivo == CodigoMotivoCurricularV2.REZAGO_SEVERO_SOLO_REGULARIZACION)) continue;
 			String etiqueta = etiquetaMotivoOrientacionCurricularV2(motivo);
 			if (!ObjectUtils.isNullOrEmpty(etiqueta)) temas.add(etiqueta);
 		}
-		if (getUnidadesPrioritariasOrientacionCurricularV2() > 0) {
-			temas.add("UD prioritarias para regularización o recuperación");
+		List<String> prioritarias = IdentidadCurricularV2Util.prioritariasPorClave(resumenOrientacionCurricularV2);
+		if (!prioritarias.isEmpty()) {
+			temas.add("Orienta al estudiante para atender primero " + (prioritarias.size() == 1
+					? "la UD prioritaria de regularización o recuperación: "
+					: "las " + prioritarias.size() + " UD prioritarias de regularización o recuperación: ")
+					+ IdentidadCurricularV2Util.unir(prioritarias) + ".");
 		}
 		if (resumenOrientacionCurricularV2.getAdeudosEnRevision() != null
 				&& resumenOrientacionCurricularV2.getAdeudosEnRevision().intValue() > 0) {
 			temas.add("Información curricular pendiente de confirmar");
 		}
 		return new ArrayList<String>(temas);
+	}
+
+	/** Hay al menos una UD no habilitada por su antecedente de seriación. */
+	private boolean hayBloqueoPorSeriacionV2() {
+		for (DecisionUnidadCurricularV2DTO decision : resumenOrientacionCurricularV2.getDecisiones()) {
+			if (decision == null || Boolean.TRUE.equals(decision.getHabilitada()) || decision.getMotivos() == null) continue;
+			if (decision.getMotivos().contains(CodigoMotivoCurricularV2.SERIACION_DIRECTA)
+					|| decision.getMotivos().contains(CodigoMotivoCurricularV2.SERIACION_INDIRECTA)) return true;
+		}
+		return false;
 	}
 
 	private String etiquetaMotivoOrientacionCurricularV2(CodigoMotivoCurricularV2 motivo) {

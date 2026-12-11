@@ -41,5 +41,16 @@ public class HubResumenIdentidadCurricularTest {
         assertEquals(bean.getUnidadesPrioritariasOrientacionCurricularV2(), 4);
         assertEquals(bean.getUnidadesResumenHub(), "16 de 49");
         assertEquals(bean.getCargaMaximaOrientacionCurricularV2(), "6 UD");
+
+        // Puntos para orientar: condicionales y construidos con los datos del estudiante.
+        resultado.setAdeudosVigentes(Integer.valueOf(4));
+        resultado.getRestricciones().add(mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.CodigoMotivoCurricularV2.SERIACION_DIRECTA);
+        java.util.List<String> temas = bean.getTemasOrientacionCurricularV2();
+        assertEquals(temas.get(0), "Con 4 UD reprobadas, el estudiante solo puede inscribir UD de regularización:"
+                + " reprobadas, pendientes por baja y obligatorias de semestres anteriores (RN 6.4).");
+        assertEquals(temas.contains("Verifica la UD antecedente: las unidades subsecuentes podrán cursarse cuando se cubra"
+                + " el requisito de seriación aplicable."), false, "Sin UD bloqueadas por seriación");
+        assertEquals(temas.get(temas.size() - 1), "Orienta al estudiante para atender primero las 4 UD prioritarias de"
+                + " regularización o recuperación: BAIDOCUM, CFCRVPUB, CFDEPUBL y PECRITIC.");
     }
 }

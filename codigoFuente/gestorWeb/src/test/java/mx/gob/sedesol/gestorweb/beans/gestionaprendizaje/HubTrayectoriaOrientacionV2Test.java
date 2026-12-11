@@ -57,6 +57,11 @@ public class HubTrayectoriaOrientacionV2Test {
             prioritaria.setPrioritaria(Boolean.TRUE);
             prioritaria.setHabilitada(Boolean.TRUE);
             resultado.getDecisiones().add(prioritaria);
+            // La viñeta de seriación sólo aplica si hay una UD bloqueada por su antecedente.
+            DecisionUnidadCurricularV2DTO bloqueada = new DecisionUnidadCurricularV2DTO();
+            bloqueada.setHabilitada(Boolean.FALSE);
+            bloqueada.getMotivos().add(CodigoMotivoCurricularV2.SERIACION_DIRECTA);
+            resultado.getDecisiones().add(bloqueada);
             Mockito.when(servicio.obtenerEvaluacionCurricularSombra(Long.valueOf(42L))).thenReturn(resultado);
 
             PersonaDTO persona = new PersonaDTO();

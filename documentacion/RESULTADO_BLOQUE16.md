@@ -1339,3 +1339,48 @@ requiere: (a) la correspondencia exacta abreviatura → clave del documento y
 (b) la fuente de la exportación oficial del Historial donde no aparecen. Si la
 exportación filtra por constancia u otro criterio, se reporta la diferencia de
 fuentes; no se oculta un acreditado con acta cerrada.
+
+## Asistente virtual gestor desde la ruta V2 del periodo (a–e)
+
+**Estado:** Pendiente de validación en pantalla (QA-F y REG-06-02).
+
+Las tres pestañas del Asistente virtual gestor y los "Puntos para orientar"
+del Hub se construyen ahora por estudiante, con la misma fuente que el
+Simulador y el Hub: decisiones V2 del periodo + mapa del plan
+(`calcularPendientesRegistroV2`), por clave del plan y en orden de
+preselección, semestre y clave. No hay claves, cifras, semestres ni periodos
+fijos en el código.
+
+| Pestaña | Antes (QA-F) | Ahora (resultado para QA-F) |
+|---|---|---|
+| a) Mensaje sugerido (al estudiante, 2.ª persona) | "…4 unidades… pendientes por regularizar (BAIDOCUM). Te sugerimos registrarlas en cuanto tengan oferta y, después, completar tu carga…" + viñetas genéricas | «Apreciable estudiante: tienes 4 unidades didácticas reprobadas, por lo que en 2027-1 solo puedes inscribir unidades para regularizarte. Te sugerimos inscribir BAIDOCUM (reprobada, con oferta en este periodo) y las obligatorias de semestres anteriores CFPLLPEI, CFSINPDE, CFESMPCI y CFGEGUBE, sin exceder 6 UD. CFCRVPUB, CFDEPUBL y PECRITIC no tienen oferta en este periodo; inscríbelas en cuanto se oferten.» Viñetas sólo si aplican (UD en curso, bloqueos por seriación) |
+| b) Paquete de evidencia | "UD prioritarias: 1 (BAIDOCUM)" | «UD prioritarias: 4 (BAIDOCUM, CFCRVPUB, CFDEPUBL, PECRITIC). UD de regularización con oferta: 5 (BAIDOCUM, CFPLLPEI, CFSINPDE, CFESMPCI, CFGEGUBE)» (mismo cálculo que el Hub: `IdentidadCurricularV2Util.prioritariasPorClave`) |
+| c) Regla aplicada | "RN-6.3 y RN-4.2 d… completar la carga… semestre 5; puedes ajustarla…" | «RN 6.4: con 4 o más UD reprobadas, el estudiante solo puede inscribir UD de regularización (…). RN 4.2 e: las obligatorias anteriores nunca inscritas van antes que cualquier UD nueva. Carga máxima: 6 UD (RN 4.2). La preselección propone BAIDOCUM y 4 obligatorias de 3.er semestre; el estudiante puede ajustarla dentro de estas restricciones. No se detectan bloqueos por seriación.» |
+| d) Hub, Puntos para orientar | "Verifica la UD antecedente…" sin bloqueos; "UD prioritarias para regularización o recuperación" | Restricción RN 6.4 con la cifra del estudiante; la viñeta de seriación sólo si alguna UD está bloqueada por su antecedente; «Orienta al estudiante para atender primero las 4 UD prioritarias de regularización o recuperación: BAIDOCUM, CFCRVPUB, CFDEPUBL y PECRITIC.» |
+| e) Historial | "Total" bajo "Aprobadas"; etiquetas con ":" | Fila de cinco indicadores en `col-md-2`; etiquetas sin ":", como las del catálogo (`tbl_textos_sistema`) |
+
+**Plantillas (cada frase sólo si su condición se cumple):**
+
+- Mensaje sugerido: 6.4 → cifra, periodo y restricción; sin 6.4 con adeudos → «tienes {n} … pendientes de regularizar»; sugerencia con reprobadas, pendientes por baja y anteriores ofertadas, y (sin 6.4) «y, después, {otras preseleccionadas}», «sin exceder {carga} UD»; adeudos sin oferta.
+- Regla aplicada: prioridad RN 6.4 > 4.2 e > 6.3, más la carga máxima (RN 4.2), el resumen de la preselección por tipo y semestre, y la seriación (bloqueos listados o «No se detectan bloqueos por seriación»). La RN 6.1 no tiene señal propia en el resultado V2 de la vista y se informa en el Simulador.
+- El Mensaje sugerido está dirigido al estudiante: se excluye de la verificación de segunda persona.
+
+| Prueba | Criterio |
+|---|---|
+| `AsistenteVirtualGestorPerfilesTest#textosGestorSeConstruyenConLosDatosDelEstudiante` (3 perfiles: RN 6.4 tipo QA-F; un adeudo sin 6.4 tipo REG-06-02; regular sin adeudos) | Mensaje, evidencia y regla exactos por perfil; ninguna clave de otro perfil; Regla aplicada sin "puedes"; sin "Concluye…" sin UD en curso. |
+| `HubResumenIdentidadCurricularTest#prioritariasPorClaveYResumenAcademicoDesdeV2` | Puntos para orientar con 6.4, sin seriación inexistente, prioritarias como frase. |
+| `HistorialReprobacionesSeparadasTest` | Etiquetas sin ":". |
+
+Pruebas previas ajustadas a las reglas condicionales (sin perder cobertura):
+- `AsistenteVirtualGestorBloque11ETest`: 5 pendientes sin UD en curso → 0 viñetas genéricas; cursamiento con 5 → sólo «Prepara la reinscripción…».
+- `HubTrayectoriaOrientacionV2Test`: agrega una UD bloqueada por seriación para conservar la viñeta de antecedente.
+
+**Regresión** (mismo árbol del commit):
+
+```text
+cd codigoFuente/basegestor && mvn -q clean install
+Tests run: 932, Failures: 0, Errors: 0, Skipped: 0
+
+cd codigoFuente/gestorWeb && mvn -q clean test
+Tests run: 185, Failures: 0, Errors: 0, Skipped: 0
+```

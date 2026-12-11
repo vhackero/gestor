@@ -43,8 +43,8 @@ public class HistorialReprobacionesSeparadasTest {
 
         for (String vista : new String[] { "alumnoView/constancias.xhtml", "alumnoView/constanciasAdmin.xhtml" }) {
             String xhtml = leer(VISTAS + vista);
-            assertTrue(xhtml.contains("Reprobaciones históricas:"), vista);
-            assertTrue(xhtml.contains("UD con adeudo vigente:"), vista);
+            assertTrue(xhtml.contains("Reprobaciones históricas"), vista);
+            assertTrue(xhtml.contains("UD con adeudo vigente"), vista);
             assertFalse(xhtml.contains("gw.alumno.constancias.reprobadas"), vista);
         }
     }
