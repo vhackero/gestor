@@ -2256,3 +2256,36 @@ mapa curricular», y como claves usaba todas las seleccionadas.
 | `ResultadoSimulacionMotivoPropioTest` (2) | Bean: carga y 6.1.2 con texto propio, sin «mapa curricular»; gestor en 3.ª persona (falla antes). |
 | `TablaCurricularAsistidaBloque10ETest` | Seriación: «Existe un prerrequisito pendiente para la UD seleccionada (EMVC).» (antes fijaba el texto genérico). |
 | `SimuladorCurricularV2ServiceTest#gc18…` | RN 4.3 con el formato «(RN 4.3)». |
+
+**Regresión de `edbbff00`** (mismo árbol): basegestor `Tests run: 953, Failures: 0, Errors: 0, Skipped: 0`; gestorWeb `Tests run: 203, Failures: 0, Errors: 0, Skipped: 0`.
+
+## Hallazgo 3 (validación 11-12-2026) — QA-F: BAIDOCUM B1 no desmarcable con RN 6.4
+
+**Estado:** Cerrado con commit; pendiente de validación en pantalla (QA-F).
+
+**Diagnóstico** (datos reales, solo lectura):
+
+- El servicio entrega BAIDOCUM B1 preseleccionada, `desmarcable=true` y
+  `seleccionable=true`, con prioridad «Regularización (reprobada)».
+- En el bean, `AsistenteCurricularV2ResultadoAdapter` cambia la prioridad de
+  toda decisión prioritaria a «PRIORITARIA».
+- Con RN 6.4 activa, `isSeleccionableEnSimulador` solo permite filas de
+  regularización. `esFilaRegularizacion` reconocía las etiquetas P-7 (corrección
+  `a77a1e33`), pero no «PRIORITARIA».
+- Por eso las obligatorias de 3.º («Pendiente (nunca inscrita)») ya eran
+  desmarcables y BAIDOCUM B1 no. B2 (misma clave, prioridad «BAJA») tampoco era
+  elegible con RN 6.4.
+
+**Corrección:**
+
+- Son fila de regularización la reprobada prioritaria y el gemelo B2 de una UD de
+  regularización (misma clave y semestre).
+- B2 sigue inhabilitada mientras B1 está marcada; al desmarcar B1 se habilita.
+- RN 6.4 sigue impidiendo agregar UD ajenas a regularización. La validación
+  alerta si se omite una prioritaria (`advertirPrioritariasOmitidas`).
+
+| Prueba | Criterio |
+|---|---|
+| `ReprobadaPrioritariaDesmarcableRn64Test` | Ruta real del adaptador V2 (prioridad «PRIORITARIA»): B1 modificable; B2 inhabilitada con B1 marcada y habilitada al desmarcarla; UD nueva sigue bloqueada (falla antes: «B1 preseleccionada es modificable»). |
+
+**Regresión** (mismo árbol del commit): basegestor `Tests run: 953, Failures: 0, Errors: 0, Skipped: 0`; gestorWeb `Tests run: 204, Failures: 0, Errors: 0, Skipped: 0`.

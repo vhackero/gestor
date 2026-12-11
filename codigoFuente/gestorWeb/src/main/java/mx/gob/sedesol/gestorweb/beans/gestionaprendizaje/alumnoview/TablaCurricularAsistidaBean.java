@@ -980,10 +980,24 @@ public class TablaCurricularAsistidaBean extends BaseBean {
      * (reprobada)", "Recuperación (baja autorizada)" y "Pendiente (nunca inscrita)";
      * la comparación exacta con "Regularización" dejaba fuera a todas.
      */
+    /**
+     * Fila de la ruta de regularización (RN 6.3 b / 6.4). El adaptador V2 sustituye la
+     * etiqueta de una reprobada prioritaria por "PRIORITARIA"; también es regularización
+     * el gemelo B2 de una UD de regularización (misma clave), que puede elegirse al
+     * desmarcar B1.
+     */
     private boolean esFilaRegularizacion(FilaAsistidaDTO fila) {
-        String prioridad = fila == null ? null : StringUtils.trimToEmpty(fila.getPrioridad());
-        return prioridad != null && (prioridad.startsWith("Regularización") || prioridad.startsWith("Recuperación")
-                || prioridad.startsWith("Pendiente (nunca inscrita)"));
+        if (esFilaRegularizacionPropia(fila)) return true;
+        FilaAsistidaDTO bloque1 = buscarDuplicadaBloque1(fila);
+        return bloque1 != null && esFilaRegularizacionPropia(bloque1);
+    }
+
+    private boolean esFilaRegularizacionPropia(FilaAsistidaDTO fila) {
+        if (fila == null) return false;
+        String prioridad = StringUtils.trimToEmpty(fila.getPrioridad());
+        return prioridad.startsWith("Regularización") || prioridad.startsWith("Recuperación")
+                || prioridad.startsWith("Pendiente (nunca inscrita)")
+                || "PRIORITARIA".equalsIgnoreCase(prioridad) || Boolean.TRUE.equals(fila.getPrioritaria());
     }
 
     private boolean esRelacionInterbloqueSeleccionable(FilaAsistidaDTO fila) {
