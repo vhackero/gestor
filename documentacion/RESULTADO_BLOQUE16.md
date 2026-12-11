@@ -2139,50 +2139,6 @@ referencia y los adeudos) agrega:
 
 **Regresión** (mismo árbol del commit): basegestor `Tests run: 950, Failures: 0, Errors: 0, Skipped: 0`; gestorWeb `Tests run: 201, Failures: 0, Errors: 0, Skipped: 0`.
 
-## Tabla de estado del Bloque 16 (única; al 11-12-2026)
-
-Estados: **Corregido** (validado en pantalla por el usuario) · **Cerrado,
-pendiente de pantalla** (commit revisado, sin validación visual) · **Requiere
-dato** · **Pendiente**.
-
-| Punto | Commit(s) | Estado |
-|---|---|---|
-| R1–R3, 16-0, incidente 10-12, 16-1 a 16-3 (relevo) | previos a 572b2925 | Corregido |
-| Pendiente 1: Situación por identidad curricular (16 de 49, 116/390) | `b9f4dece`, `888ec774` | Corregido |
-| D9 optativas adicionales fuera del avance | `4e7655c0` | Corregido (decisión registrada) |
-| Pendiente 2: nombre del estudiante | `4e7655c0` | Corregido |
-| Pendiente 3: restricción de Proyección | `d02d7179` | Corregido |
-| Pendiente 4: Simulador B1/B2 y acción de anteriores | `169bb149` | Corregido |
-| Textos de oferta y persona gestor | `9ba1f6a3` | Corregido |
-| Hub: prioritarias por clave, UD acreditadas, límite de carga | `f7d08126` | Corregido |
-| Asistente virtual: pendientes de registro (16-6) | `51c095bf` | Corregido |
-| Historial: reprobaciones históricas / adeudos; aviso único | `ca6a81ff` | Corregido |
-| Reprobaciones históricas = 22 (REG-06-02) | — | Corregido / validado |
-| Asistente virtual gestor desde la ruta V2 (a–e) | `a9b30360` | Corregido |
-| Bloqueadas por seriación Hub = Asistente | `d24291c0` | Cerrado, pendiente de pantalla |
-| Orden RN de prioritarias | `cfcad9ae` | Corregido (Hub REG-04-02); resto pendiente de pantalla |
-| Paquete de evidencia: regla dominante | `a55bbfe1` | Cerrado, pendiente de pantalla |
-| Optativas "Opcional": texto y persona | `9a74ddc4` | Cerrado, pendiente de pantalla |
-| Resumen técnico sin partes en cero | `09953512` | Cerrado, pendiente de pantalla |
-| Optativas gemelas "Recomendada" | `22d620bb` | Cerrado, pendiente de pantalla |
-| Observación técnica: seriación en UD acreditadas | `a0018803` | Registrada (mejora del motor) |
-| 16-M N6 (total del plan) | previos | Cerrado, pendiente de pantalla (REG-04-02 162/340) |
-| 16-M N7 (AV-01-01) | `b51b2d93` | Requiere dato (correspondencia de abreviaturas y fuente de la exportación) |
-| 16-M B1 | `a0c0841b` | DETELEGI y GISTIT02 Corregido (validados); GISTIT03 pendiente de pantalla |
-| 16-M B2 (RN 6.4 en el Mapa) | `b6f0b744` | Corregido |
-| 16-M A9 | `9fbdddf0` | Cerrado, pendiente de pantalla |
-| R7 terminología | `92b61552` | Cerrado, pendiente de pantalla |
-| RN 6.1: periodo normativo, impedimentos, seriación por UD | `8bb6df2a`, `2b4f6b64`, `80b1df6c` | Cerrado (revisado conforme) |
-| RN 6.1: consulta y "Validar selección" | `75bf0439` | Cerrado, pendiente de pantalla (REG-06-02, AV-03-02) |
-| RN 6.1 en Proyección | `3fed92db` | Cerrado, pendiente de pantalla |
-| Preselección desmarcable con 6.4; orden de reprobadas | `a77a1e33` | Cerrado, pendiente de pantalla |
-| R5 (RN 7.1.1) y complemento 7.1 d/e | `cc973109` y este commit | Cerrado, pendiente de pantalla |
-| R4 (RN 8.1 interbloque) | — | Pendiente |
-| R6 (causas con 0 UD disponibles) | — | Pendiente |
-| Pendientes del Bloque 14 (14-3 a 14-5, 14-8) | — | Pendiente (parte absorbida por el 16) |
-| Decisiones de áreas D1–D8 | — | Textos por omisión; pendientes de decisión |
-| Cierre: tabla para QA, push con autorización, manual | — | Pendiente |
-
 ## Hallazgo 1 (validación 11-12-2026) — "Validar selección" omitía RN 6.1.2 d
 
 **Estado:** Cerrado con commit; pendiente de validación en pantalla (REG-06-02).
@@ -2319,3 +2275,70 @@ Seminario de titulación 02 para poder registrar esta unidad didáctica…» (ge
 | `MapaPanelDetalle11GTest#antecedenteSoloConIdSeResuelveConLaFichaDelPlan` | Antecedente solo con id, como en la ruta real; vistas estudiante y gestor (falla antes con «Continúa revisando a detalle…»). |
 
 **Regresión** (mismo árbol del commit): basegestor `Tests run: 953, Failures: 0, Errors: 0, Skipped: 0`; gestorWeb `Tests run: 205, Failures: 0, Errors: 0, Skipped: 0`.
+
+## Hallazgo 5 (validación 11-12-2026) — Acción de UD de 5.º condicionadas
+
+**Estado:** Cerrado con commit; pendiente de validación en pantalla (REG-06-02).
+
+`aplicarCondicionRn61Simulador` cambiaba el estatus y la situación de la UD de
+5.º en avance condicionado, pero conservaba la acción genérica («Se sugiere
+incluirla para fortalecer el avance curricular del estudiante»). Ahora la acción
+es: «Puedes incluirla si la carga incluye primero PRINVEST, DEDEPFAM, DESOCIOL,
+DEDEFBAN y DEECONOM y no excede 6 UD.» Vista gestor: «Puede incluirse si la
+carga…».
+
+| Prueba | Criterio |
+|---|---|
+| `AccionQuintoCondicionadoRn61Test` | Estudiante y gestor (falla antes: «Conviene incluirla para fortalecer tu avance curricular.»). |
+
+**Regresión** (mismo árbol del commit): basegestor `Tests run: 953, Failures: 0, Errors: 0, Skipped: 0`; gestorWeb `Tests run: 206, Failures: 0, Errors: 0, Skipped: 0`.
+
+## Tabla de estado del Bloque 16 (única; al 11-12-2026)
+
+Estados: **Corregido** (validado en pantalla por el usuario) · **Cerrado,
+pendiente de pantalla** (commit revisado, sin validación visual) · **Requiere
+dato** · **Pendiente**.
+
+| Punto | Commit(s) | Estado |
+|---|---|---|
+| R1–R3, 16-0, incidente 10-12, 16-1 a 16-3 (relevo) | previos a 572b2925 | Corregido |
+| Pendiente 1: Situación por identidad curricular (16 de 49, 116/390) | `b9f4dece`, `888ec774` | Corregido |
+| D9 optativas adicionales fuera del avance | `4e7655c0` | Corregido (decisión registrada) |
+| Pendiente 2: nombre del estudiante | `4e7655c0` | Corregido |
+| Pendiente 3: restricción de Proyección | `d02d7179` | Corregido |
+| Pendiente 4: Simulador B1/B2 y acción de anteriores | `169bb149` | Corregido |
+| Textos de oferta y persona gestor | `9ba1f6a3` | Corregido |
+| Hub: prioritarias por clave, UD acreditadas, límite de carga | `f7d08126` | Corregido |
+| Asistente virtual: pendientes de registro (16-6) | `51c095bf` | Corregido |
+| Historial: reprobaciones históricas / adeudos; aviso único | `ca6a81ff` | Corregido |
+| Reprobaciones históricas = 22 (REG-06-02) | — | Corregido / validado |
+| Asistente virtual gestor desde la ruta V2 (a–e) | `a9b30360` | Corregido |
+| Bloqueadas por seriación Hub = Asistente | `d24291c0` | Cerrado, pendiente de pantalla |
+| Orden RN de prioritarias | `cfcad9ae` | Corregido (Hub y tabla de reprobadas de REG-04-02) |
+| Paquete de evidencia: regla dominante | `a55bbfe1` | Cerrado, pendiente de pantalla |
+| Optativas "Opcional": texto y persona | `9a74ddc4` | Cerrado, pendiente de pantalla |
+| Resumen técnico sin partes en cero | `09953512` | Cerrado, pendiente de pantalla |
+| Optativas gemelas "Recomendada" | `22d620bb` | Cerrado, pendiente de pantalla |
+| Observación técnica: seriación en UD acreditadas | `a0018803` | Registrada (mejora del motor) |
+| 16-M N6 (total del plan) | previos | Cerrado, pendiente de pantalla (REG-04-02 162/340) |
+| 16-M N7 (AV-01-01) | `b51b2d93` | Requiere dato (correspondencia de abreviaturas y fuente de la exportación) |
+| 16-M B1 | `a0c0841b`, `9b507434` | DETELEGI y GISTIT02 Corregido; GISTIT03: Situación Corregido, Recomendación pendiente de pantalla |
+| 16-M B2 (RN 6.4 en el Mapa) | `b6f0b744` | Corregido |
+| 16-M A9 | `9fbdddf0` | Cerrado, pendiente de pantalla |
+| R7 terminología | `92b61552` | Cerrado, pendiente de pantalla |
+| RN 6.1: periodo normativo, impedimentos, seriación por UD | `8bb6df2a`, `2b4f6b64`, `80b1df6c` | Cerrado (revisado conforme) |
+| RN 6.1: consulta (5.º «Condicionada (RN 6.1)», lista, Regla aplicada) | `75bf0439` | Corregido (REG-06-02, AV-03-02) |
+| Hallazgo 1: "Validar selección" aplica RN 6.1.2 d | `2f7803d0` | Cerrado, pendiente de pantalla (REG-06-02 sin DESOCIOL) |
+| Hallazgo 2: restricciones con texto propio (carga RN 4.2) | `edbbff00` | Cerrado, pendiente de pantalla (REG-06-02, 7 UD) |
+| Hallazgo 3: BAIDOCUM B1 desmarcable con RN 6.4; B2 al desmarcar | `913560e9` | Cerrado, pendiente de pantalla (QA-F) |
+| Hallazgo 4: Recomendación de GISTIT03 con GISTIT02 | `9b507434` | Cerrado, pendiente de pantalla (AV-02-01) |
+| Hallazgo 5: acción de UD de 5.º condicionadas | este commit | Cerrado, pendiente de pantalla (REG-06-02) |
+| RN 6.1 en Proyección | `3fed92db` | Cerrado, pendiente de pantalla |
+| Preselección desmarcable con 6.4; orden de reprobadas | `a77a1e33` | Orden: Corregido. Desmarcable: obligatorias de 3.º Corregido; BAIDOCUM B1 → hallazgo 3 |
+| R5 (RN 7.1.1) | `cc973109` | Corregido (prueba D de optativas, REG-06-02) |
+| R5 complemento RN 7.1 d/e | `80e9548d` | Cerrado, pendiente de pantalla |
+| R4 (RN 8.1 interbloque) | — | Pendiente |
+| R6 (causas con 0 UD disponibles) | — | Pendiente |
+| Pendientes del Bloque 14 (14-3 a 14-5, 14-8) | — | Pendiente (parte absorbida por el 16) |
+| Decisiones de áreas D1–D8 | — | Textos por omisión; pendientes de decisión |
+| Cierre: tabla para QA, push con autorización, manual | — | Pendiente |

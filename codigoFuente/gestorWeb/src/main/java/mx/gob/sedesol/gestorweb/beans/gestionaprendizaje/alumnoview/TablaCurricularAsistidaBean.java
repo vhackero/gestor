@@ -3687,7 +3687,16 @@ public class TablaCurricularAsistidaBean extends BaseBean {
             fila.setSeleccionada(Boolean.FALSE);
             fila.setRecomendada(Boolean.FALSE);
             fila.setMotivoPrincipal(condicion);
+            fila.setAccionSugerida(accionCondicionRn61());
         }
+    }
+
+    /** Acción de una UD de 5.º con avance condicionado (RN 6.1.2), por perspectiva. */
+    String accionCondicionRn61() {
+        List<String> pendientes = pendientesOfertadasRn61();
+        String condicion = (pendientes.isEmpty() ? "" : "incluye primero " + IdentidadCurricularV2Util.unir(pendientes) + " y ")
+                + "no excede " + getCargaMaximaPanel() + " UD.";
+        return (vistaGestor ? "Puede incluirse si la carga " : "Puedes incluirla si la carga ") + condicion;
     }
 
     /** Condición RN 6.1 por alternativa de la Proyección (llave: tipo de escenario). */
