@@ -64,6 +64,28 @@ public class AsistenteVirtualPendientesV2Test {
                         + " en la siguiente inscripción del estudiante 2027-1 cuando tenga oferta.");
     }
 
+    @Test
+    public void omiteLasPartesEnCero() throws Exception {
+        TablaCurricularAsistidaBean bean = bean(false, 4);
+        AsistenteInscripcionContextoDTO contexto = (AsistenteInscripcionContextoDTO) leer(bean, "contexto");
+        List<UnidadDecisionInscripcionDTO> soloOfertadas = new ArrayList<UnidadDecisionInscripcionDTO>();
+        List<UnidadDecisionInscripcionDTO> soloSinOferta = new ArrayList<UnidadDecisionInscripcionDTO>();
+        for (UnidadDecisionInscripcionDTO unidad : contexto.getUnidadesMapaPlan()) {
+            if (Boolean.TRUE.equals(unidad.getOfertada())) soloOfertadas.add(unidad); else soloSinOferta.add(unidad);
+        }
+        contexto.setUnidadesMapaPlan(soloOfertadas);
+        assertEquals(bean.getTextoPendientesRegistroDiagnosticoV2(),
+                "5 UD pendientes de registro: 5 ofertadas en este periodo (1 reprobada y 4 obligatorias de semestres anteriores).");
+        contexto.setUnidadesMapaPlan(soloSinOferta);
+        assertEquals(bean.getTextoPendientesRegistroDiagnosticoV2(), "3 UD pendientes de registro: todas sin oferta en este periodo.");
+    }
+
+    private Object leer(Object bean, String campo) throws Exception {
+        Field field = TablaCurricularAsistidaBean.class.getDeclaredField(campo);
+        field.setAccessible(true);
+        return field.get(bean);
+    }
+
     private TablaCurricularAsistidaBean bean(boolean vistaGestor, int adeudos) throws Exception {
         TablaCurricularAsistidaBean bean = Mockito.mock(TablaCurricularAsistidaBean.class, Mockito.CALLS_REAL_METHODS);
         ResultadoEvaluacionCurricularV2DTO resultado = new ResultadoEvaluacionCurricularV2DTO();

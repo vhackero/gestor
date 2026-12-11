@@ -1548,3 +1548,26 @@ Tests run: 932, Failures: 0, Errors: 0, Skipped: 0
 cd codigoFuente/gestorWeb && mvn -q clean test
 Tests run: 189, Failures: 0, Errors: 0, Skipped: 0
 ```
+
+## Resumen técnico: partes en cero
+
+**Estado:** Pendiente de validación en pantalla.
+
+El contador de pendientes de registro del Asistente virtual (también en el
+Resumen técnico) decía "… y 0 sin oferta". Ahora omite las partes en cero:
+sin UD sin oferta no agrega la cláusula, y si ninguna está ofertada dice
+«N UD pendientes de registro: todas sin oferta en este periodo.».
+
+| Prueba | Criterio |
+|---|---|
+| `AsistenteVirtualPendientesV2Test#omiteLasPartesEnCero` | Solo ofertadas: sin "y 0 sin oferta". Solo sin oferta: «todas sin oferta en este periodo». |
+
+**Regresión** (mismo árbol del commit):
+
+```text
+cd codigoFuente/basegestor && mvn -q clean install
+Tests run: 932, Failures: 0, Errors: 0, Skipped: 0
+
+cd codigoFuente/gestorWeb && mvn -q clean test
+Tests run: 190, Failures: 0, Errors: 0, Skipped: 0
+```

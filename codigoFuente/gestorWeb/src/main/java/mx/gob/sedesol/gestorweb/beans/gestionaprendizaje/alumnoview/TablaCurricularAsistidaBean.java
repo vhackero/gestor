@@ -4204,6 +4204,10 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         StringBuilder texto = new StringBuilder();
         texto.append(total).append(total == 1 ? " UD pendiente de registro: " : " UD pendientes de registro: ");
         int ofertadas = resumen.ofertadas();
+        // Las partes en cero se omiten ("y 0 sin oferta", "0 ofertadas").
+        if (ofertadas == 0) {
+            return texto.append(total == 1 ? "sin oferta en este periodo." : "todas sin oferta en este periodo.").toString();
+        }
         texto.append(ofertadas).append(ofertadas == 1 ? " ofertada en este periodo" : " ofertadas en este periodo");
         List<String> partes = new ArrayList<String>();
         int reprobadas = resumen.reprobadasOfertadas.size();
@@ -4214,8 +4218,8 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         if (anteriores > 0) partes.add(anteriores + (anteriores == 1
                 ? " obligatoria de semestres anteriores" : " obligatorias de semestres anteriores"));
         if (!partes.isEmpty()) texto.append(" (").append(unirNaturalmente(partes)).append(")");
-        texto.append(" y ").append(resumen.sinOferta).append(" sin oferta.");
-        return texto.toString();
+        if (resumen.sinOferta > 0) texto.append(" y ").append(resumen.sinOferta).append(" sin oferta");
+        return texto.append(".").toString();
     }
 
     public String getDetallePendientesRegistroDiagnosticoV2() {
