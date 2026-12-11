@@ -1613,3 +1613,15 @@ Tests run: 934, Failures: 0, Errors: 0, Skipped: 0
 cd codigoFuente/gestorWeb && mvn -q clean test
 Tests run: 190, Failures: 0, Errors: 0, Skipped: 0
 ```
+
+## Observación técnica (informativa, sin cambio)
+
+En el diagnóstico de `d24291c0`, el motor V2 emite decisiones **no habilitadas**
+con `SERIACION_DIRECTA` (y, con RN 6.4, `REZAGO_SEVERO_SOLO_REGULARIZACION`)
+para UD **ya acreditadas** sin oferta (QA-F: CFINSPUB, CFTIORGA, CFSEPAGU,
+CFCOGEPU, CFADESTR, CFPLESTR, CFCUPUBL, CFPOPUBL, CFCOAPUB, CFLEAARP). El motivo
+de seriación describe la relación con el antecedente; para una UD acreditada no
+es un bloqueo. Las vistas ya no lo interpretan como bloqueo
+(`IdentidadCurricularV2Util#bloqueadasPorSeriacion` exige oferta y causa
+dominante). Queda como mejora del motor: no emitir restricciones de inscripción
+para UD acreditadas.
