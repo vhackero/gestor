@@ -2216,6 +2216,9 @@
                                                 <ul><ui:repeat value="#{tablaCurricularAsistidaBean.mensajesAlertaRegularizacionV16}" var="mensajeRegularizacion"><li>#{mensajeRegularizacion}</li></ui:repeat></ul>
                                             </div>
                                         </ui:fragment>
+                                        <ui:fragment rendered="#{not empty tablaCurricularAsistidaBean.textoCondicionRn61}">
+                                            <div class="riesgo-box riesgo-box-medio condicion-rn61"><div class="riesgo-nivel"><i class="fa fa-info-circle" /> Acceso a 5.º semestre (RN 6.1)</div><p>#{tablaCurricularAsistidaBean.textoCondicionRn61}</p></div>
+                                        </ui:fragment>
                                     </div>
 
                                     <div class="assistant-right-rail asistente-plegable #{tablaCurricularAsistidaBean.vistaGestor ? 'gestor' : ''}" data-v2-consumidor="asistente-virtual"

@@ -51,6 +51,7 @@ import mx.gob.sedesol.basegestor.commons.dto.planesyprogramas.FichaDescProgramaD
 import mx.gob.sedesol.basegestor.commons.dto.planesyprogramas.MallaCurricularDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.CodigoReglaCurricularV2;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.DecisionUnidadCurricularV2DTO;
+import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.EvaluacionCargaAcademicaV2DTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.CodigoMotivoCurricularV2;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.AvisoEvaluacionCurricularV2DTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.CodigoAvisoEvaluacionCurricularV2;
@@ -166,6 +167,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
             contexto = asistenteInscripcionService.obtenerContextoAsistido(idPersona);
             cargarResultadoEvaluacionV2();
             construirSemestres();
+            aplicarCondicionRn61Simulador();
 			registrarResumenAplicacionV2();
             // D1: la orientación se deriva exclusivamente de resultadoEvaluacionV2.
             inicializarRespuestasContextuales();
@@ -1033,6 +1035,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
             return "En curso - resultado pendiente";
         }
         if ("RECOMENDADA".equalsIgnoreCase(estado)) return "Recomendada";
+        if ("CONDICIONADA_RN61".equalsIgnoreCase(estado)) return "Condicionada (RN 6.1)";
         if ("CONDICIONADA".equalsIgnoreCase(estado)) return "Condicionada";
         if ("PENDIENTE_POR_SERIACION".equalsIgnoreCase(estado)) return "Pendiente por seriación";
         if ("EN_REVISION".equalsIgnoreCase(estado)) return "En revisión";
@@ -3499,6 +3502,8 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         if (!ruta.anterioresOfertadas.isEmpty() || !ruta.anterioresSinOferta.isEmpty()) {
             frases.add("RN 4.2 e: las obligatorias anteriores nunca inscritas van antes que cualquier UD nueva.");
         }
+        String reglaRn61 = reglaRn61();
+        if (reglaRn61 != null) frases.add(reglaRn61);
         if (adeudos > 0 && adeudos < 4) {
             frases.add("RN 6.3: las UD reprobadas con oferta se preseleccionan y se inscriben con prioridad.");
         }
@@ -3513,6 +3518,111 @@ public class TablaCurricularAsistidaBean extends BaseBean {
                 ? "Bloqueos por seriación: " + clavesBloqueadasSeriacion() + "."
                 : "No se detectan bloqueos por seriación.");
         return frases;
+    }
+
+    /** Estado de RN 6.1 en la consulta, desde el Control de Avance Anual del resultado V2. */
+    String estadoRn61() {
+        EvaluacionCargaAcademicaV2DTO control = resultadoEvaluacionV2 == null ? null
+                : resultadoEvaluacionV2.getEvaluacionCargaAcademica();
+        if (control == null || !Boolean.TRUE.equals(control.getAplicaCtr01())) return "NO_APLICA";
+        if (Boolean.TRUE.equals(control.getAccesoOrdinarioQuinto())) return "ORDINARIO";
+        if (Boolean.TRUE.equals(control.getAplicaRn64())) return "NO_PROCEDE_RN64";
+        if (Boolean.TRUE.equals(control.getRequiereEvaluacionAvanceCondicionado())) return "CONDICIONADO";
+        return "NO_APLICA";
+    }
+
+    /** Supuesto de avance condicionado en lenguaje institucional (RN 6.1.3 / 6.1.4). */
+    String supuestoRn61() {
+        EvaluacionCargaAcademicaV2DTO control = resultadoEvaluacionV2 == null ? null
+                : resultadoEvaluacionV2.getEvaluacionCargaAcademica();
+        Set<String> etiquetas = new LinkedHashSet<String>();
+        if (control != null) {
+            for (mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.SupuestoAvanceCondicionadoV2DTO supuesto
+                    : control.getSupuestosAvanceTipificados()) {
+                String causa = supuesto == null ? null : supuesto.getCausa();
+                if ("NO_OFERTADA_EN_PERIODO".equals(causa)) etiquetas.add("falta de oferta (RN 6.1.4)");
+                else if ("RN_5_1_REUTILIZADO".equals(causa)) etiquetas.add("rezago leve");
+                else if ("BAJA_PARCIAL".equals(causa)) etiquetas.add("baja parcial");
+                else if ("PENDIENTE_BASE_RN611".equals(causa)) etiquetas.add("obligatorias pendientes de 1.º a 4.º");
+                else if (causa != null) etiquetas.add("supuesto tipificado (RN 6.1.3)");
+            }
+        }
+        if (etiquetas.isEmpty()) return "obligatorias pendientes de 1.º a 4.º";
+        return etiquetas.size() == 1 ? etiquetas.iterator().next() : "concurrencia de supuestos (RN 6.1.3)";
+    }
+
+    /** Pendientes ofertadas que RN 6.1.2 d exige incluir antes de UD de 5.º, por clave del plan. */
+    List<String> pendientesOfertadasRn61() {
+        Set<String> claves = new LinkedHashSet<String>(calcularPendientesRegistroV2().regularizacionOfertada());
+        EvaluacionCargaAcademicaV2DTO control = resultadoEvaluacionV2 == null ? null
+                : resultadoEvaluacionV2.getEvaluacionCargaAcademica();
+        if (control != null && contexto != null) {
+            Set<Long> pendientes = new HashSet<Long>(control.getObligatoriasPendientesRn611());
+            List<UnidadDecisionInscripcionDTO> universo = contexto.getUnidadesMapaPlan() == null
+                    || contexto.getUnidadesMapaPlan().isEmpty() ? contexto.getUnidades() : contexto.getUnidadesMapaPlan();
+            List<UnidadDecisionInscripcionDTO> ordenadas = new ArrayList<UnidadDecisionInscripcionDTO>();
+            if (universo != null) for (UnidadDecisionInscripcionDTO unidad : universo)
+                if (unidad != null && unidad.getUdId() != null && pendientes.contains(unidad.getUdId())
+                        && Boolean.TRUE.equals(unidad.getOfertada()) && !StringUtils.isBlank(unidad.getClave())) ordenadas.add(unidad);
+            ordenadas.sort(Comparator.comparing(UnidadDecisionInscripcionDTO::getOrdenPreseleccion, Comparator.nullsLast(Integer::compareTo))
+                    .thenComparing(UnidadDecisionInscripcionDTO::getSemestre, Comparator.nullsLast(Integer::compareTo))
+                    .thenComparing(UnidadDecisionInscripcionDTO::getClave));
+            for (UnidadDecisionInscripcionDTO unidad : ordenadas) claves.add(unidad.getClave().trim());
+        }
+        return new ArrayList<String>(claves);
+    }
+
+    /** Condición de consulta para UD de 5.º con avance condicionado (Situación, Simulador). */
+    public String getTextoCondicionRn61() {
+        if (!"CONDICIONADO".equals(estadoRn61())) return null;
+        List<String> pendientes = pendientesOfertadasRn61();
+        StringBuilder texto = new StringBuilder("Avance condicionado posible por ").append(supuestoRn61()).append(", sujeto a: ");
+        if (!pendientes.isEmpty()) texto.append("incluir ").append(IdentidadCurricularV2Util.unir(pendientes)).append(", ");
+        texto.append("no exceder ").append(getCargaMaximaPanel())
+                .append(" UD y tener acreditados los prerrequisitos de cada UD de 5.º.");
+        return texto.toString();
+    }
+
+    /** Frase de RN 6.1 para la Regla aplicada (prioridad 6.4 > 4.2 e > 6.1 > seriación). */
+    private String reglaRn61() {
+        String estado = estadoRn61();
+        if ("NO_PROCEDE_RN64".equals(estado)) return "RN 6.1 no procede: aplica la RN 6.4.";
+        if ("ORDINARIO".equals(estado)) return "RN 6.1: obligatorias de 1.º a 4.º acreditadas; acceso ordinario a 5.º.";
+        if (!"CONDICIONADO".equals(estado)) return null;
+        List<String> pendientes = pendientesOfertadasRn61();
+        String lista = pendientes.isEmpty() ? "" : " (" + IdentidadCurricularV2Util.unir(pendientes) + ")";
+        return vistaGestor
+                ? "RN 6.1: avance condicionado por " + supuestoRn61() + ". El estudiante puede inscribir UD de 5.º si incluye"
+                        + " primero sus pendientes ofertadas" + lista + ", no excede " + getCargaMaximaPanel()
+                        + " UD y tiene acreditados los prerrequisitos de cada UD de 5.º."
+                : "RN 6.1: avance condicionado por " + supuestoRn61() + ". Puedes inscribir UD de 5.º si incluyes primero"
+                        + " tus pendientes ofertadas" + lista + ", no excedes " + getCargaMaximaPanel()
+                        + " UD y tienes acreditados los prerrequisitos de cada UD de 5.º.";
+    }
+
+    /**
+     * Simulador: con avance condicionado, las UD de 5.º compatibles se muestran como
+     * "Condicionada (RN 6.1)", sin preselección, con la condición de consulta. Las que
+     * no proceden por seriación conservan su motivo de seriación.
+     */
+    void aplicarCondicionRn61Simulador() {
+        String condicion = getTextoCondicionRn61();
+        if (condicion == null || resultadoEvaluacionV2 == null || resultadoEvaluacionV2.getEvaluacionCargaAcademica() == null) return;
+        Set<String> noProceden = new HashSet<String>();
+        for (String decision : resultadoEvaluacionV2.getEvaluacionCargaAcademica().getDecisionesPorUdQuintoRn61()) {
+            String[] partes = decision.split(":");
+            if (partes.length > 1 && partes[1].startsWith("NO_PROCEDE")) noProceden.add(partes[0]);
+        }
+        for (FilaAsistidaDTO fila : obtenerFilasPlanas()) {
+            if (fila == null || !Integer.valueOf(5).equals(fila.getSemestre()) || fila.getUdId() == null
+                    || noProceden.contains(String.valueOf(fila.getUdId()))
+                    || !"NO_INSCRITA".equalsIgnoreCase(StringUtils.defaultString(fila.getEstatusHistorico(), "NO_INSCRITA"))) continue;
+            fila.setEstatusPeriodo("CONDICIONADA_RN61");
+            fila.setPreseleccionada(Boolean.FALSE);
+            fila.setSeleccionada(Boolean.FALSE);
+            fila.setRecomendada(Boolean.FALSE);
+            fila.setMotivoPrincipal(condicion);
+        }
     }
 
     /** Resumen de la preselección actual por tipo: reprobadas, pendientes por baja, anteriores y nuevas. */

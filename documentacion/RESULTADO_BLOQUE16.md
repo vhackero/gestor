@@ -1905,8 +1905,8 @@ Tests run: 192, Failures: 0, Errors: 0, Skipped: 0
 | 1a Inventario `periodoNormativo` | Cerrado (`8bb6df2a`) |
 | 1b Adaptador `periodoNormativo` | Cerrado (`8bb6df2a`) |
 | 1c Tabla 19 casos antes/después | Cerrado (este commit) |
-| 1d REG-06-02 por UD (Estatus del periodo, detalle, Regla aplicada) | **Pendiente**: requiere la decisión sobre las condiciones 6.1.2 (consulta frente a validación de la carga) |
-| 1e Textos RN 6.1 por estudiante | **Pendiente** (depende de 1d) |
+| 1d REG-06-02 por UD (Estatus del periodo, detalle, Regla aplicada) | Cerrado con commit; pendiente de validación en pantalla |
+| 1e Textos RN 6.1 por estudiante | Cerrado con commit; pendiente de validación en pantalla |
 | 2 R5 (7.1 e, límite de optativas) | Pendiente |
 | 3 R4 (8.1 interbloque) y R6 (causas con 0 UD disponibles) | Pendiente |
 | B1 | Pendiente de captura del usuario |
@@ -1927,3 +1927,57 @@ sí lo son (6.4 a). El motor ya lo cumple; se agregaron las pruebas:
 | `Bloque3OfertaYPreseleccionRn20261106Test#rn64ConPrimerosCuatroAcreditadosYReferenciaSeptimoAdmiteQuintoAnterior` | Referencia 7: 5.º sin el motivo de solo regularización. |
 
 **Regresión** (mismo árbol del commit): basegestor `Tests run: 941, Failures: 0, Errors: 0, Skipped: 0`; gestorWeb `Tests run: 192, Failures: 0, Errors: 0, Skipped: 0`.
+
+## RN 6.1 — Paso 3: consulta y "Validar selección" (1d, 1e)
+
+**Estado:** Pendiente de validación en pantalla (REG-06-02 y AV-03-02).
+
+**Consulta** (Situación, Simulador, detalle de cada UD de 5.º y Regla aplicada),
+construida con el Control de Avance Anual V2 del estudiante:
+
+| Estado RN 6.1 | Texto |
+|---|---|
+| Avance condicionado | Situación y detalle: «Avance condicionado posible por {supuesto}, sujeto a: incluir {pendientes ofertadas}, no exceder {carga} UD y tener acreditados los prerrequisitos de cada UD de 5.º». Las UD de 5.º compatibles quedan "Condicionada (RN 6.1)", sin preselección. Las que no proceden por seriación conservan su motivo. Regla aplicada (gestor): «RN 6.1: avance condicionado por {supuesto}. El estudiante puede inscribir UD de 5.º si incluye primero sus pendientes ofertadas ({lista}), no excede {carga} UD y tiene acreditados los prerrequisitos de cada UD de 5.º.» (estudiante en 2.ª persona) |
+| Acceso ordinario | Regla aplicada: «RN 6.1: obligatorias de 1.º a 4.º acreditadas; acceso ordinario a 5.º.» Sin condición. |
+| No procede por 6.1.5 a | Regla aplicada: «RN 6.1 no procede: aplica la RN 6.4.» |
+
+Supuestos en lenguaje institucional: falta de oferta (RN 6.1.4), rezago leve,
+baja parcial, obligatorias pendientes de 1.º a 4.º; si son varios,
+«concurrencia de supuestos (RN 6.1.3)». Las pendientes ofertadas son las
+reprobadas, las pendientes por baja y las obligatorias de 1.º a 4.º pendientes
+con oferta, por clave. La prioridad de la Regla aplicada es 6.4 > 4.2 e > 6.1 >
+6.3 > seriación. El Paquete de evidencia toma la misma regla dominante.
+
+**Resultado esperado con datos reales (modo lectura):**
+
+- REG-06-02 (referencia 3, 1 adeudo): concurrencia de supuestos (rezago leve +
+  falta de oferta de las 4 de 4.º); incluir PRINVEST, DEDEPFAM, DESOCIOL, DEDEFBAN
+  y DEECONOM (5 de 6, queda 1 lugar). Las 6 de 5.º quedan "Condicionada (RN 6.1)".
+- AV-03-02 (referencia 5, 2 adeudos): concurrencia (obligatorias pendientes de
+  1.º a 4.º: DEDEPFAM; rezago leve). La preselección heredada incluía 4 UD de 5.º
+  (DEDEAUTO, DEMEARCO, DEPRINDU, DEETPELI); en el Simulador ahora se muestran
+  "Condicionada (RN 6.1)" y sin preselección. La propuesta de la Proyección
+  (cálculo heredado) todavía no aplica esta condición; queda anotado.
+
+**"Validar selección"** (`AsistenteInscripcionServiceImpl#validarAvanceCondicionadoRn612`):
+con avance condicionado y UD de 5.º en la selección:
+
+- pendiente ofertada no incluida → `PENDIENTE_OMITIDA_AVANCE_CONDICIONADO` (6.1.2 d), con la lista;
+- antecedente no acreditado → `AVANCE_CONDICIONADO_SERIACION_QUINTO` (6.1.2 b);
+- exceso de carga → validación de carga existente (RN 4.2).
+
+| Prueba | Criterio |
+|---|---|
+| `ControlAvanceRn61ConsultaTest#avanceCondicionadoMuestraCondicionEnSituacionSimuladorYReglaAplicada` | Perfil tipo REG-06-02: texto de condición, regla dominante gestor/estudiante, fila 5.º "Condicionada (RN 6.1)" sin preselección. |
+| `ControlAvanceRn61ConsultaTest#accesoOrdinarioYNoProcedentePorRn64` | Frases de acceso ordinario y de no procedencia por RN 6.4. |
+| `AvanceCondicionadoValidacionRn612Test` (3) | Pendiente omitida con lista; selección completa sin motivo; 5.º sin antecedente no procede. |
+
+**Regresión** (mismo árbol del commit):
+
+```text
+cd codigoFuente/basegestor && mvn -q clean install
+Tests run: 944, Failures: 0, Errors: 0, Skipped: 0
+
+cd codigoFuente/gestorWeb && mvn -q clean test
+Tests run: 194, Failures: 0, Errors: 0, Skipped: 0
+```
