@@ -9,8 +9,8 @@ import mx.gob.sedesol.gestorweb.beans.gestionaprendizaje.alumnoview.TablaCurricu
 
 /** Traduce decisiones V2 en recomendaciones del Asistente, sin recalcular reglas. */
 public class AsistenteCurricularV2ResultadoAdapter {
-	private static final String MENSAJE_RN_6_4 = "Tienes 4 o más unidades reprobadas. En este periodo solo puedes inscribir unidades para regularizarte: reprobadas, pendientes por baja y obligatorias de semestres anteriores.";
-	private static final String MENSAJE_RN_6_4_GESTOR = "El estudiante tiene 4 o más unidades reprobadas. En este periodo solo puede inscribir unidades para regularizarse: reprobadas, pendientes por baja y obligatorias de semestres anteriores.";
+	static final String MENSAJE_RN_6_4 = "Tienes 4 o más unidades reprobadas. En este periodo solo puedes inscribir unidades para regularizarte: reprobadas, pendientes por baja y obligatorias de semestres anteriores.";
+	static final String MENSAJE_RN_6_4_GESTOR = "El estudiante tiene 4 o más unidades reprobadas. En este periodo solo puede inscribir unidades para regularizarse: reprobadas, pendientes por baja y obligatorias de semestres anteriores.";
 
 	public void aplicar(FilaAsistidaDTO fila, DecisionUnidadCurricularV2DTO decision) {
 		aplicar(fila, decision, false);

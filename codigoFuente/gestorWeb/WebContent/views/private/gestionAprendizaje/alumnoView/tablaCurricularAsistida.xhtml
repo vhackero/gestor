@@ -2244,9 +2244,9 @@
                                                     <ul class="diagnostico-contadores">
                                                         <li><strong class="diagnostico-numero" data-ayuda="#{tablaCurricularAsistidaBean.detalleUdPendientesAcreditarDiagnosticoV2}">#{tablaCurricularAsistidaBean.udPendientesAcreditarDiagnosticoV2} UD</strong> pendientes de acreditar.</li>
                                                         <li><strong class="diagnostico-numero" data-ayuda="#{tablaCurricularAsistidaBean.detalleUdBloqueadasSeriacionDiagnosticoV2}">#{tablaCurricularAsistidaBean.udBloqueadasSeriacionDiagnosticoV2} UD</strong> bloqueadas por seriación.</li>
-                                                        <li><strong class="diagnostico-numero" data-ayuda="#{tablaCurricularAsistidaBean.detalleUdPendientesRegistroDiagnosticoV2}">#{tablaCurricularAsistidaBean.udPendientesRegistroOfertadasDiagnosticoV2 + tablaCurricularAsistidaBean.udPendientesRegistroPreviasDiagnosticoV2}</strong> UD pendientes de registro: #{tablaCurricularAsistidaBean.udPendientesRegistroOfertadasDiagnosticoV2} ofertadas en este periodo y #{tablaCurricularAsistidaBean.udPendientesRegistroPreviasDiagnosticoV2} de semestres previos.</li>
+                                                        <li><span class="diagnostico-numero" data-ayuda="#{tablaCurricularAsistidaBean.detallePendientesRegistroDiagnosticoV2}">#{tablaCurricularAsistidaBean.textoPendientesRegistroDiagnosticoV2}</span></li>
                                                     </ul>
-                                                    <span class="diagnostico-nota">Te faltan #{tablaCurricularAsistidaBean.creditosPendientesDiagnosticoV2} créditos requeridos para concluir tu programa educativo.</span>
+                                                    <span class="diagnostico-nota">#{tablaCurricularAsistidaBean.notaCreditosPendientesDiagnosticoV2}</span>
                                                 </ui:fragment>
                                                 <ui:fragment rendered="#{not tablaCurricularAsistidaBean.mostrarResultadoMotorV2}">
                                                     <span>#{tablaCurricularAsistidaBean.contenidoResumenDiagnosticoAsistenteVirtual}</span>
@@ -2401,11 +2401,11 @@
                                                     <ui:fragment rendered="#{tablaCurricularAsistidaBean.mostrarResultadoMotorV2}">
                                                         <span class="diagnostico-mensaje">#{tablaCurricularAsistidaBean.mensajeRestriccionDiagnosticoV2}.</span>
                                                         <ul class="diagnostico-contadores">
-                                                            <li><strong class="diagnostico-numero" data-ayuda="#{tablaCurricularAsistidaBean.detalleUdPendientesAcreditarDiagnosticoV2}">#{tablaCurricularAsistidaBean.udPendientesAcreditarDiagnosticoV2}</strong>-UD pendientes de acreditar.</li>
-                                                            <li><strong class="diagnostico-numero" data-ayuda="#{tablaCurricularAsistidaBean.detalleUdBloqueadasSeriacionDiagnosticoV2}">#{tablaCurricularAsistidaBean.udBloqueadasSeriacionDiagnosticoV2}</strong>-UD bloqueadas por seriación.</li>
-                                                            <li><strong class="diagnostico-numero" data-ayuda="#{tablaCurricularAsistidaBean.detalleUdPendientesRegistroDiagnosticoV2}">#{tablaCurricularAsistidaBean.udPendientesRegistroOfertadasDiagnosticoV2 + tablaCurricularAsistidaBean.udPendientesRegistroPreviasDiagnosticoV2}</strong> UD pendientes de registro: #{tablaCurricularAsistidaBean.udPendientesRegistroOfertadasDiagnosticoV2} ofertadas en este periodo y #{tablaCurricularAsistidaBean.udPendientesRegistroPreviasDiagnosticoV2} de semestres previos.</li>
+                                                            <li><strong class="diagnostico-numero" data-ayuda="#{tablaCurricularAsistidaBean.detalleUdPendientesAcreditarDiagnosticoV2}">#{tablaCurricularAsistidaBean.udPendientesAcreditarDiagnosticoV2} UD</strong> pendientes de acreditar.</li>
+                                                            <li><strong class="diagnostico-numero" data-ayuda="#{tablaCurricularAsistidaBean.detalleUdBloqueadasSeriacionDiagnosticoV2}">#{tablaCurricularAsistidaBean.udBloqueadasSeriacionDiagnosticoV2} UD</strong> bloqueadas por seriación.</li>
+                                                            <li><span class="diagnostico-numero" data-ayuda="#{tablaCurricularAsistidaBean.detallePendientesRegistroDiagnosticoV2}">#{tablaCurricularAsistidaBean.textoPendientesRegistroDiagnosticoV2}</span></li>
                                                         </ul>
-                                                        <span class="diagnostico-nota">Te faltan #{tablaCurricularAsistidaBean.creditosPendientesDiagnosticoV2} créditos requeridos para concluir tu programa educativo.</span>
+                                                        <span class="diagnostico-nota">#{tablaCurricularAsistidaBean.notaCreditosPendientesDiagnosticoV2}</span>
                                                     </ui:fragment>
                                                     <ui:fragment rendered="#{tablaCurricularAsistidaBean.mostrarAvisoComunicadoInstitucional}">
                                                         <div class="diagnostico-nota">#{tablaCurricularAsistidaBean.avisoComunicadoInstitucional}</div>

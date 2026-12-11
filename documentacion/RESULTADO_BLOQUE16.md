@@ -1221,3 +1221,51 @@ Tests run: 932, Failures: 0, Errors: 0, Skipped: 0
 cd codigoFuente/gestorWeb && mvn -q clean test
 Tests run: 177, Failures: 0, Errors: 0, Skipped: 0
 ```
+
+## Validación de 169bb149 — Punto 3: Asistente virtual (16-6)
+
+**Estado:** Pendiente de validación en pantalla.
+
+**Causas:**
+
+- "0 ofertadas": `getUdPendientesRegistroOfertadasDiagnosticoV2` filtraba con
+  `esFilaRegularizacion`, que compara la prioridad con "Regularización"
+  exacto. Desde P-7 las etiquetas son "Regularización (reprobada)" y
+  "Pendiente (nunca inscrita)", así que nunca coincidía.
+- "4 de semestres previos" venía del contador heredado
+  `pendientesPlan.pendientesRegistroSemestresPrevios`, sin cruzarlo con la
+  oferta ni con V2.
+- La causa principal anteponía la seriación a la RN 6.4.
+
+**Corrección:**
+
+- `calcularPendientesRegistroV2`: por clave del plan, desde las decisiones V2 y
+  el mapa del plan, cuenta reprobadas vigentes (`REPROBACION_ACUMULADA`),
+  pendientes por baja (`BAJA_PARCIAL`) y obligatorias nunca inscritas de
+  semestres anteriores a la referencia, cada una con oferta o sin ella.
+  QA-F: «8 UD pendientes de registro: 5 ofertadas en este periodo (1 reprobada
+  y 4 obligatorias de semestres anteriores) y 3 sin oferta.» El detalle
+  emergente lista la clave y la categoría.
+- Causa principal: RN 6.4 (texto N3) > RN 4.2 e («Antes de inscribir UD
+  nuevas, debes incluir las obligatorias pendientes de semestres anteriores») >
+  seriación > regularización. La RN 6.1 se informa en el Simulador.
+- Gestor en tercera persona: N3 de gestor; «Al estudiante le faltan 274 créditos
+  requeridos para concluir su programa educativo.»; la narrativa adapta
+  «Inclúyela/Inclúyelas» y «Te faltan». Se retiró «4-UD» también del bloque
+  alterno de la vista.
+
+| Prueba | Criterio |
+|---|---|
+| `AsistenteVirtualPendientesV2Test#pendientesDeRegistroDesdeDecisionesV2PorClave` | Configuración de QA-F (claves e ids reales, B1/B2): texto esperado y 274 créditos. |
+| `AsistenteVirtualPendientesV2Test#causaPrincipalSigueLaPrioridadNormativaYGestorEnTerceraPersona` | 6.4 sobre 4.2 e; tercera persona en gestor. |
+| `AsistenteVirtualPendientesV2Test#narrativaGestorNoConservaImperativosDeSegundaPersona` | Factores de atención adaptados a gestor. |
+
+**Regresión** (mismo árbol del commit):
+
+```text
+cd codigoFuente/basegestor && mvn -q clean install
+Tests run: 932, Failures: 0, Errors: 0, Skipped: 0
+
+cd codigoFuente/gestorWeb && mvn -q clean test
+Tests run: 180, Failures: 0, Errors: 0, Skipped: 0
+```
