@@ -145,6 +145,12 @@ public class ConstanciasBean extends BaseBean {
 				? Integer.valueOf(0) : resumenHistorialV2.getUnidadesAcreditadas();
 	}
 
+	/** Bloque 14, 3.4: resultados reprobatorios históricos (incluye los ya regularizados). */
+	public Number getReprobacionesHistoricasResumenHistorialV2() {
+		return resumenHistorialV2 == null || resumenHistorialV2.getResultadosReprobatoriosInformativos() == null
+				? Integer.valueOf(0) : resumenHistorialV2.getResultadosReprobatoriosInformativos();
+	}
+
 	public Number getReprobadasResumenHistorialV2() {
 		return resumenHistorialV2 == null || resumenHistorialV2.getAdeudosVigentes() == null
 				? Integer.valueOf(0) : resumenHistorialV2.getAdeudosVigentes();

@@ -209,12 +209,14 @@
 
 									</h:outputText>
 								</div>
+								<!-- Bloque 14, 3.4: reprobaciones históricas separadas de las UD con adeudo vigente (V2). -->
 								<div class="col-md-3 col-xs-12">
-									<h:outputLabel value="#{sistema.obtenerTexto('gw.alumno.constancias.reprobadas')}" styleClass="bloque" />
-									<h:outputText
-										value="#{constanciasBean.reprobadasResumenHistorialV2} ">
-
-									</h:outputText>
+									<h:outputLabel value="Reprobaciones históricas:" styleClass="bloque" />
+									<h:outputText value="#{constanciasBean.reprobacionesHistoricasResumenHistorialV2}" />
+								</div>
+								<div class="col-md-3 col-xs-12">
+									<h:outputLabel value="UD con adeudo vigente:" styleClass="bloque" />
+									<h:outputText value="#{constanciasBean.reprobadasResumenHistorialV2}" />
 								</div>
 								<div class="col-md-3 col-xs-12">
 									<h:outputLabel value="#{sistema.obtenerTexto('gw.alumno.constancias.noPresentadas')}" styleClass="bloque" />

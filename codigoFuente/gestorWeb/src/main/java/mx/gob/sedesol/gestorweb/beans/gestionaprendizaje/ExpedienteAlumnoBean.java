@@ -276,6 +276,13 @@ public class ExpedienteAlumnoBean extends BaseBean {
 				? Integer.valueOf(0) : resumenOrientacionCurricularV2.getUnidadesAcreditadas();
 	}
 
+	/** Bloque 14, 3.4: resultados reprobatorios históricos (incluye los ya regularizados). */
+	public Number getReprobacionesHistoricasResumenHistorialV2() {
+		return resumenOrientacionCurricularV2 == null
+				|| resumenOrientacionCurricularV2.getResultadosReprobatoriosInformativos() == null
+				? Integer.valueOf(0) : resumenOrientacionCurricularV2.getResultadosReprobatoriosInformativos();
+	}
+
 	public Number getReprobadasResumenHistorialV2() {
 		return resumenOrientacionCurricularV2 == null || resumenOrientacionCurricularV2.getAdeudosVigentes() == null
 				? Integer.valueOf(0) : resumenOrientacionCurricularV2.getAdeudosVigentes();

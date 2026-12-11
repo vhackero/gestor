@@ -1269,3 +1269,37 @@ Tests run: 932, Failures: 0, Errors: 0, Skipped: 0
 cd codigoFuente/gestorWeb && mvn -q clean test
 Tests run: 180, Failures: 0, Errors: 0, Skipped: 0
 ```
+
+## Validación de 169bb149 — Punto 4: aviso único y reprobaciones del Historial
+
+**Estado:** Pendiente de validación en pantalla.
+
+- **"Parte de esta información está en actualización."** aparecía en Resumen
+  actual y en Resumen global. Ahora sale una vez, en el primer bloque de
+  Situación académica.
+- **Historial (estudiante y gestor), Bloque 14 punto 3.4:** "Reprobadas: 4"
+  mostraba los adeudos vigentes. Ahora se muestran por separado
+  «Reprobaciones históricas» (`resultadosReprobatoriosInformativos` del
+  resultado V2, que no duplica intentos de UD publicadas en B1/B2) y «UD con
+  adeudo vigente» (`adeudosVigentes`, N4). Las etiquetas son texto de la vista;
+  no se agregaron llaves al catálogo de la BD (modo sombra, sin escrituras).
+
+| Caso (modo lectura) | Reprobaciones históricas | UD con adeudo vigente | Referencia |
+|---|---:|---:|---|
+| QA-F | 5 | 4 | Exportación oficial: 5 reprobadas; CFCOGEPU regularizada |
+| QA-B | 3 | 0 | Oráculo del Bloque 14, 3.4: 3 históricas y 0 vigentes |
+
+| Prueba | Criterio |
+|---|---|
+| `HistorialReprobacionesSeparadasTest#historialEstudianteYGestorSeparanHistoricasDeVigentes` | Getters de ambos beans (5 / 4) y etiquetas en ambas vistas. |
+| `HistorialReprobacionesSeparadasTest#avisoDeInformacionParcialSaleUnaVezEnSituacionAcademica` | Una sola aparición del aviso. |
+
+**Regresión** (mismo árbol del commit):
+
+```text
+cd codigoFuente/basegestor && mvn -q clean install
+Tests run: 932, Failures: 0, Errors: 0, Skipped: 0
+
+cd codigoFuente/gestorWeb && mvn -q clean test
+Tests run: 182, Failures: 0, Errors: 0, Skipped: 0
+```
