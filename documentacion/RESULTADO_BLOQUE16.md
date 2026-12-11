@@ -479,6 +479,13 @@ no registra fallas ni errores.
 
 ## 16-1 - Situación académica
 
+### Evidencia QA-F por perspectiva
+
+| Perspectiva | Evidencia visible | Prueba / fuente |
+|---|---|---|
+| Estudiante | Se retiraron la dona del plazo máximo, la línea de plazo máximo total y las tres líneas técnicas de explicación. El Resumen global conserva la tarjeta de pendientes resaltada y la alerta de cuatro reprobadas muestra tres viñetas, incluida RN 6.4/N3. | `AsistenteCurricularV2ResultadoAdapterTest#bloque16SituacionMuestraAlertaDeRegularizacionV2YRetiraIndicadoresDescartados`; `tablaCurricularAsistida.xhtml` |
+| Gestor | Mismos elementos retirados; la alerta y las viñetas se presentan en tercera persona, y el Resumen global usa el mismo resultado V2. | `TablaCurricularAsistidaBean#obtenerTextoAlertaRegularizacion` y rama `vistaGestor`; `78901104` |
+
 **Estado:** Corregido con texto por omisión para D1 y D2.
 
 La pestaña conserva el avance acreditado, el anillo de tiempo transcurrido del
@@ -521,10 +528,17 @@ cd codigoFuente/gestorWeb && mvn -q clean test
 
 | Módulo | Resultado Maven | Surefire literal |
 |---|---|---|
-| `basegestor` | `EXIT=0` | `Tests run: 928, Failures: 0, Errors: 0, Skipped: 3` |
-| `gestorWeb` | `EXIT=0` | `Tests run: 157, Failures: 0, Errors: 0, Skipped: 1` |
+| `basegestor` | `EXIT=0` | `Tests run: 928, Failures: 0, Errors: 0, Skipped: 0` |
+| `gestorWeb` | `EXIT=0` | `Tests run: 159, Failures: 0, Errors: 0, Skipped: 0` |
 
 ## 16-2 - UD prioritarias
+
+### Evidencia QA-F y REG-06-01
+
+| Perspectiva | Evidencia visible | Prueba / fuente |
+|---|---|---|
+| Estudiante | El aviso RN 6.4 indica que con cuatro o más adeudos solo puede registrar UD de regularización. Una UD con oportunidades agotadas no aparece como prioritaria ni seleccionable y se canaliza a DAEAE. | `AsistenteCurricularV2ResultadoAdapterTest#bloque16PrioritariasNoMarcaNiPermiteSeleccionarUnaUdConOportunidadesAgotadas` |
+| Gestor | El aviso se expresa en tercera persona; las oportunidades agotadas permanecen informativas, sin recomendar ni habilitar la UD. | `TablaCurricularAsistidaBean` rama `vistaGestor`; `TablaCurricularAsistidaBloque10CTest#vistaConservaTextosAprobadosDelBloque10C` |
 
 **Estado:** Corregido con texto por omisión.
 
@@ -552,8 +566,8 @@ cd codigoFuente/gestorWeb && mvn -q clean test
 
 | Módulo | Resultado Maven | Surefire literal |
 |---|---|---|
-| `basegestor` | `EXIT=0` | `Tests run: 928, Failures: 0, Errors: 0, Skipped: 3` |
-| `gestorWeb` | `EXIT=0` | `Tests run: 158, Failures: 0, Errors: 0, Skipped: 1` |
+| `basegestor` | `EXIT=0` | `Tests run: 928, Failures: 0, Errors: 0, Skipped: 0` |
+| `gestorWeb` | `EXIT=0` | `Tests run: 159, Failures: 0, Errors: 0, Skipped: 0` |
 
 ## 16-3 - Expectativa de logro
 
@@ -643,3 +657,24 @@ cd codigoFuente/gestorWeb && mvn -q clean test
 | 1a-1e | Prioridades | Situación académica | Indicadores de plazo y narrativa técnica dificultaban la lectura de la trayectoria | Prueba de bean/XHTML 16-1 indicada arriba | Corregido con texto por omisión (pendiente D1/D2) |
 | 2f, A6 | Prioridades | UD prioritarias | Faltaba explicar la restricción de cuatro adeudos y se priorizaba una UD con oportunidades agotadas | Pruebas 16-2 indicadas arriba | Corregido con texto por omisión |
 | R4-R7, 3a-3c, 4a-4h/A3, 5a-5h/A1/A4/A5, 6, N6/N7/B1/B2/A9 | Prioridades y Mapa | Pendiente | Requiere ejecución posterior en el orden indicado | No iniciado en este commit | Pendiente |
+## Estado previo a 16-3
+
+| Punto | Estado | Commit | Evidencia |
+|---|---|---|---|
+| Incidente 10-12: consulta sin periodo vigente | Corregido | `b1c9a2e4` | `PeriodoVigenteConsultaAsistidaTest`: 0, 1 y más de 1 periodos; la ruta de consulta no falla y la Inscripción productiva conserva su validación estricta. |
+| Complemento 16-0: fuente única del Resumen global | Corregido | `78901104` | Historial estudiante/gestor consume `ResultadoEvaluacionCurricularV2DTO`; regresión documentada. |
+| R3: RN 6.4 en motor, Simulador y Validación | Corregido | `09b804d1` | Pruebas de orquestación pública y adaptación: obligatoria anterior admisible, referencia no admisible y motivo N3 antes de seriación. |
+
+### Revisión del supuesto `gestorWeb 159/0/0/1`
+
+El resumen literal actual de `mvn -q clean test` es `Tests run: 159, Failures: 0,
+Errors: 0, Skipped: 0`, tanto en `TestSuite.txt` como en
+`TEST-TestSuite.xml`. Por tanto no existe actualmente una prueba omitida que
+corregir o eliminar. El `Skipped: 1` de los anexos intermedios provino de la
+agregación de reportes generados durante una ejecución anterior, no del resumen
+Surefire de la suite limpia; se corrigen aquí esos registros históricos.
+
+No se considera `@Ignore` de clases de integración manual una prueba omitida de
+la suite: esas clases no se descubren en el `TestSuite` ejecutado y no forman
+parte del total literal. No se modificaron ni se desactivaron pruebas para
+obtener el cero.
