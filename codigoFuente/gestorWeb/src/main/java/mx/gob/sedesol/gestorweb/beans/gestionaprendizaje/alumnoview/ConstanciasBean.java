@@ -107,7 +107,7 @@ public class ConstanciasBean extends BaseBean {
 		trayectoriaAcademicaContextoBean.validarUsuarioAutenticado(getUsuarioEnSession());
 		idPersona = trayectoriaAcademicaContextoBean.resolverIdPersonaObjetivo(getUsuarioEnSession().getIdPersona());
 		vistaGestor = trayectoriaAcademicaContextoBean.isVistaGestor();
-		nombrePersonaObjetivo = trayectoriaAcademicaContextoBean.resolverNombreObjetivo(getUsuarioEnSession().getUsuario());
+		nombrePersonaObjetivo = trayectoriaAcademicaContextoBean.resolverNombreObjetivo(getUsuarioEnSession());
 		matriculaPersonaObjetivo = trayectoriaAcademicaContextoBean.resolverMatriculaObjetivo(getUsuarioEnSession().getUsuario());
 		eventos = grupoParticipanteService.getParticipanteByActaCerradaYconstancia2(idPersona);
 		historialAcademico = grupoParticipanteService.consultaDatosHistorialAcademico(idPersona.toString());

@@ -160,7 +160,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
             Long idPersona = trayectoriaAcademicaContextoBean.resolverIdPersonaObjetivo(idPersonaEnSesion());
             idPersonaObjetivo = idPersona;
             vistaGestor = trayectoriaAcademicaContextoBean.isVistaGestor();
-            nombrePersonaObjetivo = trayectoriaAcademicaContextoBean.resolverNombreObjetivo(getUsuarioEnSession().getUsuario());
+            nombrePersonaObjetivo = trayectoriaAcademicaContextoBean.resolverNombreObjetivo(getUsuarioEnSession());
             matriculaPersonaObjetivo = trayectoriaAcademicaContextoBean.resolverMatriculaObjetivo(getUsuarioEnSession().getUsuario());
             contexto = asistenteInscripcionService.obtenerContextoAsistido(idPersona);
             cargarResultadoEvaluacionV2();

@@ -77,7 +77,7 @@ public class TrayectoriaAcademicaContextoBeanBloque11DTest {
         contexto.configurarConsultaGestor(persona);
 
         assertEquals(contexto.resolverMatriculaObjetivo(null), "cuenta-consulta");
-        assertEquals(contexto.resolverNombreObjetivo(null), "Nombre no disponible");
+        assertEquals(contexto.resolverNombreObjetivo((String) null), "Nombre no disponible");
     }
 
     @Test

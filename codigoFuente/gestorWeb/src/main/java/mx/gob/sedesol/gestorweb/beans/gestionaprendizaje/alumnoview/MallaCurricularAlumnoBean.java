@@ -219,7 +219,7 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 		Long idPersona = trayectoriaAcademicaContextoBean.resolverIdPersonaObjetivo(idPersonaEnSesion());
 		idPersonaObjetivo = idPersona;
 		vistaGestor = trayectoriaAcademicaContextoBean.isVistaGestor();
-		nombrePersonaObjetivo = trayectoriaAcademicaContextoBean.resolverNombreObjetivo(getUsuarioEnSession().getUsuario());
+		nombrePersonaObjetivo = trayectoriaAcademicaContextoBean.resolverNombreObjetivo(getUsuarioEnSession());
 		matriculaPersonaObjetivo = trayectoriaAcademicaContextoBean.resolverMatriculaObjetivo(getUsuarioEnSession().getUsuario());
 		cargarContextoAsistente(idPersona);
 		// La Malla debe usar el mismo plan resuelto por el contexto curricular que

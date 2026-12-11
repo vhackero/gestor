@@ -3,11 +3,13 @@ package mx.gob.sedesol.gestorweb.beans.gestionaprendizaje;
 import java.io.Serializable;
 
 import javax.faces.bean.ManagedBean;
+import javax.faces.bean.ManagedProperty;
 import javax.faces.bean.SessionScoped;
 
 import org.apache.commons.lang3.StringUtils;
 
 import mx.gob.sedesol.basegestor.commons.dto.admin.PersonaDTO;
+import mx.gob.sedesol.basegestor.service.admin.PersonaService;
 import mx.gob.sedesol.gestorweb.commons.dto.UsuarioSessionDTO;
 
 @ManagedBean
@@ -15,6 +17,10 @@ import mx.gob.sedesol.gestorweb.commons.dto.UsuarioSessionDTO;
 public class TrayectoriaAcademicaContextoBean implements Serializable {
 
     private static final long serialVersionUID = 1L;
+    private static final String NOMBRE_NO_DISPONIBLE = "Nombre no disponible";
+
+    @ManagedProperty(value = "#{personaService}")
+    private transient PersonaService personaService;
 
     private Long idPersonaObjetivo;
     private String matriculaObjetivo;
@@ -156,7 +162,37 @@ public class TrayectoriaAcademicaContextoBean implements Serializable {
     }
 
     public String resolverNombreObjetivo(String nombreSesion) {
-        return StringUtils.defaultIfBlank(nombreObjetivo, "Nombre no disponible");
+        return StringUtils.defaultIfBlank(nombreObjetivo, NOMBRE_NO_DISPONIBLE);
+    }
+
+    /**
+     * En vista de estudiante, el nombre sale de la persona autenticada aunque la
+     * navegación (GET del menú) no haya pasado por configurarAlumnoSesion(persona, ...).
+     * En vista gestor sólo se usa el estudiante consultado: nunca el del gestor.
+     */
+    public String resolverNombreObjetivo(UsuarioSessionDTO usuarioSession) {
+        if (StringUtils.isBlank(nombreObjetivo) && !vistaGestor && personaService != null
+                && usuarioSession != null && usuarioSession.getIdPersona() != null
+                && usuarioSession.getIdPersona().equals(resolverIdPersonaObjetivo(usuarioSession.getIdPersona()))) {
+            try {
+                PersonaDTO persona = personaService.buscarPorId(usuarioSession.getIdPersona());
+                if (persona != null) {
+                    nombreObjetivo = construirNombre(persona);
+                }
+            } catch (RuntimeException e) {
+                // El nombre es informativo: sin persona se conserva el texto por omisión.
+                nombreObjetivo = null;
+            }
+        }
+        return StringUtils.defaultIfBlank(nombreObjetivo, NOMBRE_NO_DISPONIBLE);
+    }
+
+    public PersonaService getPersonaService() {
+        return personaService;
+    }
+
+    public void setPersonaService(PersonaService personaService) {
+        this.personaService = personaService;
     }
 
     private String construirNombre(PersonaDTO persona) {

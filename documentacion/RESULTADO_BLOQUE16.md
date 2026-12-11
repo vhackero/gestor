@@ -1005,3 +1005,59 @@ Tests run: 931, Failures: 0, Errors: 0, Skipped: 0
 cd codigoFuente/gestorWeb && mvn -q clean test
 Tests run: 163, Failures: 0, Errors: 0, Skipped: 0
 ```
+
+### Decisión D9 (confirmada por el usuario, 10-12-2026) — para informar a las áreas
+
+Las optativas adicionales (RN 7.1.1) **no suman** al avance curricular ni al
+total del plan (RN 7.1.1 y 9.4). El avance cuenta las obligatorias y las
+optativas acreditadas **hasta el requisito de 8**. Las adicionales se muestran
+aparte en el desglose ("UD optativas adicionales"). El total del plan es
+obligatorias + 8 optativas requeridas (QA-F: 41 + 8 = 49). Con este criterio, los
+créditos V2 coinciden con el cálculo heredado en los 18 casos consultados.
+
+Complemento de no regresión: REG-09-02 (variable recibida) → semestre de
+referencia **3**, el valor esperado.
+
+## Pendiente 2 del relevo — Nombre del estudiante en vista de estudiante
+
+**Estado:** Pendiente de validación en pantalla.
+
+**Causa.** El menú abre el Mapa, el Asistente y el Historial con GET
+(`6bdbfe42`). La vista de estudiante ya no pasa por
+`configurarAlumnoSesion(persona, …)`, que era el que tomaba el nombre de la
+persona. `configurarAlumnoSesion(usuarioSession)` deja el nombre vacío a
+propósito (la cuenta es la matrícula), y `resolverNombreObjetivo` devolvía
+"Nombre no disponible".
+
+**Corrección.** `TrayectoriaAcademicaContextoBean#resolverNombreObjetivo(UsuarioSessionDTO)`:
+
+- en vista de estudiante, si falta el nombre, lo obtiene de la persona
+  autenticada (`PersonaService#buscarPorId`), solo cuando la persona objetivo
+  es la autenticada;
+- en vista gestor, solo usa el estudiante consultado (`configurarConsultaGestor`)
+  y nunca consulta ni muestra el nombre del gestor.
+
+El Mapa, el Asistente y el Historial de estudiante (`constancias.xhtml`) usan
+esta resolución. El Hub y el Historial de gestor (`constanciasAdmin.xhtml`) ya
+mostraban la persona consultada (`expedienteAlumnoBean.personaDTO` /
+`historial.nombre`) y no cambian.
+
+| Prueba | Criterio |
+|---|---|
+| `NombreEstudianteContextoTest#estudianteSinPersonaConfiguradaObtieneSuNombreDeLaPersonaAutenticada` | Estudiante tras `configurarAlumnoSesion(usuario)`: nombre de la persona autenticada. |
+| `NombreEstudianteContextoTest#gestorMuestraElNombreDelEstudianteConsultadoYNuncaElPropio` | Gestor: nombre del consultado; no se consulta la persona del gestor. |
+| `NombreEstudianteContextoTest#gestorSinEstudianteConsultadoNoRecibeSuPropioNombre` | Gestor sin nombre del consultado: texto por omisión, nunca el del gestor. |
+| `NombreEstudianteContextoTest#mapaAsistenteEHistorialUsanLaResolucionConUsuarioAutenticado` | Las tres vistas usan la resolución con usuario autenticado. |
+
+`TrayectoriaAcademicaContextoBeanBloque11DTest` solo agrega el cast
+`(String) null`, por la nueva sobrecarga; su criterio no cambia.
+
+**Regresión** (mismo árbol del commit):
+
+```text
+cd codigoFuente/basegestor && mvn -q clean install
+Tests run: 931, Failures: 0, Errors: 0, Skipped: 0
+
+cd codigoFuente/gestorWeb && mvn -q clean test
+Tests run: 167, Failures: 0, Errors: 0, Skipped: 0
+```
