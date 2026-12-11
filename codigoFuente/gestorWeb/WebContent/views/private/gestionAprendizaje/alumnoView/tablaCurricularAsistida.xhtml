@@ -2141,8 +2141,8 @@
                                         <div class="avance-grid">
                                             <div class="avance-panel avance-panel-creditos">
                                                 <h3>Avance curricular acreditado</h3>
-                                                <div class="avance-anillo" style="--progreso: #{tablaCurricularAsistidaBean.contexto.porcentajeCreditosCompletados};">
-                                                    <div class="avance-anillo-contenido"><h:outputText value="#{tablaCurricularAsistidaBean.contexto.porcentajeCreditosCompletados / 100}"><f:convertNumber type="percent" maxFractionDigits="0" locale="es_MX" /></h:outputText><small>de créditos</small></div>
+                                                <div class="avance-anillo" style="--progreso: #{tablaCurricularAsistidaBean.porcentajeCreditosResumenV2};">
+                                                    <div class="avance-anillo-contenido"><h:outputText value="#{tablaCurricularAsistidaBean.porcentajeCreditosResumenV2 / 100}"><f:convertNumber type="percent" maxFractionDigits="0" locale="es_MX" /></h:outputText><small>de créditos</small></div>
                                                 </div>
                                                 <div class="avance-datos">
                                                     <div class="avance-dato-principal">#{tablaCurricularAsistidaBean.unidadesAcreditadasResumen} UD acreditadas<br /><span style="font-size:17px; font-weight:400;">de un total de #{tablaCurricularAsistidaBean.totalUnidadesPlanResumen} UD</span></div>
@@ -2536,11 +2536,11 @@
                                         </div>
                                     </div>
                                     <div class="meta-strip-right">
-                                        <div class="meta-box">Créditos del Programa educativo: <strong>#{tablaCurricularAsistidaBean.contexto.creditosTotalesPlan}</strong></div>
-                                        <div class="meta-box">Créditos acumulados: <strong>#{tablaCurricularAsistidaBean.contexto.creditosAcumulados}</strong></div>
+                                        <div class="meta-box">Créditos del Programa educativo: <strong>#{tablaCurricularAsistidaBean.creditosTotalesResumenV2}</strong></div>
+                                        <div class="meta-box">Créditos acumulados: <strong>#{tablaCurricularAsistidaBean.creditosAcreditadosResumenV2}</strong></div>
                                         <div class="meta-box">% acumulado:
                                             <strong>
-                                                <h:outputText value="#{tablaCurricularAsistidaBean.contexto.porcentajeCreditosCompletados / 100}">
+                                                <h:outputText value="#{tablaCurricularAsistidaBean.porcentajeCreditosResumenV2 / 100}">
                                                     <f:convertNumber type="percent" minFractionDigits="1" maxFractionDigits="1" locale="es_MX" />
                                                 </h:outputText>
                                             </strong>

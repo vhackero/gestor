@@ -872,3 +872,96 @@ Tests run: 160, Failures: 0, Errors: 0, Skipped: 0
 La confirmación final de los valores visibles en QA-F requiere recompilar y
 desplegar este commit; no se ejecutaron escrituras ni se incluyeron datos
 personales en el reporte.
+
+## Pendiente 1 del relevo — Situación académica: identidad curricular en el resultado V2
+
+**Estado:** Pendiente de validación en pantalla (no se marca "Corregido" hasta que el usuario lo confirme).
+
+**Causa (verificada en modo lectura).** En el plan de QA-F, cada una de las 13
+optativas se publica con dos `id_programa`, uno por bloque (B1/B2). El plan
+tiene 41 obligatorias y 26 programas de optativa: 67 `id_programa`. El
+universo del mapa que recibe el Motor V2 tiene una fila por `id_programa`, y
+`normalizarUnidades` solo fusiona filas con el mismo `id_programa`. Por eso:
+
+- las 6 optativas acreditadas se contaban dos veces: 10 + 12 = 22 UD y
+  10×8 + 12×6 = 152 créditos; "8 de 8" requeridas y "4" adicionales salían de 12;
+- el total del plan era el tamaño del universo (67);
+- "obligatorias 0 de 0": el adaptador nunca llenaba
+  `idsObligatoriasRequeridasEgreso`, así que RN 9.4 publicaba 0/0;
+- el contador N4 de la ruta real también duplicaba las reprobadas publicadas en
+  ambos bloques (por ejemplo PRINVEST): AV-04-02 daba 5, REG-06-02 y REG-06-03
+  daban 2 y REG-04-02 daba 6.
+
+El % del anillo y los créditos del Simulador no venían del DTO V2, sino de
+`contexto.porcentajeCreditosCompletados` / `contexto.creditosAcumulados`.
+
+**Corrección.**
+
+- `EvaluacionCurricularV2ServiceImpl`: la identidad curricular es la clave
+  dentro del plan (`obtenerIdentidadCurricular`). Se aplica igual en las UD
+  acreditadas, los créditos, el requisito optativo RN 7.1, los adeudos vigentes
+  (N4, que también activa RN 6.4) y los adeudos en revisión.
+  Las decisiones siguen siendo por `id_programa`, porque cada fila de oferta
+  B1/B2 conserva la suya.
+- **Total del plan (decisión del usuario, 10-12-2026):** obligatorias del plan
+  más optativas requeridas (RN 7.1: 8). QA-F: 41 + 8 = 49. El 53 de anexos
+  anteriores no se puede derivar del plan: hay 54 claves distintas y 67
+  `id_programa`.
+- **Avance contra el plan:** las UD acreditadas y los créditos cuentan las
+  optativas hasta el requisito (8). Una optativa adicional (RN 7.1.1) no
+  incrementa el requisito; se informa aparte en el desglose. Con esto el
+  crédito V2 coincide con el cálculo heredado en los 18 casos consultados.
+- `ContextoEvaluacionCurricularV2AdapterImpl`: con el mapa completo, llena
+  `idsObligatoriasRequeridasEgreso` con una obligatoria por clave del plan
+  (QA-F: 41).
+- `tablaCurricularAsistida.xhtml`: el anillo y el Simulador ("Créditos del
+  Programa educativo", "Créditos acumulados" y "% acumulado") leen
+  `porcentajeCreditosResumenV2`, `creditosAcreditadosResumenV2` y
+  `creditosTotalesResumenV2`.
+
+**Pruebas por ruta real (fallan con el comportamiento anterior):**
+
+| Prueba | Criterio |
+|---|---|
+| `IdentidadCurricularResumenV2Test#optativaPublicadaEnAmbosBloquesCuentaUnaVezEnTodoElResumen` | Fachada del Asistente con adaptador y motor reales. Una optativa acreditada y otra reprobada, cada una con dos `id_programa`: 3 UD, 22 créditos, total 7, obligatorias 2 de 4, 1 optativa, 2 adeudos. Antes daba 4 UD. |
+| `IdentidadCurricularResumenV2Test#cuatroAdeudosConDuplicadoDeBloqueNoActivanRezagoSevero` | Tres UD distintas con adeudo, una de ellas en B1 y B2: 3 adeudos y RN 6.4 no aplica. Antes daba 4. |
+| `IdentidadCurricularResumenV2Test#optativasAdicionalesNoSumanAlAvanceContraElPlan` | 9 optativas acreditadas: 8 cuentan para el avance y 1 es adicional. |
+| `SituacionAcademicaIdentidadCurricularTest#anilloResumenGlobalYSimuladorUsanElResultadoV2SinDuplicarBloques` | Ruta del bean (`cargarResultadoEvaluacionV2` → getters del XHTML) con valores heredados distintos en el contexto. |
+| `SituacionAcademicaIdentidadCurricularTest#vistaNoLeeCreditosNiPorcentajeDelContextoHeredado` | El XHTML ya no lee créditos ni % del contexto heredado. |
+
+**Evidencia en modo lectura** (programa de verificación fuera del repositorio:
+`obtenerContextoAsistido` → `AsistenteCurricularV2Facade.evaluarSombra`, sesión
+MySQL `READ ONLY`, ids solo por variable de entorno):
+
+| Caso | Antes (572b2925) UD / total / créditos / obl / opt / adic / adeudos / ref | Después | Esperado |
+|---|---|---|---|
+| QA-F | 22 / 67 / 152 / 0 de 0 / 12 / 4 / 4 / 5 | 16 / 49 / 116 / 10 de 41 / 6 / 0 / 4 / 5 | 16 / 49 / 116 / 10 de 41 / 6 / 0 / 4 / 5 |
+
+| Control de no regresión | Esperado | Antes | Después |
+|---|---|---|---|
+| Referencia REG-04-02, AV-01-01, AV-03-02, REI-02-02 | 5 | 5 | 5 |
+| Referencia REG-06-02, REG-06-03, REG-09-01, REG-09-03 | 3 | 3 | 3 |
+| Referencia REG-09-02 | 3 | Requiere dato (sin variable) | Requiere dato |
+| Referencia REG-10-02 | 7 | 7 | 7 |
+| Referencia QA-F | 5 | 5 | 5 |
+| N4 AV-04-02 | 3 | 5 | 3 |
+| N4 REG-06-02 / REG-06-03 | 1 / 1 | 2 / 2 | 1 / 1 |
+| N4 REG-04-02 | 5 | 6 | 5 |
+| N4 QA-F | 4 | 4 | 4 |
+| Preselección QA-F | BAIDOCUM, CFPLLPEI, CFSINPDE, CFESMPCI, CFGEGUBE | Igual | Igual |
+
+**Regresión** (mismo árbol del commit):
+
+```text
+cd codigoFuente/basegestor && mvn -q clean install
+Tests run: 931, Failures: 0, Errors: 0, Skipped: 0
+
+cd codigoFuente/gestorWeb && mvn -q clean test
+Tests run: 162, Failures: 0, Errors: 0, Skipped: 0
+```
+
+**Pendiente relacionado (siguiente commit):** el resumen por tipo del Mapa
+("Créditos de UD obligatorias … · optativas 24 de 48") lo recalcula
+`MallaCurricularAlumnoBean#acumularCreditos`. Toma como optativas requeridas
+las 8 primeras claves en el orden de la malla, no las que acreditó el
+estudiante. Es otra causa y se corrige aparte.

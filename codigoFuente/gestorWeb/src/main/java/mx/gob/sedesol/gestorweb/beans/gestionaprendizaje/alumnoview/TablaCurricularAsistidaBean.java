@@ -4481,6 +4481,12 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         return 0;
     }
 
+    /** Porcentaje del anillo y del Simulador: créditos V2 contra el total institucional del plan. */
+    public double getPorcentajeCreditosResumenV2() {
+        int total = getCreditosTotalesResumenV2();
+        return total <= 0 ? 0D : (getCreditosAcreditadosResumenV2() * 100D) / total;
+    }
+
     public int getUnidadesObligatoriasAcreditadasResumen() {
         return resultadoEvaluacionV2 == null || resultadoEvaluacionV2.getObligatoriasAcreditadas() == null
                 ? 0 : resultadoEvaluacionV2.getObligatoriasAcreditadas().intValue();

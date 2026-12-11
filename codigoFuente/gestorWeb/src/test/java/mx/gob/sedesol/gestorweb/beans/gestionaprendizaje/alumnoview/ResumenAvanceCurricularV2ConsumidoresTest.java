@@ -16,7 +16,7 @@ public class ResumenAvanceCurricularV2ConsumidoresTest {
     public void situacionYMapaConsumenElMismoResumenV2() throws Exception {
         ResultadoEvaluacionCurricularV2DTO resultado = new ResultadoEvaluacionCurricularV2DTO();
         resultado.setUnidadesAcreditadas(Integer.valueOf(16));
-        resultado.setTotalUnidadesPlan(Integer.valueOf(53));
+        resultado.setTotalUnidadesPlan(Integer.valueOf(49));
         resultado.setCreditosAcreditados(Integer.valueOf(116));
         resultado.setCreditosTotalesPlan(Integer.valueOf(390));
         resultado.setAdeudosVigentes(Integer.valueOf(4));
@@ -27,7 +27,7 @@ public class ResumenAvanceCurricularV2ConsumidoresTest {
         asignar(mapa, "resultadoEvaluacionV2", resultado);
 
         assertEquals(asistente.getUnidadesAcreditadasResumen(), 16);
-        assertEquals(asistente.getTotalUnidadesPlanResumen(), 53);
+        assertEquals(asistente.getTotalUnidadesPlanResumen(), 49);
         assertEquals(asistente.getCreditosAcreditadosResumenV2(), 116);
         assertEquals(asistente.getCreditosTotalesResumenV2(), 390);
         assertEquals(asistente.getConteoUdPendientesPanel(), 4);

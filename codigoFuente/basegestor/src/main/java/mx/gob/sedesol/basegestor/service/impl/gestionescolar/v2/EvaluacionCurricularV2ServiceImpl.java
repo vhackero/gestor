@@ -139,6 +139,9 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
         }
 
         int reprobadas = 0;
+        // N4: el adeudo se cuenta por identidad curricular; la misma UD publicada
+        // en B1 y B2 (dos id_programa) es un solo adeudo.
+        Set<String> identidadesConAdeudo = new HashSet<String>();
         boolean datosInsuficientesSituacion = false;
         List<UnidadEvaluacionCurricularV2DTO> unidadesNormalizadas = normalizarUnidades(contexto.getUnidades());
         aplicarTratamientoCeroSinBaja(contexto, unidadesNormalizadas);
@@ -148,7 +151,7 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
             decision.setPrioritaria(Boolean.valueOf(unidad.getEstado() == EstadoUnidadCurricularV2.REPROBADA));
 
             if (esAdeudoVigente(unidad) && !adeudoTrasladadoAUnaSustituta(unidad, unidadesNormalizadas)) {
-                reprobadas++;
+                if (identidadesConAdeudo.add(obtenerIdentidadCurricular(unidad))) reprobadas++;
                 if (unidad.getIdPrograma() != null) resultado.getUnidadesOrigenIrregularidad().add(unidad.getIdPrograma());
                 resultado.getEvidenciasSituacionAcademica().add("REPROBACION_VIGENTE_PREVIA:" + obtenerLlaveUnidad(unidad));
                 registrarCondicion(resultado, decision, contexto, CondicionCurricularV2.REPROBACION,
@@ -294,19 +297,54 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
      */
     private void registrarResumenAvance(ResultadoEvaluacionCurricularV2DTO resultado,
             ContextoEvaluacionCurricularV2DTO contexto, List<UnidadEvaluacionCurricularV2DTO> unidades) {
-        int acreditadas = 0;
-        int creditosAcreditados = 0;
-        for (UnidadEvaluacionCurricularV2DTO unidad : unidades) {
-            if (unidad == null) continue;
-            if (unidad.getEstado() == EstadoUnidadCurricularV2.ACREDITADA) {
-                acreditadas++;
-                if (unidad.getCreditosCurriculares() != null) {
-                    creditosAcreditados += unidad.getCreditosCurriculares().intValue();
+        // La identidad curricular es la clave dentro del plan: el plan publica cada
+        // optativa con un id_programa por bloque, y ambas filas son la misma UD.
+        Map<String, UnidadEvaluacionCurricularV2DTO> acreditadasPorIdentidad =
+                new LinkedHashMap<String, UnidadEvaluacionCurricularV2DTO>();
+        Set<String> obligatorias = new HashSet<String>();
+        Set<String> optativasRequerimiento = new HashSet<String>();
+        Set<String> otras = new HashSet<String>();
+        if (unidades != null) {
+            for (UnidadEvaluacionCurricularV2DTO unidad : unidades) {
+                if (unidad == null) continue;
+                String identidad = obtenerIdentidadCurricular(unidad);
+                if (esObligatoria(unidad)) obligatorias.add(identidad);
+                else if (esOptativa(unidad)) {
+                    if (!Boolean.FALSE.equals(unidad.getNecesariaParaRequerimientoCurricular()))
+                        optativasRequerimiento.add(identidad);
+                } else otras.add(identidad);
+                if (unidad.getEstado() == EstadoUnidadCurricularV2.ACREDITADA
+                        && !acreditadasPorIdentidad.containsKey(identidad)) {
+                    acreditadasPorIdentidad.put(identidad, unidad);
                 }
             }
         }
-        resultado.setUnidadesAcreditadas(Integer.valueOf(acreditadas));
-        resultado.setTotalUnidadesPlan(Integer.valueOf(unidades == null ? 0 : unidades.size()));
+        // Total del plan (decisión 10-12-2026): obligatorias del plan más las
+        // optativas requeridas (RN 7.1: ocho), no el número de id_programa publicados.
+        int optativasRequeridas = contexto.getParametrosCurriculares() != null
+                && contexto.getParametrosCurriculares().getOptativasRequeridas() != null
+                ? contexto.getParametrosCurriculares().getOptativasRequeridas().intValue() : 8;
+        // El avance contra el plan cuenta las optativas hasta el requisito: una
+        // optativa adicional (RN 7.1.1) no incrementa el requisito curricular.
+        int acreditadasPlan = 0;
+        int creditosAcreditados = 0;
+        int optativasContadas = 0;
+        for (Map.Entry<String, UnidadEvaluacionCurricularV2DTO> entrada : acreditadasPorIdentidad.entrySet()) {
+            UnidadEvaluacionCurricularV2DTO unidad = entrada.getValue();
+            if (esOptativa(unidad)) {
+                if (!optativasRequerimiento.contains(entrada.getKey()) || optativasContadas >= optativasRequeridas) continue;
+                optativasContadas++;
+            }
+            acreditadasPlan++;
+            if (unidad.getCreditosCurriculares() != null) {
+                creditosAcreditados += unidad.getCreditosCurriculares().intValue();
+            }
+        }
+        otras.removeAll(obligatorias);
+        otras.removeAll(optativasRequerimiento);
+        int totalPlan = obligatorias.size() + Math.min(optativasRequeridas, optativasRequerimiento.size()) + otras.size();
+        resultado.setUnidadesAcreditadas(Integer.valueOf(acreditadasPlan));
+        resultado.setTotalUnidadesPlan(Integer.valueOf(totalPlan));
         resultado.setCreditosAcreditados(Integer.valueOf(creditosAcreditados));
         resultado.setCreditosTotalesPlan(Integer.valueOf(contexto.getCreditosTotalesPrograma() == null ? 0
                 : contexto.getCreditosTotalesPrograma().intValue()));
@@ -1529,15 +1567,18 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
     }
 
     private int contarAdeudosEnRevision(List<UnidadEvaluacionCurricularV2DTO> unidades) {
-        int total = 0;
+        Set<String> identidades = new HashSet<String>();
         for (UnidadEvaluacionCurricularV2DTO unidad : unidades) {
             if (esAdeudoVigente(unidad)) continue;
             for (IntentoAcreditacionUnidadV2DTO intento : unidad.getIntentosAcreditacion()) {
                 if (intento != null && (intento.getEstado() == EstadoIntentoAcreditacionV2.NO_DETERMINADO
-                        || intento.getEstado() == EstadoIntentoAcreditacionV2.EXTRAORDINARIO_HISTORICO)) { total++; break; }
+                        || intento.getEstado() == EstadoIntentoAcreditacionV2.EXTRAORDINARIO_HISTORICO)) {
+                    identidades.add(obtenerIdentidadCurricular(unidad));
+                    break;
+                }
             }
         }
-        return total;
+        return identidades.size();
     }
 
     private int contarResultadosReprobatorios(List<UnidadEvaluacionCurricularV2DTO> unidades) {
@@ -4273,6 +4314,8 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
         }
 
         List<UnidadEvaluacionCurricularV2DTO> optativasAcreditadas = new ArrayList<UnidadEvaluacionCurricularV2DTO>();
+        // Una optativa publicada en B1 y B2 ocupa un solo espacio del requisito.
+        Set<String> identidadesOptativasAcreditadas = new HashSet<String>();
         boolean hayOptativas = false;
         for (UnidadEvaluacionCurricularV2DTO unidad : unidades) {
             if (unidad.getTipoUd() == null || unidad.getTipoUd().trim().isEmpty()) {
@@ -4290,8 +4333,10 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
             hayOptativas = true;
             agregarIdUnico(carga.getUdsOptativasIdentificadasRn71(), unidad.getIdPrograma());
             if (unidad.getEstado() == EstadoUnidadCurricularV2.ACREDITADA) {
-                optativasAcreditadas.add(unidad);
-                agregarIdUnico(carga.getUdsOptativasAcreditadasRn711(), unidad.getIdPrograma());
+                if (identidadesOptativasAcreditadas.add(obtenerIdentidadCurricular(unidad))) {
+                    optativasAcreditadas.add(unidad);
+                    agregarIdUnico(carga.getUdsOptativasAcreditadasRn711(), unidad.getIdPrograma());
+                }
                 registrarDecisionOptativaRn71(resultado, contexto, unidad, null, "OPTATIVA_ACREDITADA", "CUENTA_REQUERIMIENTO");
                 continue;
             }
@@ -5306,6 +5351,17 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
         } else {
             decision.setExplicacionTecnica(decision.getExplicacionTecnica() + " " + texto);
         }
+    }
+
+    /**
+     * Identidad curricular de una UD: su clave dentro del plan. El plan publica
+     * cada optativa con un id_programa por bloque; ambas filas son la misma UD
+     * para cifras, adeudos y requisito optativo. Sin clave se usa la llave técnica.
+     */
+    private String obtenerIdentidadCurricular(UnidadEvaluacionCurricularV2DTO unidad) {
+        if (unidad.getClave() != null && !unidad.getClave().trim().isEmpty())
+            return "CLAVE:" + unidad.getClave().trim().toUpperCase();
+        return obtenerLlaveUnidad(unidad);
     }
 
     private String obtenerLlaveUnidad(UnidadEvaluacionCurricularV2DTO unidad) {

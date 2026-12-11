@@ -85,6 +85,11 @@ public class ContextoEvaluacionCurricularV2AdapterImpl implements ContextoEvalua
                 universo, contextoAsistente.getPeriodoActivo(),
                 contextoAsistente.getIdProcesoInscripcion());
         resultado.setUniversoMapaCompleto(Boolean.valueOf(mapa != null && !mapa.isEmpty()));
+        if (mapa != null && !mapa.isEmpty()) {
+            // RN 9.4 y el desglose "obligatorias x de y" requieren el universo de
+            // obligatorias del plan; sólo el mapa completo lo representa.
+            resultado.setIdsObligatoriasRequeridasEgreso(idsObligatoriasPorClave(resultado.getUnidades()));
+        }
         resultado.setPeriodosTrayectoria(contextoAsistente.getPeriodosTrayectoriaV2());
         aplicarBajasTemporalesAcumuladas(resultado);
         resultado.setHistorialCompleto(Boolean.valueOf(contextoAsistente.getPeriodosTrayectoriaV2() != null
@@ -359,6 +364,21 @@ public class ContextoEvaluacionCurricularV2AdapterImpl implements ContextoEvalua
             contexto.setPeriodosBajaTemporalTranscurridos(Integer.valueOf(acumuladas));
             contexto.getEvidenciasActividad().add("REL_PERSONA_BAJAS_CONTABILIZAR_1:TEMPORALES_ACUMULADAS=" + acumuladas);
         }
+    }
+
+    /** Una obligatoria por clave del plan, aunque se publique con más de un id_programa. */
+    private List<Long> idsObligatoriasPorClave(List<UnidadEvaluacionCurricularV2DTO> unidades) {
+        List<Long> ids = new ArrayList<Long>();
+        java.util.Set<String> claves = new java.util.HashSet<String>();
+        if (unidades == null) return ids;
+        for (UnidadEvaluacionCurricularV2DTO unidad : unidades) {
+            if (unidad == null || unidad.getIdPrograma() == null || unidad.getTipoUd() == null
+                    || !unidad.getTipoUd().toUpperCase().contains("OBLIGATORIA")) continue;
+            String clave = unidad.getClave() == null || unidad.getClave().trim().isEmpty()
+                    ? "ID:" + unidad.getIdPrograma() : unidad.getClave().trim().toUpperCase();
+            if (claves.add(clave)) ids.add(unidad.getIdPrograma());
+        }
+        return ids;
     }
 
     private List<Long> idsUnidades(List<UnidadDecisionInscripcionDTO> unidades) {
