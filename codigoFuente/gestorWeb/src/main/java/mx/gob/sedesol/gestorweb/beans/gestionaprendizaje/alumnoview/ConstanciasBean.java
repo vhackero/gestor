@@ -28,6 +28,7 @@ import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.AsistenteInscripcion
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.HistorialAcademicoDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionContextoDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.TiraMateriaDTO;
+import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.ResultadoEvaluacionCurricularV2DTO;
 import mx.gob.sedesol.basegestor.commons.utils.ColumnasHistorial;
 import mx.gob.sedesol.basegestor.commons.utils.DateUtils;
 import mx.gob.sedesol.basegestor.commons.utils.InscripcionException;
@@ -93,6 +94,8 @@ public class ConstanciasBean extends BaseBean {
 	private EventoConstanciaDTO eventoSeleccionado;
 	private HistorialAcademicoDTO historialAcademico;
 	private AsistenteInscripcionContextoDTO contextoAsistente;
+	/** Resumen curricular único para los indicadores globales del historial. */
+	private ResultadoEvaluacionCurricularV2DTO resumenHistorialV2;
 	private boolean vistaGestor;
 	private List<ColumnasHistorial> columnasHistorial = ColumnasHistorial.leer(null);
 	private String nombrePersonaObjetivo;
@@ -114,16 +117,48 @@ public class ConstanciasBean extends BaseBean {
 
 	private void cargarContextoAsistente() {
 		contextoAsistente = null;
+		resumenHistorialV2 = null;
 		if (asistenteInscripcionService == null || idPersona == null) {
 			return;
 		}
 		try {
 			contextoAsistente = asistenteInscripcionService.obtenerContextoAsistido(idPersona);
+			resumenHistorialV2 = asistenteInscripcionService.obtenerEvaluacionCurricularSombra(idPersona);
 		} catch (InscripcionException e) {
 			log.warn("No fue posible obtener el contexto asistido para historial académico.", e);
 		} catch (Exception e) {
 			log.warn("Error inesperado al obtener el contexto asistido para historial académico.", e);
 		}
+	}
+
+	public Number getCreditosResumenHistorialV2() {
+		return resumenHistorialV2 != null && resumenHistorialV2.getCreditosAcreditados() != null
+				? resumenHistorialV2.getCreditosAcreditados() : historialAcademico == null ? Integer.valueOf(0)
+						: historialAcademico.getCreditos();
+	}
+
+	public Number getTotalCreditosResumenHistorialV2() {
+		return resumenHistorialV2 != null && resumenHistorialV2.getCreditosTotalesPlan() != null
+				? resumenHistorialV2.getCreditosTotalesPlan() : historialAcademico == null ? null
+						: historialAcademico.getTotalCreditos();
+	}
+
+	public Number getAprobadasResumenHistorialV2() {
+		return resumenHistorialV2 != null && resumenHistorialV2.getUnidadesAcreditadas() != null
+				? resumenHistorialV2.getUnidadesAcreditadas() : historialAcademico == null ? Integer.valueOf(0)
+						: historialAcademico.getAprobadas();
+	}
+
+	public Number getReprobadasResumenHistorialV2() {
+		return resumenHistorialV2 != null && resumenHistorialV2.getAdeudosVigentes() != null
+				? resumenHistorialV2.getAdeudosVigentes() : historialAcademico == null ? Integer.valueOf(0)
+						: historialAcademico.getReprobadas();
+	}
+
+	public Number getTotalUnidadesResumenHistorialV2() {
+		return resumenHistorialV2 != null && resumenHistorialV2.getTotalUnidadesPlan() != null
+				? resumenHistorialV2.getTotalUnidadesPlan() : historialAcademico == null ? Integer.valueOf(0)
+						: historialAcademico.getTotal();
 	}
 
 	public List<EventoConstanciaDTO> getEventosAdmin( Long id){

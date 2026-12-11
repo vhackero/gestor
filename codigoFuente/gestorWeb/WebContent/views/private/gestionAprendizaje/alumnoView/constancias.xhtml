@@ -194,7 +194,7 @@
 								<div class="col-md-3 col-xs-12">
 									<h:outputLabel value="#{sistema.obtenerTexto('gw.alumno.constancias.creditos')}" styleClass="bloque" />
 									<h:outputText
-									value="#{constanciasBean.historialAcademico.creditos} de #{empty constanciasBean.historialAcademico.totalCreditos ? '-' : constanciasBean.historialAcademico.totalCreditos}">
+									value="#{constanciasBean.creditosResumenHistorialV2} de #{empty constanciasBean.totalCreditosResumenHistorialV2 ? '-' : constanciasBean.totalCreditosResumenHistorialV2}">
 
 									</h:outputText>
 								</div>
@@ -205,14 +205,14 @@
 								<div class="col-md-3 col-xs-12">
 									<h:outputLabel value="#{sistema.obtenerTexto('gw.alumno.constancias.aprobadas')}" styleClass="bloque" />
 									<h:outputText
-										value="#{constanciasBean.historialAcademico.aprobadas}">
+										value="#{constanciasBean.aprobadasResumenHistorialV2}">
 
 									</h:outputText>
 								</div>
 								<div class="col-md-3 col-xs-12">
 									<h:outputLabel value="#{sistema.obtenerTexto('gw.alumno.constancias.reprobadas')}" styleClass="bloque" />
 									<h:outputText
-										value="#{constanciasBean.historialAcademico.reprobadas} ">
+										value="#{constanciasBean.reprobadasResumenHistorialV2} ">
 
 									</h:outputText>
 								</div>
@@ -228,7 +228,7 @@
 								<div class="col-md-3 col-xs-12">
 									<h:outputLabel value="#{sistema.obtenerTexto('gw.alumno.constancias.total')}" styleClass="bloque" />
 									<h:outputText
-										value="#{constanciasBean.historialAcademico.total} ">
+										value="#{constanciasBean.totalUnidadesResumenHistorialV2} ">
 
 									</h:outputText>
 								</div>

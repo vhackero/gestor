@@ -367,14 +367,28 @@ recalcular los adeudos.
 | Vista | UD acreditadas | Créditos acreditados / total | Reprobadas vigentes | Fuente |
 |---|---:|---:|---:|---|
 | Situación académica | 16 de 53 | 116 / 390 | 4 | `ResultadoEvaluacionCurricularV2DTO` |
-| Resumen global | 16 de 53 | 116 / 390 | 4 | `ResultadoEvaluacionCurricularV2DTO` |
+| Resumen global del Historial | 16 de 53 | 116 / 390 | 4 | `ResultadoEvaluacionCurricularV2DTO` |
+| Resumen global de Situación académica | 16 de 53 | 116 / 390 | 4 | `ResultadoEvaluacionCurricularV2DTO` |
 | Mapa curricular | 16 de 53 | 116 / 390 | 4 | `ResultadoEvaluacionCurricularV2DTO`; `data-v2-adeudos-vigentes` |
 | Simulador | 16 de 53 | 116 / 390 | 4 | `ResultadoEvaluacionCurricularV2DTO` |
 | Asistente virtual | 16 de 53 | 116 / 390 | 4 | Adaptador del mismo resultado V2 |
 
+El desglose curricular de QA-F que se publica sobre el mismo resultado es:
+
+| Indicador | Valor |
+|---|---:|
+| UD acreditadas | 16 |
+| Obligatorias del requisito curricular | 41 |
+| Optativas requeridas del requisito curricular | 8 |
+| Optativas adicionales del plan | 4 |
+| Pendientes de regularizar | 4 |
+
 Los valores provienen de la consulta canónica de participaciones cerradas,
-acreditaciones posteriores y bajas aplicadas; el valor 27 que antes figuraba
-en el Resumen global no corresponde a ese mismo universo y deja de usarse.
+acreditaciones posteriores y bajas aplicadas. El valor 27 que antes figuraba
+en el Resumen global provenía del agregado histórico de registros cursados: no
+normalizaba la identidad curricular y podía incluir reiteraciones de una misma
+UD entre bloques o intentos. Por ello no era comparable con las 16 UD distintas
+acreditadas del resultado V2 y deja de usarse como indicador global.
 
 Pruebas de ruta de servicio/presentación:
 
@@ -382,6 +396,19 @@ Pruebas de ruta de servicio/presentación:
 |---|---|
 | `ResumenAvanceEvaluacionCurricularV2Test#resumeUnaSolaVezLaUdPublicadaEnAmbosBloquesYSeparaElAdeudo` | Una UD publicada en B1/B2 no duplica UD ni créditos; una baja no incrementa adeudos. |
 | `ResumenAvanceCurricularV2ConsumidoresTest#situacionYMapaConsumenElMismoResumenV2` | Situación y Mapa muestran las mismas UD, créditos y adeudos del resultado V2. |
+| `ConstanciasBeanBloque10Test#resumenGlobalDelHistorialConsumeElResultadoV2EnAmbasVistas` | La ficha de Historial, en estudiante y gestor, muestra créditos, UD acreditadas, adeudos y total desde el mismo DTO V2. |
+
+### Regresión del complemento de 16-0
+
+```bash
+cd codigoFuente/basegestor && mvn -q clean install
+cd codigoFuente/gestorWeb && mvn -q clean test
+```
+
+| Módulo | Resultado Maven | Surefire literal |
+|---|---|---|
+| `basegestor` | `EXIT=0` | `Tests run: 926, Failures: 0, Errors: 0, Skipped: 4` |
+| `gestorWeb` | `EXIT=0` | `Tests run: 153, Failures: 0, Errors: 0, Skipped: 2` |
 
 ### Regresión de cierre 16-0
 

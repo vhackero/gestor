@@ -190,6 +190,7 @@ public class ExpedienteAlumnoBean extends BaseBean {
 		
 		historial = new HistorialAcademicoDTO();		
 		historial = constanciasBean.getHistorialAdmin(id);
+		cargarResumenOrientacionCurricularV2();
 				
 		return ConstantesGestorWeb.NAVEGA_CONSTANCIAS_ADMIN;
 		
@@ -257,6 +258,37 @@ public class ExpedienteAlumnoBean extends BaseBean {
 
 	public ResultadoEvaluacionCurricularV2DTO getResumenOrientacionCurricularV2() {
 		return resumenOrientacionCurricularV2;
+	}
+
+	/** La ficha de historial usa el mismo avance V2 que Mapa y Asistente. */
+	public Number getCreditosResumenHistorialV2() {
+		return resumenOrientacionCurricularV2 != null && resumenOrientacionCurricularV2.getCreditosAcreditados() != null
+				? resumenOrientacionCurricularV2.getCreditosAcreditados() : historial == null ? Integer.valueOf(0)
+						: historial.getCreditos();
+	}
+
+	public Number getTotalCreditosResumenHistorialV2() {
+		return resumenOrientacionCurricularV2 != null && resumenOrientacionCurricularV2.getCreditosTotalesPlan() != null
+				? resumenOrientacionCurricularV2.getCreditosTotalesPlan() : historial == null ? null
+						: historial.getTotalCreditos();
+	}
+
+	public Number getAprobadasResumenHistorialV2() {
+		return resumenOrientacionCurricularV2 != null && resumenOrientacionCurricularV2.getUnidadesAcreditadas() != null
+				? resumenOrientacionCurricularV2.getUnidadesAcreditadas() : historial == null ? Integer.valueOf(0)
+						: historial.getAprobadas();
+	}
+
+	public Number getReprobadasResumenHistorialV2() {
+		return resumenOrientacionCurricularV2 != null && resumenOrientacionCurricularV2.getAdeudosVigentes() != null
+				? resumenOrientacionCurricularV2.getAdeudosVigentes() : historial == null ? Integer.valueOf(0)
+						: historial.getReprobadas();
+	}
+
+	public Number getTotalUnidadesResumenHistorialV2() {
+		return resumenOrientacionCurricularV2 != null && resumenOrientacionCurricularV2.getTotalUnidadesPlan() != null
+				? resumenOrientacionCurricularV2.getTotalUnidadesPlan() : historial == null ? Integer.valueOf(0)
+						: historial.getTotal();
 	}
 
 	public String getErrorResumenOrientacionCurricularV2() {
