@@ -1032,6 +1032,9 @@
 				<span class="malla-context-chip-soft" data-pii="nombre">Estudiante: #{mallaCurricularAlumnoBean.nombrePersonaObjetivo}</span>
 				<span class="malla-context-chip-soft" data-pii="matricula">Matrícula: #{mallaCurricularAlumnoBean.matriculaPersonaObjetivo}</span>
 			</div>
+			<ui:fragment rendered="#{not empty mallaCurricularAlumnoBean.avisoRn64Mapa}">
+				<div class="malla-aviso-rn64" role="alert" style="margin:8px 0; padding:10px 14px; border-left:4px solid #B71C1C; background:#FDECEA; color:#5F2120;">#{mallaCurricularAlumnoBean.avisoRn64Mapa}</div>
+			</ui:fragment>
 			<p:panel header="Mapa curricular dinámico: #{mallaCurricularAlumnoBean.planNombre}">
 				<div class="malla-context-scroll">
 				<div class="malla-context-grid">

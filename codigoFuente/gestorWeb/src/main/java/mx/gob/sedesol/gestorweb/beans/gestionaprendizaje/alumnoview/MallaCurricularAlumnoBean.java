@@ -24,6 +24,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.log4j.Logger;
 
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.AsistenteInscripcionContextoDTO;
+import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.CodigoMotivoCurricularV2;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.DecisionUnidadCurricularV2DTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.ResultadoEvaluacionCurricularV2DTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.EvaluacionIntentosUnidadV2DTO;
@@ -798,8 +799,31 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 		return "Unidad didáctica por cursar y acreditar en próximos periodos.";
 	}
 
+	/** RN 6.4 vigente (4 o más adeudos): aviso general del Mapa con el texto N3; vacío si no aplica. */
+	public String getAvisoRn64Mapa() {
+		if (resultadoEvaluacionV2 == null || resultadoEvaluacionV2.getAdeudosVigentes() == null
+				|| resultadoEvaluacionV2.getAdeudosVigentes().intValue() < 4) return null;
+		return vistaGestor ? AsistenteCurricularV2ResultadoAdapter.MENSAJE_RN_6_4_GESTOR
+				: AsistenteCurricularV2ResultadoAdapter.MENSAJE_RN_6_4;
+	}
+
+	/** UD pendiente que RN 6.4 no admite en el periodo (causa dominante sobre la seriación). */
+	private boolean esNoAdmisibleRn64(MallaDiagramaNodoDTO programaNodo, FichaDescProgramaDTO programa) {
+		if (programa == null || programa.getIdPrograma() == null || decisionesV2PorPrograma == null) return false;
+		if (programaNodo != null && (ESTATUS_APROBADA.equals(programaNodo.getEstatus())
+				|| ESTATUS_EN_CURSO.equals(programaNodo.getEstatus()))) return false;
+		DecisionUnidadCurricularV2DTO decision = decisionesV2PorPrograma.get(programa.getIdPrograma().longValue());
+		return decision != null && decision.getMotivos() != null && !Boolean.TRUE.equals(decision.getHabilitada())
+				&& decision.getMotivos().contains(CodigoMotivoCurricularV2.REZAGO_SEVERO_SOLO_REGULARIZACION);
+	}
+
 	private String construirRecomendacionDetalle(MallaDiagramaNodoDTO programaNodo, FichaDescProgramaDTO programa,
 			UnidadDecisionInscripcionDTO unidad) {
+		if (esNoAdmisibleRn64(programaNodo, programa)) {
+			return getAvisoRn64Mapa() != null ? getAvisoRn64Mapa()
+					: (vistaGestor ? AsistenteCurricularV2ResultadoAdapter.MENSAJE_RN_6_4_GESTOR
+							: AsistenteCurricularV2ResultadoAdapter.MENSAJE_RN_6_4);
+		}
 		if (esUnidadOptativaOpcionalDetalle(programaNodo, programa, unidad)) {
 			return vistaGestor
 					? "No es obligatorio registrarla. Puede registrarse únicamente si el estudiante requiere reforzar su formación y cuenta con espacio en su carga máxima permitida o si resulta útil cuando alguna unidad didáctica obligatoria no llega a ofertarse."

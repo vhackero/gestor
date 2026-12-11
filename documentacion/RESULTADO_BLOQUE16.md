@@ -1625,3 +1625,45 @@ es un bloqueo. Las vistas ya no lo interpretan como bloqueo
 (`IdentidadCurricularV2Util#bloqueadasPorSeriacion` exige oferta y causa
 dominante). Queda como mejora del motor: no emitir restricciones de inscripción
 para UD acreditadas.
+
+## 16-M — B1 y B2
+
+### B1 — Antecedente inexistente en el panel del Mapa (AV-02-01, AV-09-03)
+
+**Estado:** Requiere dato (no se cambió código).
+
+El panel y el tooltip "Asignatura Antecedente" usan solo la relación directa
+`programaAntecedente` (`id_programa_antecedente`, JPA `@JoinColumn`). En modo
+lectura, los planes de AV-02-01 (plan 6) y AV-09-03 (plan 11) tienen una sola
+relación: **GISTIT03 ← GISTIT02** (plan 6). Ninguna UD tiene como antecedente a
+GISTIT01 o DETELEGI, no hay relaciones entre planes distintos y la clave GMMT no
+existe. Con los datos actuales no se reproduce. Para cerrar B1 hace falta la
+UD seleccionada en el panel y el texto exacto mostrado (o la correspondencia
+de la abreviatura GMMT), para saber si el texto sale de otra fuente o de una
+captura anterior a la restauración de la BD.
+
+### B2 — Restricción RN 6.4 en el Mapa (AV-09-03)
+
+**Estado:** Pendiente de validación en pantalla.
+
+- Aviso general (`getAvisoRn64Mapa`) bajo los datos del estudiante cuando el
+  resultado V2 tiene 4 o más adeudos vigentes, con el texto N3 (gestor en tercera
+  persona). AV-09-03: 5 adeudos (modo lectura).
+- Panel de detalle: en una UD pendiente (no acreditada ni en curso) con decisión
+  V2 no habilitada por `REZAGO_SEVERO_SOLO_REGULARIZACION`, la recomendación es
+  el texto N3. La RN 6.4 prevalece sobre la seriación.
+
+| Prueba | Criterio |
+|---|---|
+| `MapaAvisoRn64Test#conRn64ElMapaMuestraAvisoYMotivoEnUdNoAdmisible` | Con 5 adeudos: aviso N3 y motivo N3 en una UD "No inscrita" con 6.4 y seriación; una UD acreditada no recibe el motivo. |
+| `MapaAvisoRn64Test#sinRn64NoHayAviso` | Con 3 adeudos no hay aviso. |
+
+**Regresión** (mismo árbol del commit):
+
+```text
+cd codigoFuente/basegestor && mvn -q clean install
+Tests run: 934, Failures: 0, Errors: 0, Skipped: 0
+
+cd codigoFuente/gestorWeb && mvn -q clean test
+Tests run: 192, Failures: 0, Errors: 0, Skipped: 0
+```
