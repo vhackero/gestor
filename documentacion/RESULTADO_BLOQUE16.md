@@ -1571,3 +1571,45 @@ Tests run: 932, Failures: 0, Errors: 0, Skipped: 0
 cd codigoFuente/gestorWeb && mvn -q clean test
 Tests run: 190, Failures: 0, Errors: 0, Skipped: 0
 ```
+
+## Optativas gemelas "Recomendada" / "Opcional" (REG-06-02)
+
+**Estado:** Pendiente de validación en pantalla.
+
+**Criterio anterior** (`AsistenteInscripcionServiceImpl#aplicarReglasOptativasElectivas`):
+con N optativas requeridas pendientes, las primeras N **filas** elegibles
+(ordenadas por `compararUnidades`) quedaban "Recomendada" y el resto
+"Opcional", con el detalle «ya se cubrió el mínimo requerido de UD optativas».
+El corte era por `id_programa`: la gemela B2 de una UD recomendada en B1 caía en
+"Opcional" (BAICAMPO, BAIDOCUM) y REACADEM quedaba "Opcional" en ambos bloques,
+aunque REG-06-02 debe 4 optativas requeridas. **No tiene base normativa:** por
+RN 7.1 / 7.1.1, una optativa solo es adicional cuando ya se acreditaron las 8
+requeridas.
+
+**Unificación:** "Opcional" solo con el requisito de optativas cubierto.
+Mientras falten requeridas, toda optativa elegible es "Recomendada" y las filas
+B1/B2 de la misma UD comparten estatus. La carga máxima y el límite de espacios
+de optativas (R5) siguen acotando la selección.
+
+| Evidencia (modo lectura) | Antes | Ahora |
+|---|---|---|
+| REG-06-02 BAIDOCUM / BAICAMPO | B1 Recomendada, B2 Opcional | Recomendada en B1 y B2 |
+| REG-06-02 REACADEM | Opcional en B1 y B2 | Recomendada en B1 y B2 |
+
+**No regresión:** el adaptador V2 trata "OPCIONAL" como fuera del requisito, así
+que se repitieron los 19 controles en modo lectura: resultados idénticos.
+
+| Prueba | Criterio |
+|---|---|
+| `OptativasGemelasEstatusTest#conRequeridasPendientesLasGemelasNoSeVuelvenOpcionales` | 3 optativas en B1/B2 con 4 requeridas pendientes: las 6 filas recomendadas (antes: 2 opcionales). |
+| `OptativasGemelasEstatusTest#conElRequisitoCubiertoTodasSonOpcionales` | Requisito cubierto: todas opcionales. |
+
+**Regresión** (mismo árbol del commit):
+
+```text
+cd codigoFuente/basegestor && mvn -q clean install
+Tests run: 934, Failures: 0, Errors: 0, Skipped: 0
+
+cd codigoFuente/gestorWeb && mvn -q clean test
+Tests run: 190, Failures: 0, Errors: 0, Skipped: 0
+```

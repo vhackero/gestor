@@ -4765,14 +4765,10 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
                     optativasOpcionalesIds.add(unidad.getUdId());
                 }
             }
-        } else if (optativasElegibles.size() > obligatoriasPendientes) {
-            for (int i = obligatoriasPendientes; i < optativasElegibles.size(); i++) {
-                UnidadDecisionInscripcionDTO unidad = optativasElegibles.get(i);
-                if (unidad.getUdId() != null) {
-                    optativasOpcionalesIds.add(unidad.getUdId());
-                }
-            }
         }
+        // RN 7.1 / 7.1.1: mientras falten optativas requeridas, toda optativa
+        // elegible cuenta para el requisito; ninguna es "opcional". El corte por
+        // fila marcaba opcional la gemela B2 de una UD recomendada en B1.
 
         for (UnidadDecisionInscripcionDTO unidad : unidades) {
             boolean actualizada = false;
