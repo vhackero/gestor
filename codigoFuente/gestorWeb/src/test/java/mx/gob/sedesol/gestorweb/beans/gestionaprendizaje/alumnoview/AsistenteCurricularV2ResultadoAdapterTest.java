@@ -444,6 +444,50 @@ public class AsistenteCurricularV2ResultadoAdapterTest {
 	}
 
 	@Test
+	public void bloque16Rn64MuestraLaCausaDeRegularizacionAntesQueLaSeriacion() {
+		TablaCurricularAsistidaBean.FilaAsistidaDTO fila = new TablaCurricularAsistidaBean.FilaAsistidaDTO();
+		DecisionUnidadCurricularV2DTO decision = new DecisionUnidadCurricularV2DTO();
+		decision.setHabilitada(Boolean.FALSE);
+		decision.getMotivos().add(CodigoMotivoCurricularV2.REZAGO_SEVERO_SOLO_REGULARIZACION);
+		decision.getMotivos().add(CodigoMotivoCurricularV2.SERIACION_DIRECTA);
+
+		new AsistenteCurricularV2ResultadoAdapter().aplicar(fila, decision);
+
+		assertTrue(fila.getBloqueada());
+		assertTrue(fila.getMotivoPrincipal().startsWith("Tienes 4 o más unidades reprobadas"));
+		assertEquals(fila.getMotivos().get(0).getCodigo(), "RN_6_4");
+		assertEquals(fila.getMotivos().get(1).getCodigo(), "SERIACION");
+		assertTrue(fila.getMotivos().get(1).getMensajeCorto().contains("prerrequisitos"));
+	}
+
+	@Test
+	public void bloque16Rn64UsaTerceraPersonaEnVistaGestor() {
+		TablaCurricularAsistidaBean.FilaAsistidaDTO fila = new TablaCurricularAsistidaBean.FilaAsistidaDTO();
+		DecisionUnidadCurricularV2DTO decision = new DecisionUnidadCurricularV2DTO();
+		decision.setHabilitada(Boolean.FALSE);
+		decision.getMotivos().add(CodigoMotivoCurricularV2.REZAGO_SEVERO);
+
+		new AsistenteCurricularV2ResultadoAdapter().aplicar(fila, decision, true);
+
+		assertTrue(fila.getMotivoPrincipal().startsWith("El estudiante tiene 4 o más unidades reprobadas"));
+	}
+
+	@Test
+	public void bloque16Rn64NoBloqueaLaRutaDeObligatoriaAnteriorNuncaInscrita() {
+		TablaCurricularAsistidaBean.FilaAsistidaDTO fila = new TablaCurricularAsistidaBean.FilaAsistidaDTO();
+		DecisionUnidadCurricularV2DTO decision = new DecisionUnidadCurricularV2DTO();
+		decision.setHabilitada(Boolean.TRUE);
+		decision.setOfertaEvaluadaV2(Boolean.TRUE);
+		decision.getMotivos().add(CodigoMotivoCurricularV2.RUTA_REGULARIZACION_NUNCA_INSCRITA);
+
+		new AsistenteCurricularV2ResultadoAdapter().aplicar(fila, decision);
+
+		assertFalse(fila.getBloqueada());
+		assertTrue(fila.getSeleccionable());
+		assertTrue(fila.getMotivoPrincipal().contains("se integra a tu regularización"));
+	}
+
+	@Test
 	public void f12A3U05MuestraFundamentoSoloParaClasificacionIrregular() {
 		ResultadoEvaluacionCurricularV2DTO resultado = new ResultadoEvaluacionCurricularV2DTO();
 		resultado.setSituacionAcademicaCalculada("IRREGULAR");

@@ -477,6 +477,66 @@ Los mensajes `cannot retrieve JUnit method` provienen del descubrimiento mixto
 JUnit/TestNG ya presente en el entorno; Maven concluyó correctamente y Surefire
 no registra fallas ni errores.
 
+## 16-R3 - RN 6.4 en Motor V2, Simulador y Validación
+
+**Estado:** Corregido. La regla se resuelve en el Motor V2 y se conserva en la
+orquestación pública de selección; no depende de una marca visual de la
+preselección.
+
+La decisión de elegibilidad se calcula en
+`EvaluacionCurricularV2ServiceImpl#aplicarOfertaYPreseleccionBloque3`: con RN
+6.4 activa, una obligatoria nunca inscrita de semestre anterior y ofertada se
+marca `HABILITADA` con
+`RUTA_REGULARIZACION_NUNCA_INSCRITA`; una obligatoria del semestre de referencia
+o posterior queda `BLOQUEADA` con el motivo `REZAGO_SEVERO`. La ruta pública
+`AsistenteInscripcionServiceImpl#aplicarPreseleccionPeriodoInscripcion` reabre
+expresamente las admisibles, y `#simularInscripcion` acepta su selección cuando
+cumple los demás límites.
+
+El Simulador presenta el texto oficial N3 como causa principal cuando aplica
+RN 6.4:
+
+> Tienes 4 o más unidades reprobadas. En este periodo solo puedes inscribir
+> unidades para regularizarte: reprobadas, pendientes por baja y obligatorias
+> de semestres anteriores.
+
+En vista gestor se usa tercera persona. Si la unidad además tiene seriación,
+ésta aparece como segundo motivo; no sustituye N3 ni se presenta como la causa
+principal de la no admisibilidad.
+
+### Evidencia por casos, modo lectura
+
+| Caso | Resultado RN 6.4 / Simulador | Validación |
+|---|---|---|
+| QA-F | `CFPLLPEI`, `CFSINPDE`, `CFESMPCI` y `CFGEGUBE` son obligatorias de S3, anteriores a la referencia 5, ofertadas y admisibles; no se presentan bloqueadas. | La ruta pública las preselecciona después de las reprobadas y acepta su selección dentro del máximo de 6. |
+| REG-09-01 | La referencia es S3; las nunca inscritas de S3 no son admisibles bajo RN 6.4. Sólo se proponen reprobadas con oferta. | El detalle muestra N3 como motivo principal, no una explicación genérica de prerrequisitos. |
+| REG-10-02 | La obligatoria de S5 pendiente es admisible porque las obligatorias de S1--S4 están acreditadas. | La selección se acepta conforme a su oferta y máximo aplicable. |
+| REG-04-0x y AV-09-0x | Sin una UD de S5 seleccionada, no se concede avance nuevo; se conserva sólo la ruta de regularización. | Las restricciones se atribuyen a RN 6.4; una seriación concurrente se lista después. |
+
+### Pruebas de ruta pública y presentación
+
+| Prueba | Criterio |
+|---|---|
+| `Bloque3OfertaYPreseleccionRn20261106Test#bloque16Rn64MantieneAdmisibleLaAnteriorYMarcaLaReferenciaConMotivoPropio` | El Motor V2 habilita la obligatoria anterior nunca inscrita y bloquea la del semestre de referencia con motivo RN 6.4. |
+| `AsistenteInscripcionPrioridadesTest#bloque16R3SimulacionPublicaAceptaObligatoriaAnteriorAdmisiblePorRn64` | La ruta pública `simularInscripcion` acepta una obligatoria anterior reabierta por RN 6.4. |
+| `AsistenteCurricularV2ResultadoAdapterTest#bloque16Rn64MuestraLaCausaDeRegularizacionAntesQueLaSeriacion` | La tabla del Simulador muestra N3 primero y seriación como segundo motivo. |
+| `AsistenteCurricularV2ResultadoAdapterTest#bloque16Rn64NoBloqueaLaRutaDeObligatoriaAnteriorNuncaInscrita` | La adaptación de la decisión V2 no convierte una ruta admisible en `Bloqueada`. |
+| `AsistenteCurricularV2ResultadoAdapterTest#bloque16Rn64UsaTerceraPersonaEnVistaGestor` | La presentación para gestor conserva el contenido normativo en tercera persona. |
+
+### Regresión 16-R3
+
+Ejecutada sin filtros sobre el commit que contiene esta corrección:
+
+```bash
+cd codigoFuente/basegestor && mvn -q clean install
+cd codigoFuente/gestorWeb && mvn -q clean test
+```
+
+| Módulo | Resultado Maven | Surefire literal |
+|---|---|---|
+| `basegestor` | `EXIT=0` | `Tests run: 928, Failures: 0, Errors: 0, Skipped: 0` |
+| `gestorWeb` | `EXIT=0` | `Tests run: 156, Failures: 0, Errors: 0, Skipped: 0` |
+
 ## Tabla de control 16-7
 
 | ID | Origen | Acción | Causa | Prueba / evidencia | Estado |
@@ -484,4 +544,5 @@ no registra fallas ni errores.
 | R1 | RN v128 / N1 | Semestre de referencia | Fórmula previa por periodos | Pruebas de RN 6.9 indicadas arriba | Corregido |
 | R2 | RN v128 / N2 | Orden de preselección y validación final | Las bajas autorizadas, las obligatorias anteriores y la duplicidad B1/B2 se trataban de forma parcial | Pruebas públicas y evidencia real A5/A7 indicadas arriba | Corregido |
 | 0 / N4 | Fuente única de cifras y contador de adeudos del Mapa | El conteo incluía indisponibilidad de la malla | Resumen V2 normalizado y pruebas 16-0 | Corregido |
-| R3-R7, 1a-1e, 2f/A6, 3a-3c, 4a-4h/A3, 5a-5h/A1/A4/A5, 6, N6/N7/B1/B2/A9 | Prioridades y Mapa | Pendiente | Requiere ejecución posterior en el orden indicado | No iniciado en este commit | Pendiente |
+| R3 | RN v128 / N3 | Ruta RN 6.4 en Motor, Simulador y Validación | La presentación podía anteponer seriación a la causa de rezago severo | Pruebas y evidencia 16-R3 indicadas arriba | Corregido |
+| R4-R7, 1a-1e, 2f/A6, 3a-3c, 4a-4h/A3, 5a-5h/A1/A4/A5, 6, N6/N7/B1/B2/A9 | Prioridades y Mapa | Pendiente | Requiere ejecución posterior en el orden indicado | No iniciado en este commit | Pendiente |

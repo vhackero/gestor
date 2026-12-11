@@ -468,7 +468,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
 		if (fila == null || fila.getUdId() == null) return;
 		DecisionUnidadCurricularV2DTO decision = decisionesV2PorPrograma.get(fila.getUdId());
 		if (decision == null) return;
-		ADAPTADOR_RESULTADO_V2.aplicar(fila, decision);
+		ADAPTADOR_RESULTADO_V2.aplicar(fila, decision, vistaGestor);
 	}
 
 	private void registrarResumenAplicacionV2() {

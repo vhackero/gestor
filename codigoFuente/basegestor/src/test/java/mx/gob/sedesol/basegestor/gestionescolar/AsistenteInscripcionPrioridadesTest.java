@@ -917,6 +917,30 @@ public class AsistenteInscripcionPrioridadesTest {
     }
 
     @Test
+    public void bloque16R3SimulacionPublicaAceptaObligatoriaAnteriorAdmisiblePorRn64() throws Exception {
+        AsistenteInscripcionServiceImpl servicio = Mockito.spy(new AsistenteInscripcionServiceImpl());
+        AsistenteInscripcionContextoDTO contexto = contextoPeriodoOperativoConCincoPeriodosPrevios();
+        contexto.setRestriccionCuatroOMasReprobadas(Boolean.TRUE);
+        contexto.setOfertaVigenteReal(Boolean.FALSE);
+        contexto.setCargaMinima(Integer.valueOf(1));
+        UnidadDecisionInscripcionDTO anterior = unidadPreseleccion(21L, "ANT-S3", "OBLIGATORIA", 3, 1, "POR_CURSAR");
+        anterior.setBloqueada(Boolean.TRUE);
+        anterior.setSeleccionable(Boolean.FALSE);
+        contexto.getUnidades().add(anterior);
+        contexto.getUnidadesMapaPlan().add(anterior);
+        agregarInscripcionObligatoriaHistorica(contexto, 99L, "H4", 4, "2026-2");
+
+        servicio.aplicarPreseleccionPeriodoInscripcion(contexto, contexto.getUnidades(), Collections.emptyMap());
+        Mockito.doReturn(contexto).when(servicio).obtenerContextoAsistido(Long.valueOf(901L));
+
+        ResultadoSimulacionDTO resultado = servicio.simularInscripcion(Long.valueOf(901L), Collections.singletonList(Long.valueOf(21L)));
+
+        assertFalse(Boolean.TRUE.equals(anterior.getBloqueada()));
+        assertTrue(Boolean.TRUE.equals(anterior.getSeleccionable()));
+        assertTrue(Boolean.TRUE.equals(resultado.getValida()));
+    }
+
+    @Test
     public void bloque16Rn64OrquestaPublicamenteIncluyeOptativaConBajaYNoDuplicaNingunaUdEntreBloques() {
         AsistenteInscripcionServiceImpl servicio = new AsistenteInscripcionServiceImpl();
         AsistenteInscripcionContextoDTO contexto = contextoPeriodoOperativoConCincoPeriodosPrevios();

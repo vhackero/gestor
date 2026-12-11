@@ -20,6 +20,19 @@ public class Bloque3OfertaYPreseleccionRn20261106Test {
         assertTrue(decision(r,6L).getEstadosSombra().contains(EstadoDecisionUnidadCurricularV2.BLOQUEADA));
         assertTrue(decision(r,6L).getMotivos().contains(CodigoMotivoCurricularV2.REZAGO_SEVERO_SOLO_REGULARIZACION));
     }
+    @Test public void bloque16Rn64MantieneAdmisibleLaAnteriorYMarcaLaReferenciaConMotivoPropio() {
+        ContextoEvaluacionCurricularV2DTO c=base(5);
+        UnidadEvaluacionCurricularV2DTO r1=reprobada(1L,"REP-1",1,1), r2=reprobada(2L,"REP-2",2,1), r3=reprobada(3L,"REP-3",3,1), r4=reprobada(4L,"REP-4",4,1);
+        UnidadEvaluacionCurricularV2DTO anterior=pendiente(5L,"ANT-S3",3,"Obligatoria"), referencia=pendiente(6L,"REF-S5",5,"Obligatoria");
+        c.getUnidades().add(r1);c.getUnidades().add(r2);c.getUnidades().add(r3);c.getUnidades().add(r4);c.getUnidades().add(anterior);c.getUnidades().add(referencia);
+        ResultadoEvaluacionCurricularV2DTO r=evaluar(c);
+        DecisionUnidadCurricularV2DTO decisionAnterior=decision(r,5L), decisionReferencia=decision(r,6L);
+        assertTrue(Boolean.TRUE.equals(decisionAnterior.getHabilitada()));
+        assertFalse(decisionAnterior.getEstadosSombra().contains(EstadoDecisionUnidadCurricularV2.BLOQUEADA));
+        assertTrue(decisionAnterior.getMotivos().contains(CodigoMotivoCurricularV2.RUTA_REGULARIZACION_NUNCA_INSCRITA));
+        assertTrue(decisionReferencia.getEstadosSombra().contains(EstadoDecisionUnidadCurricularV2.BLOQUEADA));
+        assertTrue(decisionReferencia.getMotivos().contains(CodigoMotivoCurricularV2.REZAGO_SEVERO));
+    }
     @Test public void gc02SeriacionBloqueadaPrevaleceSobrePrioridad() {
         ContextoEvaluacionCurricularV2DTO c=base(3); UnidadEvaluacionCurricularV2DTO anterior=reprobada(1L,"OB2-1",2,1), consecuente=reprobada(2L,"OB3-1",3,1);
         RelacionSeriacionCurricularV2DTO rel=new RelacionSeriacionCurricularV2DTO();rel.setIdAntecedente(1L);rel.setIdConsecuente(2L);rel.setTipoRelacion(TipoRelacionSeriacionV2.DIRECTA); consecuente.getRelacionesSeriacion().add(rel);
