@@ -1142,6 +1142,19 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         return null;
     }
 
+    public String getRestriccionProyeccion(EscenarioCargaDTO escenario) {
+        if (escenario == null || getFilasProyeccion(escenario).isEmpty()) return null;
+        int reprobadas = resultadoEvaluacionV2 == null || resultadoEvaluacionV2.getAdeudosVigentes() == null
+                ? 0 : resultadoEvaluacionV2.getAdeudosVigentes().intValue();
+        if (reprobadas < 4) return null;
+        long regularizables = getFilasProyeccion(escenario).stream()
+                .filter(fila -> "Regularizar".equals(getFinalidadProyeccion(fila)))
+                .count();
+        return (vistaGestor ? "Restricción: el estudiante solo puede inscribir UD para regularizar; "
+                : "Restricción: solo puedes inscribir UD para regularizar; ")
+                + regularizables + " UD de " + reprobadas + " UD reprobadas están disponibles en el periodo objetivo.";
+    }
+
     public String getFinalidadProyeccion(FilaAsistidaDTO fila) {
         if (fila == null) return "Avanzar";
         if ("REPROBADA".equalsIgnoreCase(fila.getEstatusHistorico())

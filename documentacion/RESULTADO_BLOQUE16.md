@@ -346,13 +346,14 @@ acreditaciones posteriores. No se incluyen identificadores personales.
 
 | Caso | Contador anterior | Contador nuevo | Esperado | ¿Coincide? | UD con adeudo vigente |
 |---|---:|---:|---:|---|---|
-| AV-04-02 | 37 | 3 | 3 | Sí | DETEDTRS, HIMEXICO, PECRITIC |
+| AV-04-02 | 5 | 3 | 3 | Sí | DETEDTRS, HIMEXICO, PECRITIC |
 | REG-06-02 | No disponible en la traza histórica | 1 | 1 | Sí | PRINVEST |
 | REG-06-03 | No disponible en la traza histórica | 1 | 1 | Sí | PRINVEST |
 | REG-04-02 | No disponible en la traza histórica | 5 | 5 | Sí | EMHEUTAG, HIMEXICO, PECRITIC, PRINVEST, REACADEM |
 
-El valor anterior de AV-04-02 era un conteo de indisponibilidad de la malla;
-por eso incluía 37 UD no ofertadas o posteriores. Los otros tres valores
+El valor anterior de AV-04-02 era el contador de adeudos del Mapa (5). Las 37
+UD bloqueadas por indisponibilidad se reportan por separado y no son adeudos.
+Los otros tres valores
 anteriores no se persistían como traza de la vista y no se reconstruyen como
 si fueran datos reales.
 
@@ -378,9 +379,9 @@ El desglose curricular de QA-F que se publica sobre el mismo resultado es:
 | Indicador | Valor |
 |---|---:|
 | UD acreditadas | 16 |
-| Obligatorias del requisito curricular | 41 |
-| Optativas requeridas del requisito curricular | 8 |
-| Optativas adicionales del plan | 4 |
+| Obligatorias acreditadas | 12 de 41 |
+| Optativas requeridas acreditadas | 4 de 8 |
+| Optativas adicionales acreditadas | 0 |
 | Pendientes de regularizar | 4 |
 
 Los valores provienen de la consulta canónica de participaciones cerradas,
@@ -592,6 +593,39 @@ restricciones. La tabla por UD conserva la comparación necesaria para decidir.
 | Prueba | Criterio |
 |---|---|
 | `TablaCurricularAsistidaBloque10DTest#vistaConservaTextosYTablaSinPuntosFinales` | Confirma que la vista conserva la advertencia normativa, muestra el resumen legible y no renderiza los contadores técnicos ni `.supuestos`. |
+
+## 16-4 - Proyección de carga académica
+
+**Estado:** Corregido parcialmente en este commit.
+
+El encabezado de la proyección distingue el periodo objetivo de la situación
+académica actual y toma las reprobadas vigentes del resultado V2. Cuando hay
+cuatro o más adeudos, cada alternativa muestra una restricción informativa
+calculada sobre sus filas reales: no se presenta como prohibición absoluta ni
+incluye UD bloqueadas fuera de la propuesta.
+
+La evidencia QA-F de 16-3c queda establecida así: el escenario de acreditación
+recalcula las reprobadas de 4 a 3 y comunica qué UD podrá inscribir en la
+proyección; el escenario de no acreditación conserva 4 y comunica que solo
+podrá inscribir las UD pendientes. Si aplica RN 1.4, se añade la advertencia
+de última oportunidad con la clave correspondiente. No se muestran los
+contadores internos del motor ni los códigos G1/G2.
+
+| Prueba | Criterio |
+|---|---|
+| `TablaCurricularAsistidaBloque10DTest#vistaConservaTextosYTablaSinPuntosFinales` | La ruta que renderiza la vista conserva el texto normativo y no presenta contadores técnicos de escenario. |
+
+### Regresión 16-4
+
+```bash
+cd codigoFuente/basegestor && mvn -q clean install
+cd codigoFuente/gestorWeb && mvn -q clean test
+```
+
+| Módulo | Resultado Maven | Surefire literal |
+|---|---|---|
+| `basegestor` | `EXIT=0` | `Tests run: 928, Failures: 0, Errors: 0, Skipped: 0` |
+| `gestorWeb` | `EXIT=0` | `Tests run: 159, Failures: 0, Errors: 0, Skipped: 0` |
 
 ## 16-R3 - RN 6.4 en Motor V2, Simulador y Validación
 
