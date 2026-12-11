@@ -58,6 +58,40 @@ public class MapaPanelDetalle11GTest {
         assertTrue(recomendacion.contains("antecedente GISTIT02 – Seminario de titulación 02"), recomendacion);
     }
 
+    /**
+     * Validación en pantalla (AV-02-01): la ficha real del programa trae su antecedente
+     * solo con el id (FichaDescProgramaServiceImpl.mapProgramas), y la Recomendación
+     * caía en el texto genérico.
+     */
+    @Test
+    public void antecedenteSoloConIdSeResuelveConLaFichaDelPlan() throws Exception {
+        for (boolean gestor : new boolean[] { false, true }) {
+            MallaCurricularAlumnoBean mapa = mapa();
+            asignar(mapa, "vistaGestor", Boolean.valueOf(gestor));
+            FichaDescProgramaDTO soloId = new FichaDescProgramaDTO();
+            soloId.setIdPrograma(Integer.valueOf(563));
+            FichaDescProgramaDTO programa = programa(565, "GISTIT03", "Seminario de titulación 03");
+            programa.setProgramaAntecedente(soloId);
+            Map<Integer, FichaDescProgramaDTO> fichas = new HashMap<Integer, FichaDescProgramaDTO>();
+            fichas.put(Integer.valueOf(563), programa(563, "GISTIT02", "Seminario de titulación 02"));
+            fichas.put(Integer.valueOf(565), programa);
+            try {
+                asignar(mapa, "fichasProgramaDetalle", fichas);
+            } catch (NoSuchFieldException sinFichas) {
+                // Antes de la corrección el Mapa no conservaba las fichas del plan.
+            }
+            Map<Integer, MallaDiagramaNodoDTO> nodos = new HashMap<Integer, MallaDiagramaNodoDTO>();
+            nodos.put(Integer.valueOf(563), nodo("No inscrita", false));
+            asignar(mapa, "nodosProgramaDetalle", nodos);
+
+            String recomendacion = (String) invocar(mapa, "construirRecomendacionDetalle", nodo("No inscrita", true), programa, null);
+            assertTrue(recomendacion.startsWith(gestor
+                    ? "El estudiante debe acreditar la unidad didáctica antecedente GISTIT02 – Seminario de titulación 02 "
+                    : "Acredita la unidad didáctica antecedente GISTIT02 – Seminario de titulación 02 "), recomendacion);
+            assertFalse(recomendacion.startsWith("Revisar a detalle") || recomendacion.startsWith("Continúa revisando"));
+        }
+    }
+
     @Test
     public void noInscritaYPorCursarCompartenEtiquetaYNoAcreditadaOfertadaUsaReglaDeOferta() throws Exception {
         MallaCurricularAlumnoBean mapa = mapa();

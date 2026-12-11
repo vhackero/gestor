@@ -180,6 +180,8 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 	private Map<Long, DecisionUnidadCurricularV2DTO> decisionesV2PorPrograma;
 	/** Contexto completo de la malla para resolver el antecedente directo del nodo seleccionado. */
 	private Map<Integer, MallaDiagramaNodoDTO> nodosProgramaDetalle;
+	/** Fichas completas del plan: la ficha de cada programa solo trae el id de su antecedente. */
+	private Map<Integer, FichaDescProgramaDTO> fichasProgramaDetalle;
 
 	@PostConstruct
 	public void init() {
@@ -210,6 +212,7 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 		unidadesAsistentePorPrograma = new HashMap<>();
 		decisionesV2PorPrograma = new HashMap<>();
 		nodosProgramaDetalle = new HashMap<>();
+		fichasProgramaDetalle = new HashMap<>();
 
 		trayectoriaAcademicaContextoBean.validarUsuarioAutenticado(getUsuarioEnSession());
 		if (trayectoriaAcademicaContextoBean.requiereSeleccionEstudianteGestor()) {
@@ -545,6 +548,7 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 		aplicarBloqueos(programasPorId, programaAntecedentePorId, estatusPorPrograma);
 		aplicarIndicadoresVisuales(programasPorId, estatusPorPrograma);
 		nodosProgramaDetalle = new HashMap<>(programasPorId);
+		fichasProgramaDetalle = new HashMap<>(fichasProgramaPorId);
 		reconstruirDetallesContextuales(programasPorId, fichasProgramaPorId);
 		aplicarResultadoV2(programasPorId);
 		actualizarFilasTabla(filasTablaPorPrograma, programasPorId);
@@ -962,6 +966,11 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 			return null;
 		}
 		FichaDescProgramaDTO antecedente = programa.getProgramaAntecedente();
+		// FichaDescProgramaServiceImpl.mapProgramas solo asigna el id del antecedente.
+		if (StringUtils.isBlank(antecedente.getCvePrograma()) && antecedente.getIdPrograma() != null
+				&& fichasProgramaDetalle != null && fichasProgramaDetalle.get(antecedente.getIdPrograma()) != null) {
+			antecedente = fichasProgramaDetalle.get(antecedente.getIdPrograma());
+		}
 		String clave = StringUtils.trimToNull(antecedente.getCvePrograma());
 		String nombre = resolveNombrePrograma(antecedente);
 		if (StringUtils.isBlank(clave) || StringUtils.isBlank(nombre)

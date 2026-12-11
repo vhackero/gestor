@@ -2289,3 +2289,33 @@ mapa curricular», y como claves usaba todas las seleccionadas.
 | `ReprobadaPrioritariaDesmarcableRn64Test` | Ruta real del adaptador V2 (prioridad «PRIORITARIA»): B1 modificable; B2 inhabilitada con B1 marcada y habilitada al desmarcarla; UD nueva sigue bloqueada (falla antes: «B1 preseleccionada es modificable»). |
 
 **Regresión** (mismo árbol del commit): basegestor `Tests run: 953, Failures: 0, Errors: 0, Skipped: 0`; gestorWeb `Tests run: 204, Failures: 0, Errors: 0, Skipped: 0`.
+
+## Hallazgo 4 (validación 11-12-2026) — B1, Recomendación de GISTIT03 (AV-02-01)
+
+**Estado:** Cerrado con commit; pendiente de validación en pantalla (AV-02-01).
+
+**Diagnóstico:**
+
+- La Situación ya seguía 11-G.1. La Recomendación caía en el texto genérico
+  final de `construirRecomendacionDetalle`.
+- Causa: `resolverAntecedenteDetalle` exige clave y nombre del antecedente, pero
+  `FichaDescProgramaServiceImpl.mapProgramas` arma el antecedente solo con su
+  `idPrograma`. Por eso el antecedente quedaba `null`.
+- La prueba de `a0c0841b` construía el antecedente con clave y nombre, y no
+  reproducía la ruta real.
+- `SELECT` de solo lectura: la ficha de GISTIT03 tiene como antecedente a
+  GISTIT02.
+- No es una rama por "sin oferta": la UD por cursar con antecedente no acreditado
+  usa la misma rama con o sin oferta.
+
+**Corrección:** el Mapa conserva las fichas completas del plan
+(`fichasProgramaDetalle`) y resuelve con ellas la clave y el nombre del
+antecedente. Texto: «Acredita la unidad didáctica antecedente GISTIT02 –
+Seminario de titulación 02 para poder registrar esta unidad didáctica…» (gestor:
+«El estudiante debe acreditar la unidad didáctica antecedente GISTIT02 – …»).
+
+| Prueba | Criterio |
+|---|---|
+| `MapaPanelDetalle11GTest#antecedenteSoloConIdSeResuelveConLaFichaDelPlan` | Antecedente solo con id, como en la ruta real; vistas estudiante y gestor (falla antes con «Continúa revisando a detalle…»). |
+
+**Regresión** (mismo árbol del commit): basegestor `Tests run: 953, Failures: 0, Errors: 0, Skipped: 0`; gestorWeb `Tests run: 205, Failures: 0, Errors: 0, Skipped: 0`.
