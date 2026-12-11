@@ -4402,7 +4402,7 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
         agregarSinDuplicar(seleccion, filtrarRestoElegible(elegibles), meta);
 
         EscenarioCargaDTO dto = crearEscenarioBase("MINIMO", "Mínimo viable",
-                "Cubre la carga mínima de UD que deberá integrarse prioritariamente con las UD obligatorias correspondientes al avance curricular.", seleccion);
+                "Cubre la carga mínima de UD que deberá integrarse prioritariamente con las UD obligatorias del semestre de referencia.", seleccion);
         dto.setRiesgoGeneral("Avance conservador; podrías avanzar menos este periodo.");
         dto.setBeneficioPrincipal("Reduce riesgo académico inmediato y atiende regularización.");
         dto.getRazones().add("Prioriza UD reprobadas ofertadas.");

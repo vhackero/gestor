@@ -1702,3 +1702,37 @@ Valores actuales del Mapa por caso (modo lectura, misma ruta que la vista; QA-D 
 
 Los textos anteriores por caso no se persistían como traza de la vista; no se
 reconstruyen.
+
+## R7 — Terminología "avance curricular" (glosario AA-01/AA-02)
+
+**Estado:** Corregido con texto por omisión; pendiente de validación en pantalla.
+
+Búsqueda de "avance curricular" en vistas, mensajes y trazas (código y
+`tbl_textos_sistema`):
+
+| Ubicación | Uso | Acción |
+|---|---|---|
+| `AsistenteInscripcionServiceImpl` (escenario mínimo de Proyección) | «…UD obligatorias correspondientes al avance curricular» = semestre | → «…UD obligatorias del semestre de referencia» |
+| `AsistenteInscripcionServiceImpl` (acción "Conviene incluirla para fortalecer tu avance curricular") | Cumplimiento por créditos | Correcto, sin cambio |
+| `AsistenteInscripcionServiceImpl` (impacto de la selección; escenario balanceado) | Progreso curricular | Correcto, sin cambio |
+| `MallaCurricularV2ResultadoAdapter` («sus créditos forman parte de tu avance curricular») | Créditos acreditados | Correcto, sin cambio |
+| `tablaCurricularAsistida.xhtml` («Avance curricular acreditado») | Créditos/UD acreditados | Correcto, sin cambio |
+| `TablaCurricularAsistidaBean` (adaptaciones a gestor) | Créditos | Correcto, sin cambio |
+| `EvaluacionCurricularV2ServiceImpl` (comentario Javadoc) | Descriptivo | Sin cambio |
+| `inscripcion/configuracionRestricciones.xhtml` («semestre de avance») | Semestre | **Se reporta**: pantalla de configuración de Inscripción (otro equipo) |
+
+`tbl_textos_sistema` no tiene textos con "avance curricular".
+
+| Prueba | Criterio |
+|---|---|
+| `TerminologiaAvanceCurricularR7Test#escenarioMinimoUsaSemestreDeReferencia` | El escenario mínimo usa "semestre de referencia". |
+
+**Regresión** (mismo árbol del commit):
+
+```text
+cd codigoFuente/basegestor && mvn -q clean install
+Tests run: 935, Failures: 0, Errors: 0, Skipped: 0
+
+cd codigoFuente/gestorWeb && mvn -q clean test
+Tests run: 192, Failures: 0, Errors: 0, Skipped: 0
+```
