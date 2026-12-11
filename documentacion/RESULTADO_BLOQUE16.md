@@ -615,6 +615,17 @@ contadores internos del motor ni los códigos G1/G2.
 |---|---|
 | `TablaCurricularAsistidaBloque10DTest#vistaConservaTextosYTablaSinPuntosFinales` | La ruta que renderiza la vista conserva el texto normativo y no presenta contadores técnicos de escenario. |
 
+| Inciso | Estado | Evidencia |
+|---|---|---|
+| 4a | Corregido | El encabezado usa el periodo objetivo calculado. |
+| 4b | Corregido | La etiqueta es “Situación académica actual”; no usa situación proyectada. |
+| 4c | Corregido | Las reprobadas pendientes proceden del resultado V2 único. |
+| 4d | Corregido | La restricción de regularización se muestra solo con cuatro o más adeudos y no como bloqueo absoluto. |
+| 4e / A3 | Pendiente | Falta cerrar con evidencia QA-F de alternativas idénticas, filas reales y límites 6/8 sin UD bloqueadas. |
+| 4f | Pendiente | Falta validar con oferta cargada el periodo siguiente para diferenciar “cuando se oferten”. |
+| 4g | Corregido | Las fichas mantienen textos diferenciados de aporte y consideración. |
+| 4h | Corregido | “Recuperar” identifica una baja autorizada y no una reprobación. |
+
 ### Regresión 16-4
 
 ```bash

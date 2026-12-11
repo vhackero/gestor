@@ -49,6 +49,7 @@
         <maven.build.timestamp.format>yyyy-MM-dd'T'HH:mm:ssXXX</maven.build.timestamp.format>
         <!-- Los scripts de empaquetado pueden sustituir este valor con el hash corto de Git. -->
         <gestor.build.commit>${project.version}</gestor.build.commit>
+        <gestor.build.date>${maven.build.timestamp}</gestor.build.date>
     </properties>
 
     <repositories>
@@ -92,7 +93,7 @@
                         <archive>
                             <manifestEntries>
                                 <Implementation-Version>${gestor.build.commit}</Implementation-Version>
-                                <Implementation-Title>${maven.build.timestamp}</Implementation-Title>
+                                <Implementation-Title>${gestor.build.date}</Implementation-Title>
                             </manifestEntries>
                         </archive>
                     </configuration>
@@ -109,6 +110,10 @@
             </plugins>
         </pluginManagement>
         <plugins>
+            <!-- Activa la configuración del plugin para que el WAR conserve la identidad del build. -->
+            <plugin>
+                <artifactId>maven-war-plugin</artifactId>
+            </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
