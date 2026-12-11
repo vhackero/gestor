@@ -1910,7 +1910,7 @@ Tests run: 192, Failures: 0, Errors: 0, Skipped: 0
 | 2 R5 (7.1 e, límite de optativas) | Pendiente |
 | 3 R4 (8.1 interbloque) y R6 (causas con 0 UD disponibles) | Pendiente |
 | B1 | Pendiente de captura del usuario |
-| Observación: "Reprobaciones históricas" = 22 en REG-06-02 | Pendiente de revisar contra la exportación oficial |
+| Observación: "Reprobaciones históricas" = 22 en REG-06-02 | **Corregido / validado** (ver abajo) |
 
 
 ### Riesgo de 2b4f6b64: RN 6.4 con 1.º–4.º acreditadas
@@ -2106,3 +2106,12 @@ Tests run: 198, Failures: 0, Errors: 0, Skipped: 0
 |---|---|
 | R5 | Cerrado con commit; pendiente de validación |
 | R4 (8.1 interbloque), R6 (causas con 0 UD disponibles) | Pendientes |
+
+
+### Observación "Reprobaciones históricas = 22" (REG-06-02): validada
+
+**Estado:** Corregido / validado por el usuario contra la exportación oficial del
+Historial (11-12-2026): Aprobadas 12, Reprobadas 22, No presentadas 0, créditos
+88 de 326. Coincide con el Historial (22 reprobaciones históricas; 1 UD con
+adeudo vigente, PRINVEST) y con Situación académica (12 de 40). Sin cambio de
+código.
