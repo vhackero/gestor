@@ -54,6 +54,55 @@ public class ReglaOptativasRn711Test {
         assertTrue(validar(Arrays.asList(baicampo, inartifiB2)).isEmpty(), "5 + 2 = 7 de 8");
     }
 
+    @Test
+    public void rn71dYeConAdeudoYReferenciaTercero() {
+        UnidadDecisionInscripcionDTO andhuman = ud("ANDHUMAN", 2, "NO_INSCRITA");
+        andhuman.setSemestre(Integer.valueOf(2));
+        List<String> codigos = codigos(validarConV2(3, 1, Arrays.asList(prinvest, andhuman), andhuman));
+        assertEquals(codigos, Arrays.asList("OPTATIVA_SEMESTRE_REFERENCIA_OMITIDA", "OPTATIVA_OTRO_SEMESTRE_NO_PERMITIDA"));
+    }
+
+    @Test
+    public void rn71dRegularNoPuedeOmitirLaDelSemestreDeReferencia() {
+        UnidadDecisionInscripcionDTO andhuman = ud("ANDHUMAN", 2, "NO_INSCRITA");
+        andhuman.setSemestre(Integer.valueOf(2));
+        assertEquals(codigos(validarConV2(3, 0, Arrays.asList(andhuman), andhuman)),
+                Arrays.asList("OPTATIVA_SEMESTRE_REFERENCIA_OMITIDA"));
+        assertTrue(validarConV2(3, 0, Arrays.asList(baicampo), null).isEmpty());
+    }
+
+    @Test
+    public void rn71eDesdeQuintoConAdeudoPermiteRequeridaAnteriorYConRn64NoAplica() {
+        UnidadDecisionInscripcionDTO pecritic = ud("PECRITIC", 2, "NO_INSCRITA");
+        pecritic.setSemestre(Integer.valueOf(4));
+        assertTrue(validarConV2(5, 2, Arrays.asList(pecritic), pecritic).isEmpty());
+        assertTrue(codigos(validarConV2(5, 4, Arrays.asList(pecritic), pecritic)).isEmpty(), "RN 6.4 la resuelve V2");
+    }
+
+    private List<MotivoDecisionDTO> validarConV2(int referencia, int adeudos, List<UnidadDecisionInscripcionDTO> seleccion,
+            UnidadDecisionInscripcionDTO extraUniverso) {
+        AsistenteInscripcionContextoDTO contexto = contexto();
+        for (UnidadDecisionInscripcionDTO u : contexto.getUnidades()) u.setOfertada(Boolean.TRUE);
+        if (extraUniverso != null) {
+            extraUniverso.setOfertada(Boolean.TRUE);
+            contexto.getUnidades().add(extraUniverso);
+        }
+        ResultadoSimulacionDTO resultado = new ResultadoSimulacionDTO();
+        mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.ResultadoEvaluacionCurricularV2DTO v2 =
+                new mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.ResultadoEvaluacionCurricularV2DTO();
+        v2.setSemestreReferencia(Integer.valueOf(referencia));
+        v2.setAdeudosVigentes(Integer.valueOf(adeudos));
+        resultado.setEvaluacionCurricularV2(v2);
+        ReglaOptativasRn711.validar(contexto, seleccion, resultado);
+        return resultado.getMotivos();
+    }
+
+    private List<String> codigos(List<MotivoDecisionDTO> motivos) {
+        List<String> codigos = new ArrayList<String>();
+        for (MotivoDecisionDTO motivo : motivos) codigos.add(motivo.getCodigo());
+        return codigos;
+    }
+
     private List<MotivoDecisionDTO> validar(List<UnidadDecisionInscripcionDTO> seleccion) {
         ResultadoSimulacionDTO resultado = new ResultadoSimulacionDTO();
         ReglaOptativasRn711.validar(contexto(), seleccion, resultado);

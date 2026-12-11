@@ -765,22 +765,11 @@ encabezan como “UD de N.º semestre del mapa curricular”.
 Regresión posterior al ajuste: `basegestor` 928/0/0/0 y `gestorWeb`
 160/0/0/0, ambos sin pruebas omitidas.
 
-| ID | Origen | Acción | Causa | Prueba / evidencia | Estado |
-|---|---|---|---|---|---|
-| R1 | RN v128 / N1 | Semestre de referencia | Fórmula previa por periodos | Pruebas de RN 6.9 indicadas arriba | Corregido |
-| R2 | RN v128 / N2 | Orden de preselección y validación final | Las bajas autorizadas, las obligatorias anteriores y la duplicidad B1/B2 se trataban de forma parcial | Pruebas públicas y evidencia real A5/A7 indicadas arriba | Corregido |
-| 0 / N4 | Fuente única de cifras y contador de adeudos del Mapa | El conteo incluía indisponibilidad de la malla | Resumen V2 normalizado y pruebas 16-0 | Corregido |
-| R3 | RN v128 / N3 | Ruta RN 6.4 en Motor, Simulador y Validación | La presentación podía anteponer seriación a la causa de rezago severo | Pruebas y evidencia 16-R3 indicadas arriba | Corregido |
-| 1a-1e | Prioridades | Situación académica | Indicadores de plazo y narrativa técnica dificultaban la lectura de la trayectoria | Prueba de bean/XHTML 16-1 indicada arriba | Corregido con texto por omisión (pendiente D1/D2) |
-| 2f, A6 | Prioridades | UD prioritarias | Faltaba explicar la restricción de cuatro adeudos y se priorizaba una UD con oportunidades agotadas | Pruebas 16-2 indicadas arriba | Corregido con texto por omisión |
-| R4-R7, 3a-3c, 4a-4h/A3, 5a-5h/A1/A4/A5, 6, N6/N7/B1/B2/A9 | Prioridades y Mapa | Pendiente | Requiere ejecución posterior en el orden indicado | No iniciado en este commit | Pendiente |
+*Tabla de estado sustituida por la tabla única al final de este anexo.*
+
 ## Estado previo a 16-3
 
-| Punto | Estado | Commit | Evidencia |
-|---|---|---|---|
-| Incidente 10-12: consulta sin periodo vigente | Corregido | `b1c9a2e4` | `PeriodoVigenteConsultaAsistidaTest`: 0, 1 y más de 1 periodos; la ruta de consulta no falla y la Inscripción productiva conserva su validación estricta. |
-| Complemento 16-0: fuente única del Resumen global | Corregido | `78901104` | Historial estudiante/gestor consume `ResultadoEvaluacionCurricularV2DTO`; regresión documentada. |
-| R3: RN 6.4 en motor, Simulador y Validación | Corregido | `09b804d1` | Pruebas de orquestación pública y adaptación: obligatoria anterior admisible, referencia no admisible y motivo N3 antes de seriación. |
+*Tabla de estado sustituida por la tabla única al final de este anexo.*
 
 ### Revisión del supuesto `gestorWeb 159/0/0/1`
 
@@ -1898,19 +1887,9 @@ cd codigoFuente/gestorWeb && mvn -q clean test
 Tests run: 192, Failures: 0, Errors: 0, Skipped: 0
 ```
 
-## Estado de los puntos (11-12-2026)
+## Estado de los puntos
 
-| Punto | Estado |
-|---|---|
-| 1a Inventario `periodoNormativo` | Cerrado (`8bb6df2a`) |
-| 1b Adaptador `periodoNormativo` | Cerrado (`8bb6df2a`) |
-| 1c Tabla 19 casos antes/después | Cerrado (este commit) |
-| 1d REG-06-02 por UD (Estatus del periodo, detalle, Regla aplicada) | Cerrado con commit; pendiente de validación en pantalla |
-| 1e Textos RN 6.1 por estudiante | Cerrado con commit; pendiente de validación en pantalla |
-| 2 R5 (7.1 e, límite de optativas) | Pendiente |
-| 3 R4 (8.1 interbloque) y R6 (causas con 0 UD disponibles) | Pendiente |
-| B1 | Pendiente de captura del usuario |
-| Observación: "Reprobaciones históricas" = 22 en REG-06-02 | **Corregido / validado** (ver abajo) |
+*Tabla de estado sustituida por la tabla única al final de este anexo.*
 
 
 ### Riesgo de 2b4f6b64: RN 6.4 con 1.º–4.º acreditadas
@@ -2052,12 +2031,7 @@ cd codigoFuente/gestorWeb && mvn -q clean test
 Tests run: 198, Failures: 0, Errors: 0, Skipped: 0
 ```
 
-| Punto (estado al 11-12-2026) | Estado |
-|---|---|
-| RN 6.1 paso 3 (consulta y validación) | Cerrado con commit; pendiente de validación en pantalla |
-| B1 panel GISTIT03 / B2 | B2 Corregido; B1 cerrado con commit, pendiente de validación |
-| Hallazgos (a) y (b) | Cerrado con commit; pendiente de validación |
-| R5, R4, R6 | Pendientes |
+*Tabla de estado sustituida por la tabla única al final de este anexo.*
 
 ## R5 — Límite de optativas (RN 7.1 / 7.1.1)
 
@@ -2073,9 +2047,8 @@ Regla común `ReglaOptativasRn711`, usada por "Validar selección"
   semestre-bloque e incluían los recursamientos.
 - **Recursamientos aparte:** RN 7.1, «Los recursamientos y las sustituciones
   destinados a regularizar adeudos se evaluarán por separado del máximo de dos
-  optativas de selección ordinaria». Esto responde la pregunta abierta: el
-  recursamiento de PRINVEST no ocupa el lugar de "una nueva por bloque". Se deja
-  anotado para las áreas.
+  optativas de selección ordinaria» (RN 7.1 g). El recursamiento de PRINVEST no
+  ocupa el lugar de "una nueva por bloque"; resuelto por la RN, no se lleva a las áreas.
 - **Ocho espacios (RN 7.1.1):** mientras falten requeridas, acreditadas +
   reprobadas con adeudo + en curso (por clave) + nuevas ≤ 8; si se rebasa,
   `OPTATIVAS_REQUERIDAS_SIN_ESPACIO` con los espacios ocupados y disponibles.
@@ -2102,10 +2075,7 @@ cd codigoFuente/gestorWeb && mvn -q clean test
 Tests run: 198, Failures: 0, Errors: 0, Skipped: 0
 ```
 
-| Punto (estado al 11-12-2026) | Estado |
-|---|---|
-| R5 | Cerrado con commit; pendiente de validación |
-| R4 (8.1 interbloque), R6 (causas con 0 UD disponibles) | Pendientes |
+*Tabla de estado sustituida por la tabla única al final de este anexo.*
 
 
 ### Observación "Reprobaciones históricas = 22" (REG-06-02): validada
@@ -2141,3 +2111,74 @@ Alternativas reales (modo lectura):
 | `ProyeccionRn61Test#sinLugarLaAlternativaNoLlevaQuinto` | Las pendientes ocupan la carga: sin UD de 5.º. |
 
 **Regresión** (mismo árbol del commit): basegestor `Tests run: 947, Failures: 0, Errors: 0, Skipped: 0`; gestorWeb `Tests run: 201, Failures: 0, Errors: 0, Skipped: 0`.
+
+## R5 complemento — RN 7.1 d y e
+
+**Estado:** Cerrado con commit; pendiente de validación en pantalla.
+
+La regla común `ReglaOptativasRn711` (Simulador y "Validar selección"; en la
+validación se aplica después de adjuntar el resultado V2, que aporta la
+referencia y los adeudos) agrega:
+
+- **7.1 d:** si se elige una optativa nueva de otro semestre habiendo optativas
+  disponibles del semestre de referencia (Tabla 2) sin seleccionar →
+  `OPTATIVA_SEMESTRE_REFERENCIA_OMITIDA`, con ambas listas. Si la Tabla 2 no
+  asigna optativas a la referencia (5.º o posterior), no se exige.
+- **7.1 e:** una optativa nueva de otro semestre solo con situación regular, o
+  desde 5.º con 1 a 3 adeudos y únicamente requeridas de semestres anteriores; en
+  otro caso, `OPTATIVA_OTRO_SEMESTRE_NO_PERMITIDA`. Con RN 6.4 las decisiones V2
+  ya limitan la carga a regularización.
+- Pregunta de PRINVEST: resuelta por RN 7.1 g (recursamientos aparte del máximo
+  de dos); se retira de la lista para las áreas.
+
+| Prueba | Criterio |
+|---|---|
+| `ReglaOptativasRn711Test#rn71dYeConAdeudoYReferenciaTercero` | Perfil REG-06-02 (referencia 3, 1 adeudo): optativa nueva de 2.º con 3.º disponibles → 7.1 d y 7.1 e. |
+| `ReglaOptativasRn711Test#rn71dRegularNoPuedeOmitirLaDelSemestreDeReferencia` | Regular: 7.1 d; elegir una de 3.º no genera motivo. |
+| `ReglaOptativasRn711Test#rn71eDesdeQuintoConAdeudoPermiteRequeridaAnteriorYConRn64NoAplica` | Referencia 5 con 2 adeudos: requerida de 4.º válida; con 4 adeudos lo resuelve RN 6.4. |
+
+**Regresión** (mismo árbol del commit): basegestor `Tests run: 950, Failures: 0, Errors: 0, Skipped: 0`; gestorWeb `Tests run: 201, Failures: 0, Errors: 0, Skipped: 0`.
+
+## Tabla de estado del Bloque 16 (única; al 11-12-2026)
+
+Estados: **Corregido** (validado en pantalla por el usuario) · **Cerrado,
+pendiente de pantalla** (commit revisado, sin validación visual) · **Requiere
+dato** · **Pendiente**.
+
+| Punto | Commit(s) | Estado |
+|---|---|---|
+| R1–R3, 16-0, incidente 10-12, 16-1 a 16-3 (relevo) | previos a 572b2925 | Corregido |
+| Pendiente 1: Situación por identidad curricular (16 de 49, 116/390) | `b9f4dece`, `888ec774` | Corregido |
+| D9 optativas adicionales fuera del avance | `4e7655c0` | Corregido (decisión registrada) |
+| Pendiente 2: nombre del estudiante | `4e7655c0` | Corregido |
+| Pendiente 3: restricción de Proyección | `d02d7179` | Corregido |
+| Pendiente 4: Simulador B1/B2 y acción de anteriores | `169bb149` | Corregido |
+| Textos de oferta y persona gestor | `9ba1f6a3` | Corregido |
+| Hub: prioritarias por clave, UD acreditadas, límite de carga | `f7d08126` | Corregido |
+| Asistente virtual: pendientes de registro (16-6) | `51c095bf` | Corregido |
+| Historial: reprobaciones históricas / adeudos; aviso único | `ca6a81ff` | Corregido |
+| Reprobaciones históricas = 22 (REG-06-02) | — | Corregido / validado |
+| Asistente virtual gestor desde la ruta V2 (a–e) | `a9b30360` | Corregido |
+| Bloqueadas por seriación Hub = Asistente | `d24291c0` | Cerrado, pendiente de pantalla |
+| Orden RN de prioritarias | `cfcad9ae` | Corregido (Hub REG-04-02); resto pendiente de pantalla |
+| Paquete de evidencia: regla dominante | `a55bbfe1` | Cerrado, pendiente de pantalla |
+| Optativas "Opcional": texto y persona | `9a74ddc4` | Cerrado, pendiente de pantalla |
+| Resumen técnico sin partes en cero | `09953512` | Cerrado, pendiente de pantalla |
+| Optativas gemelas "Recomendada" | `22d620bb` | Cerrado, pendiente de pantalla |
+| Observación técnica: seriación en UD acreditadas | `a0018803` | Registrada (mejora del motor) |
+| 16-M N6 (total del plan) | previos | Cerrado, pendiente de pantalla (REG-04-02 162/340) |
+| 16-M N7 (AV-01-01) | `b51b2d93` | Requiere dato (correspondencia de abreviaturas y fuente de la exportación) |
+| 16-M B1 | `a0c0841b` | DETELEGI y GISTIT02 Corregido (validados); GISTIT03 pendiente de pantalla |
+| 16-M B2 (RN 6.4 en el Mapa) | `b6f0b744` | Corregido |
+| 16-M A9 | `9fbdddf0` | Cerrado, pendiente de pantalla |
+| R7 terminología | `92b61552` | Cerrado, pendiente de pantalla |
+| RN 6.1: periodo normativo, impedimentos, seriación por UD | `8bb6df2a`, `2b4f6b64`, `80b1df6c` | Cerrado (revisado conforme) |
+| RN 6.1: consulta y "Validar selección" | `75bf0439` | Cerrado, pendiente de pantalla (REG-06-02, AV-03-02) |
+| RN 6.1 en Proyección | `3fed92db` | Cerrado, pendiente de pantalla |
+| Preselección desmarcable con 6.4; orden de reprobadas | `a77a1e33` | Cerrado, pendiente de pantalla |
+| R5 (RN 7.1.1) y complemento 7.1 d/e | `cc973109` y este commit | Cerrado, pendiente de pantalla |
+| R4 (RN 8.1 interbloque) | — | Pendiente |
+| R6 (causas con 0 UD disponibles) | — | Pendiente |
+| Pendientes del Bloque 14 (14-3 a 14-5, 14-8) | — | Pendiente (parte absorbida por el 16) |
+| Decisiones de áreas D1–D8 | — | Textos por omisión; pendientes de decisión |
+| Cierre: tabla para QA, push con autorización, manual | — | Pendiente |

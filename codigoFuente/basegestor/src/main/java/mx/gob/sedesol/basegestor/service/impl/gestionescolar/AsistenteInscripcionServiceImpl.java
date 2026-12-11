@@ -3813,7 +3813,6 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
             validarSeleccionElectivasSimulacion(contexto, seleccion, resultado);
             validarMotivosBloqueantesSeleccion(seleccion, resultado);
         }
-        ReglaOptativasRn711.validar(contexto, seleccion, resultado);
         advertirPrioritariasOmitidas(contexto, idsSeleccionados, resultado);
         advertirRezagosPendientes(contexto, seleccion, resultado);
         if (validacionFinal) {
@@ -3821,6 +3820,8 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
         }
 
         adjuntarEvaluacionV2DeSeleccion(contexto, idsSeleccionados, resultado);
+        // RN 7.1 / 7.1.1 usa la referencia y los adeudos del resultado V2 de la selección.
+        ReglaOptativasRn711.validar(contexto, seleccion, resultado);
         if (validacionFinal) {
             validarAvanceCondicionadoRn612(contexto, idsSeleccionados, resultado);
         }

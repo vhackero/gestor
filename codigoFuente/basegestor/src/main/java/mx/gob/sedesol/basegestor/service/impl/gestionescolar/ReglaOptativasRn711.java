@@ -11,6 +11,7 @@ import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.AsistenteInscripcion
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.MotivoDecisionDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.ResultadoSimulacionDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.UnidadDecisionInscripcionDTO;
+import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.ResultadoEvaluacionCurricularV2DTO;
 import mx.gob.sedesol.basegestor.commons.utils.InscripcionUtils;
 
 /**
@@ -77,6 +78,7 @@ public final class ReglaOptativasRn711 {
                             + entrada.getValue() + " veces. Clave: " + entrada.getKey() + ".",
                     "Sustituye las repeticiones por otra UD válida.", Boolean.TRUE));
         }
+        validarSemestreDeOptativasNuevas(universo, seleccion, ocupadas, resultado);
         if (acreditadas.size() < ESPACIOS_REQUERIDOS && ocupadas.size() + nuevas.size() > ESPACIOS_REQUERIDOS) {
             int disponibles = Math.max(0, ESPACIOS_REQUERIDOS - ocupadas.size());
             resultado.getMotivos().add(new MotivoDecisionDTO("OPTATIVAS_REQUERIDAS_SIN_ESPACIO", "ALTA",
@@ -85,6 +87,61 @@ public final class ReglaOptativasRn711 {
                             + " reprobadas con adeudo y en curso); solo puedes inscribir " + disponibles
                             + (disponibles == 1 ? " optativa nueva." : " optativas nuevas."),
                     "Retira optativas nuevas hasta no rebasar los ocho espacios.", Boolean.TRUE));
+        }
+    }
+
+    /**
+     * RN 7.1 d y e (selección ordinaria; los recursamientos se evalúan aparte):
+     * d) no se deja sin seleccionar una optativa disponible del semestre de referencia
+     *    (Tabla 2) para elegir, en su lugar, una de otro semestre;
+     * e) optativas nuevas de otros semestres: solo con situación regular, o desde 5.º
+     *    con 1 a 3 adeudos y solo requeridas de semestres anteriores. Con RN 6.4 las
+     *    decisiones V2 ya limitan la carga a regularización.
+     */
+    private static void validarSemestreDeOptativasNuevas(List<UnidadDecisionInscripcionDTO> universo,
+            List<UnidadDecisionInscripcionDTO> seleccion, Set<String> ocupadas, ResultadoSimulacionDTO resultado) {
+        ResultadoEvaluacionCurricularV2DTO v2 = resultado.getEvaluacionCurricularV2();
+        if (v2 == null || v2.getSemestreReferencia() == null || universo == null) return;
+        int referencia = v2.getSemestreReferencia().intValue();
+        int adeudos = v2.getAdeudosVigentes() == null ? 0 : v2.getAdeudosVigentes().intValue();
+        if (adeudos >= 4) return;
+        Set<String> seleccionadas = new LinkedHashSet<String>();
+        Set<String> otrasNuevas = new LinkedHashSet<String>();
+        Set<String> otrasNoPermitidas = new LinkedHashSet<String>();
+        for (UnidadDecisionInscripcionDTO unidad : seleccion) {
+            if (!esOptativa(unidad) || unidad.getClave() == null) continue;
+            String clave = unidad.getClave().trim();
+            seleccionadas.add(clave);
+            if (ocupadas.contains(clave) || esReprobada(unidad) || esEnCurso(unidad) || unidad.getSemestre() == null
+                    || unidad.getSemestre().intValue() == referencia) continue;
+            otrasNuevas.add(clave);
+            boolean permitida = adeudos == 0
+                    || (referencia >= 5 && unidad.getSemestre().intValue() < referencia);
+            if (!permitida) otrasNoPermitidas.add(clave);
+        }
+        if (otrasNuevas.isEmpty()) return;
+        Set<String> disponiblesReferencia = new LinkedHashSet<String>();
+        for (UnidadDecisionInscripcionDTO unidad : universo) {
+            if (!esOptativa(unidad) || unidad.getClave() == null || unidad.getSemestre() == null
+                    || unidad.getSemestre().intValue() != referencia || !Boolean.TRUE.equals(unidad.getOfertada())) continue;
+            String clave = unidad.getClave().trim();
+            if (!ocupadas.contains(clave) && !seleccionadas.contains(clave)) disponiblesReferencia.add(clave);
+        }
+        if (!disponiblesReferencia.isEmpty()) {
+            resultado.getMotivos().add(new MotivoDecisionDTO("OPTATIVA_SEMESTRE_REFERENCIA_OMITIDA", "ALTA",
+                    "Optativa de otro semestre con opciones del semestre de referencia disponibles",
+                    "RN 7.1 d: no puedes dejar sin seleccionar una optativa disponible de tu semestre de referencia ("
+                            + String.join(", ", disponiblesReferencia) + ") para elegir, en su lugar, una de otro semestre ("
+                            + String.join(", ", otrasNuevas) + ").",
+                    "Elige primero las optativas disponibles de tu semestre de referencia.", Boolean.TRUE));
+        }
+        if (!otrasNoPermitidas.isEmpty()) {
+            resultado.getMotivos().add(new MotivoDecisionDTO("OPTATIVA_OTRO_SEMESTRE_NO_PERMITIDA", "ALTA",
+                    "Optativa de otro semestre no permitida",
+                    "RN 7.1 e: con adeudos vigentes solo puedes elegir optativas de otros semestres cuando tu semestre de"
+                            + " referencia es quinto o posterior, y únicamente optativas requeridas de semestres anteriores ("
+                            + String.join(", ", otrasNoPermitidas) + ").",
+                    "Retira esas optativas o elige optativas de tu semestre de referencia.", Boolean.TRUE));
         }
     }
 
