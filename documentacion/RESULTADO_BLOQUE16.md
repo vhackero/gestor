@@ -555,6 +555,23 @@ cd codigoFuente/gestorWeb && mvn -q clean test
 | `basegestor` | `EXIT=0` | `Tests run: 928, Failures: 0, Errors: 0, Skipped: 3` |
 | `gestorWeb` | `EXIT=0` | `Tests run: 158, Failures: 0, Errors: 0, Skipped: 1` |
 
+## 16-3 - Expectativa de logro
+
+**Estado:** Corregido parcialmente.
+
+La pestaña se muestra únicamente si hay UD en curso y el contexto no corresponde
+a una ventana operativa de inscripción. El encabezado usa `Periodo en curso`,
+`Proyección`, `Carga actual` y el conteo de reprobadas vigentes que no están en
+cursamiento. Al ocultarse la pestaña, el índice del Simulador se ajusta para
+evitar que el TabView abra una pestaña incorrecta.
+
+| Prueba | Criterio |
+|---|---|
+| `AsistenteCurricularV2ResultadoAdapterTest#bloque16ExpectativaSoloSeMuestraDuranteCursamientoSinVentanaOperativa` | La ruta del bean muestra Expectativa sólo durante cursamiento sin proceso operativo y ajusta el índice del Simulador. |
+
+La simplificación completa de los paneles por escenario y sus textos N4 queda
+pendiente dentro de este mismo subbloque.
+
 ## 16-R3 - RN 6.4 en Motor V2, Simulador y Validación
 
 **Estado:** Corregido. La regla se resuelve en el Motor V2 y se conserva en la

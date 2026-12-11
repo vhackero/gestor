@@ -222,14 +222,34 @@ public class AsistenteCurricularV2ResultadoAdapterTest {
 		assertTrue(incluida.getSeleccionada());
 		assertFalse(excluida.getSeleccionada());
 		assertEquals(bean.getIndicePestanaActiva(), bean.getIndicePestanaSimulador());
-		assertEquals(bean.getIndicePestanaSimulador(), 4);
+		assertEquals(bean.getIndicePestanaSimulador(), 3);
 		contexto.setInscripcionVigente(Boolean.FALSE);
-		assertEquals(bean.getIndicePestanaSimulador(), 4);
+		assertEquals(bean.getIndicePestanaSimulador(), 3);
 		String vista = new String(Files.readAllBytes(Paths.get(
 				"WebContent/views/private/gestionAprendizaje/alumnoView/tablaCurricularAsistida.xhtml")),
 				StandardCharsets.UTF_8);
 		assertTrue(vista.contains("activeIndex=\"#{tablaCurricularAsistidaBean.indicePestanaActiva}\""));
 		assertTrue(vista.contains("<p:tab id=\"simuladorTab\" title=\"Simulador\""));
+	}
+
+	@Test
+	public void bloque16ExpectativaSoloSeMuestraDuranteCursamientoSinVentanaOperativa() throws Exception {
+		TablaCurricularAsistidaBean bean = Mockito.mock(TablaCurricularAsistidaBean.class, Mockito.CALLS_REAL_METHODS);
+		AsistenteInscripcionContextoDTO contexto = new AsistenteInscripcionContextoDTO();
+		contexto.setInscripcionVigente(Boolean.TRUE);
+		contexto.setEstadoOperativoSimulador("CURSAMIENTO_PROYECCION");
+		UnidadDecisionInscripcionDTO unidad = new UnidadDecisionInscripcionDTO();
+		unidad.setUdId(Long.valueOf(101L));
+		unidad.setClave("UD-EN-CURSO");
+		unidad.setEstatusPeriodo("EN_CURSO");
+		contexto.setUnidades(Arrays.asList(unidad));
+		inyectar(bean, "contexto", contexto);
+
+		assertTrue(bean.isMostrarExpectativaLogro());
+		assertEquals(bean.getIndicePestanaSimulador(), 4);
+		contexto.setEstadoOperativoSimulador("INSCRIPCION_REINSCRIPCION_OPERATIVA");
+		assertFalse(bean.isMostrarExpectativaLogro());
+		assertEquals(bean.getIndicePestanaSimulador(), 3);
 	}
 
 	@Test

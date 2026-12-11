@@ -2422,17 +2422,17 @@
                             </div>
                         </p:tab>
 
-                        <p:tab id="expectativaLogroTab" title="Expectativa de logro">
+                        <p:tab id="expectativaLogroTab" title="Expectativa de logro" rendered="#{tablaCurricularAsistidaBean.mostrarExpectativaLogro}">
                             <p:outputPanel id="expectativaLogro" styleClass="asistente-section expectativa-logro"
                                 data-v2-periodo-evaluado="#{tablaCurricularAsistidaBean.periodoEvaluadoExpectativa}"
                                 data-v2-periodo-proyectado="#{tablaCurricularAsistidaBean.periodoProyectadoExpectativa}">
                                 <h2>Expectativa de logro</h2>
                                 <p class="expectativa-subtitulo">#{tablaCurricularAsistidaBean.subtituloExpectativa}</p>
                                 <div class="expectativa-contexto">
-                                    <span><strong>Periodo evaluado:</strong> #{tablaCurricularAsistidaBean.periodoEvaluadoExpectativa}</span>
+                                    <span><strong>Periodo en curso:</strong> #{tablaCurricularAsistidaBean.periodoEvaluadoExpectativa}</span>
                                     <span><strong>Proyección:</strong> #{tablaCurricularAsistidaBean.periodoProyectadoExpectativa}</span>
                                     <span><strong>Carga actual:</strong> #{tablaCurricularAsistidaBean.unidadesExpectativaLogro.size()} UD</span>
-                                    <span><strong>Reprobadas previas:</strong> #{tablaCurricularAsistidaBean.escenarioReferenciaExpectativa ne null ? tablaCurricularAsistidaBean.escenarioReferenciaExpectativa.reprobadasVigentes : 'No determinado'}</span>
+                                    <span><strong>UD reprobadas previas (todavía sin cursar):</strong> #{tablaCurricularAsistidaBean.reprobadasPreviasExpectativa}</span>
                                 </div>
                                 <div class="expectativa-aviso"><i class="fa fa-info-circle" />#{tablaCurricularAsistidaBean.avisoExpectativa}</div>
 

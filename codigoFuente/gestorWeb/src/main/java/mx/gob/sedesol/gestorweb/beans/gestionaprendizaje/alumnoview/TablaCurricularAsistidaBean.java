@@ -792,7 +792,10 @@ public class TablaCurricularAsistidaBean extends BaseBean {
             if (materia != null && materia.getIdPrograma() != null) idsEnCurso.add(materia.getIdPrograma());
         }
         for (UnidadDecisionInscripcionDTO unidad : contexto.getUnidades()) {
-            if (unidad == null || unidad.getUdId() == null || !idsEnCurso.contains(unidad.getUdId())) continue;
+            if (unidad == null || unidad.getUdId() == null
+                    || (!idsEnCurso.contains(unidad.getUdId())
+                            && !"EN_CURSO".equalsIgnoreCase(unidad.getEstatusPeriodo())
+                            && !"EN CURSO".equalsIgnoreCase(unidad.getEstatusPeriodo()))) continue;
             ExpectativaUnidadDTO control = new ExpectativaUnidadDTO();
             control.setUdId(unidad.getUdId());
             control.setClave(unidad.getClave());
@@ -1028,6 +1031,20 @@ public class TablaCurricularAsistidaBean extends BaseBean {
 
     public String getPeriodoProyectadoExpectativa() {
         return calcularPeriodoProyectado(resolverPeriodoResumenActual());
+    }
+
+    /** La expectativa sólo compara resultados mientras existen UD en curso y no hay ventana operativa. */
+    public boolean isMostrarExpectativaLogro() {
+        return esPeriodoCursamiento() && !isEstadoOperativoInscripcion()
+                && !getUnidadesExpectativaLogro().isEmpty();
+    }
+
+    public int getReprobadasPreviasExpectativa() {
+        return (int) getFilasReprobadasPrioritarias().stream()
+                .filter(fila -> !esFilaActual(fila))
+                .map(fila -> claveUnicaFilaPrioritaria(fila))
+                .distinct()
+                .count();
     }
 
     static String calcularPeriodoProyectado(String periodo) {
@@ -1345,11 +1362,11 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     }
 
     /**
-     * Expectativa se muestra en ambos contextos; Simulador ocupa siempre la
-     * quinta posición del TabView (índice base cero 4).
+     * Al ocultarse Expectativa fuera de cursamiento, Simulador ocupa la cuarta
+     * posición; durante cursamiento conserva la quinta.
      */
     public int getIndicePestanaSimulador() {
-        return 4;
+        return isMostrarExpectativaLogro() ? 4 : 3;
     }
 
     public int getIndicePestanaActiva() {
