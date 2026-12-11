@@ -59,7 +59,10 @@ public class AsistenteCurricularV2ResultadoAdapter {
 							: describirMotivos(decision.getMotivos()));
 			fila.setMotivoPrincipal(motivo);
 			if (Boolean.TRUE.equals(decision.getPrioritaria()) && esAdeudoVigente(fila)) {
-				fila.setAccionSugerida("Inclúyela en tu carga cuando tenga oferta.");
+				// "Cuando tenga oferta" sólo aplica si la UD no está ofertada en el periodo.
+				fila.setAccionSugerida(Boolean.TRUE.equals(fila.getOfertada())
+						? "Inclúyela en tu carga de regularización."
+						: "Inclúyela en tu carga cuando tenga oferta.");
 			}
 			if (esRestriccionRn64(decision.getMotivos())) {
 				// RN-6.4 prevalece como causa de la no admisibilidad. La seriación

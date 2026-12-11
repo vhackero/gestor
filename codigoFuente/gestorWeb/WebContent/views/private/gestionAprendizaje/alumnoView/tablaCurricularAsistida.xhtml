@@ -2510,7 +2510,7 @@
                                     <ui:fragment rendered="#{not empty tablaCurricularAsistidaBean.notaAlternativasProyeccion}">
                                         <div class="proyeccion-aviso">#{tablaCurricularAsistidaBean.notaAlternativasProyeccion}</div>
                                     </ui:fragment>
-                                    <div class="proyeccion-aviso">#{tablaCurricularAsistidaBean.notaComunProyeccion}</div>
+                                    <ui:fragment rendered="#{not empty tablaCurricularAsistidaBean.notaComunProyeccion}"><div class="proyeccion-aviso">#{tablaCurricularAsistidaBean.notaComunProyeccion}</div></ui:fragment>
                                     <ui:fragment rendered="#{tablaCurricularAsistidaBean.mostrarNotaRecuperarProyeccion}">
                                         <div class="proyeccion-aviso"><strong>Recuperar</strong> indica una UD que quedó pendiente por una baja autorizada; no es una reprobación.</div>
                                     </ui:fragment>
@@ -2678,13 +2678,13 @@
                                                             <td style="text-align:center;">#{fila.clave}</td>
                                                             <td style="text-align:center;">#{fila.creditos}</td>
                                                             <td style="text-align:center;">
-                                                                <span class="#{tablaCurricularAsistidaBean.obtenerClaseEstado(fila.estatusHistorico)}">#{tablaCurricularAsistidaBean.getEstatusHistoricoVisible(fila)}</span>
+                                                                <span class="#{tablaCurricularAsistidaBean.getClaseEstatusHistoricoVisible(fila)}">#{tablaCurricularAsistidaBean.getEstatusHistoricoVisible(fila)}</span>
                                                             </td>
                                                             <td style="text-align:center;">
                                                                 <span class="#{tablaCurricularAsistidaBean.obtenerClaseEstado(fila.estatusPeriodo)}">#{tablaCurricularAsistidaBean.getEstatusPeriodoVisible(fila)}</span>
                                                             </td>
                                                             <td style="text-align:center;">#{tablaCurricularAsistidaBean.getPrioridadVisible(fila)}</td>
-                                                            <td>#{fila.motivoPrincipal}</td>
+                                                            <td>#{tablaCurricularAsistidaBean.getMotivoPrincipalVisible(fila)}</td>
                                                             <td>#{tablaCurricularAsistidaBean.vistaGestor ? tablaCurricularAsistidaBean.adaptarAccionSugeridaGestor(tablaCurricularAsistidaBean.getAccionSugeridaVisible(fila)) : tablaCurricularAsistidaBean.getAccionSugeridaVisible(fila)}</td>
                                                         </tr>
                                                         <ui:fragment rendered="#{fila.detalleVisible}">
@@ -2710,7 +2710,7 @@
                                                                                 <div class="sim-detail-item">
                                                                                     <span class="detail-label">Estatus histórico</span>
                                                                                     <span class="detail-value">
-                                                                                        <span class="#{tablaCurricularAsistidaBean.obtenerClaseEstado(fila.estatusHistorico)}">#{tablaCurricularAsistidaBean.getEstatusHistoricoVisible(fila)}</span>
+                                                                                        <span class="#{tablaCurricularAsistidaBean.getClaseEstatusHistoricoVisible(fila)}">#{tablaCurricularAsistidaBean.getEstatusHistoricoVisible(fila)}</span>
                                                                                     </span>
                                                                                 </div>
                                                                             </div>

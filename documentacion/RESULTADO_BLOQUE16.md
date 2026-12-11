@@ -1159,3 +1159,37 @@ Tests run: 932, Failures: 0, Errors: 0, Skipped: 0
 cd codigoFuente/gestorWeb && mvn -q clean test
 Tests run: 172, Failures: 0, Errors: 0, Skipped: 0
 ```
+
+## Validación de 169bb149 — Punto 1: textos de oferta y perspectiva gestor
+
+**Estado:** Pendiente de validación en pantalla.
+
+| Texto | Causa | Corrección |
+|---|---|---|
+| "Inclúyela en tu carga cuando tenga oferta." en BAIDOCUM B1, que sí está ofertada | `AsistenteCurricularV2ResultadoAdapter` (y el texto heredado de `AsistenteInscripcionServiceImpl`) lo usaban para todo adeudo, sin ver la oferta | Ofertada: «Inclúyela en tu carga de regularización.» / gestor «Se sugiere incluirla en la carga de regularización del estudiante.». Sin oferta: «… cuando tenga oferta.» |
+| Gestor: "Se sugiere incluirla en tu carga cuando tenga oferta." | `adaptarAccionSugeridaGestor` no adaptaba "tu carga" | Se adaptan "en tu carga de regularización", "en tu carga cuando tenga oferta", "en tu carga mínima" y "en tu carga" |
+| Gestor, Asistente virtual (Resumen técnico): "…la incluya en su carga cuando tenga oferta." | Texto fijo | Con oferta: "se sugiere incluirla en la carga de regularización del estudiante." |
+| Gestor, Proyección intensiva: "…dentro de tu límite." | "Qué aporta" y "Qué considerar" salen del escenario en segunda persona | `adaptarTextoProyeccionGestor` lo pasa a tercera persona en las tres cargas |
+| Pie "En todas las propuestas, si tienes 4 o más…" | Se mostraba siempre | Con RN 6.4 vigente se omite (la restricción está en cada alternativa); sin 6.4 se conserva, en tercera persona para gestor |
+| BAIDOCUM B2: estilo del estatus histórico y detalle | El texto venía de B1, pero el estilo y el motivo eran los de la fila B2 | Estilo de B1 («No acreditada» en rojo) y detalle «Misma UD seleccionada en el bloque 1; se regulariza una sola vez.» mientras B1 esté marcada |
+
+Alcance de la revisión "tu/tienes" en gestor: los textos señalados y la
+cadena de `adaptarAccionSugeridaGestor` / `adaptarTextoProyeccionGestor`. No es
+un barrido de todos los textos de la vista; eso queda en 16-6.
+
+| Prueba | Criterio |
+|---|---|
+| `TextosOfertaYPerspectivaGestorTest#adeudoOfertadoSugiereCargaDeRegularizacionYSinOfertaEsperaLaOferta` | Adaptador V2: con oferta y sin oferta. |
+| `TextosOfertaYPerspectivaGestorTest#accionesDeVistaGestorNoUsanSegundaPersona` | Tres acciones en tercera persona. |
+| `TextosOfertaYPerspectivaGestorTest#proyeccionEnVistaGestorUsaTerceraPersonaYPieSeOmiteConRn64` | "Qué aporta" en gestor; pie omitido con 4 adeudos y conservado con 2. |
+| `TextosOfertaYPerspectivaGestorTest#filaB2MarcadaEnB1UsaEstiloYDetalleDeLaMismaUd` | Estilo y detalle de B2. |
+
+**Regresión** (mismo árbol del commit):
+
+```text
+cd codigoFuente/basegestor && mvn -q clean install
+Tests run: 932, Failures: 0, Errors: 0, Skipped: 0
+
+cd codigoFuente/gestorWeb && mvn -q clean test
+Tests run: 176, Failures: 0, Errors: 0, Skipped: 0
+```

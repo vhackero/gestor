@@ -2299,7 +2299,8 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
     private String construirAccionSugerida(UnidadDecisionInscripcionDTO ud) {
         if (Boolean.TRUE.equals(ud.getPrioritaria())) {
             if (ud.getTipoUd() != null && InscripcionUtils.esMateriaOptativa(ud.getTipoUd())) {
-                return "Inclúyela en tu carga cuando tenga oferta.";
+                return Boolean.TRUE.equals(ud.getOfertada()) ? "Inclúyela en tu carga de regularización."
+                        : "Inclúyela en tu carga cuando tenga oferta.";
             }
             return "Inclúyela en tu carga mínima.";
         }

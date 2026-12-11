@@ -1009,6 +1009,22 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         return etiquetaEstadoVisible(fila == null ? null : fila.getEstatusHistorico());
     }
 
+    /** Estilo del estatus histórico: la fila B2 de la misma UD usa el de B1, igual que su texto. */
+    public String getClaseEstatusHistoricoVisible(FilaAsistidaDTO fila) {
+        FilaAsistidaDTO bloque1 = buscarDuplicadaBloque1(fila);
+        if (bloque1 != null && StringUtils.isNotBlank(bloque1.getEstatusHistorico())) {
+            return obtenerClaseEstado(bloque1.getEstatusHistorico());
+        }
+        return obtenerClaseEstado(fila == null ? null : fila.getEstatusHistorico());
+    }
+
+    public String getMotivoPrincipalVisible(FilaAsistidaDTO fila) {
+        if (esDuplicadaBloque2SeleccionadaEnBloque1(fila)) {
+            return "Misma UD seleccionada en el bloque 1; se regulariza una sola vez.";
+        }
+        return fila == null ? "" : fila.getMotivoPrincipal();
+    }
+
     public String getEstatusPeriodoVisible(FilaAsistidaDTO fila) {
         if (esDuplicadaBloque2SeleccionadaEnBloque1(fila)) return "Ya seleccionada en B1";
         String estado = fila == null ? null : fila.getEstatusPeriodo();
@@ -1177,6 +1193,9 @@ public class TablaCurricularAsistidaBean extends BaseBean {
 
     /** Aclara el alcance común de las alternativas sin exponer reglas internas al usuario. */
     public String getNotaComunProyeccion() {
+        // Con RN 6.4 vigente la restricción ya aparece en cada alternativa.
+        if (resultadoEvaluacionV2 != null && resultadoEvaluacionV2.getAdeudosVigentes() != null
+                && resultadoEvaluacionV2.getAdeudosVigentes().intValue() >= 4) return null;
         return vistaGestor
                 ? "En todas las propuestas, si el estudiante tiene 4 o más UD reprobadas vigentes, su carga se limitará a regularización."
                 : "En todas las propuestas, si tienes 4 o más UD reprobadas vigentes, tu carga se limitará a regularización.";
@@ -1273,7 +1292,18 @@ public class TablaCurricularAsistidaBean extends BaseBean {
                     ? "Avanza con las UD del siguiente semestre disponibles en el plan del estudiante"
                     : "Avanza con las UD del siguiente semestre disponibles en tu plan";
         }
-        return escenario == null ? "" : escenario.getBeneficioPrincipal();
+        return escenario == null ? "" : adaptarTextoProyeccionGestor(escenario.getBeneficioPrincipal());
+    }
+
+    /** Los textos de las alternativas se generan en segunda persona; la vista gestor usa tercera. */
+    private String adaptarTextoProyeccionGestor(String texto) {
+        if (!vistaGestor || StringUtils.isBlank(texto)) return texto;
+        return texto.replace("dentro de tu límite", "dentro del límite del estudiante")
+                .replace("con tu límite individual", "con el límite individual del estudiante")
+                .replace("usa tu máximo aplicable", "usa el máximo aplicable del estudiante")
+                .replace("considera tu disponibilidad", "considera la disponibilidad del estudiante")
+                .replace("en tu plan", "en el plan del estudiante")
+                .replace("tu límite", "el límite del estudiante");
     }
 
     private boolean esOptativaNoRequerida(FilaAsistidaDTO fila) {
@@ -1441,7 +1471,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
                     ? "Más UD al mismo tiempo: mayor carga de trabajo; considera la disponibilidad del estudiante."
                     : "Más UD al mismo tiempo: mayor carga de trabajo; considera tu disponibilidad.";
         }
-        return escenario == null ? "" : escenario.getRiesgoGeneral();
+        return escenario == null ? "" : adaptarTextoProyeccionGestor(escenario.getRiesgoGeneral());
     }
 
     public boolean isMostrarConsideracionProyeccion() {
@@ -2406,6 +2436,9 @@ public class TablaCurricularAsistidaBean extends BaseBean {
                 .replace("Conviene incluirla para fortalecer tu avance curricular.",
                         "Se sugiere incluirla para fortalecer el avance curricular del estudiante.")
                 .replace("en tu carga de regularización", "en la carga de regularización del estudiante")
+                .replace("en tu carga cuando tenga oferta", "en la carga del estudiante cuando tenga oferta")
+                .replace("en tu carga mínima", "en la carga mínima del estudiante")
+                .replace("en tu carga", "en la carga del estudiante")
                 .replace("Inclúyela", "Se sugiere incluirla")
                 .replace("Inclúyelo", "Se sugiere incluirlo")
                 .replace("Incluye", "Se sugiere incluir")
@@ -3315,8 +3348,9 @@ public class TablaCurricularAsistidaBean extends BaseBean {
                 + limpiaAsignatura(valorTexto(fila.getAsignatura(), "Sin referencia"))
                 + " (" + etiquetaUbicacionFila(fila) + ")";
         if (esFilaNoAcreditada(fila)) {
-            return "Primera UD de atención: " + etiqueta
-                    + "; adeudo vigente: se sugiere que el estudiante la incluya en su carga cuando tenga oferta.";
+            return "Primera UD de atención: " + etiqueta + (Boolean.TRUE.equals(fila.getOfertada())
+                    ? "; adeudo vigente: se sugiere incluirla en la carga de regularización del estudiante."
+                    : "; adeudo vigente: se sugiere que el estudiante la incluya en su carga cuando tenga oferta.");
         }
         return "Primera UD de atención: " + etiqueta
                 + "; se sugiere incluirla para fortalecer el avance curricular del estudiante.";
