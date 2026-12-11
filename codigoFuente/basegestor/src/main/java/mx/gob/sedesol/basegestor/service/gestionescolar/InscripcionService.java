@@ -110,7 +110,8 @@ public interface InscripcionService {
 	boolean personaActivaParaInscripcion(Long idPersona);
     ConfiguracionOmisionReinscripcionDTO obtenerConfiguracionOmisionReinscripcion();
     void guardarConfiguracionOmisionReinscripcion(ConfiguracionOmisionReinscripcionDTO configuracion, Long idUsuario);
-    List<String> obtenerPeriodosSinReinscripcion(Long idPersona, Long idPlan, Date fechaActual);
+	List<String> obtenerPeriodosSinReinscripcion(Long idPersona, Long idPlan, Date fechaActual);
+	List<String> obtenerPeriodosAcademicosVigentes(Date fechaActual);
 
 	/** Incluye cualquier materia del proceso, incluso electivas de otro plan. */
 	Boolean existeInscripcionEnProceso(Long idPersona, Long idProcesoInscripcion);

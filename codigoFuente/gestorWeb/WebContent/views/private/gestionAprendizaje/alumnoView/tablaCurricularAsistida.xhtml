@@ -2094,6 +2094,9 @@
             </p:outputPanel>
 
             <p:outputPanel rendered="#{empty tablaCurricularAsistidaBean.mensajeError and not empty tablaCurricularAsistidaBean.contexto}">
+				<p:outputPanel rendered="#{not empty tablaCurricularAsistidaBean.avisoActualizacionConsulta}">
+					<div class="alert alert-info">#{tablaCurricularAsistidaBean.avisoActualizacionConsulta}</div>
+				</p:outputPanel>
                 <div class="asistente-wrap" data-v2-evaluacion="true"
                     data-v2-adeudos-vigentes="#{tablaCurricularAsistidaBean.v2AdeudosVigentes}"
                     data-v2-adeudos-en-revision="#{tablaCurricularAsistidaBean.v2AdeudosEnRevision}"

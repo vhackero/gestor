@@ -764,6 +764,12 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         return contexto;
     }
 
+    /** Aviso de consulta cuando la ventana administrativa no permite evaluar omisiones. */
+    public String getAvisoActualizacionConsulta() {
+        if (contexto == null || contexto.getContextoBase() == null) return null;
+        return contexto.getContextoBase().getMensajeOmisionReinscripcion();
+    }
+
     public void setContexto(AsistenteInscripcionContextoDTO contexto) {
         this.contexto = contexto;
         this.antecedentesRecursamientoPrioritarios = null;

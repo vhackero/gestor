@@ -110,9 +110,14 @@ public class InscripcionServiceImpl implements InscripcionService {
         inscripcionesRepository.guardarConfiguracionOmisionReinscripcion(configuracion, idUsuario);
     }
     @Override
-    public List<String> obtenerPeriodosSinReinscripcion(Long idPersona, Long idPlan, Date fechaActual) {
-        return inscripcionesRepository.obtenerPeriodosSinReinscripcion(idPersona, idPlan, fechaActual);
-    }
+	public List<String> obtenerPeriodosSinReinscripcion(Long idPersona, Long idPlan, Date fechaActual) {
+		return inscripcionesRepository.obtenerPeriodosSinReinscripcion(idPersona, idPlan, fechaActual);
+	}
+
+	@Override
+	public List<String> obtenerPeriodosAcademicosVigentes(Date fechaActual) {
+		return inscripcionesRepository.obtenerPeriodosAcademicosVigentes(fechaActual);
+	}
 private static final Logger logger = Logger.getLogger(InscripcionServiceImpl.class);
 
 	@Autowired

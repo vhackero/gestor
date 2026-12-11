@@ -114,6 +114,9 @@ public interface IinscripcionRepository {
     void guardarConfiguracionOmisionReinscripcion(ConfiguracionOmisionReinscripcionDTO configuracion, Long idUsuario);
     List<String> obtenerPeriodosSinReinscripcion(Long idPersona, Long idPlan, Date fechaActual);
 
+    /** Periodos académicos activos: se consulta antes de evaluar omisiones en modo lectura. */
+    List<String> obtenerPeriodosAcademicosVigentes(Date fechaActual);
+
 	/** Incluye cualquier materia del proceso, incluso electivas de otro plan. */
 	Boolean existeInscripcionEnProceso(Long idPersona, Long idProcesoInscripcion);
 

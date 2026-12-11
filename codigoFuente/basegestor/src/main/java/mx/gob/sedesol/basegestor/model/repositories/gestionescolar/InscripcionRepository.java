@@ -510,11 +510,19 @@ public class InscripcionRepository implements IinscripcionRepository {
         guardarValorDefaultRegla("OMISION_REINSCRIPCION", "MENSAJE", c.getMensaje().trim());
     }
 
-    @Override
+	@Override
+	@SuppressWarnings("unchecked")
+	public List<String> obtenerPeriodosAcademicosVigentes(Date fechaActual) {
+		if (fechaActual == null) return new ArrayList<String>();
+		return entityManager.createNativeQuery("SELECT nombre_periodo FROM tbl_periodos_inscripcion "
+				+ "WHERE :fecha BETWEEN fecha_inicio AND fecha_finalizacion "
+				+ "AND nombre_periodo REGEXP '^[0-9]{4}-[12]$' ORDER BY nombre_periodo")
+				.setParameter("fecha", fechaActual).getResultList();
+	}
+
+	@Override
     public List<String> obtenerPeriodosSinReinscripcion(Long idPersona, Long idPlan, Date fechaActual) {
-        List<?> actuales = entityManager.createNativeQuery("SELECT nombre_periodo FROM tbl_periodos_inscripcion "
-                + "WHERE :fecha BETWEEN fecha_inicio AND fecha_finalizacion AND nombre_periodo REGEXP '^[0-9]{4}-[12]$'")
-                .setParameter("fecha", fechaActual).getResultList();
+		List<String> actuales = obtenerPeriodosAcademicosVigentes(fechaActual);
         if (actuales.size() != 1) throw new IllegalStateException(textosInscripcion.obtenerTexto("gw.inscripcion.mensaje.debe.existir.un.unico.periodo.academico.vigente.para"));
         String actual = (String) actuales.get(0);
         String periodoEvento = "SUBSTRING_INDEX(e.cve_evento_cap,'-',-2)";

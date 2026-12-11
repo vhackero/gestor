@@ -92,7 +92,7 @@ public class InscripcionFacadeImpl implements InscripcionFacade {
 	@Transactional(readOnly = true)
 	@Override
 	public InscripcionContextoDTO obtenerContextoInscripcion(Long idPersona) throws InscripcionException {
-		InscripcionContextoDTO actual = construirContextoInscripcion(idPersona, true);
+		InscripcionContextoDTO actual = construirContextoInscripcion(idPersona, true, false);
 		validarVigenciaProcesos(actual, false);
         registrarEvaluacion(actual, null, "APERTURA");
         return actual;
@@ -101,17 +101,17 @@ public class InscripcionFacadeImpl implements InscripcionFacade {
 	@Transactional(readOnly = true)
 	@Override
 	public InscripcionContextoDTO obtenerContextoInscripcionConsulta(Long idPersona) throws InscripcionException {
-		return construirContextoInscripcion(idPersona, false);
+		return construirContextoInscripcion(idPersona, false, true);
 	}
 
 	@Override
 	@Transactional(readOnly = true)
 	public void validarPropuestaInscripcion(Long idPersona, List<Long> idsProgramas) throws InscripcionException {
-		InscripcionContextoDTO contexto = construirContextoInscripcion(idPersona, false);
+		InscripcionContextoDTO contexto = construirContextoInscripcion(idPersona, false, false);
 		validarVigenciaProcesos(contexto, false);
         validarOportunidades(contexto,false);
 		validarConclusionEstudios(contexto);
-		validarOmisionReinscripcion(contexto, true);
+		validarOmisionReinscripcion(contexto, true, false);
 		List<InscripcionMateriasDTO> materiasDisponibles = obtenerMateriasDisponibles(contexto);
 		Set<Long> idsSeleccionados = idsProgramas != null ? new HashSet<Long>(idsProgramas) : Collections.<Long>emptySet();
 		Set<Long> idsOfertados = materiasDisponibles.stream()
@@ -235,7 +235,7 @@ public class InscripcionFacadeImpl implements InscripcionFacade {
     @Override
     @Transactional(readOnly = true)
     public InscripcionContextoDTO actualizarEvaluacion(InscripcionContextoDTO anterior) throws InscripcionException {
-        InscripcionContextoDTO actual=construirContextoInscripcion(anterior.obtenerIdPersona(),false);
+		InscripcionContextoDTO actual=construirContextoInscripcion(anterior.obtenerIdPersona(),false, false);
         boolean cambio=!Objects.equals(anterior.getEvidenciaEvaluacion(),actual.getEvidenciaEvaluacion());
         if(cambio) registrarEvaluacion(actual,anterior,"REEVALUACION");
         if(!cambio && !actual.getEstadoAcademico().getMateriasDisponibles().isEmpty()) validarYRestaurarSeleccionActual(anterior,actual);
@@ -243,7 +243,8 @@ public class InscripcionFacadeImpl implements InscripcionFacade {
         return actual;
     }
 
-	private InscripcionContextoDTO construirContextoInscripcion(Long idPersona, boolean validarInscripcionPrevia)
+	private InscripcionContextoDTO construirContextoInscripcion(Long idPersona, boolean validarInscripcionPrevia,
+			boolean modoConsulta)
 			throws InscripcionException {
 		validarHabilitacionInscripcion(idPersona);
 		Date fechaActual = new Date();
@@ -263,7 +264,7 @@ public class InscripcionFacadeImpl implements InscripcionFacade {
 				limitesCargaAcademica, avanceDetallado, evidencia);
 		InscripcionContextoDTO contexto = crearContextoInscripcion(persona, terminosCondiciones, creditosTotalesPlan,
 				limitesCargaAcademica, estadoAcademico);
-		validarOmisionReinscripcion(contexto, false);
+		validarOmisionReinscripcion(contexto, false, modoConsulta);
         prepararOportunidades(contexto,true);
         contexto.setConclusionEstudios(inscripcionService.evaluarConclusionEstudios(
             persona.getIdPersona(), persona.getIdPlan(), persona.getIdConvocatoria()));
@@ -356,7 +357,7 @@ public class InscripcionFacadeImpl implements InscripcionFacade {
 	/** Reevalúa la oferta y las reglas actuales antes de persistir la selección de la sesión. */
 	private InscripcionContextoDTO reconstruirSeleccionAlFinalizar(InscripcionContextoDTO anterior)
 			throws InscripcionException {
-		InscripcionContextoDTO actual = construirContextoInscripcion(anterior.obtenerIdPersona(), false);
+		InscripcionContextoDTO actual = construirContextoInscripcion(anterior.obtenerIdPersona(), false, false);
         boolean cambio=!Objects.equals(anterior.getEvidenciaEvaluacion(),actual.getEvidenciaEvaluacion());
         registrarEvaluacion(actual,anterior,cambio?"CAMBIO_ANTES_CONFIRMAR":"VALIDACION_CONFIRMACION");
         if(cambio) {
@@ -432,7 +433,7 @@ public class InscripcionFacadeImpl implements InscripcionFacade {
 		// Consultar el estado después de adquirir el bloqueo: un formulario abierto
 		// no autoriza persistir si la persona dejó de estar activa en SIGIE.
 		validarHabilitacionInscripcion(idPersona);
-		validarOmisionReinscripcion(contexto, true);
+		validarOmisionReinscripcion(contexto, true, false);
 		validarVigenciaProcesos(contexto, true);
 		if (inscripcionService.existeInscripcionEnProceso(idPersona, idProceso)) {
 			throw new InscripcionPreviaException(textosInscripcion.obtenerTexto("gw.inscripcion.mensaje.ya.cuenta.con.una.inscripcion.para.este.periodo"));
@@ -889,7 +890,7 @@ public class InscripcionFacadeImpl implements InscripcionFacade {
 
 	private void validarSeleccionMateriasSegunEstatusAcademico(InscripcionContextoDTO contexto)
 			throws InscripcionException {
-		validarOmisionReinscripcion(contexto, true);
+		validarOmisionReinscripcion(contexto, true, false);
 		validarPrioridadBajaTemporal(contexto);
         validarOptativasAdicionales(contexto);
 		List<InscripcionMateriasDTO> materiasDisponibles = obtenerMateriasDisponibles(contexto);
@@ -1436,7 +1437,7 @@ public class InscripcionFacadeImpl implements InscripcionFacade {
                 throw new InscripcionException(contexto.getConfiguracionOportunidades().mensaje(contexto.getConfiguracionOportunidades().getMensajeAgotada(),d));
         }
         validarConclusionEstudios(contexto);
-		validarOmisionReinscripcion(contexto, true);
+		validarOmisionReinscripcion(contexto, true, false);
         validarOptativasAdicionales(contexto);
 
 		Double porcentajeCreditosCompletados = obtenerPorcentajeCreditosCompletados(contexto);
@@ -2075,12 +2076,31 @@ public class InscripcionFacadeImpl implements InscripcionFacade {
 		return materiasConSeriacionValidada;
 	}
 
-	    private void validarOmisionReinscripcion(InscripcionContextoDTO contexto, boolean impedirAccion) throws InscripcionException {
+	    private void validarOmisionReinscripcion(InscripcionContextoDTO contexto, boolean impedirAccion,
+	            boolean modoConsulta) throws InscripcionException {
         ConfiguracionOmisionReinscripcionDTO c = inscripcionService.obtenerConfiguracionOmisionReinscripcion();
         contexto.setMensajeOmisionReinscripcion(null);
         contexto.setPermiteInscripcionOmision(Boolean.TRUE);
         contexto.setPeriodosSinReinscripcion(Collections.<String>emptyList());
         if (!Boolean.TRUE.equals(c.getActiva())) return;
+		List<String> vigentes = inscripcionService.obtenerPeriodosAcademicosVigentes(new Date());
+		if (!debeEvaluarOmisionEnConsulta(vigentes)) {
+			if (!modoConsulta) {
+				throw new InscripcionException(textosInscripcion.obtenerTexto(
+						"gw.inscripcion.mensaje.debe.existir.un.unico.periodo.academico.vigente.para"));
+			}
+			contexto.setPermiteInscripcionOmision(Boolean.TRUE);
+			if (vigentes.isEmpty()) {
+				logger.info("[ASISTENTE_CURRICULAR] Sin proceso activo: no se evalúa la omisión de reinscripción en consulta.");
+			} else {
+				if (debeMostrarAvisoActualizacionConsulta(vigentes)) {
+					contexto.setMensajeOmisionReinscripcion("Parte de esta información está en actualización.");
+				}
+				logger.warn("[ASISTENTE_CURRICULAR] Omisión de reinscripción pendiente de verificación (RN 2.2): "
+						+ vigentes.size() + " periodos académicos vigentes.");
+			}
+			return;
+		}
         List<String> periodos = inscripcionService.obtenerPeriodosSinReinscripcion(
                 contexto.obtenerIdPersona(), contexto.getInscripcionPersona().getIdPlan(), new Date());
         contexto.setPeriodosSinReinscripcion(periodos);
@@ -2090,6 +2110,16 @@ public class InscripcionFacadeImpl implements InscripcionFacade {
         contexto.setMensajeOmisionReinscripcion(mensaje);
         contexto.setPermiteInscripcionOmision(c.getPermitirInscripcion());
         if (impedirAccion && !Boolean.TRUE.equals(c.getPermitirInscripcion())) throw new InscripcionException(mensaje);
+    }
+
+    /** La consulta curricular no asume una ventana de inscripción fuera del proceso real. */
+    public static boolean debeEvaluarOmisionEnConsulta(List<String> periodosVigentes) {
+        return periodosVigentes != null && periodosVigentes.size() == 1;
+    }
+
+    /** Sólo una ambigüedad de calendario se comunica; sin ventana activa es estado normal de consulta. */
+    public static boolean debeMostrarAvisoActualizacionConsulta(List<String> periodosVigentes) {
+        return periodosVigentes != null && periodosVigentes.size() > 1;
     }
     private void aplicarRegularizacionTrasConclusion(InscripcionContextoDTO contexto) {
         ConclusionEstudiosDTO conclusion = contexto.getConclusionEstudios();

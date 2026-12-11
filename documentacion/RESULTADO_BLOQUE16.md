@@ -397,6 +397,59 @@ cd codigoFuente/gestorWeb && mvn -q clean test
 | `basegestor` | `Tests run: 920, Failures: 0, Errors: 0, Skipped: 0` |
 | `gestorWeb` | `Tests run: 152, Failures: 0, Errors: 0, Skipped: 0` |
 
+## Incidente 10-12 - Consulta sin periodo de reinscripción vigente
+
+**Estado:** Corregido en la ruta de consulta; hallazgo remitido al equipo de Inscripción.
+
+La excepción se originaba en
+`InscripcionRepository#obtenerPeriodosSinReinscripcion`: exigía exactamente un
+registro vigente en `tbl_periodos_inscripcion`, incluso al construir un
+contexto de consulta para Malla, Historial o Asistente. Fuera de la ventana
+administrativa el valor normal es cero, por lo que la excepción impedía también
+resolver el nombre, el plan y la malla.
+
+La ruta `InscripcionFacadeImpl#obtenerContextoInscripcionConsulta` ahora sigue
+esta política, sin modificar el proceso productivo de Inscripción. La excepción
+es exclusiva de esa construcción de contexto; validar, confirmar o finalizar una
+inscripción conserva la exigencia de una única ventana vigente:
+
+| Periodos académicos vigentes | Comportamiento de consulta |
+|---:|---|
+| 0 | No evalúa omisión de reinscripción; continúa en consulta/cursamiento sin proceso activo. |
+| 1 | Conserva la evaluación vigente de omisión. |
+| Más de 1 | No evalúa omisión; queda pendiente de verificación conforme a RN 2.2, muestra `Parte de esta información está en actualización.` y registra el detalle técnico en el log. |
+
+La validación estricta de la ventana permanece para acciones de Inscripción.
+La inconsistencia de cero o múltiples ventanas es un hallazgo para el equipo de
+Inscripción, responsable de administrar ese calendario.
+
+| Prueba | Criterio |
+|---|---|
+| `PeriodoVigenteConsultaAsistidaTest#consultaConCeroPeriodosNoEvaluaOmisionYPermiteModoCursamiento` | Cero periodos no interrumpe la consulta. |
+| `PeriodoVigenteConsultaAsistidaTest#consultaConUnPeriodoConservaLaEvaluacionDeOmision` | Un periodo conserva la regla actual. |
+| `PeriodoVigenteConsultaAsistidaTest#consultaConDosPeriodosDejaLaOmisionPendienteDeVerificacion` | Dos periodos dejan la omisión pendiente de verificación. |
+| `PeriodoVigenteConsultaAsistidaTest#rutaDeConsultaConCeroVigentesNoConsultaLaOmisión` | La rama que construye el contexto de consulta no invoca el cálculo de omisión si no hay proceso activo. |
+| `PeriodoVigenteConsultaAsistidaTest#rutaDeConsultaConUnVigenteConservaLaConsultaDeOmisión` | Con una ventana única ejecuta el cálculo existente. |
+| `PeriodoVigenteConsultaAsistidaTest#rutaDeConsultaConDosVigentesNoConsultaLaOmisiónYAdvierteActualizacion` | La ambigüedad no aborta la consulta, no calcula omisión y expone el aviso funcional. |
+
+### Regresión del incidente 10-12
+
+Ejecutada sin filtros antes de versionar la corrección:
+
+```bash
+cd codigoFuente/basegestor && mvn -q clean install
+cd codigoFuente/gestorWeb && mvn -q clean test
+```
+
+| Módulo | Resultado Maven | Surefire literal |
+|---|---|---|
+| `basegestor` | `EXIT=0` | `Tests run: 926, Failures: 0, Errors: 0, Skipped: 3` |
+| `gestorWeb` | `EXIT=0` | `Tests run: 152, Failures: 0, Errors: 0, Skipped: 2` |
+
+Los mensajes `cannot retrieve JUnit method` provienen del descubrimiento mixto
+JUnit/TestNG ya presente en el entorno; Maven concluyó correctamente y Surefire
+no registra fallas ni errores.
+
 ## Tabla de control 16-7
 
 | ID | Origen | Acción | Causa | Prueba / evidencia | Estado |
