@@ -560,7 +560,7 @@ cd codigoFuente/gestorWeb && mvn -q clean test
 | Módulo | Resultado Maven | Surefire literal |
 |---|---|---|
 | `basegestor` | `EXIT=0` | `Tests run: 928, Failures: 0, Errors: 0, Skipped: 0` |
-| `gestorWeb` | `EXIT=0` | `Tests run: 159, Failures: 0, Errors: 0, Skipped: 0` |
+| `gestorWeb` | `EXIT=0` | `Tests run: 160, Failures: 0, Errors: 0, Skipped: 0` |
 
 ## 16-2 - UD prioritarias
 

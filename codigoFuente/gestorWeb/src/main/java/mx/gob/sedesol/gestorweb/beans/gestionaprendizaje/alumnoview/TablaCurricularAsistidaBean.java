@@ -196,7 +196,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         for (Map.Entry<Integer, List<UnidadDecisionInscripcionDTO>> entry : porSemestre.entrySet()) {
             SemestreAsistidoDTO semestre = new SemestreAsistidoDTO();
             semestre.setNumero(entry.getKey());
-            semestre.setTitulo("Semestre " + entry.getKey());
+            semestre.setTitulo(tituloSemestreMapa(entry.getKey()));
             semestre.setFilas(entry.getValue().stream()
                     .map(this::convertirAFila)
                     .collect(Collectors.toList()));
@@ -204,6 +204,20 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         }
         inicializarSeleccionSugerida();
         actualizarSeleccionInterbloque();
+    }
+
+    private String tituloSemestreMapa(Integer semestre) {
+        if (semestre == null || semestre.intValue() <= 0) {
+            return "UD de semestre no determinado del mapa curricular";
+        }
+        String ordinal;
+        switch (semestre.intValue()) {
+        case 1: ordinal = "1.er"; break;
+        case 2: ordinal = "2.º"; break;
+        case 3: ordinal = "3.er"; break;
+        default: ordinal = semestre + ".º";
+        }
+        return "UD de " + ordinal + " semestre del mapa curricular";
     }
 
     private void inicializarRespuestasContextuales() {
@@ -3497,6 +3511,13 @@ public class TablaCurricularAsistidaBean extends BaseBean {
 
     private String construirRespuestaProgresoEstudiante() {
         if (isEstadoOperativoInscripcion() && contexto != null && contexto.getSemestreAInscribir() != null) {
+            if (resultadoEvaluacionV2 != null
+                    && resultadoEvaluacionV2.getEvaluacionCargaAcademica() != null
+                    && Boolean.TRUE.equals(resultadoEvaluacionV2.getEvaluacionCargaAcademica().getAplicaRn64())) {
+                return vistaGestor
+                        ? "El estudiante tiene 4 o más unidades reprobadas. En este periodo solo puede inscribir unidades para regularizarse: reprobadas, pendientes por baja y obligatorias de semestres anteriores."
+                        : "Tienes 4 o más unidades reprobadas. En este periodo solo puedes inscribir unidades para regularizarte: reprobadas, pendientes por baja y obligatorias de semestres anteriores.";
+            }
             List<String> regularizacion = clavesPreseleccionadas("Regularización");
             StringBuilder respuesta = new StringBuilder();
             if (!regularizacion.isEmpty()) {

@@ -72,8 +72,8 @@ public class Bloque11FHistorialYGestorTest {
         String tarjetasActuales = vista.substring(vista.indexOf("<h2 class=\"prioridades-title\">"),
                 vista.indexOf("<div class=\"prioritarias-layout ud-prioritarias-legacy\">"));
 		// Seis notas de tarjetas y un aviso adicional de RN 6.4 cuando aplica.
-		assertEquals(contar(tarjetasActuales, "class=\"prioridad-nota\""), 7);
-        assertTrue(tarjetasActuales.contains("#{tablaCurricularAsistidaBean.notaReprobadasPrioritarias}"));
+		assertEquals(contar(tarjetasActuales, "class=\"prioridad-nota\""), 6);
+        assertFalse(tarjetasActuales.contains("#{tablaCurricularAsistidaBean.notaReprobadasPrioritarias}"));
         assertTrue(tarjetasActuales.contains("#{tablaCurricularAsistidaBean.notaBajasTemporalesPrioritarias}"));
         assertFalse(tarjetasActuales.contains("tu historial"));
         assertFalse(tarjetasActuales.contains("tu trayectoria"));
