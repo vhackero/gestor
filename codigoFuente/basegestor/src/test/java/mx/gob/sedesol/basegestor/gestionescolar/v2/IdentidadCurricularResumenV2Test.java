@@ -56,6 +56,11 @@ public class IdentidadCurricularResumenV2Test {
         // N4: OBLTRE03 y PRINVEST; la optativa reprobada en B1/B2 es un solo adeudo.
         assertEquals(resultado.getAdeudosVigentes(), Integer.valueOf(2));
         assertEquals(resultado.getCantidadReprobadasVigentes(), Integer.valueOf(2));
+        // Créditos por tipo para el Mapa: misma identidad curricular.
+        assertEquals(resultado.getCreditosObligatoriasAcreditados(), Integer.valueOf(16));
+        assertEquals(resultado.getCreditosObligatoriasPlan(), Integer.valueOf(32));
+        assertEquals(resultado.getCreditosOptativasRequeridasAcreditados(), Integer.valueOf(6));
+        assertEquals(resultado.getCreditosOptativasRequeridasPlan(), Integer.valueOf(3 * 6));
     }
 
     @Test

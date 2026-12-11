@@ -965,3 +965,43 @@ Tests run: 162, Failures: 0, Errors: 0, Skipped: 0
 `MallaCurricularAlumnoBean#acumularCreditos`. Toma como optativas requeridas
 las 8 primeras claves en el orden de la malla, no las que acreditó el
 estudiante. Es otra causa y se corrige aparte.
+
+### Pendiente 1 — Mapa: créditos por tipo desde el resultado V2
+
+**Estado:** Pendiente de validación en pantalla.
+
+**Causa.** "Créditos acumulados del programa" del Mapa ya leía el DTO V2, así
+que mostraba 152 por la duplicación B1/B2 corregida en el commit anterior. El
+desglose "Créditos de UD obligatorias … · optativas …" lo recalculaba
+`MallaCurricularAlumnoBean#acumularCreditos`. Para las optativas reservaba
+las 8 primeras claves en el orden de la malla y solo contaba las acreditadas
+que estuvieran en ese grupo. En QA-F daba "24 de 48", aunque hay 6 optativas
+acreditadas (36).
+
+**Corrección.** `ResultadoEvaluacionCurricularV2DTO` publica los créditos de
+obligatorias (acreditados y del plan) y de optativas requeridas (acreditados
+hasta el requisito y del plan), con la misma identidad curricular.
+`getResumenCreditosPorTipo` los usa cuando hay resultado V2; el cálculo local
+queda solo como respaldo sin V2.
+
+| Prueba | Criterio |
+|---|---|
+| `IdentidadCurricularResumenV2Test#optativaPublicadaEnAmbosBloquesCuentaUnaVezEnTodoElResumen` | Créditos por tipo: obligatorias 16 de 32; optativas 6 de 18, sin duplicar B1/B2. |
+| `MapaCreditosPorTipoV2Test#resumenPorTipoDelMapaUsaLosCreditosDelResultadoV2` | Con el desglose heredado 80/334 y 24/48 en el bean, el Mapa muestra 80/334 y 36/48 del resultado V2. |
+
+**Evidencia en modo lectura:**
+
+| Caso | Créditos acumulados | Obligatorias | Optativas |
+|---|---|---|---|
+| QA-F | 116 / 390 | 80 de 334 | 36 de 48 |
+| REG-04-02 | 162 / 340 | 120 de 292 | 42 de 48 |
+
+**Regresión** (mismo árbol del commit):
+
+```text
+cd codigoFuente/basegestor && mvn -q clean install
+Tests run: 931, Failures: 0, Errors: 0, Skipped: 0
+
+cd codigoFuente/gestorWeb && mvn -q clean test
+Tests run: 163, Failures: 0, Errors: 0, Skipped: 0
+```

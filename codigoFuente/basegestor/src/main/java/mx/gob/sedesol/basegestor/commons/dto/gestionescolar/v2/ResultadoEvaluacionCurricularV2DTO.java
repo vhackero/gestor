@@ -29,6 +29,11 @@ public class ResultadoEvaluacionCurricularV2DTO implements Serializable {
     private Integer optativasRequeridasAcreditadas = Integer.valueOf(0);
     private Integer optativasRequeridas = Integer.valueOf(8);
     private Integer optativasAdicionalesAcreditadas = Integer.valueOf(0);
+    /** Créditos por tipo con la misma identidad curricular del resumen (Mapa). */
+    private Integer creditosObligatoriasAcreditados = Integer.valueOf(0);
+    private Integer creditosObligatoriasPlan = Integer.valueOf(0);
+    private Integer creditosOptativasRequeridasAcreditados = Integer.valueOf(0);
+    private Integer creditosOptativasRequeridasPlan = Integer.valueOf(0);
     /** Semestre de referencia que utilizó la evaluación; no se recalcula en consumidores. */
     private Integer semestreReferencia;
     private Integer cargaMaximaFuturaSombra;
@@ -96,6 +101,14 @@ public class ResultadoEvaluacionCurricularV2DTO implements Serializable {
     public void setOptativasRequeridas(Integer valor) { optativasRequeridas = valor; }
     public Integer getOptativasAdicionalesAcreditadas() { return optativasAdicionalesAcreditadas; }
     public void setOptativasAdicionalesAcreditadas(Integer valor) { optativasAdicionalesAcreditadas = valor; }
+    public Integer getCreditosObligatoriasAcreditados() { return creditosObligatoriasAcreditados; }
+    public void setCreditosObligatoriasAcreditados(Integer valor) { creditosObligatoriasAcreditados = valor; }
+    public Integer getCreditosObligatoriasPlan() { return creditosObligatoriasPlan; }
+    public void setCreditosObligatoriasPlan(Integer valor) { creditosObligatoriasPlan = valor; }
+    public Integer getCreditosOptativasRequeridasAcreditados() { return creditosOptativasRequeridasAcreditados; }
+    public void setCreditosOptativasRequeridasAcreditados(Integer valor) { creditosOptativasRequeridasAcreditados = valor; }
+    public Integer getCreditosOptativasRequeridasPlan() { return creditosOptativasRequeridasPlan; }
+    public void setCreditosOptativasRequeridasPlan(Integer valor) { creditosOptativasRequeridasPlan = valor; }
     public Integer getSemestreReferencia() { return semestreReferencia; }
     public void setSemestreReferencia(Integer valor) { semestreReferencia = valor; }
     public Integer getCargaMaximaFuturaSombra() { return cargaMaximaFuturaSombra; }

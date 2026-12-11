@@ -1804,6 +1804,21 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 
 	public List<CreditoTipoResumenDTO> getResumenCreditosPorTipo() {
 		List<CreditoTipoResumenDTO> resumen = new ArrayList<>();
+		// Fuente única: con resultado V2, los créditos por tipo usan la misma
+		// identidad curricular que la Situación académica (B1/B2 cuentan una vez y
+		// las optativas son las que acreditó el estudiante, hasta el requisito).
+		if (resultadoEvaluacionV2 != null && resultadoEvaluacionV2.getCreditosObligatoriasPlan() != null
+				&& resultadoEvaluacionV2.getCreditosObligatoriasPlan().intValue() > 0) {
+			resumen.add(new CreditoTipoResumenDTO("Créditos de UD obligatorias",
+					valorEntero(resultadoEvaluacionV2.getCreditosObligatoriasAcreditados()),
+					valorEntero(resultadoEvaluacionV2.getCreditosObligatoriasPlan())));
+			if (valorEntero(resultadoEvaluacionV2.getCreditosOptativasRequeridasPlan()) > 0) {
+				resumen.add(new CreditoTipoResumenDTO("Créditos de UD optativas",
+						valorEntero(resultadoEvaluacionV2.getCreditosOptativasRequeridasAcreditados()),
+						valorEntero(resultadoEvaluacionV2.getCreditosOptativasRequeridasPlan())));
+			}
+			return resumen;
+		}
 		if (creditosPlanPorTipo == null || creditosPlanPorTipo.isEmpty()) {
 			return resumen;
 		}
@@ -1818,6 +1833,10 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 			resumen.add(new CreditoTipoResumenDTO(formatearEtiquetaCreditosTipo(tipo), aprobados, total));
 		}
 		return resumen;
+	}
+
+	private static int valorEntero(Integer valor) {
+		return valor == null ? 0 : valor.intValue();
 	}
 
 	public int getCreditosAprobadosTotal() {

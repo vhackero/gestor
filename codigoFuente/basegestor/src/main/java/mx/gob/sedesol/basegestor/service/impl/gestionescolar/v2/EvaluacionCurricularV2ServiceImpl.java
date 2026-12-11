@@ -304,14 +304,17 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
         Set<String> obligatorias = new HashSet<String>();
         Set<String> optativasRequerimiento = new HashSet<String>();
         Set<String> otras = new HashSet<String>();
+        int creditosObligatoriasPlan = 0;
+        List<Integer> creditosOptativasCatalogo = new ArrayList<Integer>();
         if (unidades != null) {
             for (UnidadEvaluacionCurricularV2DTO unidad : unidades) {
                 if (unidad == null) continue;
                 String identidad = obtenerIdentidadCurricular(unidad);
-                if (esObligatoria(unidad)) obligatorias.add(identidad);
-                else if (esOptativa(unidad)) {
-                    if (!Boolean.FALSE.equals(unidad.getNecesariaParaRequerimientoCurricular()))
-                        optativasRequerimiento.add(identidad);
+                if (esObligatoria(unidad)) {
+                    if (obligatorias.add(identidad)) creditosObligatoriasPlan += creditos(unidad);
+                } else if (esOptativa(unidad)) {
+                    if (!Boolean.FALSE.equals(unidad.getNecesariaParaRequerimientoCurricular())
+                            && optativasRequerimiento.add(identidad)) creditosOptativasCatalogo.add(Integer.valueOf(creditos(unidad)));
                 } else otras.add(identidad);
                 if (unidad.getEstado() == EstadoUnidadCurricularV2.ACREDITADA
                         && !acreditadasPorIdentidad.containsKey(identidad)) {
@@ -328,26 +331,56 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
         // optativa adicional (RN 7.1.1) no incrementa el requisito curricular.
         int acreditadasPlan = 0;
         int creditosAcreditados = 0;
+        int creditosObligatoriasAcreditados = 0;
+        int creditosOptativasAcreditados = 0;
         int optativasContadas = 0;
         for (Map.Entry<String, UnidadEvaluacionCurricularV2DTO> entrada : acreditadasPorIdentidad.entrySet()) {
             UnidadEvaluacionCurricularV2DTO unidad = entrada.getValue();
             if (esOptativa(unidad)) {
                 if (!optativasRequerimiento.contains(entrada.getKey()) || optativasContadas >= optativasRequeridas) continue;
                 optativasContadas++;
+                creditosOptativasAcreditados += creditos(unidad);
+            } else if (esObligatoria(unidad)) {
+                creditosObligatoriasAcreditados += creditos(unidad);
             }
             acreditadasPlan++;
-            if (unidad.getCreditosCurriculares() != null) {
-                creditosAcreditados += unidad.getCreditosCurriculares().intValue();
-            }
+            creditosAcreditados += creditos(unidad);
         }
         otras.removeAll(obligatorias);
         otras.removeAll(optativasRequerimiento);
-        int totalPlan = obligatorias.size() + Math.min(optativasRequeridas, optativasRequerimiento.size()) + otras.size();
+        int espaciosOptativos = Math.min(optativasRequeridas, optativasRequerimiento.size());
+        int totalPlan = obligatorias.size() + espaciosOptativos + otras.size();
+        // Créditos optativos del plan: los acreditados que cubren el requisito más
+        // los espacios restantes al crédito más frecuente del catálogo.
+        int creditosOptativasPlan = creditosOptativasAcreditados
+                + Math.max(0, espaciosOptativos - optativasContadas) * creditoMasFrecuente(creditosOptativasCatalogo);
+        resultado.setCreditosObligatoriasAcreditados(Integer.valueOf(creditosObligatoriasAcreditados));
+        resultado.setCreditosObligatoriasPlan(Integer.valueOf(creditosObligatoriasPlan));
+        resultado.setCreditosOptativasRequeridasAcreditados(Integer.valueOf(creditosOptativasAcreditados));
+        resultado.setCreditosOptativasRequeridasPlan(Integer.valueOf(creditosOptativasPlan));
         resultado.setUnidadesAcreditadas(Integer.valueOf(acreditadasPlan));
         resultado.setTotalUnidadesPlan(Integer.valueOf(totalPlan));
         resultado.setCreditosAcreditados(Integer.valueOf(creditosAcreditados));
         resultado.setCreditosTotalesPlan(Integer.valueOf(contexto.getCreditosTotalesPrograma() == null ? 0
                 : contexto.getCreditosTotalesPrograma().intValue()));
+    }
+
+    private int creditos(UnidadEvaluacionCurricularV2DTO unidad) {
+        return unidad.getCreditosCurriculares() == null ? 0 : unidad.getCreditosCurriculares().intValue();
+    }
+
+    private int creditoMasFrecuente(List<Integer> creditos) {
+        Map<Integer, Integer> frecuencias = new LinkedHashMap<Integer, Integer>();
+        int resultado = 0;
+        int maximo = 0;
+        for (Integer credito : creditos) {
+            if (credito == null) continue;
+            Integer actual = frecuencias.get(credito);
+            int frecuencia = actual == null ? 1 : actual.intValue() + 1;
+            frecuencias.put(credito, Integer.valueOf(frecuencia));
+            if (frecuencia > maximo) { maximo = frecuencia; resultado = credito.intValue(); }
+        }
+        return resultado;
     }
 
     /** El escenario sólo identifica una fuente sintética; no crea efectos escolares. */
