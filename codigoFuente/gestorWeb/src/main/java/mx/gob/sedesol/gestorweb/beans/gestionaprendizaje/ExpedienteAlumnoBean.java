@@ -118,6 +118,8 @@ public class ExpedienteAlumnoBean extends BaseBean {
 	/** Contexto de la misma consulta V2; aporta la identidad y oferta de cada UD del plan. */
 	private AsistenteInscripcionContextoDTO contextoOrientacionCurricularV2;
 	private String errorResumenOrientacionCurricularV2;
+	/** Persona cuya situación (historial y resumen V2) quedó cargada en la sesión. */
+	private Long idPersonaSituacionCargada;
 
 	public ExpedienteAlumnoBean() {
 		personaDTO = new PersonaDTO();
@@ -192,6 +194,7 @@ public class ExpedienteAlumnoBean extends BaseBean {
 		historial = new HistorialAcademicoDTO();		
 		historial = constanciasBean.getHistorialAdmin(id);
 		cargarResumenOrientacionCurricularV2();
+		idPersonaSituacionCargada = id;
 				
 		return ConstantesGestorWeb.NAVEGA_CONSTANCIAS_ADMIN;
 		
@@ -219,6 +222,27 @@ public class ExpedienteAlumnoBean extends BaseBean {
 		listaEventos = constanciasBean.getEventosAdmin(id);
 		historial = constanciasBean.getHistorialAdmin(id);
 		cargarResumenOrientacionCurricularV2();
+		idPersonaSituacionCargada = id;
+	}
+
+	/**
+	 * El Hub también se abre por GET con «Volver a situación del estudiante»
+	 * desde el Mapa o el Asistente, que se abren desde la búsqueda sin cargar
+	 * el historial ni el resumen V2. Si la sesión no tiene la situación de la
+	 * persona vigente (o tiene la de otra persona), se carga al renderizar.
+	 */
+	public void asegurarSituacionEstudianteCargada() {
+		FacesContext faces = FacesContext.getCurrentInstance();
+		if (faces != null && faces.isPostback()) {
+			return;
+		}
+		if (personaDTO == null || personaDTO.getIdPersona() == null) {
+			return;
+		}
+		if (personaDTO.getIdPersona().equals(idPersonaSituacionCargada) && historial != null) {
+			return;
+		}
+		prepararHubEstudianteGestor(personaDTO);
 	}
 
 	/**

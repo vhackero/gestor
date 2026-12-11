@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import org.apache.log4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -78,6 +79,8 @@ import mx.gob.sedesol.basegestor.service.planesyprogramas.MallaCurricularService
 @Service("asistenteInscripcionServiceImpl")
 @Transactional(readOnly = true)
 public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionService {
+
+    private static final Logger LOGGER_TRAZABILIDAD = Logger.getLogger(AsistenteInscripcionServiceImpl.class);
 
     private static final double PROMEDIO_MINIMO_MAESTRIA = 8.0D;
     private static final double PROMEDIO_MINIMO_BECA = 8.5D;
@@ -414,10 +417,29 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
                 trazabilidadEvaluacionCurricularV2Service.registrarSombra(contextoSombra, resultado);
             } catch (RuntimeException ex) {
                 // RN-9.5 en modo sombra jamás interrumpe el flujo vigente de inscripción/asistente.
+                // Sin mensaje de la excepción: puede incluir valores del registro.
+                LOGGER_TRAZABILIDAD.warn("[MOTOR_CURRICULAR_V2] No se registró la trazabilidad RN 9.5 ("
+                        + descripcionFallaTrazabilidad(ex) + "); la consulta continúa sin persistencia.");
                 resultado.getMensajes().add("No fue posible registrar la trazabilidad de la evaluación; la información vigente permanece sin cambios.");
             }
         }
         return resultado;
+    }
+
+    /** Tipo de falla y código SQL, si existe; nunca valores ni identificadores. */
+    static String descripcionFallaTrazabilidad(Throwable falla) {
+        Throwable raiz = falla;
+        Integer codigoSql = null;
+        for (Throwable actual = falla; actual != null; actual = actual.getCause()) {
+            raiz = actual;
+            if (actual instanceof java.sql.SQLException) {
+                codigoSql = Integer.valueOf(((java.sql.SQLException) actual).getErrorCode());
+            }
+            if (actual.getCause() == actual) {
+                break;
+            }
+        }
+        return raiz.getClass().getSimpleName() + (codigoSql == null ? "" : ", código SQL " + codigoSql);
     }
 
     private void mapearResumenPeriodo(AsistenteInscripcionContextoDTO dto, InscripcionContextoDTO contextoBase) {
