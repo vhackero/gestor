@@ -2115,3 +2115,29 @@ Historial (11-12-2026): Aprobadas 12, Reprobadas 22, No presentadas 0, créditos
 88 de 326. Coincide con el Historial (22 reprobaciones históricas; 1 UD con
 adeudo vigente, PRINVEST) y con Situación académica (12 de 40). Sin cambio de
 código.
+
+## Proyección con RN 6.1 (AV-03-02, REG-06-02)
+
+**Estado:** Cerrado con commit; pendiente de validación en pantalla.
+
+Misma regla que el Simulador (`ajustarProyeccionRn61`): si una alternativa
+incluye UD de 5.º con avance condicionado, primero incluye las pendientes
+ofertadas (reprobadas, por baja y obligatorias de 1.º a 4.º, una fila por clave)
+y no excede la carga. Las UD de 5.º que no caben se retiran; si ninguna cabe, la
+alternativa no lleva UD de 5.º. La tarjeta muestra la condición RN 6.1 (o el
+motivo del retiro).
+
+Alternativas reales (modo lectura):
+
+- REG-06-02: la intensiva = PRINVEST + DEDEPFAM, DESOCIOL, DEDEFBAN, DEECONOM +
+  DEDEAUTO (6 de 6), con la condición; la reducida y la balanceada no tienen 5.º.
+- AV-03-02: las tres alternativas llevan BAIDOCUM y DEDEPFAM antes de las de 5.º
+  (3, 4 y 6 UD), con la condición en cada tarjeta.
+
+| Prueba | Criterio |
+|---|---|
+| `ProyeccionRn61Test#av0302ConservaQuintoCuandoCabeConLasPendientes` | Pendientes incluidas y 4 de 5.º en 6: sin cambios, con condición. |
+| `ProyeccionRn61Test#reg0602AgregaPendientesYRetiraQuintoQueNoCabe` | Faltaban 4 de 3.º: se agregan y se retira la 5.º que no cabe. |
+| `ProyeccionRn61Test#sinLugarLaAlternativaNoLlevaQuinto` | Las pendientes ocupan la carga: sin UD de 5.º. |
+
+**Regresión** (mismo árbol del commit): basegestor `Tests run: 947, Failures: 0, Errors: 0, Skipped: 0`; gestorWeb `Tests run: 201, Failures: 0, Errors: 0, Skipped: 0`.

@@ -372,6 +372,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
 			}
 			orientacionPE2027 = new AsistenteCurricularResultadoAdapter().adaptar(resultadoEvaluacionV2);
 			aplicarLimiteCargaV2AProyeccion();
+			ajustarProyeccionRn61();
 			logger.info("[ASISTENTE_V2] Resultado de evaluacion curricular obtenido correctamente");
 		} catch (Exception e) {
 			actualizarEstadoEvaluacionV2(EstadoFuenteConsultaAsistente.ERROR);
@@ -3630,6 +3631,78 @@ public class TablaCurricularAsistidaBean extends BaseBean {
             fila.setRecomendada(Boolean.FALSE);
             fila.setMotivoPrincipal(condicion);
         }
+    }
+
+    /** Condición RN 6.1 por alternativa de la Proyección (llave: tipo de escenario). */
+    private final Map<String, String> condicionesRn61Proyeccion = new HashMap<String, String>();
+
+    /**
+     * RN 6.1.2 en la Proyección (misma regla que el Simulador): una alternativa con UD
+     * de 5.º en avance condicionado incluye primero las pendientes ofertadas y no
+     * excede la carga; las UD de 5.º que no caben se retiran de la alternativa.
+     */
+    void ajustarProyeccionRn61() {
+        condicionesRn61Proyeccion.clear();
+        if (!"CONDICIONADO".equals(estadoRn61()) || contexto == null || contexto.getEscenarios() == null) return;
+        int carga = getCargaMaximaPanel();
+        if (carga <= 0) return;
+        Map<Long, UnidadDecisionInscripcionDTO> porId = new HashMap<Long, UnidadDecisionInscripcionDTO>();
+        Map<String, Long> ofertadaPorClave = new LinkedHashMap<String, Long>();
+        if (contexto.getUnidades() != null) {
+            List<UnidadDecisionInscripcionDTO> ofertadas = new ArrayList<UnidadDecisionInscripcionDTO>(contexto.getUnidades());
+            ofertadas.sort(Comparator.comparing(UnidadDecisionInscripcionDTO::getOrdenPreseleccion, Comparator.nullsLast(Integer::compareTo))
+                    .thenComparing(UnidadDecisionInscripcionDTO::getBloque, Comparator.nullsLast(Integer::compareTo)));
+            for (UnidadDecisionInscripcionDTO unidad : ofertadas) {
+                if (unidad == null || unidad.getUdId() == null) continue;
+                porId.put(unidad.getUdId(), unidad);
+                if (Boolean.TRUE.equals(unidad.getOfertada()) && !StringUtils.isBlank(unidad.getClave())
+                        && !ofertadaPorClave.containsKey(unidad.getClave().trim()))
+                    ofertadaPorClave.put(unidad.getClave().trim(), unidad.getUdId());
+            }
+        }
+        List<String> pendientes = pendientesOfertadasRn61();
+        String condicion = getTextoCondicionRn61();
+        for (EscenarioCargaDTO escenario : contexto.getEscenarios()) {
+            if (escenario == null || escenario.getUnidadesIds() == null) continue;
+            List<Long> resto = new ArrayList<Long>();
+            List<Long> quinto = new ArrayList<Long>();
+            Set<String> clavesResto = new HashSet<String>();
+            for (Long id : escenario.getUnidadesIds()) {
+                UnidadDecisionInscripcionDTO unidad = porId.get(id);
+                if (unidad != null && Integer.valueOf(5).equals(unidad.getSemestre())
+                        && "NO_INSCRITA".equalsIgnoreCase(StringUtils.defaultString(unidad.getEstatusHistorico(), "NO_INSCRITA"))) {
+                    quinto.add(id);
+                } else {
+                    resto.add(id);
+                    if (unidad != null && unidad.getClave() != null) clavesResto.add(unidad.getClave().trim());
+                }
+            }
+            if (quinto.isEmpty()) continue;
+            for (String clave : pendientes) {
+                if (clavesResto.contains(clave) || !ofertadaPorClave.containsKey(clave)) continue;
+                resto.add(ofertadaPorClave.get(clave));
+                clavesResto.add(clave);
+            }
+            int espacio = Math.max(0, carga - resto.size());
+            List<Long> quintoConservado = new ArrayList<Long>(quinto.subList(0, Math.min(espacio, quinto.size())));
+            List<Long> ajustada = new ArrayList<Long>(resto);
+            ajustada.addAll(quintoConservado);
+            escenario.setUnidadesIds(ajustada);
+            String clave = StringUtils.defaultString(escenario.getTipoEscenario());
+            if (quintoConservado.isEmpty()) {
+                condicionesRn61Proyeccion.put(clave, "RN 6.1.2 d: las UD de 5.º no caben después de incluir las pendientes"
+                        + " ofertadas sin exceder " + carga + " UD; esta alternativa no incluye UD de 5.º.");
+            } else {
+                int retiradas = quinto.size() - quintoConservado.size();
+                condicionesRn61Proyeccion.put(clave, condicion + (retiradas > 0
+                        ? " Se retiraron " + retiradas + (retiradas == 1 ? " UD" : " UD") + " de 5.º para no exceder "
+                                + carga + " UD." : ""));
+            }
+        }
+    }
+
+    public String getCondicionRn61Proyeccion(EscenarioCargaDTO escenario) {
+        return escenario == null ? null : condicionesRn61Proyeccion.get(StringUtils.defaultString(escenario.getTipoEscenario()));
     }
 
     /** Resumen de la preselección actual por tipo: reprobadas, pendientes por baja, anteriores y nuevas. */
