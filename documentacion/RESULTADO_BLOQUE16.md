@@ -753,6 +753,18 @@ cd codigoFuente/gestorWeb && mvn -q clean test
 
 ## Tabla de control 16-7
 
+### Ajuste de presentación posterior a QA-F
+
+Commit: `d3c0be37`, con la actualización de expectativa de prueba en
+`dbec1713` y el import requerido en `5f2e189c`. La ruta real de UD prioritarias
+ya no renderiza la nota antigua sobre cuatro reprobadas; conserva únicamente el
+aviso RN 6.4 cuando aplica. El asistente virtual usa el texto N3 en rezago
+severo, los contadores se presentan como “N UD” y las tablas del simulador se
+encabezan como “UD de N.º semestre del mapa curricular”.
+
+Regresión posterior al ajuste: `basegestor` 928/0/0/0 y `gestorWeb`
+160/0/0/0, ambos sin pruebas omitidas.
+
 | ID | Origen | Acción | Causa | Prueba / evidencia | Estado |
 |---|---|---|---|---|---|
 | R1 | RN v128 / N1 | Semestre de referencia | Fórmula previa por periodos | Pruebas de RN 6.9 indicadas arriba | Corregido |
