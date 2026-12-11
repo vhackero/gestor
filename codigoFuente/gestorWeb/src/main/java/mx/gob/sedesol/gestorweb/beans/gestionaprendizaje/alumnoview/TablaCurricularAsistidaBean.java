@@ -1201,15 +1201,39 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         int reprobadas = resultadoEvaluacionV2 == null || resultadoEvaluacionV2.getAdeudosVigentes() == null
                 ? 0 : resultadoEvaluacionV2.getAdeudosVigentes().intValue();
         if (reprobadas < 4) return null;
-        long regularizables = getFilasProyeccion(escenario).stream()
-                .filter(fila -> "Regularizar".equals(getFinalidadProyeccion(fila)))
-                .count();
-        String disponibles = regularizables == 1 ? "está disponible" : "están disponibles";
-        String pendientes = reprobadas == 1 ? "UD reprobada" : "UD reprobadas";
-        return (vistaGestor ? "Restricción: el estudiante solo puede inscribir UD para regularizar; "
-                : "Restricción: solo puedes inscribir UD para regularizar; ")
-                + regularizables + " UD de " + reprobadas + " " + pendientes
-                + " " + disponibles + " en el periodo objetivo.";
+        // Sólo las reprobadas presentes cuentan contra el total de reprobadas; las
+        // obligatorias anteriores nunca inscritas también regularizan, pero no son
+        // reprobadas y se mencionan aparte. Una UD en B1 y B2 cuenta una vez.
+        Set<String> reprobadasPresentes = new LinkedHashSet<String>();
+        Set<String> anterioresPresentes = new LinkedHashSet<String>();
+        for (FilaAsistidaDTO fila : getFilasProyeccion(escenario)) {
+            String identidad = StringUtils.defaultIfBlank(fila.getClave(), String.valueOf(fila.getUdId()));
+            if (esFilaReprobada(fila)) {
+                reprobadasPresentes.add(identidad);
+            } else if ("Regularizar".equals(getFinalidadProyeccion(fila))) {
+                anterioresPresentes.add(identidad);
+            }
+        }
+        int disponibles = reprobadasPresentes.size();
+        StringBuilder texto = new StringBuilder(vistaGestor
+                ? "Restricción: el estudiante solo puede inscribir UD para regularizar; "
+                : "Restricción: solo puedes inscribir UD para regularizar; ");
+        texto.append(disponibles).append(" UD de ").append(reprobadas)
+                .append(reprobadas == 1 ? " UD reprobada " : " UD reprobadas ")
+                .append(disponibles == 1 ? "está disponible" : "están disponibles")
+                .append(" en el periodo objetivo.");
+        if (!anterioresPresentes.isEmpty()) {
+            int anteriores = anterioresPresentes.size();
+            texto.append(" Además, la alternativa incluye ").append(anteriores)
+                    .append(anteriores == 1 ? " UD obligatoria" : " UD obligatorias")
+                    .append(" de semestres anteriores.");
+        }
+        return texto.toString();
+    }
+
+    private boolean esFilaReprobada(FilaAsistidaDTO fila) {
+        return fila != null && ("REPROBADA".equalsIgnoreCase(fila.getEstatusHistorico())
+                || "NO_ACREDITADA".equalsIgnoreCase(fila.getEstatusHistorico()));
     }
 
     public String getFinalidadProyeccion(FilaAsistidaDTO fila) {

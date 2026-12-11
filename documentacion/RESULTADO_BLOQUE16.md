@@ -1061,3 +1061,40 @@ Tests run: 931, Failures: 0, Errors: 0, Skipped: 0
 cd codigoFuente/gestorWeb && mvn -q clean test
 Tests run: 167, Failures: 0, Errors: 0, Skipped: 0
 ```
+
+## Pendiente 3 del relevo — Proyección: restricción por alternativa
+
+**Estado:** Pendiente de validación en pantalla.
+
+**Causa.** `getRestriccionProyeccion` contaba como reprobadas todas las filas
+con finalidad "Regularizar". Desde `572b2925` esa finalidad incluye también las
+obligatorias anteriores nunca inscritas (`RUTA_REGULARIZACION_NUNCA_INSCRITA`).
+QA-F (modo lectura): las tres alternativas llevan BAIDOCUM como única
+reprobada, más 2, 3 y 4 obligatorias de 3.º; de ahí "3 de 4", "4 de 4" y
+"5 de 4".
+
+**Corrección.** Solo cuentan las filas reprobadas (por clave, una vez aunque
+estén en B1 y B2). Las obligatorias anteriores se mencionan aparte.
+
+| Alternativa QA-F | Texto nuevo (estudiante) |
+|---|---|
+| Reducida | Restricción: solo puedes inscribir UD para regularizar; 1 UD de 4 UD reprobadas está disponible en el periodo objetivo. Además, la alternativa incluye 2 UD obligatorias de semestres anteriores. |
+| Balanceada | … 1 UD de 4 UD reprobadas está disponible … Además, la alternativa incluye 3 UD obligatorias de semestres anteriores. |
+| Intensiva | … 1 UD de 4 UD reprobadas está disponible … Además, la alternativa incluye 4 UD obligatorias de semestres anteriores. |
+
+En vista gestor: "Restricción: el estudiante solo puede inscribir UD para regularizar; …".
+
+| Prueba | Criterio |
+|---|---|
+| `ProyeccionRestriccionReprobadasTest#cuentaSoloReprobadasPresentesYMencionaAparteLasObligatoriasAnteriores` | Alternativa de QA-F con BAIDOCUM y 4 obligatorias anteriores: "1 UD de 4 … está disponible" y la mención de 4 obligatorias. Antes: "5 UD de 4". |
+| `ProyeccionRestriccionReprobadasTest#alternativaReducidaSinReprobadaNoLaCuentaYGestorEnTerceraPersona` | Sin reprobada: "0 UD de 4", en tercera persona. Antes: "3 UD de 4". |
+
+**Regresión** (mismo árbol del commit):
+
+```text
+cd codigoFuente/basegestor && mvn -q clean install
+Tests run: 931, Failures: 0, Errors: 0, Skipped: 0
+
+cd codigoFuente/gestorWeb && mvn -q clean test
+Tests run: 169, Failures: 0, Errors: 0, Skipped: 0
+```
