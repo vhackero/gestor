@@ -2052,42 +2052,82 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         return false;
     }
 
+    /**
+     * Agrupa los motivos por categoría. Una clave solo aparece en su categoría de mayor
+     * prioridad. Las restricciones curriculares se muestran por código de motivo con su
+     * propio título y texto (carga, RN 6.1.2, RN 6.4, RN 7.1, seriación…), sin un texto
+     * genérico.
+     */
     private List<ResumenResultadoSimulacionDTO> construirResumenesResultadoSimulacion(boolean soloRegularizaciones) {
         if (resultadoSimulacion == null || resultadoSimulacion.getMotivos() == null) return Collections.emptyList();
         Map<String, Integer> categoriaPorClave = new LinkedHashMap<String, Integer>();
-        Map<String, LinkedHashSet<String>> clavesPorCategoria = new LinkedHashMap<String, LinkedHashSet<String>>();
         for (MotivoDecisionDTO motivo : resultadoSimulacion.getMotivos()) {
             if (motivo == null) continue;
             String categoria = categoriaResultadoSimulacion(motivo);
-            for (String clave : clavesMotivoSimulacion(motivo)) {
+            List<String> claves = "RESTRICCION".equals(categoria) ? clavesExplicitasMotivo(motivo) : clavesMotivoSimulacion(motivo);
+            for (String clave : claves) {
                 Integer previa = categoriaPorClave.get(clave);
                 if (previa == null || prioridadCategoriaResultado(categoria) > previa.intValue()) {
                     categoriaPorClave.put(clave, Integer.valueOf(prioridadCategoriaResultado(categoria)));
                 }
             }
         }
+        Map<String, LinkedHashSet<String>> clavesPorGrupo = new LinkedHashMap<String, LinkedHashSet<String>>();
+        Map<String, MotivoDecisionDTO> motivoPorGrupo = new HashMap<String, MotivoDecisionDTO>();
         for (MotivoDecisionDTO motivo : resultadoSimulacion.getMotivos()) {
             if (motivo == null) continue;
             String categoria = categoriaResultadoSimulacion(motivo);
-            for (String clave : clavesMotivoSimulacion(motivo)) {
+            boolean propio = "RESTRICCION".equals(categoria);
+            String grupo = propio ? "RESTRICCION#" + StringUtils.defaultString(motivo.getCodigo()) : categoria;
+            List<String> claves = propio ? clavesExplicitasMotivo(motivo) : clavesMotivoSimulacion(motivo);
+            LinkedHashSet<String> visibles = new LinkedHashSet<String>();
+            for (String clave : claves) {
                 if (categoriaPorClave.get(clave) != null
-                        && categoriaPorClave.get(clave).intValue() == prioridadCategoriaResultado(categoria)) {
-                    LinkedHashSet<String> claves = clavesPorCategoria.get(categoria);
-                    if (claves == null) {
-                        claves = new LinkedHashSet<String>();
-                        clavesPorCategoria.put(categoria, claves);
-                    }
-                    claves.add(clave);
-                }
+                        && categoriaPorClave.get(clave).intValue() == prioridadCategoriaResultado(categoria)) visibles.add(clave);
             }
+            if (visibles.isEmpty() && !(propio && claves.isEmpty())) continue;
+            LinkedHashSet<String> acumuladas = clavesPorGrupo.get(grupo);
+            if (acumuladas == null) {
+                acumuladas = new LinkedHashSet<String>();
+                clavesPorGrupo.put(grupo, acumuladas);
+                if (propio) motivoPorGrupo.put(grupo, motivo);
+            }
+            acumuladas.addAll(visibles);
         }
         List<ResumenResultadoSimulacionDTO> resumenes = new ArrayList<ResumenResultadoSimulacionDTO>();
-        for (Map.Entry<String, LinkedHashSet<String>> entrada : clavesPorCategoria.entrySet()) {
+        for (Map.Entry<String, LinkedHashSet<String>> entrada : clavesPorGrupo.entrySet()) {
             boolean regularizacion = "REGULARIZACION".equals(entrada.getKey());
-            if (regularizacion != soloRegularizaciones || entrada.getValue().isEmpty()) continue;
-            resumenes.add(crearResumenResultadoSimulacion(entrada.getKey(), entrada.getValue()));
+            if (regularizacion != soloRegularizaciones) continue;
+            MotivoDecisionDTO propio = motivoPorGrupo.get(entrada.getKey());
+            if (propio != null) {
+                resumenes.add(crearResumenMotivoPropio(propio, entrada.getValue()));
+            } else if (!entrada.getValue().isEmpty()) {
+                resumenes.add(crearResumenResultadoSimulacion(entrada.getKey(), entrada.getValue()));
+            }
         }
         return resumenes;
+    }
+
+    /** Restricción con el título y el texto del propio motivo; las claves se muestran una sola vez. */
+    private ResumenResultadoSimulacionDTO crearResumenMotivoPropio(MotivoDecisionDTO motivo, Set<String> claves) {
+        String detalle = StringUtils.defaultString(motivo.getMensajeDetallado()).trim();
+        int corte = detalle.indexOf(" Claves:");
+        if (corte < 0) corte = detalle.indexOf(" Clave:");
+        if (corte >= 0) detalle = detalle.substring(0, corte).trim();
+        detalle = adaptarNarrativaGestor(detalle);
+        String titulo = StringUtils.isBlank(motivo.getMensajeCorto()) ? "Restricción curricular" : motivo.getMensajeCorto();
+        if (claves == null || claves.isEmpty()) {
+            return new ResumenResultadoSimulacionDTO(titulo, StringUtils.removeEnd(detalle, "."), false, null);
+        }
+        return new ResumenResultadoSimulacionDTO(titulo, StringUtils.removeEnd(detalle, "."), false,
+                StringUtils.join(claves, ", "));
+    }
+
+    /** Claves indicadas por el propio motivo ("Clave:"/"Claves:"); vacío si el motivo es de la selección completa. */
+    private List<String> clavesExplicitasMotivo(MotivoDecisionDTO motivo) {
+        String detalle = StringUtils.defaultString(motivo.getMensajeDetallado());
+        if (detalle.indexOf("Claves:") < 0 && detalle.indexOf("Clave:") < 0) return Collections.emptyList();
+        return clavesMotivoSimulacion(motivo);
     }
 
     private String categoriaResultadoSimulacion(MotivoDecisionDTO motivo) {
@@ -2441,6 +2481,9 @@ public class TablaCurricularAsistidaBean extends BaseBean {
                 .replace("Inclúyelas ", "Se sugiere incluirlas ")
                 .replace("Inclúyela ", "Se sugiere incluirla ")
                 .replace("Te faltan ", "Al estudiante le faltan ")
+                .replace("Seleccionaste ", "El estudiante seleccionó ")
+                .replace("tus pendientes", "sus pendientes")
+                .replace("tu semestre de referencia", "su semestre de referencia")
                 .replace("tu programa educativo", "su programa educativo")
                 .replace("Al reincorporarte", "Al reincorporarse");
     }
@@ -7429,6 +7472,7 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         public boolean isRevision() { return revision; }
         public String getTextoVisible() {
             if (StringUtils.isBlank(descripcion)) return claves + ".";
+            if (StringUtils.isBlank(claves)) return descripcion + ".";
             return descripcion + " (" + claves + ").";
         }
     }

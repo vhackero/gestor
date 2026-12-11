@@ -34,7 +34,7 @@ import mx.gob.sedesol.basegestor.service.impl.gestionescolar.v2.SimuladorCurricu
  * con el perfil de REG-06-02: PRINVEST reprobada, cuatro obligatorias de 3.º
  * pendientes (RN 6.1.1), DEDEAUTO y DEINMPDH de 5.º, carga máxima 6 irregular.
  * Antes, la RN 6.1.2 d solo corría en la validación final y omitir DESOCIOL daba
- * "Escenario académico válido".
+ * "Escenario académico válido"; el exceso de carga caía en un texto genérico.
  */
 public class ValidarSeleccionRn612RutaBotonTest {
 
@@ -47,6 +47,15 @@ public class ValidarSeleccionRn612RutaBotonTest {
         MotivoDecisionDTO motivo = motivo(r, "PENDIENTE_OMITIDA_AVANCE_CONDICIONADO");
         assertEquals(motivo.getMensajeDetallado(),
                 "Para inscribir UD de 5.º debes incluir primero tus pendientes ofertadas: DESOCIOL.");
+    }
+
+    @Test
+    public void excesoDeCargaConTextoPropio() throws Exception {
+        ResultadoSimulacionDTO r = servicio().simularSombra(9L, Arrays.asList(1L, 2L, 3L, 4L, 5L, 6L, 7L));
+        assertFalse(r.getValida());
+        assertEquals(r.getMotivos().size(), 1);
+        assertEquals(motivo(r, "RN_4_2").getMensajeDetallado(),
+                "Seleccionaste 7 UD; el máximo con situación irregular es 6 (RN 4.2).");
     }
 
     @Test

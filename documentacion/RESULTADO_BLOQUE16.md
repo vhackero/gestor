@@ -2214,3 +2214,45 @@ Ruta real con datos (harness de solo lectura, `simularSombra`):
 | `ValidarSeleccionRn612RutaBotonTest#omitirPendienteOfertadaConUdDeQuintoSeRechaza` | Ruta del botón: rechazo con el texto exacto (falla antes del cambio). |
 | `ValidarSeleccionRn612RutaBotonTest#pendientesIncluidasYCargaDentroDelMaximoEsValida` | Con las pendientes y 6 UD: válida. |
 | `AvanceCondicionadoValidacionRn612Test` (3) | Regla común: omisión, sin motivo con todas, 5.º sin antecedente. |
+
+**Regresión de `2f7803d0`** (worktree con ese mismo árbol): basegestor `Tests run: 952, Failures: 0, Errors: 0, Skipped: 0`; gestorWeb `Tests run: 201, Failures: 0, Errors: 0, Skipped: 0`.
+
+## Hallazgo 2 (validación 11-12-2026) — Restricciones con texto propio
+
+**Estado:** Cerrado con commit; pendiente de validación en pantalla.
+
+**Causa:** el Simulador V2 emitía la carga como «La selección contiene 7 UD y
+excede la carga máxima 6 determinada por RN-4.2.», sin «Clave:». El bean agrupaba
+todo motivo no reconocido en «Restricción curricular: revisa su detalle en el
+mapa curricular», y como claves usaba todas las seleccionadas.
+
+**Corrección:**
+
+- Carga: «Seleccionaste 7 UD; el máximo con situación irregular es 6 (RN 4.2).»
+  (mínimo: «Seleccionaste N UD; el mínimo … es M (RN 4.1).»; con pendiente
+  interbloque, RN 4.3). Vista gestor: «El estudiante seleccionó…».
+- El bean muestra cada restricción por código de motivo, con su título y su
+  texto. Las claves solo aparecen cuando el motivo las indica; se eliminó
+  «revisa su detalle en el mapa curricular».
+- Los motivos V2 que caían en el texto genérico ahora tienen texto propio en el
+  Simulador:
+  - RN 6.4: `REZAGO_SEVERO*`;
+  - bajas, sanción, medida administrativa, egreso, estatus, inactividad;
+  - límites de intentos y de mejora de promedio; cupo;
+  - avance de créditos, requisito curricular;
+  - interbloque;
+  - RN 7.1: `OPTATIVA_*`.
+
+  Los que ya lo tenían conservan su texto: seriación, sin oferta, datos
+  insuficientes, reprobada, RN 6.1.2 y RN 7.1/7.1.1.
+
+| Selección REG-06-02 (real, `simularSombra`) | Antes | Después |
+|---|---|---|
+| 5 pendientes + DEDEAUTO + DEINMPDH (7 UD) | «Restricción curricular: revisa su detalle en el mapa curricular (las 7 claves)» | «Carga máxima excedida: Seleccionaste 7 UD; el máximo con situación irregular es 6 (RN 4.2).» |
+
+| Prueba | Criterio |
+|---|---|
+| `ValidarSeleccionRn612RutaBotonTest#excesoDeCargaConTextoPropio` | Ruta del botón: texto exacto de carga (falla antes). |
+| `ResultadoSimulacionMotivoPropioTest` (2) | Bean: carga y 6.1.2 con texto propio, sin «mapa curricular»; gestor en 3.ª persona (falla antes). |
+| `TablaCurricularAsistidaBloque10ETest` | Seriación: «Existe un prerrequisito pendiente para la UD seleccionada (EMVC).» (antes fijaba el texto genérico). |
+| `SimuladorCurricularV2ServiceTest#gc18…` | RN 4.3 con el formato «(RN 4.3)». |

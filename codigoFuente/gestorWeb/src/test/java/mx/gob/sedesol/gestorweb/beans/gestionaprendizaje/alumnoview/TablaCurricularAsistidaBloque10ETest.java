@@ -66,7 +66,7 @@ public class TablaCurricularAsistidaBloque10ETest {
         assertEquals(restricciones.get(0).getTextoVisible(),
                 "no fue posible confirmar los datos necesarios para evaluar esta UD (EBID).");
         assertEquals(restricciones.get(1).getTextoVisible(), "no tiene oferta disponible (EHA).");
-        assertEquals(restricciones.get(2).getTextoVisible(), "revisa su detalle en el mapa curricular (EMVC).");
+        assertEquals(restricciones.get(2).getTextoVisible(), "Existe un prerrequisito pendiente para la UD seleccionada (EMVC).");
     }
 
     @Test
