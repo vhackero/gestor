@@ -1597,6 +1597,7 @@ public class InscripcionRepository implements IinscripcionRepository {
 		sql.append("    FROM tbl_inscripciones ti ");
 		sql.append("    WHERE ti.Idpersona = tp.id_persona ");
 		sql.append("    AND ti.idplan = :idPlan ");
+		sql.append("    AND ti.interbloque_pendiente = 0 ");
 		sql.append(") ");
 		sql.append("AND tp.id_persona = :idPersona ");
 		sql.append("AND NOT EXISTS( ");

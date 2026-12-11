@@ -102,12 +102,11 @@ public class ParametroSistemaBean extends BaseBean {
 	public void guardarParametro() {
         if (isParametroVistaInicial()) {
             String valor = parametro.getValor();
-            String ruta = valor == null ? null : valor.trim();
-            if (!VistaInicialLogin.existeRuta(ruta, requestActual().getServletContext())) {
-                agregarMsgError("Indica /tablero o la ruta de una vista privada .xhtml existente.", null, sistema);
+            if (VistaInicialLogin.resolverRuta(valor, requestActual()) == null) {
+                agregarMsgError("Indica /tablero o una vista privada .xhtml existente mediante su ruta relativa o su URL completa de Gestor.", null, sistema);
                 return;
             }
-            parametro.setValor(ruta);
+            parametro.setValor(valor.trim());
         }
 		if (isParametroColumnasHistorial()) {
 			parametro.setValor(ColumnasHistorial.serializar(columnasHistorialModelo.getTarget()));

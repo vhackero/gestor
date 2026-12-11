@@ -1,9 +1,12 @@
 package mx.gob.sedesol.gestorweb.config.security;
 
 import java.net.MalformedURLException;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.util.regex.Pattern;
 
 import javax.servlet.ServletContext;
+import javax.servlet.http.HttpServletRequest;
 
 import mx.gob.sedesol.gestorweb.commons.constantes.ConstantesGestorWeb;
 
@@ -34,6 +37,33 @@ public enum VistaInicialLogin {
 
     public String getRuta() { return ruta; }
     String getPermiso() { return permiso; }
+
+    public static String resolverRuta(String valor, HttpServletRequest request) {
+        if (valor == null) {
+            return null;
+        }
+        try {
+            String entrada = valor.trim();
+            URI url = new URI(entrada);
+            String ruta = url.getRawPath();
+            if (ruta == null || !ruta.startsWith("/") || entrada.startsWith("//")) {
+                return null;
+            }
+            if (url.isAbsolute() && ((!"https".equalsIgnoreCase(url.getScheme())
+                    && !"http".equalsIgnoreCase(url.getScheme()))
+                    || url.getHost() == null || url.getRawUserInfo() != null)) {
+                return null;
+            }
+            // El destino se valida y se abre siempre dentro de esta aplicación.
+            String contexto = request.getContextPath();
+            if (!contexto.isEmpty() && ruta.startsWith(contexto + "/")) {
+                ruta = ruta.substring(contexto.length());
+            }
+            return existeRuta(ruta, request.getServletContext()) ? ruta : null;
+        } catch (URISyntaxException e) {
+            return null;
+        }
+    }
 
     public static boolean existeRuta(String ruta, ServletContext contexto) {
         if (ConstantesGestorWeb.RUTA_TABLERO.equals(ruta)) {

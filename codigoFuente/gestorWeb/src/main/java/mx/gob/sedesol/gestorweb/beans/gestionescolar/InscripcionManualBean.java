@@ -52,6 +52,7 @@ public class InscripcionManualBean extends BaseBean {
 	private String textoAviso;
 
 	private String matriculaIngresada;
+	private boolean mostrarAvisoPrioridadReprobadas;
 
 	public void buscarInscripcionDesdeMatricula() {
 		logger.info(matriculaIngresada);
@@ -82,17 +83,26 @@ public class InscripcionManualBean extends BaseBean {
 
 	public void validarSeleccionMateria(InscripcionMateriasDTO materiaSeleccionada) {
         contextoInscripcion.setAceptaUltimaOportunidad(false);
-		if (esSeleccionEnFalse(materiaSeleccionada)) {
-			return;
+		if (Boolean.TRUE.equals(materiaSeleccionada.getCheck())) {
+			try {
+				inscripcionFacade.validarSeleccionMateria(materiaSeleccionada, contextoInscripcion);
+			} catch (InscripcionException ie) {
+				manejarErrorSeleccionMateria(materiaSeleccionada, ie);
+			} catch (Exception e) {
+				manejarErrorGeneral(materiaSeleccionada, e);
+			}
 		}
-		try {
-			inscripcionFacade.validarSeleccionMateria(materiaSeleccionada, contextoInscripcion);
-		} catch (InscripcionException ie) {
-			manejarErrorSeleccionMateria(materiaSeleccionada, ie);
-		} catch (Exception e) {
-			manejarErrorGeneral(materiaSeleccionada, e);
-		}
+		inscripcionFacade.actualizarSeleccionInterbloque(contextoInscripcion);
+	}
 
+	public void cambiarSeleccionMateria(InscripcionMateriasDTO materiaSeleccionada) {
+		mostrarAvisoPrioridadReprobadas = materiaSeleccionada.isPremarcadaPorReprobacion()
+				&& Boolean.FALSE.equals(materiaSeleccionada.getCheck());
+		validarSeleccionMateria(materiaSeleccionada);
+	}
+
+	public boolean isMostrarAvisoPrioridadReprobadas() {
+		return mostrarAvisoPrioridadReprobadas;
 	}
 
     public void actualizarEvaluacion() {
@@ -141,6 +151,7 @@ public class InscripcionManualBean extends BaseBean {
 	}
 
 	private void limpiarBusqueda() {
+		mostrarAvisoPrioridadReprobadas = false;
 		limpiarContextoInscripcion();
 		ocultarAviso();
 		limpiarTerminos();
@@ -189,10 +200,6 @@ public class InscripcionManualBean extends BaseBean {
 
 	private void establecerSeleccionEnFalse(InscripcionMateriasDTO materiaSeleccionada) {
 		materiaSeleccionada.setCheck(Boolean.FALSE);
-	}
-
-	private boolean esSeleccionEnFalse(InscripcionMateriasDTO materiaSeleccionada) {
-		return materiaSeleccionada.getCheck().equals(Boolean.FALSE);
 	}
 
 	private InscripcionContextoDTO obtenerContextoInscripcion(Long idPersona) throws InscripcionException {

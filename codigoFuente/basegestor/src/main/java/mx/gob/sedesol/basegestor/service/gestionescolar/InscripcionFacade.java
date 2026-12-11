@@ -19,6 +19,8 @@ public interface InscripcionFacade {
 	 */
 	void validarPropuestaInscripcion(Long idPersona, List<Long> idsProgramas) throws InscripcionException;
 	void validarSeleccionMateria(InscripcionMateriasDTO materiaSeleccionada, InscripcionContextoDTO contexto) throws InscripcionException;
+
+	void actualizarSeleccionInterbloque(InscripcionContextoDTO contexto);
 	void finalizarInscripcion(Boolean aceptaTerminos, InscripcionContextoDTO contexto) throws InscripcionException;
 
 	void finalizarInscripcionManual(Boolean aceptaTerminos, InscripcionContextoDTO contexto) throws InscripcionException;
