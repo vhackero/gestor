@@ -2020,3 +2020,41 @@ Tests run: 944, Failures: 0, Errors: 0, Skipped: 0
 cd codigoFuente/gestorWeb && mvn -q clean test
 Tests run: 196, Failures: 0, Errors: 0, Skipped: 0
 ```
+
+## Hallazgos de validación: preselección modificable y tabla de reprobadas
+
+**Estado:** Pendiente de validación en pantalla.
+
+- **(a) Preselección no desmarcable (RN 6.3 b).** Con RN 6.4 activa,
+  `isSeleccionableEnSimulador` solo permitía filas de regularización, pero
+  `esFilaRegularizacion` comparaba la prioridad con "Regularización" exacto.
+  Desde P-7 las etiquetas son "Regularización (reprobada)", "Recuperación (baja
+  autorizada)" y "Pendiente (nunca inscrita)", así que ninguna fila calificaba y
+  la preselección quedaba bloqueada. Ahora se reconocen las tres. La misma
+  función alimenta la protección 6.1.2 d (pendientes con UD de 5.º seleccionadas).
+- **(b) Tabla "UD reprobadas pendientes"** (pestaña UD prioritarias): orden RN
+  6.3 b / 4.2 (más reprobaciones, semestre, clave). Se agregó el espacio entre
+  el aviso y el enlace («…regularizar. Revisa en el Simulador…»), que Facelets
+  eliminaba.
+
+| Prueba | Criterio |
+|---|---|
+| `PreseleccionModificableYOrdenReprobadasTest#conRn64LaPreseleccionDeRegularizacionEsDesmarcable` | Con 6.4: reprobada y anterior preseleccionadas son seleccionables o desmarcables; una UD ordinaria no. |
+| `PreseleccionModificableYOrdenReprobadasTest#tablaDeReprobadasSigueElOrdenNormativo` | ZZZZ (2 reprobaciones), MMMM (S2), AAAA (S5), frente al orden alfabético. |
+
+**Regresión** (mismo árbol del commit):
+
+```text
+cd codigoFuente/basegestor && mvn -q clean install
+Tests run: 944, Failures: 0, Errors: 0, Skipped: 0
+
+cd codigoFuente/gestorWeb && mvn -q clean test
+Tests run: 198, Failures: 0, Errors: 0, Skipped: 0
+```
+
+| Punto (estado al 11-12-2026) | Estado |
+|---|---|
+| RN 6.1 paso 3 (consulta y validación) | Cerrado con commit; pendiente de validación en pantalla |
+| B1 panel GISTIT03 / B2 | B2 Corregido; B1 cerrado con commit, pendiente de validación |
+| Hallazgos (a) y (b) | Cerrado con commit; pendiente de validación |
+| R5, R4, R6 | Pendientes |

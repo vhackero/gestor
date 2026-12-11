@@ -974,8 +974,15 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         }
     }
 
+    /**
+     * Fila de la ruta de regularización. Desde P-7 las etiquetas son "Regularización
+     * (reprobada)", "Recuperación (baja autorizada)" y "Pendiente (nunca inscrita)";
+     * la comparación exacta con "Regularización" dejaba fuera a todas.
+     */
     private boolean esFilaRegularizacion(FilaAsistidaDTO fila) {
-        return fila != null && "Regularización".equals(fila.getPrioridad());
+        String prioridad = fila == null ? null : StringUtils.trimToEmpty(fila.getPrioridad());
+        return prioridad != null && (prioridad.startsWith("Regularización") || prioridad.startsWith("Recuperación")
+                || prioridad.startsWith("Pendiente (nunca inscrita)"));
     }
 
     private boolean esRelacionInterbloqueSeleccionable(FilaAsistidaDTO fila) {
@@ -5611,9 +5618,18 @@ public class TablaCurricularAsistidaBean extends BaseBean {
         // La regularización debe usar el contexto curricular completo, no sólo
         // las filas que la vista agrupó por semestre. Así una reprobada sin
         // oferta o sin ubicación visual completa sigue siendo visible.
+        // Orden RN 6.3 b / 4.2: más reprobaciones, semestre del mapa y clave.
         return filtrarFilasReprobadasPrioritarias(obtenerFilasContextoParaRegularizacion()).stream()
                 .filter(fila -> !tieneOportunidadesAgotadasV2(fila))
+                .sorted(Comparator.comparing((FilaAsistidaDTO fila) -> -reprobacionesV2(fila))
+                        .thenComparing(FilaAsistidaDTO::getSemestre, Comparator.nullsLast(Integer::compareTo))
+                        .thenComparing(FilaAsistidaDTO::getClave, Comparator.nullsLast(String::compareTo)))
                 .collect(Collectors.toList());
+    }
+
+    private int reprobacionesV2(FilaAsistidaDTO fila) {
+        DecisionUnidadCurricularV2DTO decision = decisionV2(fila);
+        return decision == null || decision.getReprobaciones() == null ? 0 : decision.getReprobaciones().intValue();
     }
 
     private List<FilaAsistidaDTO> getFilasReprobadasParaOportunidades() {
