@@ -6,6 +6,7 @@ import java.sql.ResultSet;
 import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import javax.annotation.PostConstruct;
 import javax.sql.DataSource;
@@ -27,6 +28,12 @@ public class VerificadorEsquemaTrazabilidadCurricularV2 {
             "tbl_evaluacion_curricular_ud_v2",
             "tbl_evaluacion_curricular_regla_v2",
             "tbl_evaluacion_curricular_excepcion_v2"));
+
+    /** Aviso único por proceso; sin ids ni datos de la consulta. */
+    static final String AVISO_TABLAS_AUSENTES = "[MOTOR_CURRICULAR_V2] Tablas de trazabilidad RN 9.5 no presentes; "
+            + "la traza se omite en esta entrega y la consulta continúa sin cambios. No se requiere acción.";
+
+    private final AtomicBoolean avisoTablasAusentesEmitido = new AtomicBoolean(false);
 
     @Autowired(required = false)
     private DataSource dataSource;
@@ -65,10 +72,9 @@ public class VerificadorEsquemaTrazabilidadCurricularV2 {
         try {
             Set<String> faltantes = tablasFaltantes(dataSource);
             if (!faltantes.isEmpty()) {
-                LOGGER.warn("[MOTOR_CURRICULAR_V2] Faltan tablas de trazabilidad RN 9.5: " + faltantes
-                        + ". Aplicar codigoFuente/bd/39_fase0_evaluacion_curricular_v2_sombra_20261005.sql y "
-                        + "codigoFuente/bd/40_fase1d_trazabilidad_evaluacion_curricular_v2_20261006.sql. "
-                        + "La evaluacion en modo sombra continua sin bloquear la consulta.");
+                if (avisoTablasAusentesEmitido.compareAndSet(false, true)) {
+                    LOGGER.warn(AVISO_TABLAS_AUSENTES);
+                }
                 return false;
             }
             return true;

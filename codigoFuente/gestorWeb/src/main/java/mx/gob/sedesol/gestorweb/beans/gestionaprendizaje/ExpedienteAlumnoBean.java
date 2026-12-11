@@ -476,8 +476,6 @@ public class ExpedienteAlumnoBean extends BaseBean {
 		String LOGO_SEP = "/resources/jasperReport/LOGO_SEP.png";
 		InputStream strmLOGO_SEP = FacesContext.getCurrentInstance().getExternalContext().getResourceAsStream(LOGO_SEP);
 
-		log.info("Nombre:"+historial.getNombre());
-		log.info("Matri:"+historial.getMatricula());
 		log.info("ClaveInst:"+historial.getClaveInst());
 		log.info("Proga:"+historial.getProgramaEducativo());
 		log.info("Clave:"+historial.getClave());

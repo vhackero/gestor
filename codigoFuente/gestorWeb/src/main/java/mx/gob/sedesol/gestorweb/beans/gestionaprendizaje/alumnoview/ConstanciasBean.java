@@ -218,8 +218,6 @@ public class ConstanciasBean extends BaseBean {
 		String LOGO_SEP = "/resources/jasperReport/LOGO_SEP.png";
 		InputStream strmLOGO_SEP = FacesContext.getCurrentInstance().getExternalContext().getResourceAsStream(LOGO_SEP);
 
-		log.info("Nombre:"+historialAcademico.getNombre());
-		log.info("Matri:"+historialAcademico.getMatricula());
 		log.info("ClaveInst:"+historialAcademico.getClaveInst());
 		log.info("Proga:"+historialAcademico.getProgramaEducativo());
 		log.info("Clave:"+historialAcademico.getClave());

@@ -9,7 +9,14 @@ import static org.mockito.Mockito.when;
 import java.sql.Connection;
 import java.sql.DatabaseMetaData;
 import java.sql.ResultSet;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
+
+import org.apache.log4j.AppenderSkeleton;
+import org.apache.log4j.Level;
+import org.apache.log4j.Logger;
+import org.apache.log4j.spi.LoggingEvent;
 
 import javax.sql.DataSource;
 
@@ -65,6 +72,37 @@ public class VerificadorEsquemaTrazabilidadCurricularV2Test {
         verificador.setDataSource(fuenteConTablas(true));
 
         assertEquals(verificador.estaDisponible(), true);
+    }
+
+    @Test
+    public void tablasAusentesEmitenUnSoloAvisoSinPedirScriptsNiIds() throws Exception {
+        final List<String> avisos = new ArrayList<String>();
+        AppenderSkeleton captura = new AppenderSkeleton() {
+            @Override protected void append(LoggingEvent evento) {
+                if (Level.WARN.equals(evento.getLevel())) avisos.add(String.valueOf(evento.getMessage()));
+            }
+            @Override public void close() { }
+            @Override public boolean requiresLayout() { return false; }
+        };
+        Logger logger = Logger.getLogger(VerificadorEsquemaTrazabilidadCurricularV2.class);
+        logger.addAppender(captura);
+        try {
+            VerificadorEsquemaTrazabilidadCurricularV2 verificador = new VerificadorEsquemaTrazabilidadCurricularV2();
+            verificador.setDataSource(fuenteConTablas(false));
+            verificador.verificarAlArrancar();
+            // Una nueva verificación del mismo proceso no repite el aviso.
+            verificador.setDataSource(fuenteConTablas(false));
+            assertEquals(verificador.estaDisponible(), false);
+        } finally {
+            logger.removeAppender(captura);
+        }
+
+        assertEquals(avisos.size(), 1);
+        assertEquals(avisos.get(0), "[MOTOR_CURRICULAR_V2] Tablas de trazabilidad RN 9.5 no presentes; "
+                + "la traza se omite en esta entrega y la consulta continúa sin cambios. No se requiere acción.");
+        assertEquals(avisos.get(0).contains("39_fase0") || avisos.get(0).contains("40_fase1d")
+                || avisos.get(0).contains("Aplicar"), false);
+        assertEquals(avisos.get(0).matches(".*\\d{3,}.*"), false);
     }
 
     private DataSource fuenteConTablas(boolean todasPresentes) throws Exception {
