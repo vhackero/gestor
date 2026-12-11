@@ -3,7 +3,6 @@ package mx.gob.sedesol.basegestor.gestionescolar;
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertTrue;
 
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -18,7 +17,6 @@ import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.CodigoMotivoCurri
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.DecisionUnidadCurricularV2DTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.EvaluacionCargaAcademicaV2DTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.ResultadoEvaluacionCurricularV2DTO;
-import mx.gob.sedesol.basegestor.service.impl.gestionescolar.AsistenteInscripcionServiceImpl;
 
 /**
  * "Validar selección" con avance condicionado (RN 6.1.2), perfil con la forma de
@@ -69,10 +67,8 @@ public class AvanceCondicionadoValidacionRn612Test {
         v2.setEvaluacionCargaAcademica(control);
         ResultadoSimulacionDTO resultado = new ResultadoSimulacionDTO();
         resultado.setEvaluacionCurricularV2(v2);
-        Method metodo = AsistenteInscripcionServiceImpl.class.getDeclaredMethod("validarAvanceCondicionadoRn612",
-                AsistenteInscripcionContextoDTO.class, List.class, ResultadoSimulacionDTO.class);
-        metodo.setAccessible(true);
-        metodo.invoke(new AsistenteInscripcionServiceImpl(), contexto, seleccion, resultado);
+        // Regla común (Simulador V2 y validación final).
+        mx.gob.sedesol.basegestor.service.impl.gestionescolar.ReglaAvanceCondicionadoRn612.validar(contexto, seleccion, resultado);
         return resultado.getMotivos();
     }
 

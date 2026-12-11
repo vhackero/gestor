@@ -145,6 +145,8 @@ public class SimuladorCurricularV2ServiceImpl implements SimuladorCurricularV2Se
             List<UnidadDecisionInscripcionDTO> seleccion, List<Long> seleccionados,
             ResultadoSimulacionDTO resultado) {
         mx.gob.sedesol.basegestor.service.impl.gestionescolar.ReglaOptativasRn711.validar(fuente, seleccion, resultado);
+        // RN 6.1.2 d y b con la carga elegida (misma regla que la validación final).
+        mx.gob.sedesol.basegestor.service.impl.gestionescolar.ReglaAvanceCondicionadoRn612.validar(fuente, seleccionados, resultado);
         advertirPrioritariasOmitidas(fuente, seleccionados, resultado);
     }
 

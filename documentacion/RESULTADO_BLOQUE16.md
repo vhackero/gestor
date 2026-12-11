@@ -2182,3 +2182,35 @@ dato** · **Pendiente**.
 | Pendientes del Bloque 14 (14-3 a 14-5, 14-8) | — | Pendiente (parte absorbida por el 16) |
 | Decisiones de áreas D1–D8 | — | Textos por omisión; pendientes de decisión |
 | Cierre: tabla para QA, push con autorización, manual | — | Pendiente |
+
+## Hallazgo 1 (validación 11-12-2026) — "Validar selección" omitía RN 6.1.2 d
+
+**Estado:** Cerrado con commit; pendiente de validación en pantalla (REG-06-02).
+
+**Diagnóstico:** el botón "Validar selección" ejecuta
+`TablaCurricularAsistidaBean.simularSeleccion` →
+`SimuladorCurricularV2Service.simularSombra`. La regla
+`validarAvanceCondicionadoRn612` era privada de `AsistenteInscripcionServiceImpl`
+y solo corría en la validación final ("Simular reinscripción"). La decisión
+RN 6.1 sí estaba disponible en la ruta del botón (real, REG-06-02: CTR-01
+aplicado, sin acceso ordinario, sin RN 6.4) y la UD de 5.º se reconocía; lo que
+faltaba era la regla.
+
+**Corrección:** regla común `ReglaAvanceCondicionadoRn612`, llamada desde el
+Simulador V2 (con la evaluación V2 de la selección) y desde la validación del
+Asistente (ya no solo en la final). Texto: «Para inscribir UD de 5.º debes
+incluir primero tus pendientes ofertadas: DESOCIOL.» (vista gestor: «…el
+estudiante debe incluir primero sus pendientes ofertadas…»).
+
+Ruta real con datos (harness de solo lectura, `simularSombra`):
+
+| Selección REG-06-02 | Antes | Después |
+|---|---|---|
+| PRINVEST, DEDEPFAM, DEDEFBAN, DEECONOM, DEDEAUTO (sin DESOCIOL) | válida | rechazada: `PENDIENTE_OMITIDA_AVANCE_CONDICIONADO` (DESOCIOL) |
+| las 5 pendientes + DEDEAUTO | válida | válida |
+
+| Prueba | Criterio |
+|---|---|
+| `ValidarSeleccionRn612RutaBotonTest#omitirPendienteOfertadaConUdDeQuintoSeRechaza` | Ruta del botón: rechazo con el texto exacto (falla antes del cambio). |
+| `ValidarSeleccionRn612RutaBotonTest#pendientesIncluidasYCargaDentroDelMaximoEsValida` | Con las pendientes y 6 UD: válida. |
+| `AvanceCondicionadoValidacionRn612Test` (3) | Regla común: omisión, sin motivo con todas, 5.º sin antecedente. |
