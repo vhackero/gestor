@@ -2311,7 +2311,7 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
             return "Puedes recursarla, pero no estás obligado a cursar esa misma UD electiva para continuar con otra válida.";
         }
         if ("OPCIONAL".equalsIgnoreCase(ud.getEstatusPeriodo())) {
-            return "Puedes cursarla si deseas ampliar tu trayectoria académica, pero ya no es obligatoria para cubrir el mínimo requerido.";
+            return "Puedes incluirla si tu carga lo permite; no es necesaria para cubrir la carga mínima del periodo.";
         }
         if (Boolean.TRUE.equals(ud.getBloqueada())) {
             return "Revisa el motivo de bloqueo y regulariza la condición requerida.";

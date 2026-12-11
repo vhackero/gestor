@@ -2715,7 +2715,7 @@
 
                                                                         <div class="sim-detail-section">
                                                                             <span class="detail-label">Riesgo si no se inscribe</span>
-                                                                            <span class="detail-value">#{empty fila.riesgoSiNoSeInscribe ? 'Sin riesgo adicional identificado.' : fila.riesgoSiNoSeInscribe}</span>
+                                                                            <span class="detail-value">#{tablaCurricularAsistidaBean.getRiesgoVisible(fila)}</span>
                                                                         </div>
 
                                                                         <ui:fragment rendered="#{not empty fila.motivos}">
@@ -2732,7 +2732,7 @@
                                                                                             #{motivo.mensajeDetallado}
                                                                                             <ui:fragment rendered="#{not empty motivo.accionSugerida}">
                                                                                                 <br />
-                                                                                                <strong>Acción:</strong> #{motivo.accionSugerida}
+                                                                                                <strong>Acción:</strong> #{tablaCurricularAsistidaBean.adaptarAccionSugeridaGestor(motivo.accionSugerida)}
                                                                                             </ui:fragment>
                                                                                         </li>
                                                                                     </ui:repeat>

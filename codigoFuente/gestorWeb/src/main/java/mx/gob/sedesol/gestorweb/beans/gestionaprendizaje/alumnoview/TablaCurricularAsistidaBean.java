@@ -2435,8 +2435,35 @@ public class TablaCurricularAsistidaBean extends BaseBean {
     }
 
     /** Texto visible del Simulador: la acción no debe dirigirse al personal que consulta. */
+    /** Frases completas de acciones y riesgos del Simulador (generadas en servicio) en tercera persona. */
+    private static final String[][] TEXTOS_SIMULADOR_GESTOR = {
+            { "Puedes incluirla si tu carga lo permite; no es necesaria para cubrir la carga mínima del periodo.",
+                    "El estudiante puede incluirla si su carga lo permite; no es necesaria para cubrir la carga mínima del periodo." },
+            { "Considérala dentro de tu planeación porque sigue siendo necesaria para cubrir el Programa educativo.",
+                    "Se sugiere considerarla dentro de la planeación del estudiante porque sigue siendo necesaria para cubrir el Programa educativo." },
+            { "Puedes recursarla, pero no estás obligado a cursar esa misma UD electiva para continuar con otra válida.",
+                    "El estudiante puede recursarla, pero no está obligado a cursar esa misma UD electiva para continuar con otra válida." },
+            { "Puedes incorporarla a tu selección.", "El estudiante puede incorporarla a su selección." },
+            { "Consulta la orientación institucional para revisar tu caso.",
+                    "Se sugiere consultar la orientación institucional para revisar el caso del estudiante." },
+            { "Podrías retrasar tu regularización académica si no la inscribes.",
+                    "El estudiante podría retrasar su regularización académica si no la inscribe." },
+            { "Podrías dejar pendiente un componente obligatorio del Programa educativo si la sigues postergando.",
+                    "El estudiante podría dejar pendiente un componente obligatorio del Programa educativo si la sigue postergando." },
+            { "Podrías afectar el desbloqueo de UD consecuentes.", "El estudiante podría afectar el desbloqueo de UD consecuentes." } };
+
+    /** Riesgo del detalle del Simulador con la perspectiva de la vista. */
+    public String getRiesgoVisible(FilaAsistidaDTO fila) {
+        String riesgo = fila == null ? null : fila.getRiesgoSiNoSeInscribe();
+        if (StringUtils.isBlank(riesgo)) return "Sin riesgo adicional identificado.";
+        return adaptarAccionSugeridaGestor(riesgo);
+    }
+
     public String adaptarAccionSugeridaGestor(String accion) {
         if (!vistaGestor || StringUtils.isBlank(accion)) return accion;
+        for (String[] texto : TEXTOS_SIMULADOR_GESTOR) {
+            if (texto[0].equals(accion.trim())) return texto[1];
+        }
         return accion.replace("Acredita tus UD", "El estudiante debe acreditar las UD")
                 .replace("Conviene incluirla para fortalecer tu avance curricular.",
                         "Se sugiere incluirla para fortalecer el avance curricular del estudiante.")

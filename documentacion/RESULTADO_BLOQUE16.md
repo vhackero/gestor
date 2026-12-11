@@ -1519,3 +1519,32 @@ Tests run: 932, Failures: 0, Errors: 0, Skipped: 0
 cd codigoFuente/gestorWeb && mvn -q clean test
 Tests run: 188, Failures: 0, Errors: 0, Skipped: 0
 ```
+
+## Simulador: optativas "Opcional" y textos del servicio en vista gestor
+
+**Estado:** Pendiente de validación en pantalla.
+
+- La acción de las optativas "Opcional" era «Puedes cursarla si deseas ampliar tu
+  trayectoria académica, pero ya no es obligatoria para cubrir el mínimo
+  requerido.»: segunda persona en gestor, frase revuelta por reemplazos parciales y
+  engañosa (REG-06-02 aún debe optativas requeridas). Ahora:
+  - Estudiante: «Puedes incluirla si tu carga lo permite; no es necesaria para cubrir la carga mínima del periodo.»
+  - Gestor: «El estudiante puede incluirla si su carga lo permite; no es necesaria para cubrir la carga mínima del periodo.»
+- Las acciones y los riesgos del Simulador generados en servicio se adaptan a
+  gestor como frase completa (`TEXTOS_SIMULADOR_GESTOR`), incluidas la columna
+  Acción, el detalle "Riesgo si no se inscribe" (`getRiesgoVisible`) y la acción
+  de cada motivo.
+
+| Prueba | Criterio |
+|---|---|
+| `SimuladorTextosServicioPersonaTest#accionesYRiesgosDelServicioSeAdaptanATerceraPersonaEnGestor` | Todas las ramas de `construirAccionSugerida` y `construirRiesgo`: en gestor sin "tu", "tus", "puedes", "podrías", "estás", "tienes"; textos exactos de la optativa Opcional. |
+
+**Regresión** (mismo árbol del commit):
+
+```text
+cd codigoFuente/basegestor && mvn -q clean install
+Tests run: 932, Failures: 0, Errors: 0, Skipped: 0
+
+cd codigoFuente/gestorWeb && mvn -q clean test
+Tests run: 189, Failures: 0, Errors: 0, Skipped: 0
+```
