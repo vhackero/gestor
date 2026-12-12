@@ -67,7 +67,7 @@ public class SimuladorCurricularV2ServiceImpl implements SimuladorCurricularV2Se
         resultado.setValida(Boolean.valueOf(resultado.getMotivos().isEmpty()));
         resultado.setMensajeGeneral(Boolean.TRUE.equals(resultado.getValida())
                 ? "Escenario académico válido."
-                : "Escenario restringido por reglas academicas y validaciones complementarias del simulador.");
+                : "Escenario restringido por reglas académicas y validaciones complementarias del simulador.");
         resultado.setImpactoSiguientePeriodo("Resultado académico hipotético; no modifica inscripción, oferta ni selección.");
         registrarResumenAplicacion(evaluacion, seleccionados.size(), resultado);
         LOGGER.info("[SIMULADOR_V2] Simulacion finalizada");
@@ -104,8 +104,9 @@ public class SimuladorCurricularV2ServiceImpl implements SimuladorCurricularV2Se
         Integer minima = obtenerCargaMinimaV2(evaluacion);
         if (minima != null && cargaSeleccionada < minima.intValue()) {
             resultado.getMotivos().add(new MotivoDecisionDTO(incluyePendientePorSeriacion ? "RN_4_3" : "RN_4_1", "ALTA",
-                    "Carga mínima no cubierta", "La selección contiene " + cargaSeleccionada
-                    + " UD y no alcanza la carga mínima " + minima + " determinada por " + referenciaRegla + ".",
+                    "Carga mínima no cubierta", "Seleccionaste " + cargaSeleccionada + " UD; el mínimo "
+                    + textoSituacionCarga(evaluacion) + "es " + minima + " ("
+                    + (incluyePendientePorSeriacion ? "RN 4.3" : "RN 4.1") + ").",
                     "Agrega UD habilitadas hasta cumplir la carga mínima aplicable.", Boolean.TRUE));
         }
         Integer maxima = obtenerCargaMaximaV2(evaluacion);
@@ -115,10 +116,18 @@ public class SimuladorCurricularV2ServiceImpl implements SimuladorCurricularV2Se
                     "Verifica el historial académico y vuelve a consultar antes de definir tu carga.", Boolean.TRUE));
         } else if (cargaSeleccionada > maxima.intValue()) {
             resultado.getMotivos().add(new MotivoDecisionDTO(reglaCarga, "ALTA",
-                    "Carga máxima excedida", "La selección contiene " + cargaSeleccionada
-                    + " UD y excede la carga máxima " + maxima + " determinada por " + referenciaRegla + ".",
+                    "Carga máxima excedida", "Seleccionaste " + cargaSeleccionada + " UD; el máximo "
+                    + textoSituacionCarga(evaluacion) + "es " + maxima + " (" + referenciaRegla.replace('-', ' ') + ").",
                     "Reduce la selección conforme a " + referenciaRegla + ".", Boolean.TRUE));
         }
+    }
+
+    private String textoSituacionCarga(ResultadoEvaluacionCurricularV2DTO evaluacion) {
+        String situacion = evaluacion == null ? null : evaluacion.getSituacionAcademicaCalculada();
+        if (situacion == null && evaluacion != null) situacion = evaluacion.getSituacionAcademica();
+        if ("IRREGULAR".equals(situacion)) return "con situación irregular ";
+        if ("REGULAR".equals(situacion)) return "con situación regular ";
+        return "aplicable ";
     }
 
     /** RN-4.3 aplica cuando la selección incluye una subsecuente interbloque. */
@@ -144,7 +153,9 @@ public class SimuladorCurricularV2ServiceImpl implements SimuladorCurricularV2Se
     private void aplicarValidacionesComplementarias(AsistenteInscripcionContextoDTO fuente,
             List<UnidadDecisionInscripcionDTO> seleccion, List<Long> seleccionados,
             ResultadoSimulacionDTO resultado) {
-        validarOptativasComplementarias(seleccion, resultado);
+        mx.gob.sedesol.basegestor.service.impl.gestionescolar.ReglaOptativasRn711.validar(fuente, seleccion, resultado);
+        // RN 6.1.2 d y b con la carga elegida (misma regla que la validación final).
+        mx.gob.sedesol.basegestor.service.impl.gestionescolar.ReglaAvanceCondicionadoRn612.validar(fuente, seleccionados, resultado);
         advertirPrioritariasOmitidas(fuente, seleccionados, resultado);
     }
 
@@ -191,10 +202,9 @@ public class SimuladorCurricularV2ServiceImpl implements SimuladorCurricularV2Se
     private void advertirPrioritariasOmitidas(AsistenteInscripcionContextoDTO fuente,
             List<Long> seleccionados, ResultadoSimulacionDTO resultado) {
         if (fuente == null || fuente.getUnidades() == null) return;
-        for (UnidadDecisionInscripcionDTO unidad : fuente.getUnidades()) if (unidad != null
-                && Boolean.TRUE.equals(unidad.getPrioritaria()) && unidad.getUdId() != null
-                && !seleccionados.contains(unidad.getUdId())) resultado.getAdvertencias().add(
-                "No seleccionaste una UD prioritaria ofertada; revisa la recomendación de regularización.");
+        resultado.getAdvertencias().addAll(
+                mx.gob.sedesol.basegestor.service.impl.gestionescolar.ReglaOptativasRn711.advertirPrioritariasOmitidas(
+                        fuente.getUnidades(), seleccionados));
     }
 
     private Integer obtenerCargaMaximaV2(ResultadoEvaluacionCurricularV2DTO evaluacion) {
@@ -244,6 +254,9 @@ public class SimuladorCurricularV2ServiceImpl implements SimuladorCurricularV2Se
             if (decision.getMotivos() == null || decision.getMotivos().isEmpty()) {
                 acumularMotivo(clavesPorMotivo, "RESTRICCION_CURRICULAR", clavesPorUd.get(decision.getIdPrograma()));
             } else for (Object motivo : decision.getMotivos()) {
+                // RN 7.1 (máximo de dos nuevas, una por bloque; d; e) la valida ReglaOptativasRn711 con
+                // la selección completa; el motivo por UD del motor la duplicaría con otro texto.
+                if (MOTIVOS_OPTATIVAS_REGLA_COMUN.contains(String.valueOf(motivo))) continue;
                 acumularMotivo(clavesPorMotivo, String.valueOf(motivo), clavesPorUd.get(decision.getIdPrograma()));
             }
         }
@@ -268,11 +281,68 @@ public class SimuladorCurricularV2ServiceImpl implements SimuladorCurricularV2Se
         claves.add(clave == null ? "Clave no disponible" : clave);
     }
 
+    private static final Set<String> MOTIVOS_OPTATIVAS_REGLA_COMUN = new LinkedHashSet<String>(java.util.Arrays.asList(
+            "OPTATIVA_LIMITE_SELECCION", "OPTATIVA_SEMESTRE_REFERENCIA_PRIMERO", "OPTATIVA_OTRO_SEMESTRE_SOLO_REGULAR"));
+
+    /** Título propio de cada motivo V2 que puede restringir una UD seleccionada. */
+    private static final Map<String, String> TITULOS_RESTRICCION = new LinkedHashMap<String, String>();
+    static {
+        TITULOS_RESTRICCION.put("REZAGO_SEVERO", "Solo regularización (RN 6.4)");
+        TITULOS_RESTRICCION.put("REZAGO_SEVERO_SOLO_REGULARIZACION", "Solo regularización (RN 6.4)");
+        TITULOS_RESTRICCION.put("BAJA_PARCIAL", "Pendiente por baja parcial");
+        TITULOS_RESTRICCION.put("LIMITE_INTENTOS", "Oportunidades agotadas");
+        TITULOS_RESTRICCION.put("LIMITE_MEJORA_PROMEDIO", "Límite de mejora de promedio");
+        TITULOS_RESTRICCION.put("SIN_CUPO", "Sin cupo");
+        TITULOS_RESTRICCION.put("SANCION_IMPEDIMENTO", "Impedimento vigente");
+        TITULOS_RESTRICCION.put("MEDIDA_ADMINISTRATIVA_VIGENTE", "Medida administrativa vigente");
+        TITULOS_RESTRICCION.put("EGRESO_INICIADO", "Egreso iniciado");
+        TITULOS_RESTRICCION.put("ESTUDIANTE_NO_ACTIVO", "Estatus no activo");
+        TITULOS_RESTRICCION.put("BAJA_TEMPORAL", "Baja temporal vigente");
+        TITULOS_RESTRICCION.put("BAJA_ADMINISTRATIVA_SEGUN_RESOLUCION", "Baja administrativa");
+        TITULOS_RESTRICCION.put("INACTIVIDAD", "Inactividad registrada");
+        TITULOS_RESTRICCION.put("AVANCE_CREDITOS_INSUFICIENTE", "Avance de créditos insuficiente");
+        TITULOS_RESTRICCION.put("REQUISITO_CURRICULAR_PENDIENTE", "Requisito curricular pendiente");
+        TITULOS_RESTRICCION.put("PRESELECCION_CONDICIONADA_INTERBLOQUE", "Seriación interbloque");
+        TITULOS_RESTRICCION.put("OPTATIVA_REQUERIDA_SIN_SUSTITUCION", "Optativa requerida (RN 7.1)");
+        TITULOS_RESTRICCION.put("PENDIENTE_NO_CURSADA", "Pendiente de una ruta previa");
+        TITULOS_RESTRICCION.put("RUTA_REGULARIZACION_NUNCA_INSCRITA", "Ruta de regularización");
+        TITULOS_RESTRICCION.put("NO_APLICA_RN_PE2024_2027", "Reglas no aplicables");
+    }
+
+    /** Texto propio de cada motivo V2 que puede restringir una UD seleccionada. */
+    private static final Map<String, String> DETALLES_RESTRICCION = new LinkedHashMap<String, String>();
+    static {
+        DETALLES_RESTRICCION.put("REZAGO_SEVERO", "Con 4 o más UD reprobadas solo puedes inscribir UD de regularización (RN 6.4); no procede {ud}.");
+        DETALLES_RESTRICCION.put("REZAGO_SEVERO_SOLO_REGULARIZACION", "Con 4 o más UD reprobadas solo puedes inscribir UD de regularización (RN 6.4); no procede {ud}.");
+        DETALLES_RESTRICCION.put("BAJA_PARCIAL", "La selección incluye {ud} con baja parcial pendiente de regularizar.");
+        DETALLES_RESTRICCION.put("LIMITE_INTENTOS", "Se agotaron las oportunidades de inscripción de {ud}.");
+        DETALLES_RESTRICCION.put("LIMITE_MEJORA_PROMEDIO", "Se alcanzó el límite de inscripciones para mejorar promedio en {ud}.");
+        DETALLES_RESTRICCION.put("SIN_CUPO", "No hay cupo disponible para {ud}.");
+        DETALLES_RESTRICCION.put("SANCION_IMPEDIMENTO", "Una sanción o impedimento vigente no permite inscribir {ud}.");
+        DETALLES_RESTRICCION.put("MEDIDA_ADMINISTRATIVA_VIGENTE", "Una medida administrativa vigente no permite inscribir {ud}.");
+        DETALLES_RESTRICCION.put("EGRESO_INICIADO", "El proceso de egreso ya inició; no procede inscribir {ud}.");
+        DETALLES_RESTRICCION.put("ESTUDIANTE_NO_ACTIVO", "El estatus actual no permite inscribir {ud}.");
+        DETALLES_RESTRICCION.put("BAJA_TEMPORAL", "La baja temporal vigente no permite inscribir {ud}.");
+        DETALLES_RESTRICCION.put("BAJA_ADMINISTRATIVA_SEGUN_RESOLUCION", "La baja administrativa registrada no permite inscribir {ud}.");
+        DETALLES_RESTRICCION.put("INACTIVIDAD", "La inactividad registrada debe atenderse antes de inscribir {ud}.");
+        DETALLES_RESTRICCION.put("AVANCE_CREDITOS_INSUFICIENTE", "Aún no se cubre el avance de créditos requerido para {ud}.");
+        DETALLES_RESTRICCION.put("REQUISITO_CURRICULAR_PENDIENTE", "Falta cubrir un requisito curricular para {ud}.");
+        DETALLES_RESTRICCION.put("PRESELECCION_CONDICIONADA_INTERBLOQUE", "La selección incluye {ud} que depende de la UD antecedente del bloque anterior (seriación interbloque).");
+        DETALLES_RESTRICCION.put("OPTATIVA_LIMITE_SELECCION", "Se rebasa el máximo de dos optativas nuevas por periodo, una por bloque (RN 7.1), con {ud}.");
+        DETALLES_RESTRICCION.put("OPTATIVA_SEMESTRE_REFERENCIA_PRIMERO", "Primero debes elegir las optativas disponibles de tu semestre de referencia (RN 7.1 d); no procede {ud}.");
+        DETALLES_RESTRICCION.put("OPTATIVA_OTRO_SEMESTRE_SOLO_REGULAR", "Las optativas de otros semestres solo proceden con situación regular o desde 5.º con 1 a 3 adeudos (RN 7.1 e); no procede {ud}.");
+        DETALLES_RESTRICCION.put("OPTATIVA_REQUERIDA_SIN_SUSTITUCION", "Una optativa requerida reprobada no puede sustituirse por otra (RN 7.1); no procede {ud}.");
+        DETALLES_RESTRICCION.put("PENDIENTE_NO_CURSADA", "La selección incluye {ud} pendiente de una ruta previa que debe atenderse primero.");
+        DETALLES_RESTRICCION.put("RUTA_REGULARIZACION_NUNCA_INSCRITA", "La selección incluye {ud} que corresponde a la ruta de regularización de UD nunca inscritas.");
+        DETALLES_RESTRICCION.put("NO_APLICA_RN_PE2024_2027", "Las reglas de PE2024/PE2027 no aplican a {ud}.");
+    }
+
     private String tituloRestriccion(String codigo) {
         if ("DATOS_INSUFICIENTES".equals(codigo)) return "Información curricular pendiente de validación";
         if (codigo != null && codigo.contains("SERIACION")) return "Prerequisito pendiente";
         if ("SIN_OFERTA".equals(codigo)) return "UD sin oferta en el periodo";
         if ("REPROBACION_ACUMULADA".equals(codigo)) return "UD pendiente de regularizar";
+        if (TITULOS_RESTRICCION.containsKey(codigo)) return TITULOS_RESTRICCION.get(codigo);
         return "Restricción curricular";
     }
 
@@ -289,7 +359,9 @@ public class SimuladorCurricularV2ServiceImpl implements SimuladorCurricularV2Se
         }
         if ("SIN_OFERTA".equals(codigo)) return "No hay oferta disponible para " + unidades + "." + identificacion;
         if ("REPROBACION_ACUMULADA".equals(codigo)) return "La selección incluye " + unidades + " que requiere regularización." + identificacion;
-        return "La selección incluye " + unidades + " con una restricción curricular que debe revisarse." + identificacion;
+        String especifico = DETALLES_RESTRICCION.get(codigo);
+        if (especifico != null) return especifico.replace("{ud}", unidades) + identificacion;
+        return "La selección incluye " + unidades + " con una restricción curricular (" + codigo + ")." + identificacion;
     }
 
     private String unirClaves(Set<String> claves) {

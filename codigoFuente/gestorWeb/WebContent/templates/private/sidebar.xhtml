@@ -567,12 +567,12 @@
 														</h:commandLink></li>
 												</sec:authorize>
 											</ui:fragment>
-											<li><h:commandLink
-													action="#{menuGestorBean.navegaExpedienteAlumoBuscar}"
+											<li><h:link
+													outcome="#{menuGestorBean.rutaMenuExpedienteAcademico}"
 													title="#{sistema.obtenerTexto('gw.gestionaprendizaje.expediente.titulo')}">
 													<i class="fa fa-solid fa-id-card"></i>
 													<span class="m-label">#{sistema.obtenerTexto('gw.gestionaprendizaje.expediente.titulo')}</span>
-												</h:commandLink></li>
+												</h:link></li>
 											<li><h:commandLink
 													action="#{menuGestorBean.navegaExpedienteGrupo}"
 													title="#{sistema.obtenerTexto('gw.sidebar.expedienteEstudiantesGrupo')}">
@@ -721,18 +721,18 @@
 													<i class="fa fa-solid fa-file-lines"></i>
 													<span class="m-label">#{sistema.obtenerTexto('gw.sidebar.constancias')}</span>
 												</h:commandLink></li>
-											<li><h:commandLink
-													action="#{menuGestorBean.navegaMallaCurricularAlumno}"
+											<li><h:link
+														outcome="#{menuGestorBean.rutaMenuMallaCurricular}"
 													title="Mapa curricular dinámico">
 													<i class="fa fa-sitemap"></i>
 													<span class="m-label">Mapa curricular dinámico</span>
-												</h:commandLink></li>
-											<li><h:commandLink
-													action="#{menuGestorBean.navegaTablaCurricularAsistida}"
+												</h:link></li>
+											<li><h:link
+														outcome="#{menuGestorBean.rutaMenuAsistenteCurricular}"
 													title="Asistente de inscripción y orientación educativa">
 													<i class="fa fa-table"></i>
 													<span class="m-label">Asistente de inscripción y orientación educativa</span>
-												</h:commandLink></li>
+												</h:link></li>
 										</ul>
 									</li>
 								</sec:authorize>

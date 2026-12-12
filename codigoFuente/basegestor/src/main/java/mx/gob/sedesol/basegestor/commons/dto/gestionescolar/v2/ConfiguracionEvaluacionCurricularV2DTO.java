@@ -10,6 +10,7 @@ public class ConfiguracionEvaluacionCurricularV2DTO implements Serializable {
     private String versionReglas;
     private Boolean evaluacionV2Habilitada;
     private Boolean modoSombra;
+    private Boolean trazabilidadSombraHabilitada;
     private String ctr01PeriodoInicio;
     private Integer ctr01SemestreObjetivo;
     private ParametrosCurricularesV2DTO parametrosCurriculares;
@@ -20,6 +21,8 @@ public class ConfiguracionEvaluacionCurricularV2DTO implements Serializable {
     public void setEvaluacionV2Habilitada(Boolean evaluacionV2Habilitada) { this.evaluacionV2Habilitada = evaluacionV2Habilitada; }
     public Boolean getModoSombra() { return modoSombra; }
     public void setModoSombra(Boolean modoSombra) { this.modoSombra = modoSombra; }
+    public Boolean getTrazabilidadSombraHabilitada() { return trazabilidadSombraHabilitada; }
+    public void setTrazabilidadSombraHabilitada(Boolean valor) { trazabilidadSombraHabilitada = valor; }
     public String getCtr01PeriodoInicio() { return ctr01PeriodoInicio; }
     public void setCtr01PeriodoInicio(String ctr01PeriodoInicio) { this.ctr01PeriodoInicio = ctr01PeriodoInicio; }
     public Integer getCtr01SemestreObjetivo() { return ctr01SemestreObjetivo; }

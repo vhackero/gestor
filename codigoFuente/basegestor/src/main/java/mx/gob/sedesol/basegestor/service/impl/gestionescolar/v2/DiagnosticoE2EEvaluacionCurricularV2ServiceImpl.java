@@ -28,6 +28,7 @@ public class DiagnosticoE2EEvaluacionCurricularV2ServiceImpl implements Diagnost
     @Autowired private ContextoEvaluacionCurricularV2Adapter adaptador;
     @Autowired private EvaluacionCurricularV2Service evaluador;
     @Autowired private TrazabilidadEvaluacionCurricularV2Service trazabilidad;
+    @Autowired(required = false) private VerificadorEsquemaTrazabilidadCurricularV2 verificadorEsquemaTrazabilidad;
 
     @Override
     @Transactional(readOnly = true)
@@ -47,11 +48,15 @@ public class DiagnosticoE2EEvaluacionCurricularV2ServiceImpl implements Diagnost
         ContextoEvaluacionCurricularV2DTO contexto = adaptador.construirDesdeAsistente(origen);
         contexto.setVersionReglas(cfg.getVersionReglas());
         ResultadoEvaluacionCurricularV2DTO resultado = evaluador.evaluarSombra(contexto);
-        Long idEvaluacion = trazabilidad.registrarSombra(contexto, resultado);
+        Long idEvaluacion = null;
+        if (Boolean.TRUE.equals(cfg.getTrazabilidadSombraHabilitada())
+                && (verificadorEsquemaTrazabilidad == null || verificadorEsquemaTrazabilidad.estaDisponible())) {
+            idEvaluacion = trazabilidad.registrarSombra(contexto, resultado);
+        }
         String despues = huellaOrigen(origen);
         DiagnosticoE2EEvaluacionCurricularV2DTO dto = new DiagnosticoE2EEvaluacionCurricularV2DTO();
         dto.setIdPersonaTecnico(contexto.getIdPersona()); dto.setIdEvaluacion(idEvaluacion);
-        dto.setHashContexto(trazabilidad.obtenerHashContexto(idEvaluacion)); dto.setUnidadesEvaluadas(Integer.valueOf(resultado.getDecisiones().size()));
+        dto.setHashContexto(idEvaluacion == null ? null : trazabilidad.obtenerHashContexto(idEvaluacion)); dto.setUnidadesEvaluadas(Integer.valueOf(resultado.getDecisiones().size()));
         dto.setReglasEvaluadas(Integer.valueOf(resultado.getReglasEvaluadas().size())); dto.setExcepcionesEvaluadas(Integer.valueOf(resultado.getExcepcionesEvaluadas().size()));
         dto.setAuditoriaReconstruida(Boolean.valueOf(idEvaluacion != null && dto.getHashContexto() != null));
         dto.setInmutabilidadVerificada(Boolean.valueOf(antes.equals(despues))); dto.setEvaluacionSombra(resultado);

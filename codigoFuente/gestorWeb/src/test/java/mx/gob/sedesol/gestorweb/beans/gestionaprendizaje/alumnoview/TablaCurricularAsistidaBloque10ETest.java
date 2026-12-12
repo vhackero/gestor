@@ -66,7 +66,7 @@ public class TablaCurricularAsistidaBloque10ETest {
         assertEquals(restricciones.get(0).getTextoVisible(),
                 "no fue posible confirmar los datos necesarios para evaluar esta UD (EBID).");
         assertEquals(restricciones.get(1).getTextoVisible(), "no tiene oferta disponible (EHA).");
-        assertEquals(restricciones.get(2).getTextoVisible(), "revisa su detalle en el mapa curricular (EMVC).");
+        assertEquals(restricciones.get(2).getTextoVisible(), "Existe un prerrequisito pendiente para la UD seleccionada (EMVC).");
     }
 
     @Test
@@ -82,7 +82,7 @@ public class TablaCurricularAsistidaBloque10ETest {
         restringido.setMotivos(Arrays.asList(motivo("SERIACION_DIRECTA",
                 "Existe un prerrequisito pendiente para la UD seleccionada. Clave: OB01.")));
         bean.setResultadoSimulacion(restringido);
-        assertEquals(bean.getEncabezadoResultadoSimulacion(), "Tu selección tiene restricciones que debes revisar.");
+        assertEquals(bean.getEncabezadoResultadoSimulacion(), "Tu selección tiene restricciones; se detallan a continuación.");
         assertEquals(bean.getClaseResultadoSimulacion(), "simulacion-error");
     }
 
@@ -99,7 +99,7 @@ public class TablaCurricularAsistidaBloque10ETest {
         assertEquals(restricciones.size(), 1);
         assertEquals(restricciones.get(0).getTitulo(), "Optativa repetida");
         assertEquals(restricciones.get(0).getTextoVisible(),
-                "no puedes inscribir la misma UD optativa más de una vez en este periodo (ABIC).");
+                "la misma UD optativa no puede inscribirse más de una vez en el periodo (ABIC).");
     }
 
     @Test

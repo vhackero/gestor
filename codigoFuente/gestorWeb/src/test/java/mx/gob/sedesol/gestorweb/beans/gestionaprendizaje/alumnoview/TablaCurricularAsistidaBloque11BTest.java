@@ -10,6 +10,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.Arrays;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 
 import org.mockito.Mockito;
@@ -45,7 +47,60 @@ public class TablaCurricularAsistidaBloque11BTest {
         assertEquals(bean.getConteoPendientesSinOfertaSimulador(), 1);
         assertTrue(bean.isMostrarAvisoPendientesSinOfertaSimulador());
         assertEquals(bean.getAvisoPendientesSinOfertaSimulador(),
-                "Tienes 1 UD pendiente sin oferta en 2027-1; puedes consultarlas en UD prioritarias.");
+                "Tienes 1 UD pendiente sin oferta en 2027-1; puedes consultarla en UD prioritarias.");
+    }
+
+    @Test
+    public void rutaRealDelSimuladorNoPresentaNiRecomiendaPrioritariasSinOferta() throws Exception {
+        TablaCurricularAsistidaBean bean = Mockito.mock(TablaCurricularAsistidaBean.class, Mockito.CALLS_REAL_METHODS);
+        AsistenteInscripcionContextoDTO contexto = new AsistenteInscripcionContextoDTO();
+        contexto.setPeriodoActivo("2027-1");
+        contexto.setInscripcionVigente(Boolean.FALSE);
+
+        UnidadDecisionInscripcionDTO ehaSinOferta = unidad(11L, "EHA", 3, false, "NO_ACREDITADA");
+        ehaSinOferta.setPrioritaria(Boolean.TRUE);
+        ehaSinOferta.setRecomendada(Boolean.TRUE);
+        UnidadDecisionInscripcionDTO emvcSinOferta = unidad(12L, "EMVC", 3, false, "NO_ACREDITADA");
+        emvcSinOferta.setPrioritaria(Boolean.TRUE);
+        emvcSinOferta.setRecomendada(Boolean.TRUE);
+        UnidadDecisionInscripcionDTO disponible = unidad(13L, "UD-OFERTADA", 5, true, "NO_INSCRITA");
+        disponible.setRecomendada(Boolean.TRUE);
+        contexto.setUnidades(Arrays.asList(ehaSinOferta, emvcSinOferta, disponible));
+        bean.setContexto(contexto);
+        inicializarModelo(bean);
+
+        Method construir = TablaCurricularAsistidaBean.class.getDeclaredMethod("construirSemestres");
+        construir.setAccessible(true);
+        construir.invoke(bean);
+
+        assertEquals(bean.getSemestres().size(), 1);
+        assertEquals(bean.getSemestres().get(0).getFilas().size(), 1);
+        assertEquals(bean.getSemestres().get(0).getFilas().get(0).getClave(), "UD-OFERTADA");
+        assertFalse(bean.getSemestres().get(0).getFilas().get(0).getClave().equals("EHA"));
+        assertFalse(bean.getSemestres().get(0).getFilas().get(0).getClave().equals("EMVC"));
+    }
+
+    @Test
+    public void proyeccionCalculaTotalesConLasFilasQueRealmenteMuestra() throws Exception {
+        TablaCurricularAsistidaBean bean = Mockito.mock(TablaCurricularAsistidaBean.class, Mockito.CALLS_REAL_METHODS);
+        TablaCurricularAsistidaBean.FilaAsistidaDTO visible = fila("Obligatoria", "UD-01", false);
+        visible.setUdId(Long.valueOf(1L));
+        visible.setCreditos(Integer.valueOf(8));
+        establecerSemestres(bean, Arrays.asList(visible));
+
+        mx.gob.sedesol.basegestor.commons.dto.gestionescolar.EscenarioCargaDTO escenario = escenario("MINIMO");
+        escenario.setUnidadesIds(Arrays.asList(Long.valueOf(1L), Long.valueOf(99L)));
+        escenario.setTotalMaterias(Integer.valueOf(2));
+        escenario.setTotalCreditos(Integer.valueOf(16));
+
+        assertEquals(bean.getTotalMateriasProyeccion(escenario), 1);
+        assertEquals(bean.getTotalCreditosProyeccion(escenario), 8);
+
+        AsistenteInscripcionContextoDTO contexto = new AsistenteInscripcionContextoDTO();
+        contexto.setEscenarios(Arrays.asList(escenario));
+        bean.setContexto(contexto);
+        assertEquals(bean.getNotaAlternativasProyeccion(),
+                "Solo hay 1 UD disponibles para esta alternativa; no se pueden formar alternativas distintas.");
     }
 
     @Test
@@ -171,5 +226,14 @@ public class TablaCurricularAsistidaBloque11BTest {
         Field campo = TablaCurricularAsistidaBean.class.getDeclaredField("vistaGestor");
         campo.setAccessible(true);
         campo.set(bean, Boolean.valueOf(vistaGestor));
+    }
+
+    private void inicializarModelo(TablaCurricularAsistidaBean bean) throws Exception {
+        Field decisiones = TablaCurricularAsistidaBean.class.getDeclaredField("decisionesV2PorPrograma");
+        decisiones.setAccessible(true);
+        decisiones.set(bean, new HashMap<Long, Object>());
+        Field semestres = TablaCurricularAsistidaBean.class.getDeclaredField("semestres");
+        semestres.setAccessible(true);
+        semestres.set(bean, new ArrayList<TablaCurricularAsistidaBean.SemestreAsistidoDTO>());
     }
 }

@@ -1006,6 +1006,8 @@
 	</ui:define>
 
 	<ui:define name="content">
+		<!-- build: #{mallaCurricularAlumnoBean.dataBuild} -->
+		<span style="display:none" data-build="#{mallaCurricularAlumnoBean.dataBuild}"></span>
 		<h:form>
 			<h:inputHidden id="ctxClave" value="#{mallaCurricularAlumnoBean.asistenteClaveSeleccionada}" />
 			<h:inputHidden id="ctxNombre" value="#{mallaCurricularAlumnoBean.asistenteNombreSeleccionado}" />
@@ -1015,9 +1017,9 @@
 			<h1 class="malla-page-title">#{mallaCurricularAlumnoBean.tituloVistaMalla}</h1>
 			<ui:fragment rendered="#{mallaCurricularAlumnoBean.vistaGestor}">
 				<div class="hub-return-actions">
-					<p:commandButton value="Volver a situación del estudiante"
-						action="#{expedienteAlumnoBean.navegaHubTrayectoriaEstudiante}"
-						ajax="false" styleClass="btn btn-default hub-return-button" />
+					<p:button value="Volver a situación del estudiante"
+						outcome="/views/private/gestionAprendizaje/HubTrayectoriaEstudiante.xhtml"
+						styleClass="btn btn-default hub-return-button" />
 				</div>
 			</ui:fragment>
 			<div class="malla-context-copy">#{mallaCurricularAlumnoBean.subtituloContextual}</div>
@@ -1030,6 +1032,9 @@
 				<span class="malla-context-chip-soft" data-pii="nombre">Estudiante: #{mallaCurricularAlumnoBean.nombrePersonaObjetivo}</span>
 				<span class="malla-context-chip-soft" data-pii="matricula">Matrícula: #{mallaCurricularAlumnoBean.matriculaPersonaObjetivo}</span>
 			</div>
+			<ui:fragment rendered="#{not empty mallaCurricularAlumnoBean.avisoRn64Mapa}">
+				<div class="malla-aviso-rn64" role="alert" style="margin:8px 0; padding:10px 14px; border-left:4px solid #B71C1C; background:#FDECEA; color:#5F2120;">#{mallaCurricularAlumnoBean.avisoRn64Mapa}</div>
+			</ui:fragment>
 			<p:panel header="Mapa curricular dinámico: #{mallaCurricularAlumnoBean.planNombre}">
 				<div class="malla-context-scroll">
 				<div class="malla-context-grid">
@@ -1141,6 +1146,9 @@
 					data-v2-semestre-referencia="#{mallaCurricularAlumnoBean.v2SemestreReferencia}"
 					data-v2-avisos="#{mallaCurricularAlumnoBean.v2Avisos}"
 					data-v2-supuestos-g1-g2="#{mallaCurricularAlumnoBean.v2SupuestosG1G2}">
+					<ui:fragment rendered="#{not empty mallaCurricularAlumnoBean.textoSemestreReferenciaV2}">
+						<div class="malla-referencia-v2">#{mallaCurricularAlumnoBean.textoSemestreReferenciaV2}</div>
+					</ui:fragment>
 					<ui:repeat value="#{mallaCurricularAlumnoBean.nodos}" var="nodo">
 						<div id="#{nodo.id}"
 							class="malla-elemento #{nodo.tipoCss} #{nodo.tipoProgramaCss} #{nodo.enCursoCss} #{nodo.bloqueadaCss}"

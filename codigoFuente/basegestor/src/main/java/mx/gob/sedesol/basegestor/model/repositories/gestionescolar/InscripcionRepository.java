@@ -109,7 +109,7 @@ public class InscripcionRepository implements IinscripcionRepository {
 				+ "AND pi.nombre_periodo IS NOT NULL GROUP BY pi.nombre_periodo "
 				+ "UNION ALL "
 				// La inscripción vigente puede existir antes de que haya grupo o participación.
-				+ "SELECT pi.nombre_periodo AS periodo_v2, 1, 0, 0, 0, 0, NULL "
+				+ "SELECT pi.nombre_periodo AS periodo_v2, 1, 0, 0, 0, 0, CAST(NULL AS SIGNED) "
 				+ "FROM tbl_inscripciones ti "
 				+ "INNER JOIN tbl_procesos_inscripcion tpi ON tpi.proceso_inscripcion_id = ti.id_proceso_inscripcion "
 				+ "INNER JOIN tbl_periodos_inscripcion pi ON tpi.fecha_inicio BETWEEN pi.fecha_inicio AND pi.fecha_finalizacion "
@@ -137,6 +137,31 @@ public class InscripcionRepository implements IinscripcionRepository {
 	 * El grano es estudiante + UD (id_programa) + periodo; no se une con
 	 * evaluaciones parciales, por lo que no multiplica intentos por evaluación.
 	 */
+	/**
+	 * RN 6.1.5: impedimentos de avance activos de la persona o del plan, con la
+	 * misma vigencia que la evidencia de Inscripción. Solo lectura.
+	 */
+	@Override
+	@SuppressWarnings("unchecked")
+	public List<String> obtenerImpedimentosAvanceV2(Long idPersona, Long idPlan) {
+		if (idPersona == null || idPlan == null) return null;
+		try {
+			List<Object[]> filas = entityManager.createNativeQuery(
+					"SELECT causa, CASE WHEN causa IN ('GRUPO_NO_ABIERTO','GRUPO_CANCELADO') THEN 'VIGENTE' "
+					+ "WHEN fecha_inicio IS NULL OR (fecha_fin IS NULL AND NULLIF(TRIM(condicion_fin),'') IS NULL) THEN 'POR_CONFIRMAR' "
+					+ "WHEN fecha_inicio<=CURDATE() AND (fecha_fin IS NULL OR CURDATE()<=fecha_fin) THEN 'VIGENTE' "
+					+ "ELSE 'FUERA_DE_VIGENCIA' END AS vigencia, referencia "
+					+ "FROM rel_impedimento_avance_inscripcion WHERE id_plan=:plan AND activo=1 "
+					+ "AND (id_persona IS NULL OR id_persona=:persona) ORDER BY id")
+					.setParameter("plan", idPlan).setParameter("persona", idPersona).getResultList();
+			List<String> resultado = new ArrayList<String>();
+			for (Object[] fila : filas) resultado.add(fila[0] + "|" + fila[1] + "|" + (fila[2] == null ? "" : fila[2]));
+			return resultado;
+		} catch (RuntimeException e) {
+			return null;
+		}
+	}
+
 	@SuppressWarnings("unchecked")
 	@Override
 	public List<IntentoAcreditacionUnidadV2DTO> obtenerIntentosCurricularesV2(Long idPersona, Long idPlan) {
@@ -510,11 +535,19 @@ public class InscripcionRepository implements IinscripcionRepository {
         guardarValorDefaultRegla("OMISION_REINSCRIPCION", "MENSAJE", c.getMensaje().trim());
     }
 
-    @Override
+	@Override
+	@SuppressWarnings("unchecked")
+	public List<String> obtenerPeriodosAcademicosVigentes(Date fechaActual) {
+		if (fechaActual == null) return new ArrayList<String>();
+		return entityManager.createNativeQuery("SELECT nombre_periodo FROM tbl_periodos_inscripcion "
+				+ "WHERE :fecha BETWEEN fecha_inicio AND fecha_finalizacion "
+				+ "AND nombre_periodo REGEXP '^[0-9]{4}-[12]$' ORDER BY nombre_periodo")
+				.setParameter("fecha", fechaActual).getResultList();
+	}
+
+	@Override
     public List<String> obtenerPeriodosSinReinscripcion(Long idPersona, Long idPlan, Date fechaActual) {
-        List<?> actuales = entityManager.createNativeQuery("SELECT nombre_periodo FROM tbl_periodos_inscripcion "
-                + "WHERE :fecha BETWEEN fecha_inicio AND fecha_finalizacion AND nombre_periodo REGEXP '^[0-9]{4}-[12]$'")
-                .setParameter("fecha", fechaActual).getResultList();
+		List<String> actuales = obtenerPeriodosAcademicosVigentes(fechaActual);
         if (actuales.size() != 1) throw new IllegalStateException(textosInscripcion.obtenerTexto("gw.inscripcion.mensaje.debe.existir.un.unico.periodo.academico.vigente.para"));
         String actual = (String) actuales.get(0);
         String periodoEvento = "SUBSTRING_INDEX(e.cve_evento_cap,'-',-2)";
@@ -557,7 +590,10 @@ public class InscripcionRepository implements IinscripcionRepository {
 	public List<InscripcionPersonaDTO> obtenerInscripcionPorPersona(String idPersona) {
 
 		StringBuilder sql = new StringBuilder();
-		sql.append("SELECT tp.id_persona, ");
+		// La consulta resuelve el plan de la persona, no una UD del plan. Unir la
+		// ficha descriptiva multiplicaba el resultado por cada programa y dejaba
+		// que el servicio eligiera una fila arbitraria para las vistas curriculares.
+		sql.append("SELECT DISTINCT tp.id_persona, ");
 		sql.append("       tp.sso_idUsuario, ");
 		sql.append("       tp.sso_nombre, ");
 		sql.append("       tp.sso_apellidoPaterno, ");
@@ -565,13 +601,15 @@ public class InscripcionRepository implements IinscripcionRepository {
 		sql.append("       rpc.sso_correoElectronico, ");
 		sql.append("       tpa.id_plan, ");
 		sql.append("       tpl.nombre, ");
-		sql.append("       tfd.nombre_tentativo, ");
+		// Hibernate no puede descubrir el tipo JDBC de un NULL literal en esta
+		// proyeccion nativa. El campo programa se conserva por compatibilidad,
+		// pero ya no depende de una ficha que multiplicaria el plan de la persona.
+		sql.append("       CAST(NULL AS CHAR) AS programa, ");
 		sql.append("       tpa.id_convocatoria ");
 		sql.append("FROM tbl_persona tp ");
 		sql.append("INNER JOIN rel_persona_correo rpc ON rpc.id_persona = tp.id_persona ");
 		sql.append("INNER JOIN tbl_persona_aspirante tpa ON tpa.id_persona = rpc.id_persona ");
 		sql.append("INNER JOIN tbl_planes tpl ON tpl.id_plan = tpa.id_plan ");
-		sql.append("INNER JOIN tbl_ficha_descriptiva_programa tfd ON tfd.id_plan = tpl.id_plan ");
 		sql.append("INNER JOIN tbl_convocatoria tc ON tc.convocatoria_id = tpa.id_convocatoria ");
 		sql.append("WHERE tp.id_persona = :idPersona ");
 		sql.append("  AND tc.activo = 1");

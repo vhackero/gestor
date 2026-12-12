@@ -67,6 +67,9 @@ public interface InscripcionService {
 
 	List<IntentoAcreditacionUnidadV2DTO> obtenerIntentosCurricularesV2(Long idPersona, Long idPlan);
 
+	/** RN 6.1.5: impedimentos de avance activos (CAUSA|VIGENCIA|referencia); null si no se pudo consultar. */
+	default List<String> obtenerImpedimentosAvanceV2(Long idPersona, Long idPlan) { return null; }
+
 	Optional<LimitesCargaAcademicaDTO> obtenerLimitesCargaAcademicaPorPlan(Long idPlan);
 
 	List<InscripcionMateriasCursadasDTO> consultarMateriasCursadas(String id_plan);
@@ -110,7 +113,8 @@ public interface InscripcionService {
 	boolean personaActivaParaInscripcion(Long idPersona);
     ConfiguracionOmisionReinscripcionDTO obtenerConfiguracionOmisionReinscripcion();
     void guardarConfiguracionOmisionReinscripcion(ConfiguracionOmisionReinscripcionDTO configuracion, Long idUsuario);
-    List<String> obtenerPeriodosSinReinscripcion(Long idPersona, Long idPlan, Date fechaActual);
+	List<String> obtenerPeriodosSinReinscripcion(Long idPersona, Long idPlan, Date fechaActual);
+	List<String> obtenerPeriodosAcademicosVigentes(Date fechaActual);
 
 	/** Incluye cualquier materia del proceso, incluso electivas de otro plan. */
 	Boolean existeInscripcionEnProceso(Long idPersona, Long idProcesoInscripcion);

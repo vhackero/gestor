@@ -44,8 +44,8 @@ public class VistaGestorBloque11DBisTest {
                 "Concluir satisfactoriamente su carga del periodo activo asegura el cumplimiento en tiempo y forma de los créditos acumulados de su Programa educativo.");
         assertEquals(bean.getSubtituloProyeccion(),
                 "Esta vista funciona para comparar las propuestas de carga académica que tiene el estudiante de acuerdo con su trayectoria.");
-        assertEquals(bean.getNotaComunProyeccion(),
-                "En todas las propuestas, si el estudiante tiene 4 o más UD reprobadas vigentes, su carga se limitará a regularización. Cuando se mencione recuperar, corresponde a una UD pendiente por baja autorizada y no a una reprobación.");
+        // Barrido (e): sin RN 6.4 no se muestra la nota hipotética de 4 o más reprobadas.
+        org.testng.Assert.assertNull(bean.getNotaComunProyeccion());
         assertEquals(invocarResumenDiagnostico(bean),
                 "El estudiante conserva una situación académica regular sin unidades didácticas pendientes. El objetivo es orientar la selección de la carga del siguiente periodo para dar continuidad a su trayectoria académica.");
     }
@@ -90,8 +90,9 @@ public class VistaGestorBloque11DBisTest {
         }
         assertEquals(bean.getMensajePanelContextual(),
                 "Se consulta el detalle contextual de cada unidad didáctica para identificar su situación académica, la recomendación asociada y su impacto en la trayectoria del estudiante.");
+        // Barrido de redacción: sin el texto genérico "Revisar a detalle…" cuando se conoce la causa.
         assertTrue(invocarDetalle(bean, "construirRecomendacionDetalle", conAntecedente)
-                .startsWith("Revisar a detalle"));
+                .startsWith("Puede inscribirse cuando tenga oferta"));
     }
 
     @Test
@@ -115,9 +116,9 @@ public class VistaGestorBloque11DBisTest {
 
         nodos.put(551, nodo("Aprobada"));
         assertTrue(invocarDetalle(bean, "construirRecomendacionDetalle", porCursar, actual)
-                .startsWith("Continúa revisando a detalle"));
+                .startsWith("Podrás inscribirla cuando tenga oferta"));
         assertTrue(invocarDetalle(bean, "construirRecomendacionDetalle", porCursar, sinAntecedente)
-                .startsWith("Continúa revisando a detalle"));
+                .startsWith("Podrás inscribirla cuando tenga oferta"));
     }
 
     @Test

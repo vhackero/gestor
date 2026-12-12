@@ -61,6 +61,9 @@ public interface IinscripcionRepository {
 	/** Historial canónico por participación/UD/periodo; no infiere NP ni baja sin evidencia. */
 	List<IntentoAcreditacionUnidadV2DTO> obtenerIntentosCurricularesV2(Long idPersona, Long idPlan);
 
+	/** RN 6.1.5: impedimentos de avance activos (CAUSA|VIGENCIA|referencia); null si no se pudo consultar. */
+	default List<String> obtenerImpedimentosAvanceV2(Long idPersona, Long idPlan) { return null; }
+
 	Optional<LimitesCargaAcademicaDTO> obtenerLimitesCargaAcademicaPorPlan(Long idPlan);
 
 	List<InscripcionMateriasCursadasDTO> consultarMateriasCursadas(String id_persona);
@@ -113,6 +116,9 @@ public interface IinscripcionRepository {
     ConfiguracionOmisionReinscripcionDTO obtenerConfiguracionOmisionReinscripcion();
     void guardarConfiguracionOmisionReinscripcion(ConfiguracionOmisionReinscripcionDTO configuracion, Long idUsuario);
     List<String> obtenerPeriodosSinReinscripcion(Long idPersona, Long idPlan, Date fechaActual);
+
+    /** Periodos académicos activos: se consulta antes de evaluar omisiones en modo lectura. */
+    List<String> obtenerPeriodosAcademicosVigentes(Date fechaActual);
 
 	/** Incluye cualquier materia del proceso, incluso electivas de otro plan. */
 	Boolean existeInscripcionEnProceso(Long idPersona, Long idProcesoInscripcion);

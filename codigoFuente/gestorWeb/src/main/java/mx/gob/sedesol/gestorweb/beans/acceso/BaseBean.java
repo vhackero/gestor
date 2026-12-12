@@ -4,6 +4,9 @@
 package mx.gob.sedesol.gestorweb.beans.acceso;
 
 import java.io.Serializable;
+import java.io.InputStream;
+import java.util.jar.Attributes;
+import java.util.jar.Manifest;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
@@ -61,6 +64,30 @@ public abstract class BaseBean implements Serializable {
 	 *
 	 */
 	private static final long serialVersionUID = -5530415700940770667L;
+
+	/** Metadato no visible del WAR para comprobar el despliegue de vistas curriculares. */
+	public String getDataBuild() {
+		String commit = null;
+		String fecha = null;
+		// El classloader puede devolver primero el MANIFEST de una libreria del
+		// contenedor. El recurso del ServletContext identifica el WAR propio.
+		try (InputStream entrada = getServletContext().getResourceAsStream("/META-INF/MANIFEST.MF")) {
+			if (entrada != null) {
+				Attributes atributos = new Manifest(entrada).getMainAttributes();
+				commit = atributos.getValue("Implementation-Version");
+				fecha = atributos.getValue("Implementation-Title");
+			}
+		} catch (Exception ex) {
+			// El fallback permite ejecutar pruebas fuera de un WAR.
+		}
+		if (commit == null || commit.trim().isEmpty()) {
+			commit = System.getProperty("gestor.build.commit", "sin-identificar");
+		}
+		if (fecha == null || fecha.trim().isEmpty()) {
+			fecha = System.getProperty("gestor.build.date", "sin-fecha");
+		}
+		return commit + "-" + fecha;
+	}
 
 	public UsuarioSessionDTO getUsuarioEnSession() {
 		return (UsuarioSessionDTO) getSession().getAttribute(ConstantesGestorWeb.PARAM_USUARIO_SESSION);

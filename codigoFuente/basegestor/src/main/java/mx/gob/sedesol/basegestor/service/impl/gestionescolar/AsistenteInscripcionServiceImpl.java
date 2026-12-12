@@ -15,10 +15,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import org.apache.log4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.apache.commons.lang3.SerializationUtils;
+import org.apache.commons.lang3.StringUtils;
 
 import mx.gob.sedesol.basegestor.commons.constantes.ConstantesGestor;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.AsistenteInscripcionContextoDTO;
@@ -51,6 +53,7 @@ import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.CausaPendienteUni
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.CodigoMotivoCurricularV2;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.ContextoEvaluacionCurricularV2DTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.DecisionUnidadCurricularV2DTO;
+import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.EvaluacionCargaAcademicaV2DTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.EstadoUnidadCurricularV2;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.UnidadEvaluacionCurricularV2DTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.ResultadoEvaluacionCurricularV2DTO;
@@ -68,6 +71,7 @@ import mx.gob.sedesol.basegestor.service.gestionescolar.v2.ConfiguracionEvaluaci
 import mx.gob.sedesol.basegestor.service.gestionescolar.v2.ContextoEvaluacionCurricularV2Adapter;
 import mx.gob.sedesol.basegestor.service.gestionescolar.v2.EvaluacionCurricularV2Service;
 import mx.gob.sedesol.basegestor.service.gestionescolar.v2.TrazabilidadEvaluacionCurricularV2Service;
+import mx.gob.sedesol.basegestor.service.impl.gestionescolar.v2.VerificadorEsquemaTrazabilidadCurricularV2;
 import mx.gob.sedesol.basegestor.service.inscripcion.InscripcionPreviaMateriasService;
 import mx.gob.sedesol.basegestor.service.planesyprogramas.FichaDescProgramaService;
 import mx.gob.sedesol.basegestor.service.planesyprogramas.MallaCurricularService;
@@ -75,6 +79,8 @@ import mx.gob.sedesol.basegestor.service.planesyprogramas.MallaCurricularService
 @Service("asistenteInscripcionServiceImpl")
 @Transactional(readOnly = true)
 public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionService {
+
+    private static final Logger LOGGER_TRAZABILIDAD = Logger.getLogger(AsistenteInscripcionServiceImpl.class);
 
     private static final double PROMEDIO_MINIMO_MAESTRIA = 8.0D;
     private static final double PROMEDIO_MINIMO_BECA = 8.5D;
@@ -111,6 +117,9 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
     @Autowired
     private TrazabilidadEvaluacionCurricularV2Service trazabilidadEvaluacionCurricularV2Service;
 
+    @Autowired(required = false)
+    private VerificadorEsquemaTrazabilidadCurricularV2 verificadorEsquemaTrazabilidadCurricularV2;
+
     @Override
     public AsistenteInscripcionContextoDTO obtenerContextoAsistido(Long idPersona) throws InscripcionException {
         InscripcionContextoDTO contextoBase = inscripcionFacade.obtenerContextoInscripcionConsulta(idPersona);
@@ -136,6 +145,8 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
         dto.setPeriodosTrayectoriaV2(inscripcionService.obtenerPeriodosTrayectoriaV2(idPersona,
                 contextoBase.getInscripcionPersona().getIdPlan()));
         dto.setHistorialIntentosV2(inscripcionService.obtenerIntentosCurricularesV2(idPersona,
+                contextoBase.getInscripcionPersona().getIdPlan()));
+        dto.setImpedimentosAvanceV2(inscripcionService.obtenerImpedimentosAvanceV2(idPersona,
                 contextoBase.getInscripcionPersona().getIdPlan()));
         dto.setPromedioPronosticado(calcularPromedioPronosticado(contextoBase));
         mapearPendientesYReglas(dto, contextoBase);
@@ -399,13 +410,36 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
                 .construirDesdeAsistente(contextoVigente);
         contextoSombra.setVersionReglas(configuracion.getVersionReglas());
         resultado = evaluacionCurricularV2Service.evaluarSombra(contextoSombra);
-        try {
-            trazabilidadEvaluacionCurricularV2Service.registrarSombra(contextoSombra, resultado);
-        } catch (RuntimeException ex) {
-            // RN-9.5 en modo sombra jamás interrumpe el flujo vigente de inscripción/asistente.
-            resultado.getMensajes().add("No fue posible registrar la trazabilidad de la evaluación; la información vigente permanece sin cambios.");
+        if (Boolean.TRUE.equals(configuracion.getTrazabilidadSombraHabilitada())
+                && (verificadorEsquemaTrazabilidadCurricularV2 == null
+                        || verificadorEsquemaTrazabilidadCurricularV2.estaDisponible())) {
+            try {
+                trazabilidadEvaluacionCurricularV2Service.registrarSombra(contextoSombra, resultado);
+            } catch (RuntimeException ex) {
+                // RN-9.5 en modo sombra jamás interrumpe el flujo vigente de inscripción/asistente.
+                // Sin mensaje de la excepción: puede incluir valores del registro.
+                LOGGER_TRAZABILIDAD.warn("[MOTOR_CURRICULAR_V2] No se registró la trazabilidad RN 9.5 ("
+                        + descripcionFallaTrazabilidad(ex) + "); la consulta continúa sin persistencia.");
+                resultado.getMensajes().add("No fue posible registrar la trazabilidad de la evaluación; la información vigente permanece sin cambios.");
+            }
         }
         return resultado;
+    }
+
+    /** Tipo de falla y código SQL, si existe; nunca valores ni identificadores. */
+    static String descripcionFallaTrazabilidad(Throwable falla) {
+        Throwable raiz = falla;
+        Integer codigoSql = null;
+        for (Throwable actual = falla; actual != null; actual = actual.getCause()) {
+            raiz = actual;
+            if (actual instanceof java.sql.SQLException) {
+                codigoSql = Integer.valueOf(((java.sql.SQLException) actual).getErrorCode());
+            }
+            if (actual.getCause() == actual) {
+                break;
+            }
+        }
+        return raiz.getClass().getSimpleName() + (codigoSql == null ? "" : ", código SQL " + codigoSql);
     }
 
     private void mapearResumenPeriodo(AsistenteInscripcionContextoDTO dto, InscripcionContextoDTO contextoBase) {
@@ -432,7 +466,11 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
             dto.setCreditosTotalesPlan(creditosPlan.getTotalCreditos().intValue());
         }
 
-        dto.setCreditosAcumulados(calcularCreditosAcumulados(estado));
+        dto.setCreditosAcumulados(calcularCreditosAcumulados(estado, obtenerOptativasRequeridas()));
+        if (dto.getCreditosTotalesPlan() != null && dto.getCreditosTotalesPlan().intValue() > 0) {
+            dto.setPorcentajeCreditosCompletados(Double.valueOf(
+                    (dto.getCreditosAcumulados().doubleValue() * 100D) / dto.getCreditosTotalesPlan().doubleValue()));
+        }
         dto.setPeriodoActivo(obtenerPeriodoActivo(contextoBase));
         Integer anioObligatorioPendiente = obtenerAnioObligatorioPendienteMasAntiguo(estado);
         dto.setAnioObligatorioPendiente(anioObligatorioPendiente);
@@ -464,13 +502,6 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
             dto.getReglasActivas().add("Restricción por " + obtenerUmbralRecuperacionAsistente(contextoBase) + " o más UD reprobadas");
             dto.getPendientesCriticos().add("Acumulas " + valor(dto.getTotalReprobadasAcumuladas())
                     + " UD reprobadas; no deben habilitarse UD obligatorias nuevas mientras persista esa condición.");
-        }
-
-        if (Boolean.FALSE.equals(dto.getCierreAnualCumplido()) && dto.getAnioObligatorioPendiente() != null) {
-            dto.getReglasActivas().add("Cierre anual pendiente");
-            dto.getPendientesCriticos().add("Mantienes UD obligatorias pendientes del año "
-                    + dto.getAnioObligatorioPendiente()
-                    + "; no debes avanzar a UD obligatorias de años posteriores hasta cerrar ese año.");
         }
 
         if (Boolean.TRUE.equals(dto.getReglaCargaFijaNuevoIngreso())) {
@@ -558,6 +589,328 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
         // plan y el estado del expediente, no por banderas de cada pantalla.
         resolverEstadosSeriacion(universoMapa);
         dto.setUnidadesMapaPlan(universoMapa);
+        aplicarPreseleccionPeriodoInscripcion(dto, unidades, ubicacionesPlan);
+    }
+
+    /**
+     * RN 20261208, 4.2 d. La propuesta inicial se calcula una sola vez en el
+     * contexto del periodo de inscripción; durante cursamiento no se toca.
+     */
+    /**
+     * Orquesta la propuesta inicial del periodo operativo. Se expone para que
+     * los consumidores y pruebas validen el orden completo, sin reproducir
+     * pasos privados de la preselección.
+     */
+    public void aplicarPreseleccionPeriodoInscripcion(AsistenteInscripcionContextoDTO contexto,
+            List<UnidadDecisionInscripcionDTO> unidades, Map<Long, UbicacionCurricular> ubicacionesPlan) {
+        if (contexto == null || unidades == null
+                || !"INSCRIPCION_REINSCRIPCION_OPERATIVA".equals(contexto.getEstadoOperativoSimulador())) {
+            return;
+        }
+        int referenciaRn69 = calcularSemestreReferenciaRn69(contexto, ubicacionesPlan);
+        contexto.setSemestreReferenciaRn69(Integer.valueOf(referenciaRn69));
+        String criterio = "REFERENCIA_6_9";
+        contexto.setCriterioSemestreAInscribir(criterio);
+        int semestreAInscribir = referenciaRn69;
+        contexto.setSemestreAInscribir(Integer.valueOf(semestreAInscribir));
+        contexto.getReglasActivas().add("RN-4.2 d: semestre de referencia=" + semestreAInscribir
+                + " (criterio=" + criterio + ")");
+
+        for (UnidadDecisionInscripcionDTO unidad : unidades) {
+            if (unidad == null) continue;
+            unidad.setPreseleccionada(Boolean.FALSE);
+            unidad.setOrdenPreseleccion(null);
+            unidad.setDesmarcable(Boolean.TRUE);
+        }
+        habilitarRutasRegularizacionRn64(unidades, contexto, referenciaRn69);
+        int limite = contexto.getCargaMaxima() == null ? Integer.MAX_VALUE : contexto.getCargaMaxima().intValue();
+        int orden = preseleccionarReprobadasOfertadas(unidades, limite, 1,
+                contexto.getIntentosReprobadosPorUd());
+        orden = preseleccionarObligatoriasPendientesPorBajaAutorizada(unidades, contexto, limite, orden);
+        orden = preseleccionarObligatoriasAnterioresNuncaInscritas(unidades, referenciaRn69, limite, orden);
+        // RN-6.4 a conserva las optativas requeridas con baja autorizada en la
+        // ruta de regularizacion. Fuera de 6.4 se mantienen después de las
+        // obligatorias del semestre de referencia.
+        if (Boolean.TRUE.equals(contexto.getRestriccionCuatroOMasReprobadas())) {
+            orden = preseleccionarOptativasRequeridasPendientesPorBajaAutorizada(unidades, contexto, limite, orden);
+        } else {
+            orden = preseleccionarObligatoriasDelSemestre(unidades, semestreAInscribir, limite, orden);
+            orden = preseleccionarOptativasRequeridasPendientesPorBajaAutorizada(unidades, contexto, limite, orden);
+        }
+        normalizarPreseleccionPorClave(unidades);
+    }
+
+    /** RN-6.4 a/c: baja autorizada y obligatoria anterior no son avance nuevo. */
+    private void habilitarRutasRegularizacionRn64(List<UnidadDecisionInscripcionDTO> unidades,
+            AsistenteInscripcionContextoDTO contexto, int semestreReferencia) {
+        if (!Boolean.TRUE.equals(contexto.getRestriccionCuatroOMasReprobadas()) || unidades == null) return;
+        for (UnidadDecisionInscripcionDTO unidad : unidades) {
+            if (unidad == null) continue;
+            boolean anteriorNuncaInscrita = InscripcionUtils.esMateriaObligatoria(unidad.getTipoUd())
+                    && esNuncaInscrita(unidad) && unidad.getSemestre() != null
+                    && unidad.getSemestre().intValue() < semestreReferencia;
+            boolean bajaAutorizada = esUnidadPendientePorBajaAutorizada(unidad, contexto)
+                    && (InscripcionUtils.esMateriaObligatoria(unidad.getTipoUd())
+                            || (InscripcionUtils.esMateriaOptativa(unidad.getTipoUd())
+                                    && contexto.getPendientesPlan() != null
+                                    && valor(contexto.getPendientesPlan().getOptativasFaltantes()) > 0));
+            if (!anteriorNuncaInscrita && !bajaAutorizada) continue;
+            unidad.setBloqueada(Boolean.FALSE);
+            unidad.setSeleccionable(Boolean.TRUE);
+            if ("BLOQUEADA".equalsIgnoreCase(unidad.getEstatusPeriodo())) unidad.setEstatusPeriodo("RECOMENDADA");
+        }
+    }
+
+    private int calcularSemestreReferenciaRn69(AsistenteInscripcionContextoDTO contexto,
+            Map<Long, UbicacionCurricular> ubicacionesPlan) {
+        // RN-6.9 se resuelve exclusivamente con el adaptador común: historial
+        // de obligatorias ubicadas en el mapa, no con periodos transcurridos.
+        mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.ContextoEvaluacionCurricularV2DTO evaluacion =
+                new mx.gob.sedesol.basegestor.service.impl.gestionescolar.v2.ContextoEvaluacionCurricularV2AdapterImpl()
+                        .construirDesdeAsistente(contexto);
+        mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.SemestreReferenciaV2DTO referencia =
+                evaluacion.getDetalleSemestreReferencia();
+        return referencia.getValor() == null ? 1 : referencia.getValor().intValue();
+    }
+
+
+    /**
+     * RN-6.3 b. El repositorio entrega sólo reprobaciones con adeudo: acta
+     * cerrada, calificación menor a la aprobatoria y sin baja autorizada. La
+     * inscripción en curso no aparece en ese conteo.
+     */
+    private int preseleccionarReprobadasOfertadas(List<UnidadDecisionInscripcionDTO> unidades, int limite, int orden,
+            final Map<Long, Long> reprobacionesConAdeudoPorUd) {
+        List<UnidadDecisionInscripcionDTO> candidatas = new ArrayList<UnidadDecisionInscripcionDTO>();
+        for (UnidadDecisionInscripcionDTO unidad : unidades) {
+            if (esReprobadaConAdeudoOfertada(unidad) && esElegibleParaPreseleccion(unidad)) candidatas.add(unidad);
+        }
+        Collections.sort(candidatas, new Comparator<UnidadDecisionInscripcionDTO>() {
+            @Override public int compare(UnidadDecisionInscripcionDTO izquierda, UnidadDecisionInscripcionDTO derecha) {
+                long intentosIzquierda = reprobacionesConAdeudoPorUd == null || izquierda.getUdId() == null
+                        || reprobacionesConAdeudoPorUd.get(izquierda.getUdId()) == null ? 0L
+                                : reprobacionesConAdeudoPorUd.get(izquierda.getUdId()).longValue();
+                long intentosDerecha = reprobacionesConAdeudoPorUd == null || derecha.getUdId() == null
+                        || reprobacionesConAdeudoPorUd.get(derecha.getUdId()) == null ? 0L
+                                : reprobacionesConAdeudoPorUd.get(derecha.getUdId()).longValue();
+                if (intentosIzquierda != intentosDerecha) {
+                    return intentosIzquierda > intentosDerecha ? -1 : 1;
+                }
+                return compararUbicacionYClave(izquierda, derecha);
+            }
+        });
+        for (UnidadDecisionInscripcionDTO unidad : candidatas) {
+            if (orden > limite) break;
+            if (hayPreseleccionadaConMismaClave(unidades, unidad)) continue;
+            unidad.setPreseleccionada(Boolean.TRUE);
+            unidad.setOrdenPreseleccion(Integer.valueOf(orden++));
+            // RN-5 y RN-6.3 b permiten modificar la propuesta incluso bajo
+            // RN-6.4; la restricción impide agregar UD ajenas a regularización.
+            unidad.setDesmarcable(Boolean.TRUE);
+            unidad.setPrioridad("Regularización (reprobada)");
+        }
+        return orden;
+    }
+
+    /**
+     * RN-4.2 b. Las bajas aplicadas se atienden despues de los adeudos por
+     * reprobación y antes de las obligatorias que nunca se han inscrito.
+     */
+    private int preseleccionarObligatoriasPendientesPorBajaAutorizada(
+            List<UnidadDecisionInscripcionDTO> unidades, AsistenteInscripcionContextoDTO contexto,
+            int limite, int ordenInicial) {
+        List<UnidadDecisionInscripcionDTO> candidatas = new ArrayList<UnidadDecisionInscripcionDTO>();
+        for (UnidadDecisionInscripcionDTO unidad : unidades) {
+            if (Boolean.TRUE.equals(unidad.getPreseleccionada())) continue;
+            if (esObligatoriaPendienteOfertadaElegible(unidad)
+                    && esUnidadPendientePorBajaAutorizada(unidad, contexto)) {
+                candidatas.add(unidad);
+            }
+        }
+        ordenarParaPreseleccion(candidatas);
+        int orden = ordenInicial;
+        for (UnidadDecisionInscripcionDTO unidad : candidatas) {
+            if (orden > limite) break;
+            if (hayPreseleccionadaConMismaClave(unidades, unidad)) continue;
+            unidad.setPreseleccionada(Boolean.TRUE);
+            unidad.setOrdenPreseleccion(Integer.valueOf(orden++));
+            unidad.setPrioridad("Recuperación (baja autorizada)");
+        }
+        return orden;
+    }
+
+    private int preseleccionarObligatoriasDelSemestre(List<UnidadDecisionInscripcionDTO> unidades,
+            int semestreAInscribir, int limite, int ordenInicial) {
+        List<UnidadDecisionInscripcionDTO> candidatas = new ArrayList<UnidadDecisionInscripcionDTO>();
+        for (UnidadDecisionInscripcionDTO unidad : unidades) {
+            if (Boolean.TRUE.equals(unidad.getPreseleccionada()) || unidad.getSemestre() == null
+                    || unidad.getSemestre().intValue() != semestreAInscribir) continue;
+            if (esObligatoriaPendienteOfertadaElegible(unidad)) candidatas.add(unidad);
+        }
+        ordenarParaPreseleccion(candidatas);
+        int orden = ordenInicial;
+        for (UnidadDecisionInscripcionDTO unidad : candidatas) {
+            if (orden > limite) break;
+            if (hayPreseleccionadaConMismaClave(unidades, unidad)) continue;
+            unidad.setPreseleccionada(Boolean.TRUE);
+            unidad.setOrdenPreseleccion(Integer.valueOf(orden++));
+            unidad.setPrioridad("Semestre de referencia");
+        }
+        return orden;
+    }
+
+    /**
+     * RN-4.2 b y RN-7.1.1. Una optativa requerida afectada por una baja
+     * autorizada se atiende antes de proponer optativas nuevas. Se ejecuta
+     * después de las obligatorias para no desplazar la carga prioritaria.
+     */
+    private int preseleccionarOptativasRequeridasPendientesPorBajaAutorizada(
+            List<UnidadDecisionInscripcionDTO> unidades, AsistenteInscripcionContextoDTO contexto,
+            int limite, int ordenInicial) {
+        if (contexto == null || contexto.getPendientesPlan() == null
+                || valor(contexto.getPendientesPlan().getOptativasFaltantes()) <= 0) return ordenInicial;
+        List<UnidadDecisionInscripcionDTO> candidatas = new ArrayList<UnidadDecisionInscripcionDTO>();
+        Set<String> clavesPreseleccionadas = new HashSet<String>();
+        for (UnidadDecisionInscripcionDTO unidad : unidades) {
+            if (Boolean.TRUE.equals(unidad.getPreseleccionada()) || unidad.getTipoUd() == null
+                    || !InscripcionUtils.esMateriaOptativa(unidad.getTipoUd())) continue;
+            if (Boolean.TRUE.equals(unidad.getOfertada()) && !esUnidadAcreditada(unidad)
+                    && !esUnidadEnCurso(unidad) && esElegibleParaPreseleccion(unidad)
+                    && esUnidadPendientePorBajaAutorizada(unidad, contexto)) {
+                String clave = normalizarTexto(unidad.getClave());
+                // Una optativa puede aparecer en ambos bloques de oferta, pero
+                // representa la misma UD curricular y sólo se preselecciona una vez.
+                if (clavesPreseleccionadas.add(clave)) candidatas.add(unidad);
+            }
+        }
+        ordenarParaPreseleccion(candidatas);
+        int orden = ordenInicial;
+        for (UnidadDecisionInscripcionDTO unidad : candidatas) {
+            if (orden > limite) break;
+            if (hayPreseleccionadaConMismaClave(unidades, unidad)) continue;
+            unidad.setPreseleccionada(Boolean.TRUE);
+            unidad.setOrdenPreseleccion(Integer.valueOf(orden++));
+            unidad.setPrioridad("Recuperación (baja autorizada)");
+        }
+        return orden;
+    }
+
+    /**
+     * RN 20261209, 4.2 d y 6.1.2 d. Una obligatoria de semestre anterior sin
+     * inscripción registrada no es una UD nueva: se atiende después de los
+     * adeudos reprobados y antes del avance del semestre de referencia.
+     */
+    private int preseleccionarObligatoriasAnterioresNuncaInscritas(List<UnidadDecisionInscripcionDTO> unidades,
+            int semestreReferencia, int limite, int ordenInicial) {
+        List<UnidadDecisionInscripcionDTO> candidatas = new ArrayList<UnidadDecisionInscripcionDTO>();
+        for (UnidadDecisionInscripcionDTO unidad : unidades) {
+            if (unidad == null || unidad.getSemestre() == null
+                    || unidad.getSemestre().intValue() >= semestreReferencia
+                    || Boolean.TRUE.equals(unidad.getPreseleccionada())) continue;
+            if (esObligatoriaPendienteOfertadaElegible(unidad) && esNuncaInscrita(unidad)) candidatas.add(unidad);
+        }
+        ordenarParaPreseleccion(candidatas);
+        int orden = ordenInicial;
+        for (UnidadDecisionInscripcionDTO unidad : candidatas) {
+            if (orden > limite) break;
+            if (hayPreseleccionadaConMismaClave(unidades, unidad)) continue;
+            unidad.setPreseleccionada(Boolean.TRUE);
+            unidad.setOrdenPreseleccion(Integer.valueOf(orden++));
+            unidad.setPrioridad("Pendiente (nunca inscrita)");
+        }
+        return orden;
+    }
+
+    private boolean esUnidadPendientePorBajaAutorizada(UnidadDecisionInscripcionDTO unidad,
+            AsistenteInscripcionContextoDTO contexto) {
+        if (unidad == null || contexto == null || contexto.getContextoBase() == null) return false;
+        EstadoAcademicoDTO estado = contexto.getContextoBase().getEstadoAcademico();
+        if (estado == null || estado.getMateriasBajas() == null) return false;
+        for (InscripcionBajasDTO baja : estado.getMateriasBajas()) {
+            if (baja == null || (!esBajaParcial(baja) && !esBajaTemporal(baja))) continue;
+            if (esMismaMateria(unidad.getUdId(), baja.getIdPrograma(), unidad.getClave(), baja.getClavePrograma())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Una UD curricular puede publicarse en B1 y B2, pero se propone una sola vez. */
+    private boolean hayPreseleccionadaConMismaClave(List<UnidadDecisionInscripcionDTO> unidades,
+            UnidadDecisionInscripcionDTO candidata) {
+        String clave = normalizarTexto(candidata == null ? null : candidata.getClave());
+        if (clave.isEmpty() || unidades == null) return false;
+        for (UnidadDecisionInscripcionDTO unidad : unidades) {
+            if (unidad != candidata && Boolean.TRUE.equals(unidad.getPreseleccionada())
+                    && clave.equals(normalizarTexto(unidad.getClave()))) return true;
+        }
+        return false;
+    }
+
+    private void normalizarPreseleccionPorClave(List<UnidadDecisionInscripcionDTO> unidades) {
+        if (unidades == null) return;
+        List<UnidadDecisionInscripcionDTO> ordenadas = new ArrayList<UnidadDecisionInscripcionDTO>(unidades);
+        Collections.sort(ordenadas, new Comparator<UnidadDecisionInscripcionDTO>() {
+            @Override public int compare(UnidadDecisionInscripcionDTO izquierda, UnidadDecisionInscripcionDTO derecha) {
+                int ordenIzquierda = izquierda.getOrdenPreseleccion() == null ? Integer.MAX_VALUE : izquierda.getOrdenPreseleccion().intValue();
+                int ordenDerecha = derecha.getOrdenPreseleccion() == null ? Integer.MAX_VALUE : derecha.getOrdenPreseleccion().intValue();
+                return ordenIzquierda != ordenDerecha ? ordenIzquierda - ordenDerecha : compararUbicacionYClave(izquierda, derecha);
+            }
+        });
+        Set<String> vistas = new HashSet<String>();
+        int orden = 1;
+        for (UnidadDecisionInscripcionDTO unidad : ordenadas) {
+            if (!Boolean.TRUE.equals(unidad.getPreseleccionada())) continue;
+            String clave = normalizarTexto(unidad.getClave());
+            if (!clave.isEmpty() && !vistas.add(clave)) {
+                unidad.setPreseleccionada(Boolean.FALSE);
+                unidad.setOrdenPreseleccion(null);
+                continue;
+            }
+            unidad.setOrdenPreseleccion(Integer.valueOf(orden++));
+        }
+    }
+
+    private boolean esNuncaInscrita(UnidadDecisionInscripcionDTO unidad) {
+        String estado = normalizarTexto(unidad == null ? null : unidad.getEstatusHistorico());
+        return "POR CURSAR".equals(estado) || "POR_CURSAR".equals(estado)
+                || "NO INSCRITA".equals(estado)
+                || "NO_INSCRITA".equals(estado);
+    }
+
+    private void ordenarParaPreseleccion(List<UnidadDecisionInscripcionDTO> unidades) {
+        Collections.sort(unidades, new Comparator<UnidadDecisionInscripcionDTO>() {
+            @Override public int compare(UnidadDecisionInscripcionDTO izquierda, UnidadDecisionInscripcionDTO derecha) {
+                return compararUbicacionYClave(izquierda, derecha);
+            }
+        });
+    }
+
+    private int compararUbicacionYClave(UnidadDecisionInscripcionDTO izquierda, UnidadDecisionInscripcionDTO derecha) {
+        int bloqueIzquierda = izquierda.getBloque() == null ? Integer.MAX_VALUE : izquierda.getBloque().intValue();
+        int bloqueDerecha = derecha.getBloque() == null ? Integer.MAX_VALUE : derecha.getBloque().intValue();
+        if (bloqueIzquierda != bloqueDerecha) return bloqueIzquierda - bloqueDerecha;
+        String claveIzquierda = normalizarTexto(izquierda.getClave());
+        String claveDerecha = normalizarTexto(derecha.getClave());
+        return claveIzquierda.compareTo(claveDerecha);
+    }
+
+    private boolean esObligatoriaPendienteOfertadaElegible(UnidadDecisionInscripcionDTO unidad) {
+        return unidad != null && InscripcionUtils.esMateriaObligatoria(unidad.getTipoUd())
+                && Boolean.TRUE.equals(unidad.getOfertada()) && !esUnidadAcreditada(unidad)
+                && !esUnidadEnCurso(unidad) && esElegibleParaPreseleccion(unidad);
+    }
+
+    private boolean esReprobadaConAdeudoOfertada(UnidadDecisionInscripcionDTO unidad) {
+        String estado = normalizarTexto(unidad == null ? null : unidad.getEstatusHistorico());
+        return unidad != null && Boolean.TRUE.equals(unidad.getOfertada())
+                && ("REPROBADA".equals(estado) || "NO ACREDITADA".equals(estado)
+                        || "NO_ACREDITADA".equals(estado));
+    }
+
+    private boolean esElegibleParaPreseleccion(UnidadDecisionInscripcionDTO unidad) {
+        return unidad != null && !Boolean.TRUE.equals(unidad.getBloqueada())
+                && !Boolean.FALSE.equals(unidad.getSeleccionable());
     }
 
     private List<UnidadDecisionInscripcionDTO> construirUniversoMapaPlan(
@@ -1971,7 +2324,8 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
     private String construirAccionSugerida(UnidadDecisionInscripcionDTO ud) {
         if (Boolean.TRUE.equals(ud.getPrioritaria())) {
             if (ud.getTipoUd() != null && InscripcionUtils.esMateriaOptativa(ud.getTipoUd())) {
-                return "Inclúyela en tu carga cuando tenga oferta.";
+                return Boolean.TRUE.equals(ud.getOfertada()) ? "Inclúyela en tu carga de regularización."
+                        : "Inclúyela en tu carga cuando tenga oferta.";
             }
             return "Inclúyela en tu carga mínima.";
         }
@@ -1982,7 +2336,7 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
             return "Puedes recursarla, pero no estás obligado a cursar esa misma UD electiva para continuar con otra válida.";
         }
         if ("OPCIONAL".equalsIgnoreCase(ud.getEstatusPeriodo())) {
-            return "Puedes cursarla si deseas ampliar tu trayectoria académica, pero ya no es obligatoria para cubrir el mínimo requerido.";
+            return "Puedes incluirla si tu carga lo permite; no es necesaria para cubrir la carga mínima del periodo.";
         }
         if (Boolean.TRUE.equals(ud.getBloqueada())) {
             return "Revisa el motivo de bloqueo y regulariza la condición requerida.";
@@ -2043,18 +2397,47 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
         return creditosPorPrograma;
     }
 
-    private Integer calcularCreditosAcumulados(EstadoAcademicoDTO estado) {
+    private Integer calcularCreditosAcumulados(EstadoAcademicoDTO estado, int optativasRequeridas) {
         if (estado == null || estado.getMateriasCursadas() == null) {
             return 0;
         }
 
         int suma = 0;
+        Set<String> optativasContadas = new LinkedHashSet<String>();
         for (InscripcionMateriasCursadasDTO cursada : estado.getMateriasCursadas()) {
-            if (cursada.getCreditos() != null && materiaCursadaAprobada(cursada)) {
-                suma += cursada.getCreditos();
+            if (cursada == null || cursada.getCreditos() == null || !materiaCursadaAprobada(cursada)) {
+                continue;
             }
+            if (InscripcionUtils.esMateriaOptativa(cursada.getTipoPrograma())) {
+                if (cursada.isOptativaAdicional()) {
+                    continue;
+                }
+                String clave = claveContableOptativa(cursada);
+                if (!optativasContadas.contains(clave) && optativasContadas.size() >= optativasRequeridas) {
+                    continue;
+                }
+                optativasContadas.add(clave);
+            }
+            suma += cursada.getCreditos();
         }
         return suma;
+    }
+
+    private int obtenerOptativasRequeridas() {
+        ConfiguracionEvaluacionCurricularV2DTO configuracion = configuracionEvaluacionCurricularV2Service
+                .obtenerConfiguracion();
+        if (configuracion == null || configuracion.getParametrosCurriculares() == null
+                || configuracion.getParametrosCurriculares().getOptativasRequeridas() == null) {
+            return 8;
+        }
+        return configuracion.getParametrosCurriculares().getOptativasRequeridas().intValue();
+    }
+
+    private String claveContableOptativa(InscripcionMateriasCursadasDTO cursada) {
+        if (cursada.getClavePrograma() != null && !cursada.getClavePrograma().trim().isEmpty()) {
+            return cursada.getClavePrograma().trim().toUpperCase();
+        }
+        return cursada.getIdPrograma() == null ? "SIN_CLAVE" : String.valueOf(cursada.getIdPrograma());
     }
 
     private int calcularTotalReprobadasAcumuladas(EstadoAcademicoDTO estado) {
@@ -2182,16 +2565,12 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
             actualizada = true;
         }
 
-        if (debeBloquearPorCierreAnual(unidad, contextoBase)) {
-            Integer anioPendiente = obtenerAnioObligatorioPendienteMasAntiguo(contextoBase.getEstadoAcademico());
-            bloquearUnidadPorNormativa(unidad,
-                    "CIERRE_ANUAL_PENDIENTE",
-                    "Bloqueada por cierre anual",
-                    "Mantienes UD obligatorias pendientes del año " + anioPendiente
-                            + "; no puedes avanzar a UD obligatorias de años posteriores hasta cerrar ese año.",
-                    "Acredita primero las UD obligatorias pendientes del año académico previo.");
-            actualizada = true;
-        }
+        // La antigua regla local de "cierre anual" bloqueaba cualquier UD de
+        // semestres posteriores por una reprobación previa, aun sin una relación
+        // directa de seriación. RN-6.1 sólo evalúa candidatas de quinto y sus
+        // condiciones se resuelven por el motor V2 contra la selección actual.
+        // No se replica aquí para no convertir una condición de avance en un
+        // prerrequisito inexistente ni bloquear UD de séptimo.
 
         if (actualizada) {
             unidad.setMensajeCorto(construirMensajeCorto(unidad));
@@ -3007,25 +3386,11 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
 
     private int obtenerSemestreReferenciaOferta(AsistenteInscripcionContextoDTO contexto,
             List<InscripcionMateriasDTO> oferta) {
-        if (contexto == null || contexto.getPeriodosTrayectoriaV2() == null) return 0;
-        String periodoObjetivo = null;
-        int ultimoSemestreMapa = 0;
-        for (InscripcionMateriasDTO materia : oferta) {
-            if (materia == null) continue;
-            if (periodoObjetivo == null && materia.getPeriodoAcademico() != null
-                    && materia.getPeriodoAcademico().matches("\\d{4}-[12]")) {
-                periodoObjetivo = materia.getPeriodoAcademico();
-            }
-            Integer semestre = parseNumero(materia.getEstructura());
-            if (semestre != null) ultimoSemestreMapa = Math.max(ultimoSemestreMapa, semestre.intValue());
-        }
-        if (periodoObjetivo == null) periodoObjetivo = contexto.getPeriodoActivo();
-        if (ultimoSemestreMapa < 1) return 0;
-        mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.SemestreReferenciaV2DTO referencia =
-                new mx.gob.sedesol.basegestor.service.impl.gestionescolar.v2.SemestreReferenciaV2ServiceImpl()
-                        .calcular(periodoObjetivo, Integer.valueOf(ultimoSemestreMapa),
-                                contexto.getPeriodosTrayectoriaV2(), null);
-        return referencia.getValor() != null ? referencia.getValor().intValue() : 0;
+        // RN 6.9 se calcula en el adaptador V2 con el universo completo del
+        // plan. Esta ruta sólo ordena una oferta de respaldo y no debe crear
+        // una segunda referencia contando periodos.
+        if (contexto == null || contexto.getSemestreReferenciaRn69() == null) return 0;
+        return contexto.getSemestreReferenciaRn69().intValue();
     }
 
     private int distanciaSemestreReferencia(InscripcionMateriasDTO materia, int semestreReferencia) {
@@ -3467,7 +3832,6 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
             validarSeleccionable(seleccion, resultado);
             validarRangosCarga(contexto, seleccion, resultado);
             validarCargaFijaNuevoIngreso(contexto, seleccion, resultado);
-            validarSeleccionOptativasSimulacion(seleccion, resultado);
             validarSeleccionElectivasSimulacion(contexto, seleccion, resultado);
             validarMotivosBloqueantesSeleccion(seleccion, resultado);
         }
@@ -3476,6 +3840,11 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
         if (validacionFinal) {
             endurecerValidacionFinal(contexto, idsSeleccionados, resultado);
         }
+
+        adjuntarEvaluacionV2DeSeleccion(contexto, idsSeleccionados, resultado);
+        // RN 7.1 / 7.1.1 usa la referencia y los adeudos del resultado V2 de la selección.
+        ReglaOptativasRn711.validar(contexto, seleccion, resultado);
+        ReglaAvanceCondicionadoRn612.validar(contexto, idsSeleccionados, resultado);
 
         boolean valida = resultado.getMotivos().isEmpty();
         resultado.setValida(Boolean.valueOf(valida));
@@ -3491,6 +3860,36 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
         }
 
         return resultado;
+    }
+
+    /**
+     * Conserva en el resultado de la validacion la misma evaluacion curricular
+     * de consulta que alimenta al Simulador. No sustituye la validacion del
+     * modulo de Inscripcion ni realiza ningun cambio de registro.
+     */
+    private void adjuntarEvaluacionV2DeSeleccion(AsistenteInscripcionContextoDTO contexto,
+            List<Long> idsSeleccionados, ResultadoSimulacionDTO resultado) {
+        if (contexto == null || resultado == null || contextoEvaluacionCurricularV2Adapter == null
+                || evaluacionCurricularV2Service == null) {
+            return;
+        }
+        try {
+            ContextoEvaluacionCurricularV2DTO contextoV2 = contextoEvaluacionCurricularV2Adapter
+                    .construirDesdeAsistente(contexto);
+            contextoV2.getIdsUnidadesPretendidas().clear();
+            if (idsSeleccionados != null) {
+                contextoV2.getIdsUnidadesPretendidas().addAll(idsSeleccionados);
+            }
+            if (configuracionEvaluacionCurricularV2Service != null) {
+                contextoV2.setVersionReglas(configuracionEvaluacionCurricularV2Service
+                        .obtenerConfiguracion().getVersionReglas());
+            }
+            resultado.setEvaluacionCurricularV2(evaluacionCurricularV2Service.evaluarSombra(contextoV2));
+        } catch (RuntimeException ex) {
+            // La consulta V2 es evidencia adicional: una falla no debe alterar
+            // la validacion vigente de Inscripcion.
+            resultado.setEvaluacionCurricularV2(null);
+        }
     }
 
     private void validarSeleccionConModuloInscripcion(AsistenteInscripcionContextoDTO contexto,
@@ -3588,15 +3987,9 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
 
     private void advertirPrioritariasOmitidas(AsistenteInscripcionContextoDTO contexto, List<Long> idsSeleccionados,
             ResultadoSimulacionDTO resultado) {
-        List<UnidadDecisionInscripcionDTO> omitidas = contexto.getUnidades().stream()
-                .filter(u -> Boolean.TRUE.equals(u.getPrioritaria()))
-                .filter(u -> u.getUdId() != null && !idsSeleccionados.contains(u.getUdId()))
-                .collect(java.util.stream.Collectors.toList());
-
-        for (UnidadDecisionInscripcionDTO unidad : omitidas) {
-            resultado.getAdvertencias().add("No seleccionaste la UD prioritaria " + unidad.getClave() + " - "
-                    + unidad.getNombre() + ".");
-        }
+        if (contexto == null || contexto.getUnidades() == null) return;
+        resultado.getAdvertencias().addAll(ReglaOptativasRn711.advertirPrioritariasOmitidas(contexto.getUnidades(),
+                idsSeleccionados == null ? Collections.<Long>emptyList() : idsSeleccionados));
     }
 
     private void advertirRezagosPendientes(AsistenteInscripcionContextoDTO contexto,
@@ -3653,6 +4046,7 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
 
     private void endurecerValidacionFinal(AsistenteInscripcionContextoDTO contexto, List<Long> idsSeleccionados,
             ResultadoSimulacionDTO resultado) {
+        bloquearOmisionesObligatoriasAnteriores(contexto, idsSeleccionados, resultado);
         List<UnidadDecisionInscripcionDTO> omitidas = contexto.getUnidades().stream()
                 .filter(u -> Boolean.TRUE.equals(u.getPrioritaria()))
                 .filter(u -> u.getUdId() != null && !idsSeleccionados.contains(u.getUdId()))
@@ -3711,6 +4105,47 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
                 "Evalúa incorporar una UD electiva para evitar rezagos al cierre del Programa educativo.",
                     Boolean.FALSE));
         }
+    }
+
+    /**
+     * RN-4.2 e. No es suficiente marcar una UD como prioritaria en la tabla:
+     * la confirmación debe impedir sustituir una obligatoria anterior nunca
+     * inscrita por una UD nueva del semestre de referencia o posterior.
+     */
+    private void bloquearOmisionesObligatoriasAnteriores(AsistenteInscripcionContextoDTO contexto,
+            List<Long> idsSeleccionados, ResultadoSimulacionDTO resultado) {
+        if (contexto == null || contexto.getUnidades() == null || resultado == null) return;
+        int referencia = contexto.getSemestreReferenciaRn69() == null ? 1
+                : contexto.getSemestreReferenciaRn69().intValue();
+        List<UnidadDecisionInscripcionDTO> omitidas = new ArrayList<UnidadDecisionInscripcionDTO>();
+        boolean seleccionaUnidadNueva = false;
+        for (UnidadDecisionInscripcionDTO unidad : contexto.getUnidades()) {
+            if (unidad == null || unidad.getSemestre() == null) continue;
+            boolean seleccionada = unidad.getUdId() != null && idsSeleccionados.contains(unidad.getUdId());
+            if (seleccionada && unidad.getSemestre().intValue() >= referencia && esNuncaInscrita(unidad)) {
+                seleccionaUnidadNueva = true;
+            }
+            if (!seleccionada && unidad.getSemestre().intValue() < referencia
+                    && esObligatoriaPendienteOfertadaElegible(unidad) && esNuncaInscrita(unidad)) {
+                omitidas.add(unidad);
+            }
+        }
+        if (!seleccionaUnidadNueva || omitidas.isEmpty()) return;
+        ordenarParaPreseleccion(omitidas);
+        StringBuilder claves = new StringBuilder();
+        for (UnidadDecisionInscripcionDTO unidad : omitidas) {
+            if (claves.length() > 0) claves.append(", ");
+            claves.append(unidad.getClave());
+        }
+        resultado.getMotivos().add(new MotivoDecisionDTO(
+                "OBLIGATORIA_ANTERIOR_OMITIDA_RN_4_2_E",
+                "ALTA",
+                "Debes incluir obligatorias pendientes de semestres anteriores",
+                "Antes de inscribir unidades nuevas de " + referencia
+                        + ".º o posteriores, debes incluir las obligatorias pendientes de semestres anteriores: "
+                        + claves + ".",
+                "Incluye primero estas unidades para continuar con la validación.",
+                Boolean.TRUE));
     }
 
     private void validarSeleccionOptativasSimulacion(List<UnidadDecisionInscripcionDTO> seleccion,
@@ -3874,6 +4309,9 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
         List<UnidadDecisionInscripcionDTO> candidatas = new ArrayList<UnidadDecisionInscripcionDTO>();
         for (UnidadDecisionInscripcionDTO unidad : contexto.getUnidades()) {
             if (unidad == null || unidad.getUdId() == null || "ACREDITADA".equalsIgnoreCase(unidad.getEstatusHistorico())) continue;
+            // La proyeccion compara alternativas que pueden intentarse en el
+            // periodo objetivo; un adeudo sin oferta permanece en Prioritarias.
+            if (!Boolean.TRUE.equals(unidad.getOfertada())) continue;
             // La proyección usa el resultado registrado. Una UD en curso sólo puede
             // incorporarse después de que Expectativa haya construido una hipótesis.
             if (esUnidadEnCurso(unidad)) continue;
@@ -3881,7 +4319,12 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
             boolean prioritaria = decision != null && Boolean.TRUE.equals(decision.getPrioritaria());
             boolean habilitada = decision != null && Boolean.TRUE.equals(decision.getHabilitada());
             boolean reprobada = esUnidadReprobada(unidad);
-            if ((soloRegularizacion && reprobada) || (!soloRegularizacion && (prioritaria || habilitada))) candidatas.add(unidad);
+            // Una prioridad identifica atencion, pero no convierte una decision bloqueada
+            // en alternativa de carga. Las propuestas solo contienen UD habilitadas por V2.
+            boolean regularizable = reprobada || (decision != null
+                    && (decision.getMotivos().contains(CodigoMotivoCurricularV2.RUTA_REGULARIZACION_NUNCA_INSCRITA)
+                        || decision.getMotivos().contains(CodigoMotivoCurricularV2.BAJA_PARCIAL)));
+            if (habilitada && (!soloRegularizacion || regularizable)) candidatas.add(unidad);
         }
         Collections.sort(candidatas, (a, b) -> {
             int categoriaA = prioridadProyeccionV2(a, contexto, optativasAdicionales);
@@ -3978,7 +4421,7 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
         agregarSinDuplicar(seleccion, filtrarRestoElegible(elegibles), meta);
 
         EscenarioCargaDTO dto = crearEscenarioBase("MINIMO", "Mínimo viable",
-                "Cubre la carga mínima de UD que deberá integrarse prioritariamente con las UD obligatorias correspondientes al avance curricular.", seleccion);
+                "Cubre la carga mínima de UD que deberá integrarse prioritariamente con las UD obligatorias del semestre de referencia.", seleccion);
         dto.setRiesgoGeneral("Avance conservador; podrías avanzar menos este periodo.");
         dto.setBeneficioPrincipal("Reduce riesgo académico inmediato y atiende regularización.");
         dto.getRazones().add("Prioriza UD reprobadas ofertadas.");
@@ -4341,14 +4784,10 @@ public class AsistenteInscripcionServiceImpl implements AsistenteInscripcionServ
                     optativasOpcionalesIds.add(unidad.getUdId());
                 }
             }
-        } else if (optativasElegibles.size() > obligatoriasPendientes) {
-            for (int i = obligatoriasPendientes; i < optativasElegibles.size(); i++) {
-                UnidadDecisionInscripcionDTO unidad = optativasElegibles.get(i);
-                if (unidad.getUdId() != null) {
-                    optativasOpcionalesIds.add(unidad.getUdId());
-                }
-            }
         }
+        // RN 7.1 / 7.1.1: mientras falten optativas requeridas, toda optativa
+        // elegible cuenta para el requisito; ninguna es "opcional". El corte por
+        // fila marcaba opcional la gemela B2 de una UD recomendada en B1.
 
         for (UnidadDecisionInscripcionDTO unidad : unidades) {
             boolean actualizada = false;

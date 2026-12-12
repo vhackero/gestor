@@ -65,7 +65,7 @@ public class SimuladorCurricularV2ServiceTest {
   assertTrue(servicio(fuenteConUnidades(7),v2).simularSombra(9L,seleccion(6)).getValida());
   mx.gob.sedesol.basegestor.commons.dto.gestionescolar.ResultadoSimulacionDTO resultado=servicio(fuenteConUnidades(7),v2).simularSombra(9L,seleccion(7));
   assertFalse(resultado.getValida()); assertEquals(resultado.getMotivos().get(0).getCodigo(),"RN_4_3");
-  assertTrue(resultado.getMotivos().get(0).getMensajeDetallado().contains("RN-4.3"));
+  assertTrue(resultado.getMotivos().get(0).getMensajeDetallado().contains("(RN 4.3)"));
  }
  @Test public void f12A1B04RestriccionV2PorSeriacionConservaCodigoDelMotor() throws Exception {
   ResultadoEvaluacionCurricularV2DTO v2=resultadoConCarga(false,8,"REGULAR"); v2.getDecisiones().get(6).getMotivos().add(mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.CodigoMotivoCurricularV2.SERIACION_DIRECTA);
@@ -101,6 +101,14 @@ public class SimuladorCurricularV2ServiceTest {
   mx.gob.sedesol.basegestor.commons.dto.gestionescolar.ResultadoSimulacionDTO r=servicio(f,resultadoConCarga(true,8,"REGULAR")).simularSombra(9L,Arrays.asList(1L));
   assertTrue(r.getValida());assertEquals(r.getAdvertencias().size(),1);r=servicio(f,resultadoConCarga(true,8,"REGULAR")).simularSombra(9L,seleccion(2));
   assertTrue(r.getValida());assertFalse(contieneMotivo(r,"ELECTIVA_MAXIMA_EXCEDIDA"));
+ }
+ @Test public void f14B25UnaSolaAdvertenciaAgrupaPrioritariasOmitidas() throws Exception {
+  AsistenteInscripcionContextoDTO f=fuenteConUnidades(3);
+  f.getUnidades().get(1).setPrioritaria(Boolean.TRUE);f.getUnidades().get(1).setClave("PRI-2");
+  f.getUnidades().get(2).setPrioritaria(Boolean.TRUE);f.getUnidades().get(2).setClave("PRI-3");
+  mx.gob.sedesol.basegestor.commons.dto.gestionescolar.ResultadoSimulacionDTO r=servicio(f,resultadoConCarga(true,8,"REGULAR")).simularSombra(9L,Arrays.asList(1L));
+  assertTrue(r.getValida());assertEquals(r.getAdvertencias().size(),1);
+  assertTrue(r.getAdvertencias().get(0).contains("PRI-2 y PRI-3"));
  }
  @Test public void gc19SimuladorMuestraUnaSolaNotaDelResultadoSinCambiarLaValidez() throws Exception {
   ResultadoEvaluacionCurricularV2DTO v2=resultadoConCarga(true,8,"REGULAR");AvisoEvaluacionCurricularV2DTO aviso=new AvisoEvaluacionCurricularV2DTO();aviso.setCodigo(CodigoAvisoEvaluacionCurricularV2.AVISO_COMUNICADO_2027_1);aviso.setTexto("Esta simulación aplica las reglas generales. Para el proceso de Inscripción puede aplicar autorizaciones institucionales específicas. La inscripción efectiva puede diferir del resultado que se muestra aquí.");v2.getAvisos().add(aviso);v2.getAvisos().add(aviso);

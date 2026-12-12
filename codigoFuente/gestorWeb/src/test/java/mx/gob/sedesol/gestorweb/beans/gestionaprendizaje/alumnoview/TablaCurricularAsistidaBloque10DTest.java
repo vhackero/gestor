@@ -52,7 +52,7 @@ public class TablaCurricularAsistidaBloque10DTest {
         intensiva.setRiesgoGeneral("Texto anterior");
 
         assertEquals(bean.getConsideracionProyeccion(intensiva),
-                "Implica mayor carga de trabajo simultáneo; considera el límite aplicable a tu trayectoria.");
+                "Más UD al mismo tiempo: mayor carga de trabajo; considera tu disponibilidad.");
     }
 
     @Test
@@ -66,9 +66,13 @@ public class TablaCurricularAsistidaBloque10DTest {
 
         assertTrue(vista.contains("Cumplir con los requisitos evaluados no garantiza la oferta de la UD ni define la carga académica autorizada."));
 		assertTrue(vista.contains("notaComunProyeccion"));
-		assertTrue(bean.contains("si tienes 4 o más UD reprobadas vigentes"));
-		assertTrue(bean.contains("si el estudiante tiene 4 o más UD reprobadas vigentes"));
-        assertTrue(vista.contains("textoRestriccionesExpectativa"));
+		// Barrido 11-12-2026 (e): la nota común hipotética de RN 6.4 se retiró; con RN 6.4 la
+		// restricción ya aparece en cada alternativa.
+		assertFalse(bean.contains("si tienes 4 o más UD reprobadas vigentes"));
+        assertTrue(vista.contains("getResumenRestriccionesExpectativa"));
+        assertFalse(vista.contains("materiasEvaluadas"));
+        assertFalse(vista.contains("cargaMaximaNormativa"));
+        assertFalse(vista.contains(".supuestos"));
         assertTrue(bean.contains("Si la unidad didáctica antecedente no tiene oferta en el periodo, podrás inscribir otras unidades didácticas que no dependan de ella para mantener la continuidad de tu trayectoria."));
         assertTrue(bean.contains("Sin efecto en seriación\""));
         assertFalse(bean.contains("Sin efecto en seriación.\""));

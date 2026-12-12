@@ -14,6 +14,9 @@
 	</ui:define>
 
 	<ui:define name="content">
+		<f:event type="preRenderView" listener="#{expedienteAlumnoBean.asegurarSituacionEstudianteCargada}" />
+		<!-- build: #{expedienteAlumnoBean.dataBuild} -->
+		<span style="display:none" data-build="#{expedienteAlumnoBean.dataBuild}"></span>
 		<style type="text/css">
 			.hub-title {
 				margin: 0 0 8px;
@@ -312,8 +315,9 @@
 							</span>
 						</div>
 						<div class="hub-kpi-box">
-							<span class="hub-kpi-label">Unidades didácticas</span>
-							<span class="hub-kpi-value">#{expedienteAlumnoBean.totalUnidadesDidacticasTrayectoria}</span>
+							<!-- Fuente única: resultado V2 (UD acreditadas contra el total del plan). -->
+							<span class="hub-kpi-label">#{expedienteAlumnoBean.resumenOrientacionCurricularV2Disponible ? 'UD acreditadas' : 'Unidades didácticas cursadas'}</span>
+							<span class="hub-kpi-value">#{expedienteAlumnoBean.unidadesResumenHub}</span>
 						</div>
 					</div>
 				</div>
@@ -322,9 +326,9 @@
 					<h3>Historial académico</h3>
 					<p>Consulta el historial académico del estudiante.</p>
 					<div class="hub-action">
-						<p:commandButton value="Abrir historial académico"
-							action="#{expedienteAlumnoBean.navegaExpedienteAlumno}"
-							ajax="false" styleClass="btn btn-primary btn-block" />
+						<p:button value="Abrir historial académico"
+							outcome="/views/private/gestionAprendizaje/alumnoView/constanciasAdmin.xhtml"
+							styleClass="btn btn-primary btn-block" />
 					</div>
 				</div>
 
@@ -332,9 +336,9 @@
 					<h3>Mapa curricular dinámico</h3>
 					<p>Revisa la situación curricular del estudiante y la trayectoria del Programa educativo.</p>
 					<div class="hub-action">
-						<p:commandButton value="Abrir mapa curricular dinámico"
-							action="#{expedienteAlumnoBean.navegaMallaCurricularAlumno}"
-							ajax="false" styleClass="btn btn-primary btn-block" />
+						<p:button value="Abrir mapa curricular dinámico"
+							outcome="/views/private/gestionAprendizaje/alumnoView/mallaCurricularAlumno.xhtml"
+							styleClass="btn btn-primary btn-block" />
 					</div>
 				</div>
 
@@ -342,17 +346,17 @@
 					<h3>Asistente de inscripción y orientación educativa</h3>
 					<p>Identifica riesgos, reglas de operación aplicadas y recomendaciones para sugerir al estudiante en su próximo periodo de inscripción.</p>
 					<div class="hub-action">
-						<p:commandButton value="Abrir asistente de inscripción y orientación educativa"
-							action="#{expedienteAlumnoBean.navegaAsistenteCurricular}"
-							ajax="false" styleClass="btn btn-primary btn-block" />
+						<p:button value="Abrir asistente de inscripción y orientación educativa"
+							outcome="/views/private/gestionAprendizaje/alumnoView/tablaCurricularAsistida.xhtml"
+							styleClass="btn btn-primary btn-block" />
 					</div>
 				</div>
 			</div>
 
 			<div class="hub-back">
-				<p:commandButton value="Cambiar estudiante"
-					action="#{expedienteAlumnoBean.cancelar}"
-					ajax="false" styleClass="btn btn-default" />
+				<p:button value="Cambiar estudiante"
+					outcome="/views/private/gestionAprendizaje/ExpedienteAlumnoBuscar.xhtml"
+					styleClass="btn btn-default" />
 			</div>
 
 			<div class="hub-section" id="orientacionCurricularRapida">
@@ -374,8 +378,9 @@
 							<strong>#{empty expedienteAlumnoBean.resumenOrientacionCurricularV2.semestreReferencia ? 'Por determinar' : expedienteAlumnoBean.resumenOrientacionCurricularV2.semestreReferencia}</strong>
 						</div>
 						<div class="hub-orientation-card">
-							<span class="hub-kpi-label">Carga máxima evaluada</span>
+							<span class="hub-kpi-label">Límite de carga del periodo</span>
 							<strong>#{expedienteAlumnoBean.cargaMaximaOrientacionCurricularV2}</strong>
+							<span class="hub-microcopy">RN 4.2: 8 UD con situación regular y 6 UD con situación irregular. La propuesta de carga puede ser menor según la oferta y las restricciones.</span>
 						</div>
 						<div class="hub-orientation-card">
 							<span class="hub-kpi-label">UD prioritarias</span>
@@ -399,15 +404,15 @@
 						<div class="hub-empty">No se identifican restricciones curriculares activas en la evaluación disponible.</div>
 					</h:panelGroup>
 					<div class="hub-orientation-actions">
-						<p:commandButton value="Abrir asistente curricular"
-							action="#{expedienteAlumnoBean.navegaAsistenteCurricular}"
-							ajax="false" styleClass="btn btn-primary" />
-						<p:commandButton value="Consultar mapa curricular"
-							action="#{expedienteAlumnoBean.navegaMallaCurricularAlumno}"
-							ajax="false" styleClass="btn btn-default" />
-						<p:commandButton value="Consultar historial académico"
-							action="#{expedienteAlumnoBean.navegaExpedienteAlumno}"
-							ajax="false" styleClass="btn btn-default" />
+						<p:button value="Abrir asistente curricular"
+							outcome="/views/private/gestionAprendizaje/alumnoView/tablaCurricularAsistida.xhtml"
+							styleClass="btn btn-primary" />
+						<p:button value="Consultar mapa curricular"
+							outcome="/views/private/gestionAprendizaje/alumnoView/mallaCurricularAlumno.xhtml"
+							styleClass="btn btn-default" />
+						<p:button value="Consultar historial académico"
+							outcome="/views/private/gestionAprendizaje/alumnoView/constanciasAdmin.xhtml"
+							styleClass="btn btn-default" />
 					</div>
 				</h:panelGroup>
 				<h:panelGroup rendered="#{not expedienteAlumnoBean.resumenOrientacionCurricularV2Disponible}">
@@ -415,186 +420,6 @@
 				</h:panelGroup>
 			</div>
 
-			<!-- Flujo histórico de casos, bitácora y evidencias: desconectado del Hub de orientación. -->
-			<ui:fragment rendered="false">
-			<div class="hub-section">
-				<h2>Bandeja de orientación</h2>
-				<div class="hub-section-copy">Acompañamiento académico del estudiante consultado. Aquí se concentra la orientación curricular, el dictamen sugerido y la trazabilidad del acompañamiento del gestor.</div>
-
-				<div class="hub-case-grid">
-					<div class="hub-subcard">
-						<h3>Orientaciones del estudiante</h3>
-						<p class="hub-microcopy">La bandeja muestra las orientaciones asociadas a la matrícula consultada. Selecciona una para revisar su ficha integral, bitácora y evidencias de apoyo.</p>
-						<p:dataTable id="tablaCasosV2"
-							value="#{expedienteAlumnoBean.bandejaCasosV2}"
-							var="casoV2"
-							paginator="true" rows="5"
-							emptyMessage="No hay orientaciones registradas para este estudiante.">
-							<p:column headerText="Folio">
-								<h:outputText value="#{casoV2.folioExterno}" />
-							</p:column>
-							<p:column headerText="Estatus">
-								<h:outputText value="#{casoV2.estatusCaso}" />
-							</p:column>
-							<p:column headerText="Tipo">
-								<h:outputText value="#{empty casoV2.tipoCaso ? 'Sin clasificar' : casoV2.tipoCaso.nombre}" />
-							</p:column>
-							<p:column headerText="Acción">
-								<p:commandButton value="Ver orientación"
-									actionListener="#{expedienteAlumnoBean.seleccionarCasoV2(casoV2)}"
-									update="@form" process="@this"
-									styleClass="btn btn-primary btn-xs" />
-							</p:column>
-						</p:dataTable>
-					</div>
-
-					<div class="hub-subcard">
-						<h3>Seguimiento operativo</h3>
-						<h:panelGroup rendered="#{not empty expedienteAlumnoBean.casoSeleccionadoV2}">
-							<div class="hub-microcopy">
-								Referencia: <strong>#{expedienteAlumnoBean.casoSeleccionadoV2.folioExterno}</strong>
-								| Estado actual: <strong>#{expedienteAlumnoBean.casoSeleccionadoV2.estatusCaso}</strong>
-							</div>
-							<div class="hub-empty">Este panel conserva exclusivamente folio y estado de seguimiento. La orientación académica se consulta desde PE2027.</div>
-						</h:panelGroup>
-						<h:panelGroup rendered="#{empty expedienteAlumnoBean.casoSeleccionadoV2}">
-							<div class="hub-empty">Selecciona un caso para consultar su seguimiento operativo.</div>
-						</h:panelGroup>
-					</div>
-				</div>
-
-				<div class="hub-dual-grid">
-					<div class="hub-subcard">
-						<h3>Bitácora de acompañamiento</h3>
-						<p class="hub-microcopy">Registra el acompañamiento académico y conserva trazabilidad de la orientación brindada.</p>
-						<div class="hub-form-row">
-							<label for="seguimientoCasoV2">Comentario de acompañamiento</label>
-							<p:inputTextarea id="seguimientoCasoV2"
-								value="#{expedienteAlumnoBean.comentarioSeguimientoV2}"
-								rows="4" autoResize="false" style="width:100%;" />
-						</div>
-						<p:commandButton value="#{expedienteAlumnoBean.etiquetaAccionSeguimientoV2}"
-							actionListener="#{expedienteAlumnoBean.registrarSeguimientoCasoV2}"
-							update="@form" process="@form"
-							styleClass="btn btn-primary" />
-						<p:commandButton value="Cancelar edición"
-							actionListener="#{expedienteAlumnoBean.cancelarEdicionBitacoraV2}"
-							update="@form" process="@this"
-							rendered="#{expedienteAlumnoBean.editandoBitacoraV2}"
-							styleClass="btn btn-default" style="margin-left:8px;" />
-						<div style="margin-top:14px;">
-							<p:dataTable value="#{expedienteAlumnoBean.bitacoraCasoV2}" var="eventoBitacora"
-								emptyMessage="No hay eventos registrados en la bitácora."
-								paginator="true" rows="5">
-								<p:column headerText="Fecha">
-									<h:outputText value="#{eventoBitacora.fecha}">
-										<f:convertDateTime pattern="dd/MM/yyyy HH:mm" />
-									</h:outputText>
-								</p:column>
-								<p:column headerText="Evento">
-									<h:outputText value="#{eventoBitacora.evento}" />
-								</p:column>
-								<p:column headerText="Detalle">
-									<h:outputText value="#{eventoBitacora.detalle}" />
-								</p:column>
-								<p:column headerText="Usuario">
-									<h:outputText value="#{eventoBitacora.usuario}" />
-								</p:column>
-								<p:column headerText="Acciones" style="width:140px;">
-									<p:commandButton value="Editar"
-										actionListener="#{expedienteAlumnoBean.prepararEdicionBitacoraV2(eventoBitacora)}"
-										update="@form" process="@this"
-										rendered="#{expedienteAlumnoBean.bitacoraEditable(eventoBitacora)}"
-										styleClass="btn btn-default btn-xs" />
-									<p:commandButton value="Eliminar"
-										actionListener="#{expedienteAlumnoBean.eliminarBitacoraCasoV2(eventoBitacora)}"
-										update="@form" process="@this"
-										rendered="#{expedienteAlumnoBean.bitacoraEditable(eventoBitacora)}"
-										onclick="return confirm('¿Eliminar este registro manual de acompañamiento?');"
-										styleClass="btn btn-danger btn-xs" style="margin-left:6px;" />
-								</p:column>
-							</p:dataTable>
-						</div>
-					</div>
-
-					<div class="hub-subcard">
-						<h3>Evidencias de orientación</h3>
-						<p class="hub-microcopy">Captura evidencia de apoyo a la orientación. El archivo queda visible en la tabla una vez que se registra.</p>
-						<div class="hub-form-row">
-							<label for="tipoEvidenciaV2">Tipo de evidencia</label>
-							<p:inputText id="tipoEvidenciaV2" value="#{expedienteAlumnoBean.tipoEvidenciaV2}" style="width:100%;" />
-						</div>
-						<div class="hub-form-row">
-							<label for="descripcionEvidenciaV2">Descripción</label>
-							<p:inputTextarea id="descripcionEvidenciaV2"
-								value="#{expedienteAlumnoBean.descripcionEvidenciaV2}"
-								rows="3" autoResize="false" style="width:100%;" />
-						</div>
-						<div class="hub-form-row">
-							<label>Archivo de soporte</label>
-							<p:fileUpload value="#{expedienteAlumnoBean.archivoEvidenciaV2}"
-								mode="simple"
-								allowTypes="/(\\.|\\/)(pdf|png|jpg|jpeg|doc|docx|xls|xlsx|zip)$/i" />
-							<div class="hub-microcopy" style="margin-top:6px;">
-								El archivo se guarda al presionar <strong>#{expedienteAlumnoBean.etiquetaAccionEvidenciaV2}</strong>.
-							</div>
-						</div>
-						<h:panelGroup rendered="#{expedienteAlumnoBean.editandoEvidenciaV2}">
-							<div class="hub-form-row">
-								<label>Archivo actual</label>
-								<div class="hub-microcopy">
-									#{expedienteAlumnoBean.nombreArchivoEvidenciaV2}
-								</div>
-							</div>
-						</h:panelGroup>
-						<p:commandButton value="#{expedienteAlumnoBean.etiquetaAccionEvidenciaV2}"
-							actionListener="#{expedienteAlumnoBean.registrarEvidenciaCasoV2}"
-							ajax="false"
-							process="@form"
-							styleClass="btn btn-primary" />
-						<p:commandButton value="Cancelar edición"
-							actionListener="#{expedienteAlumnoBean.cancelarEdicionEvidenciaV2}"
-							update="@form" process="@this"
-							rendered="#{expedienteAlumnoBean.editandoEvidenciaV2}"
-							styleClass="btn btn-default" style="margin-left:8px;" />
-						<div style="margin-top:14px;">
-							<p:dataTable value="#{expedienteAlumnoBean.evidenciasCasoV2}" var="evidenciaV2"
-								emptyMessage="No hay evidencias registradas."
-								paginator="true" rows="5">
-								<p:column headerText="Fecha">
-									<h:outputText value="#{evidenciaV2.fecha}">
-										<f:convertDateTime pattern="dd/MM/yyyy HH:mm" />
-									</h:outputText>
-								</p:column>
-								<p:column headerText="Tipo">
-									<h:outputText value="#{evidenciaV2.tipoEvidencia}" />
-								</p:column>
-								<p:column headerText="Descripción">
-									<h:outputText value="#{evidenciaV2.descripcion}" />
-								</p:column>
-								<p:column headerText="Archivo">
-									<h:outputText value="#{expedienteAlumnoBean.obtenerNombreArchivoDesdeRuta(evidenciaV2.ruta)}" />
-								</p:column>
-								<p:column headerText="Usuario">
-									<h:outputText value="#{evidenciaV2.usuario}" />
-								</p:column>
-								<p:column headerText="Acciones" style="width:140px;">
-									<p:commandButton value="Editar"
-										actionListener="#{expedienteAlumnoBean.prepararEdicionEvidenciaV2(evidenciaV2)}"
-										update="@form" process="@this"
-										styleClass="btn btn-default btn-xs" />
-									<p:commandButton value="Eliminar"
-										actionListener="#{expedienteAlumnoBean.eliminarEvidenciaCasoV2(evidenciaV2)}"
-										update="@form" process="@this"
-										onclick="return confirm('¿Eliminar esta evidencia de orientación?');"
-										styleClass="btn btn-danger btn-xs" style="margin-left:6px;" />
-								</p:column>
-							</p:dataTable>
-						</div>
-					</div>
-				</div>
-			</div>
-			</ui:fragment>
 		</h:form>
 	</ui:define>
 </ui:composition>

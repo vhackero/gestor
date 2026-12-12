@@ -14,7 +14,7 @@ import mx.gob.sedesol.basegestor.service.gestionescolar.v2.ConfiguracionEvaluaci
 @Service("configuracionEvaluacionCurricularV2Service")
 public class ConfiguracionEvaluacionCurricularV2ServiceImpl implements ConfiguracionEvaluacionCurricularV2Service {
 
-    public static final String REGLAS_V2_VERSION = "RN-PE2024-2027-act-20261119";
+    public static final String REGLAS_V2_VERSION = "RN-PE2024-2027-act-20261208";
     public static final String CTR01_PERIODO_INICIO = "2027-1";
     public static final Integer CTR01_SEMESTRE_OBJETIVO = Integer.valueOf(5);
     public static final String PERIODO_COMUNICADO_INSTITUCIONAL = "2027-1";
@@ -31,6 +31,10 @@ public class ConfiguracionEvaluacionCurricularV2ServiceImpl implements Configura
         configuracion.setVersionReglas(obtenerPropiedad("REGLAS_V2_VERSION", REGLAS_V2_VERSION));
         configuracion.setEvaluacionV2Habilitada(obtenerBooleano("EVALUACION_V2_HABILITADA", true));
         configuracion.setModoSombra(obtenerBooleano("REGLAS_V2_MODO_SOMBRA", true));
+        // La bitacora se solicita por omision; el verificador de esquema evita
+        // cualquier escritura cuando las tablas aditivas no estan disponibles.
+        configuracion.setTrazabilidadSombraHabilitada(obtenerBooleano(
+                "V2_TRAZABILIDAD_SOMBRA_HABILITADA", true));
         configuracion.setCtr01PeriodoInicio(obtenerPropiedad("CTR01_PERIODO_INICIO", CTR01_PERIODO_INICIO));
         configuracion.setCtr01SemestreObjetivo(obtenerEntero("CTR01_SEMESTRE_OBJETIVO", CTR01_SEMESTRE_OBJETIVO));
         ParametrosCurricularesV2DTO parametros = new ParametrosCurricularesV2DTO();
@@ -45,8 +49,8 @@ public class ConfiguracionEvaluacionCurricularV2ServiceImpl implements Configura
         parametros.setTotalCreditosAvance(obtenerPropiedad("V2_TOTAL_CREDITOS_AVANCE", "REQUISITO_SIN_ADICIONALES"));
         parametros.setCtr01PeriodoInicio(configuracion.getCtr01PeriodoInicio());
         parametros.setCtr01Semestre(configuracion.getCtr01SemestreObjetivo());
-        parametros.setDocumentoRespaldo("P2024-2027- Reglas de negocio_Octubre 2026_20261119_0055.docx");
-        parametros.setVigencia("2026-11-19");
+        parametros.setDocumentoRespaldo("P2024-2027- Reglas de negocio_Octubre 2026_081227-1812.docx");
+        parametros.setVigencia("2026-12-08");
         parametros.setAmbito(obtenerPropiedad("V2_CATALOGO_OPTATIVAS_AMBITO", "PE2024/2027"));
         parametros.setCatalogoOptativas(obtenerPropiedad("V2_CATALOGO_OPTATIVAS", "USTAPREN:1,RECVIRTU:1,PRINVEST:1,PGHRATRS:2,INAVIRTU:2,ANDHUMAN:2,BAIDOCUM:3,BAICAMPO:3,REACADEM:3,INARTIFI:3,PECRITIC:4,HIMEXICO:4,MECMUNDI:4"));
         // RN vigente: estos criterios dejaron de ser alternativas institucionales.
@@ -56,6 +60,9 @@ public class ConfiguracionEvaluacionCurricularV2ServiceImpl implements Configura
         parametros.setTratamientoOptativasFaltantesQuintoAOcho("PERMITIR_TRAS_PENDIENTES");
         parametros.setTratamientoBloqueOptativaBajaOSustituta("OFERTA_AUTORIZADA");
         parametros.setTratamientoUdB2SeriadaCarga("CUENTA_MIN_Y_MAX");
+        parametros.setSemestreAInscribir("REFERENCIA_6_9");
+        parametros.setPreseleccionAnterioresNuncaInscritas(obtenerPropiedad(
+                "V2_PRESELECCION_ANTERIORES_NUNCA_INSCRITAS", "PRIORIDAD_REGULARIZACION"));
         parametros.setDocumentoRespaldoDecisionesPendientes(obtenerPropiedad("V2_DECISIONES_PENDIENTES_DOCUMENTO", DOCUMENTO_DECISIONES_PENDIENTES));
         parametros.setVigenciaDecisionesPendientes(obtenerPropiedad("V2_DECISIONES_PENDIENTES_VIGENCIA", VIGENCIA_DECISIONES_PENDIENTES));
         parametros.setPeriodoComunicadoInstitucional(obtenerPropiedad("V2_COMUNICADO_INSTITUCIONAL_PERIODO", PERIODO_COMUNICADO_INSTITUCIONAL));

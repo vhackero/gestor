@@ -35,6 +35,10 @@ public class AsistenteInscripcionContextoDTO implements Serializable {
     private Boolean ofertaVigenteReal;
     private String estadoOperativoSimulador;
     private String modoProyeccion;
+    /** RN 20261208, 4.2 d: referencia y propuesta para la preselección del periodo activo. */
+    private Integer semestreReferenciaRn69;
+    private Integer semestreAInscribir;
+    private String criterioSemestreAInscribir;
 
     private String mensajeResumenPeriodo;
     private String recomendacionInicial;
@@ -237,6 +241,13 @@ public class AsistenteInscripcionContextoDTO implements Serializable {
         this.modoProyeccion = modoProyeccion;
     }
 
+    public Integer getSemestreReferenciaRn69() { return semestreReferenciaRn69; }
+    public void setSemestreReferenciaRn69(Integer valor) { semestreReferenciaRn69 = valor; }
+    public Integer getSemestreAInscribir() { return semestreAInscribir; }
+    public void setSemestreAInscribir(Integer valor) { semestreAInscribir = valor; }
+    public String getCriterioSemestreAInscribir() { return criterioSemestreAInscribir; }
+    public void setCriterioSemestreAInscribir(String valor) { criterioSemestreAInscribir = valor; }
+
     public String getMensajeResumenPeriodo() {
         return mensajeResumenPeriodo;
     }
@@ -378,4 +389,9 @@ public class AsistenteInscripcionContextoDTO implements Serializable {
     public void setAuditoriaDecisionId(String auditoriaDecisionId) {
         this.auditoriaDecisionId = auditoriaDecisionId;
     }
+
+    /** RN 6.1.5: impedimentos de avance (CAUSA|VIGENCIA|referencia); null si no se pudieron consultar. */
+    private List<String> impedimentosAvanceV2;
+    public List<String> getImpedimentosAvanceV2() { return impedimentosAvanceV2; }
+    public void setImpedimentosAvanceV2(List<String> valores) { impedimentosAvanceV2 = valores; }
 }

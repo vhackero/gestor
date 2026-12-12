@@ -27,6 +27,10 @@ public class UnidadDecisionInscripcionDTO implements Serializable {
     private Boolean prioritaria;
     private Boolean condicionada;
     private Boolean bloqueada;
+    /** Preselección informativa del periodo activo; no representa una inscripción. */
+    private Boolean preseleccionada = Boolean.FALSE;
+    private Integer ordenPreseleccion;
+    private Boolean desmarcable = Boolean.TRUE;
     /** Resultado comun de la dependencia directa; evita que cada vista la infiera. */
     private EstadoSeriacionUnidadDTO estadoSeriacion = EstadoSeriacionUnidadDTO.SIN_SERIACION;
     private String estadoAntecedenteSeriacion;
@@ -173,6 +177,13 @@ public class UnidadDecisionInscripcionDTO implements Serializable {
     public void setBloqueada(Boolean bloqueada) {
         this.bloqueada = bloqueada;
     }
+
+    public Boolean getPreseleccionada() { return preseleccionada; }
+    public void setPreseleccionada(Boolean valor) { preseleccionada = valor; }
+    public Integer getOrdenPreseleccion() { return ordenPreseleccion; }
+    public void setOrdenPreseleccion(Integer valor) { ordenPreseleccion = valor; }
+    public Boolean getDesmarcable() { return desmarcable; }
+    public void setDesmarcable(Boolean valor) { desmarcable = valor; }
 
     public EstadoSeriacionUnidadDTO getEstadoSeriacion() {
         return estadoSeriacion;

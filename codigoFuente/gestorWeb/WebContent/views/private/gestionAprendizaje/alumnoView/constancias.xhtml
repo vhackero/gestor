@@ -11,6 +11,8 @@
 		<li class="active">#{sistema.obtenerTexto('gw.alumno.constancias.historial')}</li>
 	</ui:define>
 	<ui:define name="content">
+		<!-- build: #{constanciasBean.dataBuild} -->
+		<span style="display:none" data-build="#{constanciasBean.dataBuild}"></span>
 		<f:event type="preRenderView" listener="#{constanciasBean.init}" />
 		<h:form>
             <p:ajaxStatus onstart="PF('dialogLayout').show()" onsuccess="PF('dialogLayout').hide()" onerror="PF('dialogLayout').hide()" />
@@ -139,24 +141,24 @@
 				<span class="historial-role-title">#{constanciasBean.etiquetaRolHistorial}</span>
 				<div>
 					<h:outputText value="#{constanciasBean.mensajeTransicionAsistentePrevio}" />
-					<p:commandLink value="Asistente de inscripción y orientación educativa"
-						action="#{constanciasBean.navegaAsistenteCurricular}"
-						ajax="false" style="font-weight:bold;text-decoration:underline;" />
+					<p:link value="Asistente de inscripción y orientación educativa"
+						outcome="/views/private/gestionAprendizaje/alumnoView/tablaCurricularAsistida.xhtml"
+						style="font-weight:bold;text-decoration:underline;" />
 					<h:outputText value="." />
 				</div>
 			</div>
 			<div class="historial-actions">
 				<ui:fragment rendered="#{constanciasBean.vistaGestor}">
-					<p:commandButton value="Volver a situación del estudiante"
-						action="#{expedienteAlumnoBean.navegaHubTrayectoriaEstudiante}"
-						ajax="false" styleClass="btn btn-default historial-action-button" style="margin-right:10px;" />
+					<p:button value="Volver a situación del estudiante"
+						outcome="/views/private/gestionAprendizaje/HubTrayectoriaEstudiante.xhtml"
+						styleClass="btn btn-default historial-action-button" style="margin-right:10px;" />
 				</ui:fragment>
-				<p:commandButton value="Mapa curricular dinámico"
-					action="#{constanciasBean.navegaMallaCurricularAlumno}"
-					ajax="false" styleClass="btn btn-primary historial-action-button" style="margin-right:10px;" />
-				<p:commandButton value="Asistente de inscripción y orientación educativa"
-					action="#{constanciasBean.navegaAsistenteCurricular}"
-					ajax="false" styleClass="btn btn-primary historial-action-button" />
+				<p:button value="Mapa curricular dinámico"
+					outcome="/views/private/gestionAprendizaje/alumnoView/mallaCurricularAlumno.xhtml"
+					styleClass="btn btn-primary historial-action-button" style="margin-right:10px;" />
+				<p:button value="Asistente de inscripción y orientación educativa"
+					outcome="/views/private/gestionAprendizaje/alumnoView/tablaCurricularAsistida.xhtml"
+					styleClass="btn btn-primary historial-action-button" />
 			</div>
 			<hr />
 
@@ -192,7 +194,7 @@
 								<div class="col-md-3 col-xs-12">
 									<h:outputLabel value="#{sistema.obtenerTexto('gw.alumno.constancias.creditos')}" styleClass="bloque" />
 									<h:outputText
-									value="#{constanciasBean.historialAcademico.creditos} de #{empty constanciasBean.historialAcademico.totalCreditos ? '-' : constanciasBean.historialAcademico.totalCreditos}">
+									value="#{constanciasBean.creditosResumenHistorialV2} de #{empty constanciasBean.totalCreditosResumenHistorialV2 ? '-' : constanciasBean.totalCreditosResumenHistorialV2}">
 
 									</h:outputText>
 								</div>
@@ -200,21 +202,23 @@
 						</div>
 						<div class="form-group">
 							<div class="row">
-								<div class="col-md-3 col-xs-12">
+								<div class="col-md-2 col-xs-12">
 									<h:outputLabel value="#{sistema.obtenerTexto('gw.alumno.constancias.aprobadas')}" styleClass="bloque" />
 									<h:outputText
-										value="#{constanciasBean.historialAcademico.aprobadas}">
+										value="#{constanciasBean.aprobadasResumenHistorialV2}">
 
 									</h:outputText>
 								</div>
-								<div class="col-md-3 col-xs-12">
-									<h:outputLabel value="#{sistema.obtenerTexto('gw.alumno.constancias.reprobadas')}" styleClass="bloque" />
-									<h:outputText
-										value="#{constanciasBean.historialAcademico.reprobadas} ">
-
-									</h:outputText>
+								<!-- Bloque 14, 3.4: reprobaciones históricas separadas de las UD con adeudo vigente (V2). -->
+								<div class="col-md-2 col-xs-12">
+									<h:outputLabel value="Reprobaciones históricas" styleClass="bloque" />
+									<h:outputText value="#{constanciasBean.reprobacionesHistoricasResumenHistorialV2}" />
 								</div>
-								<div class="col-md-3 col-xs-12">
+								<div class="col-md-2 col-xs-12">
+									<h:outputLabel value="UD con adeudo vigente" styleClass="bloque" />
+									<h:outputText value="#{constanciasBean.reprobadasResumenHistorialV2}" />
+								</div>
+								<div class="col-md-2 col-xs-12">
 									<h:outputLabel value="#{sistema.obtenerTexto('gw.alumno.constancias.noPresentadas')}" styleClass="bloque" />
 									<h:outputText
 										value="#{constanciasBean.historialAcademico.nopresentadas} ">
@@ -223,10 +227,10 @@
 								</div>
 
 
-								<div class="col-md-3 col-xs-12">
+								<div class="col-md-2 col-xs-12">
 									<h:outputLabel value="#{sistema.obtenerTexto('gw.alumno.constancias.total')}" styleClass="bloque" />
 									<h:outputText
-										value="#{constanciasBean.historialAcademico.total} ">
+										value="#{constanciasBean.totalUnidadesResumenHistorialV2} ">
 
 									</h:outputText>
 								</div>

@@ -17,6 +17,7 @@ import mx.gob.sedesol.basegestor.commons.utils.TipoUsuarioEnum;
 import mx.gob.sedesol.basegestor.service.impl.admin.PersonaServiceFacade;
 import mx.gob.sedesol.gestorweb.beans.acceso.BaseBean;
 import mx.gob.sedesol.gestorweb.beans.administracion.BitacoraBean;
+import mx.gob.sedesol.gestorweb.commons.utils.NavegacionCurricularUtil;
 import org.springframework.security.core.GrantedAuthority;
 
 @ManagedBean
@@ -91,7 +92,48 @@ public class ExpedienteAcademicoBean extends BaseBean {
 			return null;
 		}
 		expedienteAlumnoBean.prepararHubEstudianteGestor(persona);
-		return expedienteAlumnoBean.navegaHubTrayectoriaEstudiante();
+		NavegacionCurricularUtil.redirigirRelativo(
+				"/views/private/gestionAprendizaje/HubTrayectoriaEstudiante.xhtml");
+		return null;
+	}
+
+	/** Conserva el contexto de la fila y evita que el contenedor construya una URL absoluta. */
+	public String abrirMallaEstudiante(PersonaDTO persona) {
+		if (!puedeConsultarEstudiantes()) {
+			agregarMsgError("Acceso denegado a la consulta de estudiantes.", null);
+			return null;
+		}
+		expedienteAlumnoBean.setPersonaDTO(persona);
+		expedienteAlumnoBean.navegaMallaCurricularAlumno();
+		NavegacionCurricularUtil.redirigirRelativo(
+				"/views/private/gestionAprendizaje/alumnoView/mallaCurricularAlumno.xhtml");
+		return null;
+	}
+
+	/** Abre el historial de la fila con una redireccion relativa al contexto. */
+	public String abrirHistorialEstudiante(PersonaDTO persona) {
+		if (!puedeConsultarEstudiantes()) {
+			agregarMsgError("Acceso denegado a la consulta de estudiantes.", null);
+			return null;
+		}
+		expedienteAlumnoBean.setPersonaDTO(persona);
+		expedienteAlumnoBean.navegaExpedienteAlumno();
+		NavegacionCurricularUtil.redirigirRelativo(
+				"/views/private/gestionAprendizaje/alumnoView/constanciasAdmin.xhtml");
+		return null;
+	}
+
+	/** Conserva el contexto de la fila y redirige con Location relativo. */
+	public String abrirAsistenteEstudiante(PersonaDTO persona) {
+		if (!puedeConsultarEstudiantes()) {
+			agregarMsgError("Acceso denegado a la consulta de estudiantes.", null);
+			return null;
+		}
+		expedienteAlumnoBean.setPersonaDTO(persona);
+		expedienteAlumnoBean.navegaAsistenteCurricular();
+		NavegacionCurricularUtil.redirigirRelativo(
+				"/views/private/gestionAprendizaje/alumnoView/tablaCurricularAsistida.xhtml");
+		return null;
 	}
 
 	public String obtenerTipoUsuario(int tipo) {

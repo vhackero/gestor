@@ -3,11 +3,13 @@ package mx.gob.sedesol.gestorweb.beans.gestionaprendizaje;
 import java.io.Serializable;
 
 import javax.faces.bean.ManagedBean;
+import javax.faces.bean.ManagedProperty;
 import javax.faces.bean.SessionScoped;
 
 import org.apache.commons.lang3.StringUtils;
 
 import mx.gob.sedesol.basegestor.commons.dto.admin.PersonaDTO;
+import mx.gob.sedesol.basegestor.service.admin.PersonaService;
 import mx.gob.sedesol.gestorweb.commons.dto.UsuarioSessionDTO;
 
 @ManagedBean
@@ -15,11 +17,16 @@ import mx.gob.sedesol.gestorweb.commons.dto.UsuarioSessionDTO;
 public class TrayectoriaAcademicaContextoBean implements Serializable {
 
     private static final long serialVersionUID = 1L;
+    private static final String NOMBRE_NO_DISPONIBLE = "Nombre no disponible";
+
+    @ManagedProperty(value = "#{personaService}")
+    private transient PersonaService personaService;
 
     private Long idPersonaObjetivo;
     private String matriculaObjetivo;
     private String nombreObjetivo;
     private boolean vistaGestor;
+    private Long idUsuarioGestorContexto;
     private String origenContextoAsistente;
     private String claveUdContexto;
     private String nombreUdContexto;
@@ -34,8 +41,10 @@ public class TrayectoriaAcademicaContextoBean implements Serializable {
         }
         this.idPersonaObjetivo = usuarioSession.getIdPersona();
         this.matriculaObjetivo = usuarioSession.getUsuario();
-        this.nombreObjetivo = usuarioSession.getUsuario();
+        // La cuenta de acceso es matrícula, no nombre de la persona.
+        this.nombreObjetivo = null;
         this.vistaGestor = false;
+        this.idUsuarioGestorContexto = null;
         limpiarContextoAsistente();
     }
 
@@ -51,8 +60,9 @@ public class TrayectoriaAcademicaContextoBean implements Serializable {
                 ? persona.getUsuario().trim()
                 : (usuarioSession != null ? usuarioSession.getUsuario() : null);
         this.nombreObjetivo = persona != null ? construirNombre(persona)
-                : (usuarioSession != null ? usuarioSession.getUsuario() : null);
+                : null;
         this.vistaGestor = false;
+        this.idUsuarioGestorContexto = null;
         limpiarContextoAsistente();
     }
 
@@ -65,6 +75,7 @@ public class TrayectoriaAcademicaContextoBean implements Serializable {
         this.matriculaObjetivo = persona.getUsuario();
         this.nombreObjetivo = construirNombre(persona);
         this.vistaGestor = true;
+        this.idUsuarioGestorContexto = null;
         limpiarContextoAsistente();
     }
 
@@ -73,6 +84,7 @@ public class TrayectoriaAcademicaContextoBean implements Serializable {
         this.matriculaObjetivo = null;
         this.nombreObjetivo = null;
         this.vistaGestor = false;
+        this.idUsuarioGestorContexto = null;
         limpiarContextoAsistente();
     }
 
@@ -114,6 +126,33 @@ public class TrayectoriaAcademicaContextoBean implements Serializable {
         return idPersonaObjetivo != null;
     }
 
+    /** Un gestor no puede evaluar Malla ni Asistente sin haber elegido expediente. */
+    public boolean requiereSeleccionEstudianteGestor() {
+        return vistaGestor && !tienePersonaObjetivo();
+    }
+
+    /** Evita reutilizar el expediente al cambiar la persona autenticada. */
+    public void validarUsuarioAutenticado(UsuarioSessionDTO usuarioSession) {
+        if (usuarioSession == null || usuarioSession.getIdPersona() == null) {
+            limpiar();
+            return;
+        }
+        if (vistaGestor) {
+            // El gestor y la persona consultada son identidades distintas. Solo
+            // se invalida el expediente cuando cambia quien opera la sesion.
+            if (idUsuarioGestorContexto == null) {
+                idUsuarioGestorContexto = usuarioSession.getIdPersona();
+            } else if (!idUsuarioGestorContexto.equals(usuarioSession.getIdPersona())) {
+                limpiar();
+            }
+            return;
+        }
+        if (!vistaGestor && idPersonaObjetivo != null
+                && !usuarioSession.getIdPersona().equals(idPersonaObjetivo)) {
+            configurarAlumnoSesion(usuarioSession);
+        }
+    }
+
     public Long resolverIdPersonaObjetivo(Long idPersonaSesion) {
         return idPersonaObjetivo != null ? idPersonaObjetivo : idPersonaSesion;
     }
@@ -123,7 +162,37 @@ public class TrayectoriaAcademicaContextoBean implements Serializable {
     }
 
     public String resolverNombreObjetivo(String nombreSesion) {
-        return StringUtils.defaultIfBlank(nombreObjetivo, nombreSesion);
+        return StringUtils.defaultIfBlank(nombreObjetivo, NOMBRE_NO_DISPONIBLE);
+    }
+
+    /**
+     * En vista de estudiante, el nombre sale de la persona autenticada aunque la
+     * navegación (GET del menú) no haya pasado por configurarAlumnoSesion(persona, ...).
+     * En vista gestor sólo se usa el estudiante consultado: nunca el del gestor.
+     */
+    public String resolverNombreObjetivo(UsuarioSessionDTO usuarioSession) {
+        if (StringUtils.isBlank(nombreObjetivo) && !vistaGestor && personaService != null
+                && usuarioSession != null && usuarioSession.getIdPersona() != null
+                && usuarioSession.getIdPersona().equals(resolverIdPersonaObjetivo(usuarioSession.getIdPersona()))) {
+            try {
+                PersonaDTO persona = personaService.buscarPorId(usuarioSession.getIdPersona());
+                if (persona != null) {
+                    nombreObjetivo = construirNombre(persona);
+                }
+            } catch (RuntimeException e) {
+                // El nombre es informativo: sin persona se conserva el texto por omisión.
+                nombreObjetivo = null;
+            }
+        }
+        return StringUtils.defaultIfBlank(nombreObjetivo, NOMBRE_NO_DISPONIBLE);
+    }
+
+    public PersonaService getPersonaService() {
+        return personaService;
+    }
+
+    public void setPersonaService(PersonaService personaService) {
+        this.personaService = personaService;
     }
 
     private String construirNombre(PersonaDTO persona) {
@@ -143,10 +212,7 @@ public class TrayectoriaAcademicaContextoBean implements Serializable {
             }
             nombre.append(persona.getApellidoMaterno().trim());
         }
-        if (nombre.length() == 0 && StringUtils.isNotBlank(persona.getUsuario())) {
-            return persona.getUsuario().trim();
-        }
-        return nombre.toString();
+        return nombre.length() == 0 ? null : nombre.toString();
     }
 
     public Long getIdPersonaObjetivo() {

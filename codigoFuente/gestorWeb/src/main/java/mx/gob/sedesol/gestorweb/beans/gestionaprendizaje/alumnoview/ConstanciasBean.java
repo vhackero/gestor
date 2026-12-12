@@ -28,7 +28,7 @@ import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.AsistenteInscripcion
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.HistorialAcademicoDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.InscripcionContextoDTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.TiraMateriaDTO;
-import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.ContextoAsistenteCurricularV2DTO;
+import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.ResultadoEvaluacionCurricularV2DTO;
 import mx.gob.sedesol.basegestor.commons.utils.ColumnasHistorial;
 import mx.gob.sedesol.basegestor.commons.utils.DateUtils;
 import mx.gob.sedesol.basegestor.commons.utils.InscripcionException;
@@ -94,6 +94,8 @@ public class ConstanciasBean extends BaseBean {
 	private EventoConstanciaDTO eventoSeleccionado;
 	private HistorialAcademicoDTO historialAcademico;
 	private AsistenteInscripcionContextoDTO contextoAsistente;
+	/** Resumen curricular único para los indicadores globales del historial. */
+	private ResultadoEvaluacionCurricularV2DTO resumenHistorialV2;
 	private boolean vistaGestor;
 	private List<ColumnasHistorial> columnasHistorial = ColumnasHistorial.leer(null);
 	private String nombrePersonaObjetivo;
@@ -102,9 +104,10 @@ public class ConstanciasBean extends BaseBean {
 	@PostConstruct
 	public void init() {
 		cargarColumnasHistorial();
+		trayectoriaAcademicaContextoBean.validarUsuarioAutenticado(getUsuarioEnSession());
 		idPersona = trayectoriaAcademicaContextoBean.resolverIdPersonaObjetivo(getUsuarioEnSession().getIdPersona());
 		vistaGestor = trayectoriaAcademicaContextoBean.isVistaGestor();
-		nombrePersonaObjetivo = trayectoriaAcademicaContextoBean.resolverNombreObjetivo(getUsuarioEnSession().getUsuario());
+		nombrePersonaObjetivo = trayectoriaAcademicaContextoBean.resolverNombreObjetivo(getUsuarioEnSession());
 		matriculaPersonaObjetivo = trayectoriaAcademicaContextoBean.resolverMatriculaObjetivo(getUsuarioEnSession().getUsuario());
 		eventos = grupoParticipanteService.getParticipanteByActaCerradaYconstancia2(idPersona);
 		historialAcademico = grupoParticipanteService.consultaDatosHistorialAcademico(idPersona.toString());
@@ -114,11 +117,13 @@ public class ConstanciasBean extends BaseBean {
 
 	private void cargarContextoAsistente() {
 		contextoAsistente = null;
+		resumenHistorialV2 = null;
 		if (asistenteInscripcionService == null || idPersona == null) {
 			return;
 		}
 		try {
 			contextoAsistente = asistenteInscripcionService.obtenerContextoAsistido(idPersona);
+			resumenHistorialV2 = asistenteInscripcionService.obtenerEvaluacionCurricularSombra(idPersona);
 		} catch (InscripcionException e) {
 			log.warn("No fue posible obtener el contexto asistido para historial académico.", e);
 		} catch (Exception e) {
@@ -126,27 +131,34 @@ public class ConstanciasBean extends BaseBean {
 		}
 	}
 
-	private ContextoAsistenteCurricularV2DTO construirContextoV2() {
-		ContextoAsistenteCurricularV2DTO contextoV2 = new ContextoAsistenteCurricularV2DTO();
-		contextoV2.setIdPersonaObjetivo(idPersona);
-		contextoV2.setIdPersonaConsulta(idPersonaEnSesion());
-		contextoV2.setPerfilConsulta(vistaGestor ? "GESTOR" : "ESTUDIANTE");
-		contextoV2.setVistaGestor(Boolean.valueOf(vistaGestor));
-		contextoV2.setPeriodoOperativo(esPeriodoCursamiento() ? "CURSAMIENTO" : "INSCRIPCION");
-		contextoV2.setOrigenConsulta("EXPEDIENTE");
-		contextoV2.setIdPlan(resolverIdPlanV2());
-		return contextoV2;
+	public Number getCreditosResumenHistorialV2() {
+		return resumenHistorialV2 == null || resumenHistorialV2.getCreditosAcreditados() == null
+				? Integer.valueOf(0) : resumenHistorialV2.getCreditosAcreditados();
 	}
 
-	private Long resolverIdPlanV2() {
-		if (contextoAsistente == null) {
-			return null;
-		}
-		InscripcionContextoDTO contextoBase = contextoAsistente.getContextoBase();
-		if (contextoBase == null || contextoBase.getInscripcionPersona() == null) {
-			return null;
-		}
-		return contextoBase.getInscripcionPersona().getIdPlan();
+	public Number getTotalCreditosResumenHistorialV2() {
+		return resumenHistorialV2 == null ? null : resumenHistorialV2.getCreditosTotalesPlan();
+	}
+
+	public Number getAprobadasResumenHistorialV2() {
+		return resumenHistorialV2 == null || resumenHistorialV2.getUnidadesAcreditadas() == null
+				? Integer.valueOf(0) : resumenHistorialV2.getUnidadesAcreditadas();
+	}
+
+	/** Bloque 14, 3.4: resultados reprobatorios históricos (incluye los ya regularizados). */
+	public Number getReprobacionesHistoricasResumenHistorialV2() {
+		return resumenHistorialV2 == null || resumenHistorialV2.getResultadosReprobatoriosInformativos() == null
+				? Integer.valueOf(0) : resumenHistorialV2.getResultadosReprobatoriosInformativos();
+	}
+
+	public Number getReprobadasResumenHistorialV2() {
+		return resumenHistorialV2 == null || resumenHistorialV2.getAdeudosVigentes() == null
+				? Integer.valueOf(0) : resumenHistorialV2.getAdeudosVigentes();
+	}
+
+	public Number getTotalUnidadesResumenHistorialV2() {
+		return resumenHistorialV2 == null || resumenHistorialV2.getTotalUnidadesPlan() == null
+				? Integer.valueOf(0) : resumenHistorialV2.getTotalUnidadesPlan();
 	}
 
 	public List<EventoConstanciaDTO> getEventosAdmin( Long id){
@@ -206,8 +218,6 @@ public class ConstanciasBean extends BaseBean {
 		String LOGO_SEP = "/resources/jasperReport/LOGO_SEP.png";
 		InputStream strmLOGO_SEP = FacesContext.getCurrentInstance().getExternalContext().getResourceAsStream(LOGO_SEP);
 
-		log.info("Nombre:"+historialAcademico.getNombre());
-		log.info("Matri:"+historialAcademico.getMatricula());
 		log.info("ClaveInst:"+historialAcademico.getClaveInst());
 		log.info("Proga:"+historialAcademico.getProgramaEducativo());
 		log.info("Clave:"+historialAcademico.getClave());

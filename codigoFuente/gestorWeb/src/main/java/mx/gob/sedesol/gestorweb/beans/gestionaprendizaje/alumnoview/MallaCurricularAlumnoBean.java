@@ -24,7 +24,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.log4j.Logger;
 
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.AsistenteInscripcionContextoDTO;
-import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.ContextoAsistenteCurricularV2DTO;
+import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.CodigoMotivoCurricularV2;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.DecisionUnidadCurricularV2DTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.ResultadoEvaluacionCurricularV2DTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.EvaluacionIntentosUnidadV2DTO;
@@ -44,6 +44,7 @@ import mx.gob.sedesol.basegestor.commons.dto.planesyprogramas.MallaCurricularDTO
 import mx.gob.sedesol.basegestor.commons.utils.InscripcionException;
 import mx.gob.sedesol.basegestor.commons.utils.ObjectUtils;
 import mx.gob.sedesol.basegestor.commons.utils.ObjetoCurricularEnum;
+import mx.gob.sedesol.gestorweb.commons.utils.NavegacionCurricularUtil;
 import mx.gob.sedesol.basegestor.service.gestionescolar.AsistenteInscripcionService;
 import mx.gob.sedesol.basegestor.service.gestionescolar.GrupoParticipanteService;
 import mx.gob.sedesol.basegestor.service.gestionescolar.InscripcionService;
@@ -154,6 +155,7 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 	private int creditosPlanTotal;
 	private Set<String> clavesProgramasResumenTotal;
 	private Set<String> clavesProgramasResumenAcumulado;
+	private Set<String> clavesOptativasRequeridasResumen;
 	private double sumaCalificaciones;
 	private int totalCalificaciones;
 	private Set<String> asignaturasEnCurso;
@@ -174,11 +176,12 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 	private String matriculaPersonaObjetivo;
 	private AsistenteInscripcionContextoDTO contextoAsistente;
 	private ResultadoEvaluacionCurricularV2DTO resultadoEvaluacionV2;
-	private boolean intentoCargaFichaIntegralV2;
 	private Map<Long, UnidadDecisionInscripcionDTO> unidadesAsistentePorPrograma;
 	private Map<Long, DecisionUnidadCurricularV2DTO> decisionesV2PorPrograma;
 	/** Contexto completo de la malla para resolver el antecedente directo del nodo seleccionado. */
 	private Map<Integer, MallaDiagramaNodoDTO> nodosProgramaDetalle;
+	/** Fichas completas del plan: la ficha de cada programa solo trae el id de su antecedente. */
+	private Map<Integer, FichaDescProgramaDTO> fichasProgramaDetalle;
 
 	@PostConstruct
 	public void init() {
@@ -191,6 +194,7 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 		creditosPlanTotal = 0;
 		clavesProgramasResumenTotal = new HashSet<>();
 		clavesProgramasResumenAcumulado = new HashSet<>();
+		clavesOptativasRequeridasResumen = new LinkedHashSet<>();
 		sumaCalificaciones = 0d;
 		totalCalificaciones = 0;
 		asignaturasEnCurso = new HashSet<>();
@@ -208,16 +212,26 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 		unidadesAsistentePorPrograma = new HashMap<>();
 		decisionesV2PorPrograma = new HashMap<>();
 		nodosProgramaDetalle = new HashMap<>();
+		fichasProgramaDetalle = new HashMap<>();
 
+		trayectoriaAcademicaContextoBean.validarUsuarioAutenticado(getUsuarioEnSession());
+		if (trayectoriaAcademicaContextoBean.requiereSeleccionEstudianteGestor()) {
+			NavegacionCurricularUtil.redirigirRelativo(
+					"/views/private/gestionAprendizaje/ExpedienteAlumnoBuscar.xhtml");
+			return;
+		}
 		Long idPersona = trayectoriaAcademicaContextoBean.resolverIdPersonaObjetivo(idPersonaEnSesion());
 		idPersonaObjetivo = idPersona;
 		vistaGestor = trayectoriaAcademicaContextoBean.isVistaGestor();
-		nombrePersonaObjetivo = trayectoriaAcademicaContextoBean.resolverNombreObjetivo(getUsuarioEnSession().getUsuario());
+		nombrePersonaObjetivo = trayectoriaAcademicaContextoBean.resolverNombreObjetivo(getUsuarioEnSession());
 		matriculaPersonaObjetivo = trayectoriaAcademicaContextoBean.resolverMatriculaObjetivo(getUsuarioEnSession().getUsuario());
 		cargarContextoAsistente(idPersona);
-		InscripcionPersonaDTO inscripcion = inscripcionService.obtenerInscripcionPorPersona(String.valueOf(idPersona));
+		// La Malla debe usar el mismo plan resuelto por el contexto curricular que
+		// consumen el Asistente y el Historial; una segunda consulta podía divergir.
+		InscripcionPersonaDTO inscripcion = resolverPlanDesdeContextoCurricular(contextoAsistente);
 		if (inscripcion == null || inscripcion.getIdPlan() == null) {
-			logger.warn("No se encontro plan de estudios para el alumno en sesion.");
+			planNombre = "Plan en revisión";
+			logger.warn("No se pudo resolver un único plan de estudios desde el contexto curricular.");
 			return;
 		}
 		planId = inscripcion.getIdPlan();
@@ -233,8 +247,16 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 
 		cargarInscripcionesEnCurso(idPersona);
 		cargarUbicacionesHistoricasOptativas(idPersona);
-		ajustarSemestreReferenciaPorTrayectoria(idPersona);
+		// La marca visual de actividad procede exclusivamente de inscripciones
+		// vigentes; el historial no debe simular un semestre en curso.
 		construirModelo(raiz, idPersona);
+	}
+
+	static InscripcionPersonaDTO resolverPlanDesdeContextoCurricular(AsistenteInscripcionContextoDTO contexto) {
+		if (contexto == null || contexto.getContextoBase() == null) {
+			return null;
+		}
+		return contexto.getContextoBase().getInscripcionPersona();
 	}
 
 	private void cargarContextoAsistente(Long idPersona) {
@@ -282,18 +304,6 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 		} catch (Exception e) {
 			logger.warn("[MALLA_V2] Error al evaluar las reglas curriculares", e);
 		}
-	}
-
-	private ContextoAsistenteCurricularV2DTO construirContextoV2() {
-		ContextoAsistenteCurricularV2DTO contextoV2 = new ContextoAsistenteCurricularV2DTO();
-		contextoV2.setIdPersonaObjetivo(idPersonaObjetivo);
-		contextoV2.setIdPersonaConsulta(idPersonaEnSesion());
-		contextoV2.setPerfilConsulta(vistaGestor ? "GESTOR" : "ESTUDIANTE");
-		contextoV2.setVistaGestor(Boolean.valueOf(vistaGestor));
-		contextoV2.setPeriodoOperativo(esPeriodoCursamiento() ? "CURSAMIENTO" : "INSCRIPCION");
-		contextoV2.setOrigenConsulta("MALLA");
-		contextoV2.setIdPlan(planId);
-		return contextoV2;
 	}
 
 	private void cargarInscripcionesEnCurso(Long idPersona) {
@@ -352,7 +362,7 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 		}
 	}
 
-	private void ajustarSemestreReferenciaPorTrayectoria(Long idPersona) {
+	private void actualizarMarcaVisualSemestreConActividadHistorica(Long idPersona) {
 		List<InscripcionMateriasCursadasDTO> materiasCursadas = inscripcionService.obtenerMateriasCursadas(idPersona);
 		if (ObjectUtils.isNullOrEmpty(materiasCursadas)) {
 			return;
@@ -538,6 +548,7 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 		aplicarBloqueos(programasPorId, programaAntecedentePorId, estatusPorPrograma);
 		aplicarIndicadoresVisuales(programasPorId, estatusPorPrograma);
 		nodosProgramaDetalle = new HashMap<>(programasPorId);
+		fichasProgramaDetalle = new HashMap<>(fichasProgramaPorId);
 		reconstruirDetallesContextuales(programasPorId, fichasProgramaPorId);
 		aplicarResultadoV2(programasPorId);
 		actualizarFilasTabla(filasTablaPorPrograma, programasPorId);
@@ -573,6 +584,15 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 	public String getV2AdeudosEnRevision() { return atributoV2(resultadoEvaluacionV2 == null ? null : resultadoEvaluacionV2.getAdeudosEnRevision()); }
 	public String getV2ResultadosReprobatorios() { return atributoV2(resultadoEvaluacionV2 == null ? null : resultadoEvaluacionV2.getResultadosReprobatoriosInformativos()); }
 	public String getV2SemestreReferencia() { return atributoV2(resultadoEvaluacionV2 == null ? null : resultadoEvaluacionV2.getSemestreReferencia()); }
+	public String getTextoSemestreReferenciaV2() {
+		if (resultadoEvaluacionV2 == null || resultadoEvaluacionV2.getSemestreReferencia() == null) return "";
+		String semestre = resultadoEvaluacionV2.getSemestreReferencia().toString();
+		return vistaGestor
+				? "El semestre de referencia del estudiante es " + semestre
+						+ ".º. Se calcula con el semestre más alto de obligatorias en el que se ha inscrito."
+				: "Tu semestre de referencia es " + semestre
+						+ ".º. Se calcula con el semestre más alto de obligatorias en el que te has inscrito.";
+	}
 	public String getV2Avisos() {
 		if (resultadoEvaluacionV2 == null || resultadoEvaluacionV2.getAvisos().isEmpty()) return "";
 		List<String> codigos = new ArrayList<String>();
@@ -783,8 +803,31 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 		return "Unidad didáctica por cursar y acreditar en próximos periodos.";
 	}
 
+	/** RN 6.4 vigente (4 o más adeudos): aviso general del Mapa con el texto N3; vacío si no aplica. */
+	public String getAvisoRn64Mapa() {
+		if (resultadoEvaluacionV2 == null || resultadoEvaluacionV2.getAdeudosVigentes() == null
+				|| resultadoEvaluacionV2.getAdeudosVigentes().intValue() < 4) return null;
+		return vistaGestor ? AsistenteCurricularV2ResultadoAdapter.MENSAJE_RN_6_4_GESTOR
+				: AsistenteCurricularV2ResultadoAdapter.MENSAJE_RN_6_4;
+	}
+
+	/** UD pendiente que RN 6.4 no admite en el periodo (causa dominante sobre la seriación). */
+	private boolean esNoAdmisibleRn64(MallaDiagramaNodoDTO programaNodo, FichaDescProgramaDTO programa) {
+		if (programa == null || programa.getIdPrograma() == null || decisionesV2PorPrograma == null) return false;
+		if (programaNodo != null && (ESTATUS_APROBADA.equals(programaNodo.getEstatus())
+				|| ESTATUS_EN_CURSO.equals(programaNodo.getEstatus()))) return false;
+		DecisionUnidadCurricularV2DTO decision = decisionesV2PorPrograma.get(programa.getIdPrograma().longValue());
+		return decision != null && decision.getMotivos() != null && !Boolean.TRUE.equals(decision.getHabilitada())
+				&& decision.getMotivos().contains(CodigoMotivoCurricularV2.REZAGO_SEVERO_SOLO_REGULARIZACION);
+	}
+
 	private String construirRecomendacionDetalle(MallaDiagramaNodoDTO programaNodo, FichaDescProgramaDTO programa,
 			UnidadDecisionInscripcionDTO unidad) {
+		if (esNoAdmisibleRn64(programaNodo, programa)) {
+			return getAvisoRn64Mapa() != null ? getAvisoRn64Mapa()
+					: (vistaGestor ? AsistenteCurricularV2ResultadoAdapter.MENSAJE_RN_6_4_GESTOR
+							: AsistenteCurricularV2ResultadoAdapter.MENSAJE_RN_6_4);
+		}
 		if (esUnidadOptativaOpcionalDetalle(programaNodo, programa, unidad)) {
 			return vistaGestor
 					? "No es obligatorio registrarla. Puede registrarse únicamente si el estudiante requiere reforzar su formación y cuenta con espacio en su carga máxima permitida o si resulta útil cuando alguna unidad didáctica obligatoria no llega a ofertarse."
@@ -795,8 +838,8 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 					"Se recomienda que el estudiante acredite esta unidad didáctica para no frenar su trayectoria académica.");
 		}
 		if (programaNodo != null && ESTATUS_EN_CURSO.equals(programaNodo.getEstatus())) {
-			return textoPorPerspectiva("Continúa revisando a detalle cada unidad didáctica para que tengas conocimiento del impacto que tiene en tu trayectoria académica.",
-					"Revisar a detalle cada unidad didáctica permite conocer su impacto en la trayectoria académica del estudiante.");
+			return textoPorPerspectiva("No requiere acción: espera el resultado de la unidad didáctica.",
+					"No requiere acción: el resultado de la unidad didáctica está pendiente.");
 		}
 		if (programaNodo != null && ESTATUS_APROBADA.equals(programaNodo.getEstatus())) {
 			return textoPorPerspectiva("Tus créditos ya forman parte de tu avance. Puedes consultar tu calificación registrada en el Historial Académico.",
@@ -824,11 +867,20 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 							+ " para poder registrar esta unidad didáctica. Revisa su elegibilidad, oferta y validación de registro en el Asistente de inscripción y orientación educativa.";
 		}
 		if (programaNodo != null && ESTATUS_NO_ACREDITADA.equals(programaNodo.getEstatus())) {
+			// "Cuando tenga oferta" solo si la UD no está ofertada en el periodo (regla de 9ba1f6a3).
+			if (unidad != null && Boolean.TRUE.equals(unidad.getOfertada())) {
+				return textoPorPerspectiva("Inclúyela en tu carga de regularización.",
+						"Se sugiere incluirla en la carga de regularización del estudiante.");
+			}
 			return textoPorPerspectiva(textoRecomendacionNoAcreditada(),
 					"Se recomienda que el estudiante la inscriba en cuanto tenga oferta para no frenar su trayectoria académica.");
 		}
-		return textoPorPerspectiva("Continúa revisando a detalle cada unidad didáctica para que tengas conocimiento del impacto que tiene en tu trayectoria académica.",
-				"Revisar a detalle cada unidad didáctica permite conocer su impacto en la trayectoria académica del estudiante.");
+		if (esPorCursar(programaNodo)) {
+			return textoPorPerspectiva("Podrás inscribirla cuando tenga oferta y corresponda a tu carga del periodo.",
+					"Puede inscribirse cuando tenga oferta y corresponda a la carga del periodo del estudiante.");
+		}
+		return textoPorPerspectiva("Consulta su detalle en el Asistente de inscripción y orientación educativa.",
+				"Su detalle se consulta en el Asistente de inscripción y orientación educativa.");
 	}
 
 	private boolean puedeRegistrarsePendienteInterbloque(MallaDiagramaNodoDTO nodo,
@@ -918,6 +970,11 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 			return null;
 		}
 		FichaDescProgramaDTO antecedente = programa.getProgramaAntecedente();
+		// FichaDescProgramaServiceImpl.mapProgramas solo asigna el id del antecedente.
+		if (StringUtils.isBlank(antecedente.getCvePrograma()) && antecedente.getIdPrograma() != null
+				&& fichasProgramaDetalle != null && fichasProgramaDetalle.get(antecedente.getIdPrograma()) != null) {
+			antecedente = fichasProgramaDetalle.get(antecedente.getIdPrograma());
+		}
 		String clave = StringUtils.trimToNull(antecedente.getCvePrograma());
 		String nombre = resolveNombrePrograma(antecedente);
 		if (StringUtils.isBlank(clave) || StringUtils.isBlank(nombre)
@@ -978,7 +1035,8 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 		if (ESTATUS_NO_ACREDITADA.equals(programaNodo.getEstatus())) {
 			return "No acreditada";
 		}
-		return ESTATUS_NO_INSCRITA.equals(programaNodo.getEstatus()) ? "No inscrita" : "Por cursar";
+		// Una obligatoria nunca inscrita y su par bloqueada por seriación comparten la etiqueta.
+		return "Por cursar";
 	}
 
 	private String normalizarEstadoDetalleContextual(String estado, MallaDiagramaNodoDTO programaNodo) {
@@ -992,8 +1050,15 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 			return;
 		}
 		String claveContable = resolverClaveContableResumen(programa);
+		if (esProgramaOpcional(tipo)
+				&& !puedeContabilizarOptativaRequerida(clavesOptativasRequeridasResumen, claveContable)) {
+			return;
+		}
 		String tipoNormalizado = StringUtils.isBlank(tipo) ? "Sin tipo" : tipo.trim();
 		if (clavesProgramasResumenTotal.add(claveContable)) {
+			if (esProgramaOpcional(tipo)) {
+				clavesOptativasRequeridasResumen.add(claveContable);
+			}
 			creditosPlanTotal += creditos;
 			Integer totalActual = creditosPlanPorTipo.get(tipoNormalizado);
 			creditosPlanPorTipo.put(tipoNormalizado, totalActual == null ? creditos : totalActual + creditos);
@@ -1009,6 +1074,18 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 			creditosAprobadosPorTipo.put(tipoNormalizado, actual + creditos);
 		}
 		creditosAprobadosTotal += creditos;
+	}
+
+	/**
+	 * El requisito curricular considera ocho optativas distintas. Las variantes
+	 * B1/B2 de una misma clave reutilizan el mismo lugar del requisito.
+	 */
+	static boolean puedeContabilizarOptativaRequerida(Set<String> clavesContadas, String claveContable) {
+		if (clavesContadas == null || StringUtils.isBlank(claveContable)) {
+			return false;
+		}
+		return clavesContadas.contains(claveContable)
+				|| clavesContadas.size() < MINIMO_OPTATIVAS_REQUERIDAS_PROGRAMA;
 	}
 
 	private boolean esProgramaAcumulado(MallaAlumnoProgramaDTO estatusDto) {
@@ -1770,6 +1847,21 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 
 	public List<CreditoTipoResumenDTO> getResumenCreditosPorTipo() {
 		List<CreditoTipoResumenDTO> resumen = new ArrayList<>();
+		// Fuente única: con resultado V2, los créditos por tipo usan la misma
+		// identidad curricular que la Situación académica (B1/B2 cuentan una vez y
+		// las optativas son las que acreditó el estudiante, hasta el requisito).
+		if (resultadoEvaluacionV2 != null && resultadoEvaluacionV2.getCreditosObligatoriasPlan() != null
+				&& resultadoEvaluacionV2.getCreditosObligatoriasPlan().intValue() > 0) {
+			resumen.add(new CreditoTipoResumenDTO("Créditos de UD obligatorias",
+					valorEntero(resultadoEvaluacionV2.getCreditosObligatoriasAcreditados()),
+					valorEntero(resultadoEvaluacionV2.getCreditosObligatoriasPlan())));
+			if (valorEntero(resultadoEvaluacionV2.getCreditosOptativasRequeridasPlan()) > 0) {
+				resumen.add(new CreditoTipoResumenDTO("Créditos de UD optativas",
+						valorEntero(resultadoEvaluacionV2.getCreditosOptativasRequeridasAcreditados()),
+						valorEntero(resultadoEvaluacionV2.getCreditosOptativasRequeridasPlan())));
+			}
+			return resumen;
+		}
 		if (creditosPlanPorTipo == null || creditosPlanPorTipo.isEmpty()) {
 			return resumen;
 		}
@@ -1786,12 +1878,25 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 		return resumen;
 	}
 
+	private static int valorEntero(Integer valor) {
+		return valor == null ? 0 : valor.intValue();
+	}
+
 	public int getCreditosAprobadosTotal() {
+		if (resultadoEvaluacionV2 != null && resultadoEvaluacionV2.getCreditosAcreditados() != null) {
+			return resultadoEvaluacionV2.getCreditosAcreditados().intValue();
+		}
 		return creditosAprobadosTotal;
 	}
 
 	public int getCreditosPlanTotal() {
-		return creditosPlanTotal;
+		return resolverCreditosPlanTotal(
+				contextoAsistente == null ? null : contextoAsistente.getCreditosTotalesPlan(), creditosPlanTotal);
+	}
+
+	static int resolverCreditosPlanTotal(Integer creditosInstitucionales, int creditosCalculadosMalla) {
+		return creditosInstitucionales != null && creditosInstitucionales.intValue() > 0
+				? creditosInstitucionales.intValue() : creditosCalculadosMalla;
 	}
 
 	public double getPromedioActual() {
@@ -1930,7 +2035,9 @@ public class MallaCurricularAlumnoBean extends BaseBean {
 					StringUtils.trimToNull(asistenteTipoSeleccionado),
 					StringUtils.trimToNull(asistenteMotivoSeleccionado));
 		}
-		return "TABLA_CURRICULAR_ASISTIDA";
+		NavegacionCurricularUtil.redirigirRelativo(
+				"/views/private/gestionAprendizaje/alumnoView/tablaCurricularAsistida.xhtml");
+		return null;
 	}
 
 	private String asistenteClaveSeleccionada;

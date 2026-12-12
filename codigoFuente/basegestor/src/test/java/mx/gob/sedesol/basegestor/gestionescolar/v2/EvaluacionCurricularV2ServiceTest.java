@@ -116,11 +116,12 @@ public class EvaluacionCurricularV2ServiceTest {
             ConfiguracionEvaluacionCurricularV2ServiceImpl configuracionService = new ConfiguracionEvaluacionCurricularV2ServiceImpl();
             ConfiguracionEvaluacionCurricularV2DTO configuracion = configuracionService.obtenerConfiguracion();
 
-            assertEquals("RN-PE2024-2027-act-20261119", configuracion.getVersionReglas());
+            assertEquals("RN-PE2024-2027-act-20261208", configuracion.getVersionReglas());
             assertEquals("2027-1", configuracion.getCtr01PeriodoInicio());
             assertEquals(Integer.valueOf(5), configuracion.getCtr01SemestreObjetivo());
             assertTrue(configuracion.getEvaluacionV2Habilitada());
             assertTrue(configuracion.getModoSombra());
+            assertTrue(configuracion.getTrazabilidadSombraHabilitada());
         } finally {
             if (versionAnterior == null) System.clearProperty("REGLAS_V2_VERSION");
             else System.setProperty("REGLAS_V2_VERSION", versionAnterior);

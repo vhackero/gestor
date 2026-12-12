@@ -102,6 +102,24 @@ public class AsistenteCurricularV2ResultadoAdapterTest {
 	}
 
 	@Test
+	public void bloque16PrioritariasNoMarcaNiPermiteSeleccionarUnaUdConOportunidadesAgotadas() {
+		TablaCurricularAsistidaBean.FilaAsistidaDTO fila = new TablaCurricularAsistidaBean.FilaAsistidaDTO();
+		fila.setPrioritaria(Boolean.TRUE);
+		fila.setSeleccionable(Boolean.TRUE);
+		DecisionUnidadCurricularV2DTO decision = new DecisionUnidadCurricularV2DTO();
+		decision.setHabilitada(Boolean.FALSE);
+		decision.setPrioritaria(Boolean.TRUE);
+		decision.getMotivos().add(CodigoMotivoCurricularV2.LIMITE_INTENTOS);
+
+		new AsistenteCurricularV2ResultadoAdapter().aplicar(fila, decision);
+
+		assertFalse(fila.getPrioritaria());
+		assertFalse(fila.getSeleccionable());
+		assertTrue(fila.getBloqueada());
+		assertEquals(fila.getMotivoPrincipal(), "Oportunidades agotadas: se canaliza a la DAEAE (RN 1.4).");
+	}
+
+	@Test
 	public void d15UsaSingularYPluralEnLosMensajesDeUnidades() {
 		assertEquals(TablaCurricularAsistidaBean.describirUnidades(0), "0 unidades didácticas");
 		assertEquals(TablaCurricularAsistidaBean.describirUnidades(1), "1 unidad didáctica");
@@ -151,6 +169,7 @@ public class AsistenteCurricularV2ResultadoAdapterTest {
 
 		assertTrue(bean.getResumenTrayectoriaPermanencia().contains("información parcial"));
 		assertFalse(bean.getResumenTrayectoriaPermanencia().contains("null"));
+		assertFalse(bean.getResumenTrayectoriaPermanencia().contains("Semestre curricular máximo con actividad"));
 		assertEquals(bean.getEtiquetaPeriodoTrayectoria(Integer.valueOf(1)), "2024-1");
 		assertEquals(bean.getEstadoHitoTrayectoria(Integer.valueOf(1)), "concluido");
 	}
@@ -203,14 +222,34 @@ public class AsistenteCurricularV2ResultadoAdapterTest {
 		assertTrue(incluida.getSeleccionada());
 		assertFalse(excluida.getSeleccionada());
 		assertEquals(bean.getIndicePestanaActiva(), bean.getIndicePestanaSimulador());
-		assertEquals(bean.getIndicePestanaSimulador(), 4);
+		assertEquals(bean.getIndicePestanaSimulador(), 3);
 		contexto.setInscripcionVigente(Boolean.FALSE);
-		assertEquals(bean.getIndicePestanaSimulador(), 4);
+		assertEquals(bean.getIndicePestanaSimulador(), 3);
 		String vista = new String(Files.readAllBytes(Paths.get(
 				"WebContent/views/private/gestionAprendizaje/alumnoView/tablaCurricularAsistida.xhtml")),
 				StandardCharsets.UTF_8);
 		assertTrue(vista.contains("activeIndex=\"#{tablaCurricularAsistidaBean.indicePestanaActiva}\""));
 		assertTrue(vista.contains("<p:tab id=\"simuladorTab\" title=\"Simulador\""));
+	}
+
+	@Test
+	public void bloque16ExpectativaSoloSeMuestraDuranteCursamientoSinVentanaOperativa() throws Exception {
+		TablaCurricularAsistidaBean bean = Mockito.mock(TablaCurricularAsistidaBean.class, Mockito.CALLS_REAL_METHODS);
+		AsistenteInscripcionContextoDTO contexto = new AsistenteInscripcionContextoDTO();
+		contexto.setInscripcionVigente(Boolean.TRUE);
+		contexto.setEstadoOperativoSimulador("CURSAMIENTO_PROYECCION");
+		UnidadDecisionInscripcionDTO unidad = new UnidadDecisionInscripcionDTO();
+		unidad.setUdId(Long.valueOf(101L));
+		unidad.setClave("UD-EN-CURSO");
+		unidad.setEstatusPeriodo("EN_CURSO");
+		contexto.setUnidades(Arrays.asList(unidad));
+		inyectar(bean, "contexto", contexto);
+
+		assertTrue(bean.isMostrarExpectativaLogro());
+		assertEquals(bean.getIndicePestanaSimulador(), 4);
+		contexto.setEstadoOperativoSimulador("INSCRIPCION_REINSCRIPCION_OPERATIVA");
+		assertFalse(bean.isMostrarExpectativaLogro());
+		assertEquals(bean.getIndicePestanaSimulador(), 3);
 	}
 
 	@Test
@@ -220,13 +259,22 @@ public class AsistenteCurricularV2ResultadoAdapterTest {
 		mx.gob.sedesol.basegestor.commons.dto.gestionescolar.EscenarioCargaDTO unica =
 				new mx.gob.sedesol.basegestor.commons.dto.gestionescolar.EscenarioCargaDTO();
 		unica.setTotalMaterias(Integer.valueOf(2));
+		unica.setUnidadesIds(Arrays.asList(Long.valueOf(1L), Long.valueOf(2L)));
 		unica.setBeneficioPrincipal("Atiende la regularización prioritaria.");
 		unica.setRiesgoGeneral("Incluye menos UD simultáneas.");
 		contexto.getEscenarios().add(unica);
 		Field campo = TablaCurricularAsistidaBean.class.getDeclaredField("contexto");
 		campo.setAccessible(true);
 		campo.set(bean, contexto);
-		assertTrue(bean.getNotaAlternativasProyeccion().contains("Solo hay 2 unidades didácticas"));
+		TablaCurricularAsistidaBean.FilaAsistidaDTO primera = new TablaCurricularAsistidaBean.FilaAsistidaDTO();
+		primera.setUdId(Long.valueOf(1L));
+		TablaCurricularAsistidaBean.FilaAsistidaDTO segunda = new TablaCurricularAsistidaBean.FilaAsistidaDTO();
+		segunda.setUdId(Long.valueOf(2L));
+		TablaCurricularAsistidaBean.SemestreAsistidoDTO semestre = new TablaCurricularAsistidaBean.SemestreAsistidoDTO();
+		semestre.setFilas(Arrays.asList(primera, segunda));
+		inyectar(bean, "semestres", Arrays.asList(semestre));
+		assertEquals(bean.getNotaAlternativasProyeccion(),
+				"Solo hay 2 UD disponibles para esta alternativa; no se pueden formar alternativas distintas.");
 		assertFalse(unica.getBeneficioPrincipal().equals(unica.getRiesgoGeneral()));
 	}
 
@@ -372,32 +420,6 @@ public class AsistenteCurricularV2ResultadoAdapterTest {
 	}
 
 	@Test
-	public void trayectoriaDistinguePeriodoCalendarioDeSemestreCurricularConActividad() throws Exception {
-		TablaCurricularAsistidaBean bean = Mockito.mock(TablaCurricularAsistidaBean.class, Mockito.CALLS_REAL_METHODS);
-		AsistenteInscripcionContextoDTO contexto = new AsistenteInscripcionContextoDTO();
-		UnidadDecisionInscripcionDTO acreditada = new UnidadDecisionInscripcionDTO();
-		acreditada.setSemestre(Integer.valueOf(3));
-		acreditada.setEstatusHistorico("ACREDITADA");
-		UnidadDecisionInscripcionDTO enCurso = new UnidadDecisionInscripcionDTO();
-		enCurso.setSemestre(Integer.valueOf(4));
-		enCurso.setEstatusHistorico("NO_INSCRITA");
-		enCurso.setEstatusPeriodo("EN_CURSO");
-		UnidadDecisionInscripcionDTO futura = new UnidadDecisionInscripcionDTO();
-		futura.setSemestre(Integer.valueOf(5));
-		futura.setEstatusHistorico("NO_INSCRITA");
-		futura.setEstatusPeriodo("RECOMENDADA");
-		contexto.getUnidades().add(acreditada);
-		contexto.getUnidades().add(enCurso);
-		contexto.getUnidades().add(futura);
-		Field campo = TablaCurricularAsistidaBean.class.getDeclaredField("contexto");
-		campo.setAccessible(true);
-		campo.set(bean, contexto);
-
-		assertEquals(bean.getEtiquetaHitoTrayectoria(Integer.valueOf(5)), "P5");
-		assertEquals(bean.getSemestreCurricularMaximoConActividad(), "S4");
-	}
-
-	@Test
 	public void comunicadoInstitucionalSeExponeSoloDesdeElResultadoV2() throws Exception {
 		TablaCurricularAsistidaBean bean = Mockito.mock(TablaCurricularAsistidaBean.class, Mockito.CALLS_REAL_METHODS);
 		ResultadoEvaluacionCurricularV2DTO resultado = new ResultadoEvaluacionCurricularV2DTO();
@@ -457,6 +479,72 @@ public class AsistenteCurricularV2ResultadoAdapterTest {
 		assertFalse(fila.getSeleccionable());
 		assertFalse(fila.getRecomendada());
 		assertTrue(fila.getMotivoPrincipal().contains("oferta disponible"));
+	}
+
+	@Test
+	public void bloque16Rn64MuestraLaCausaDeRegularizacionAntesQueLaSeriacion() {
+		TablaCurricularAsistidaBean.FilaAsistidaDTO fila = new TablaCurricularAsistidaBean.FilaAsistidaDTO();
+		DecisionUnidadCurricularV2DTO decision = new DecisionUnidadCurricularV2DTO();
+		decision.setHabilitada(Boolean.FALSE);
+		decision.getMotivos().add(CodigoMotivoCurricularV2.REZAGO_SEVERO_SOLO_REGULARIZACION);
+		decision.getMotivos().add(CodigoMotivoCurricularV2.SERIACION_DIRECTA);
+
+		new AsistenteCurricularV2ResultadoAdapter().aplicar(fila, decision);
+
+		assertTrue(fila.getBloqueada());
+		assertTrue(fila.getMotivoPrincipal().startsWith("Tienes 4 o más unidades reprobadas"));
+		assertEquals(fila.getMotivos().get(0).getCodigo(), "RN_6_4");
+		assertEquals(fila.getMotivos().get(1).getCodigo(), "SERIACION");
+		assertTrue(fila.getMotivos().get(1).getMensajeCorto().contains("prerrequisitos"));
+	}
+
+	@Test
+	public void bloque16Rn64UsaTerceraPersonaEnVistaGestor() {
+		TablaCurricularAsistidaBean.FilaAsistidaDTO fila = new TablaCurricularAsistidaBean.FilaAsistidaDTO();
+		DecisionUnidadCurricularV2DTO decision = new DecisionUnidadCurricularV2DTO();
+		decision.setHabilitada(Boolean.FALSE);
+		decision.getMotivos().add(CodigoMotivoCurricularV2.REZAGO_SEVERO);
+
+		new AsistenteCurricularV2ResultadoAdapter().aplicar(fila, decision, true);
+
+		assertTrue(fila.getMotivoPrincipal().startsWith("El estudiante tiene 4 o más unidades reprobadas"));
+	}
+
+	@Test
+	public void bloque16SituacionMuestraAlertaDeRegularizacionV2YRetiraIndicadoresDescartados() throws Exception {
+		TablaCurricularAsistidaBean bean = Mockito.mock(TablaCurricularAsistidaBean.class, Mockito.CALLS_REAL_METHODS);
+		ResultadoEvaluacionCurricularV2DTO resultado = new ResultadoEvaluacionCurricularV2DTO();
+		resultado.setAdeudosVigentes(Integer.valueOf(4));
+		inyectar(bean, "resultadoEvaluacionV2", resultado);
+
+		assertTrue(bean.isMostrarAlertaRegularizacionV16());
+		assertEquals(bean.getMensajesAlertaRegularizacionV16().size(), 3);
+		assertEquals(bean.getMensajesAlertaRegularizacionV16().get(2),
+				"Tienes 4 o más unidades reprobadas. En este periodo solo puedes inscribir unidades para regularizarte: reprobadas, pendientes por baja y obligatorias de semestres anteriores.");
+		inyectar(bean, "vistaGestor", Boolean.TRUE);
+		assertTrue(bean.getMensajesAlertaRegularizacionV16().get(2).startsWith("El estudiante tiene"));
+
+		String xhtml = new String(Files.readAllBytes(Paths.get("WebContent/views/private/gestionAprendizaje/alumnoView/tablaCurricularAsistida.xhtml")), StandardCharsets.UTF_8);
+		assertTrue(xhtml.contains("mensajesAlertaRegularizacionV16"));
+		assertTrue(xhtml.contains("kpi-card-alert"));
+		assertFalse(xhtml.contains("Plazo máximo total para concluir:"));
+		assertFalse(xhtml.contains("transcurrido<br />del plazo<br />máximo"));
+		assertFalse(xhtml.contains("Los periodos calendario transcurridos no equivalen"));
+	}
+
+	@Test
+	public void bloque16Rn64NoBloqueaLaRutaDeObligatoriaAnteriorNuncaInscrita() {
+		TablaCurricularAsistidaBean.FilaAsistidaDTO fila = new TablaCurricularAsistidaBean.FilaAsistidaDTO();
+		DecisionUnidadCurricularV2DTO decision = new DecisionUnidadCurricularV2DTO();
+		decision.setHabilitada(Boolean.TRUE);
+		decision.setOfertaEvaluadaV2(Boolean.TRUE);
+		decision.getMotivos().add(CodigoMotivoCurricularV2.RUTA_REGULARIZACION_NUNCA_INSCRITA);
+
+		new AsistenteCurricularV2ResultadoAdapter().aplicar(fila, decision);
+
+		assertFalse(fila.getBloqueada());
+		assertTrue(fila.getSeleccionable());
+		assertTrue(fila.getMotivoPrincipal().contains("se integra a tu regularización"));
 	}
 
 	@Test
@@ -588,8 +676,8 @@ public class AsistenteCurricularV2ResultadoAdapterTest {
 				EstadoFuenteConsultaAsistente.DISPONIBLE, Calendar.getInstance().getTime());
 
 		assertTrue(TablaCurricularAsistidaBean.sonIndicadoresParciales(metadatos));
-		assertTrue(TablaCurricularAsistidaBean.construirNotaIndicadoresParciales(metadatos)
-				.contains("Indicadores parciales"));
+		assertEquals(TablaCurricularAsistidaBean.construirNotaIndicadoresParciales(metadatos),
+				"Parte de esta información está en actualización.");
 	}
 
 	@Test

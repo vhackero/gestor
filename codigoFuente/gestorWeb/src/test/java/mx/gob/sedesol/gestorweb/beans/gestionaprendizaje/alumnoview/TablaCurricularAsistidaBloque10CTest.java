@@ -1,6 +1,7 @@
 package mx.gob.sedesol.gestorweb.beans.gestionaprendizaje.alumnoview;
 
 import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertTrue;
 
 import java.lang.reflect.Field;
@@ -87,16 +88,22 @@ public class TablaCurricularAsistidaBloque10CTest {
                 "src/main/java/mx/gob/sedesol/gestorweb/beans/gestionaprendizaje/alumnoview/TablaCurricularAsistidaBean.java")),
                 StandardCharsets.UTF_8);
 
-        assertTrue(vista.contains("#{tablaCurricularAsistidaBean.notaReprobadasPrioritarias}"));
+        assertFalse(vista.contains("#{tablaCurricularAsistidaBean.notaReprobadasPrioritarias}"));
         assertTrue(vista.contains("Considera inscripciones concluidas y la actual (sin contar bajas autorizadas)."));
         assertTrue(vista.contains("#{tablaCurricularAsistidaBean.notaBajasTemporalesPrioritarias}"));
         assertTrue(bean.contains("Registro de oportunidades por UD"));
         assertTrue(bean.contains("Historial e inscripción actual consultados"));
         assertTrue(bean.contains("Bajas parciales aplicadas en tu trayectoria"));
-        assertTrue(bean.contains("Si tienes 4 o más UD reprobadas, tu carga académica se limitará a regularización."));
+        assertTrue(bean.contains("Con 4 o más UD reprobadas vigentes, la carga para tu próxima inscripción se limitará a solo inscribir UD para regularizar."));
         assertTrue(bean.contains("El semestre autorizado, la vigencia y la reincorporación se consultan en tu historial o con la instancia académica correspondiente."));
         assertTrue(bean.contains("Mientras no acredites una unidad didáctica antecedente, no podrás inscribir las unidades didácticas que dependen de ella."));
         assertTrue(bean.contains("Reincorporarte de forma continua te ayuda a concluir tu plan de estudios dentro del plazo máximo."));
+		assertTrue(vista.contains("mostrarAvisoRegularizacionPrioritarias"));
+        assertTrue(vista.contains("abrirSimuladorDesdePrioritarias"));
+        assertTrue(vista.contains("mostrarNotaRecuperarProyeccion"));
+        assertTrue(bean.contains("Menos UD al mismo tiempo: más tiempo para cada una."));
+        assertTrue(bean.contains("RUTA_REGULARIZACION_NUNCA_INSCRITA"));
+        assertTrue(bean.contains("Oportunidades agotadas: se canaliza a la DAEAE (RN 1.4)"));
     }
 
     private TablaCurricularAsistidaBean beanConContexto(AsistenteInscripcionContextoDTO contexto) throws Exception {

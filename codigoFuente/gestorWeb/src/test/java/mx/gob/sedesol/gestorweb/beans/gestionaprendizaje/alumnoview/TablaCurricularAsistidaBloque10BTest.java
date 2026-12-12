@@ -58,13 +58,17 @@ public class TablaCurricularAsistidaBloque10BTest {
 		assertFalse(vista.contains("RN-PE2024"));
 		assertFalse(vista.contains("Adeudos en revisión"));
 		assertFalse(vista.contains("Resultados reprobatorios informativos"));
-		assertTrue(vista.contains("mostrarFactoresAtencionDiagnostico"));
-		assertTrue(vista.contains("mostrarAspectosContinuidadDiagnostico"));
-		assertTrue(vista.contains("<h3>Factores de atención</h3>"));
-		assertTrue(vista.contains("tituloContinuidadRiesgo"));
+		assertFalse(vista.contains("mostrarFactoresAtencionDiagnostico"));
+		assertFalse(vista.contains("mostrarAspectosContinuidadDiagnostico"));
+		assertFalse(vista.contains("<h3>Factores de atención</h3>"));
+		assertFalse(vista.contains("tituloContinuidadRiesgo"));
 		assertTrue(vista.contains("encabezadoSituacionAcademica"));
+		assertFalse(vista.contains("Plazo máximo total para concluir:"));
+		assertFalse(vista.contains("Los periodos calendario transcurridos no equivalen"));
+		assertFalse(vista.contains("resumenTrayectoriaPermanencia"));
+		assertTrue(vista.contains("mensajesAlertaRegularizacionV16"));
 		TablaCurricularAsistidaBean bean = Mockito.mock(TablaCurricularAsistidaBean.class, Mockito.CALLS_REAL_METHODS);
-		assertTrue(bean.getTituloContinuidadRiesgo().contains("Aspectos clave para la continuidad de tu trayectoria"));
+		assertTrue(bean.getTituloAlertaRegularizacionV16().contains("tu inscripción"));
 	}
 
 	@Test

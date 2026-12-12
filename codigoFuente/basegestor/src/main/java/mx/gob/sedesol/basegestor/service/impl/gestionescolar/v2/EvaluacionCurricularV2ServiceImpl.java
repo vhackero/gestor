@@ -139,15 +139,20 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
         }
 
         int reprobadas = 0;
+        // N4: el adeudo se cuenta por identidad curricular; la misma UD publicada
+        // en B1 y B2 (dos id_programa) es un solo adeudo.
+        Set<String> identidadesConAdeudo = new HashSet<String>();
         boolean datosInsuficientesSituacion = false;
         List<UnidadEvaluacionCurricularV2DTO> unidadesNormalizadas = normalizarUnidades(contexto.getUnidades());
         aplicarTratamientoCeroSinBaja(contexto, unidadesNormalizadas);
+        consolidarEstadoPorIdentidadCurricular(unidadesNormalizadas);
+        registrarResumenAvance(resultado, contexto, unidadesNormalizadas);
         for (UnidadEvaluacionCurricularV2DTO unidad : unidadesNormalizadas) {
             DecisionUnidadCurricularV2DTO decision = crearDecisionSombra(unidad);
             decision.setPrioritaria(Boolean.valueOf(unidad.getEstado() == EstadoUnidadCurricularV2.REPROBADA));
 
             if (esAdeudoVigente(unidad) && !adeudoTrasladadoAUnaSustituta(unidad, unidadesNormalizadas)) {
-                reprobadas++;
+                if (identidadesConAdeudo.add(obtenerIdentidadCurricular(unidad))) reprobadas++;
                 if (unidad.getIdPrograma() != null) resultado.getUnidadesOrigenIrregularidad().add(unidad.getIdPrograma());
                 resultado.getEvidenciasSituacionAcademica().add("REPROBACION_VIGENTE_PREVIA:" + obtenerLlaveUnidad(unidad));
                 registrarCondicion(resultado, decision, contexto, CondicionCurricularV2.REPROBACION,
@@ -259,6 +264,7 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
         aplicarOfertaYPreseleccionBloque3(resultado, contexto, unidadesNormalizadas);
         evaluarAvanceUltimosSemestresRn93(resultado, contexto, unidadesNormalizadas);
         evaluarRequisitosAcreditacionEgresoRn94(resultado, contexto, unidadesNormalizadas);
+        sincronizarDesgloseAvance(resultado);
         evaluarReinscripcionExtemporaneaRn91(resultado, contexto);
         agregarAvisoEscenarioPrueba(resultado, contexto);
         auditarCoberturaTrazabilidadRn95(resultado, contexto, unidadesNormalizadas);
@@ -271,6 +277,177 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
         resultado.getMensajes().add("Resultado de consulta; no modifica la elegibilidad vigente.");
         if (Boolean.FALSE.equals(contexto.getUniversoMapaCompleto()) || Boolean.FALSE.equals(contexto.getHistorialCompleto()))
             resultado.getMensajes().add("Evaluación parcial: falta integrar el mapa completo del plan o el historial completo; no equivale a ausencia de pendientes.");
+        return resultado;
+    }
+
+    /** Publica el desglose ya resuelto por RN-7.1/RN-9.4 sin que cada vista lo recalcule. */
+    private void sincronizarDesgloseAvance(ResultadoEvaluacionCurricularV2DTO resultado) {
+        EvaluacionCargaAcademicaV2DTO carga = resultado.getEvaluacionCargaAcademica();
+        if (carga == null) return;
+        resultado.setObligatoriasAcreditadas(carga.getObligatoriasAcreditadasRn94());
+        resultado.setObligatoriasRequeridas(carga.getObligatoriasRequeridasRn94());
+        resultado.setOptativasRequeridasAcreditadas(carga.getCantidadOptativasAcreditadasRn711());
+        resultado.setOptativasAdicionalesAcreditadas(carga.getCantidadOptativasAdicionalesRn711());
+        resultado.setOptativasRequeridas(carga.getCantidadOptativasRequeridasRn711());
+    }
+
+    /**
+     * Fuente única de cifras para consumidores V2. El universo ya fue
+     * normalizado por identidad curricular, por lo que una UD no se cuenta dos
+     * veces aunque la oferta la publique en ambos bloques.
+     */
+    private void registrarResumenAvance(ResultadoEvaluacionCurricularV2DTO resultado,
+            ContextoEvaluacionCurricularV2DTO contexto, List<UnidadEvaluacionCurricularV2DTO> unidades) {
+        // La identidad curricular es la clave dentro del plan: el plan publica cada
+        // optativa con un id_programa por bloque, y ambas filas son la misma UD.
+        Map<String, UnidadEvaluacionCurricularV2DTO> acreditadasPorIdentidad =
+                new LinkedHashMap<String, UnidadEvaluacionCurricularV2DTO>();
+        Set<String> obligatorias = new HashSet<String>();
+        Set<String> optativasRequerimiento = new HashSet<String>();
+        Set<String> otras = new HashSet<String>();
+        int creditosObligatoriasPlan = 0;
+        List<Integer> creditosOptativasCatalogo = new ArrayList<Integer>();
+        if (unidades != null) {
+            for (UnidadEvaluacionCurricularV2DTO unidad : unidades) {
+                if (unidad == null) continue;
+                String identidad = obtenerIdentidadCurricular(unidad);
+                if (esObligatoria(unidad)) {
+                    if (obligatorias.add(identidad)) creditosObligatoriasPlan += creditos(unidad);
+                } else if (esOptativa(unidad)) {
+                    if (!Boolean.FALSE.equals(unidad.getNecesariaParaRequerimientoCurricular())
+                            && optativasRequerimiento.add(identidad)) creditosOptativasCatalogo.add(Integer.valueOf(creditos(unidad)));
+                } else otras.add(identidad);
+                if (unidad.getEstado() == EstadoUnidadCurricularV2.ACREDITADA
+                        && !acreditadasPorIdentidad.containsKey(identidad)) {
+                    acreditadasPorIdentidad.put(identidad, unidad);
+                }
+            }
+        }
+        // Total del plan (decisión 10-12-2026): obligatorias del plan más las
+        // optativas requeridas (RN 7.1: ocho), no el número de id_programa publicados.
+        int optativasRequeridas = contexto.getParametrosCurriculares() != null
+                && contexto.getParametrosCurriculares().getOptativasRequeridas() != null
+                ? contexto.getParametrosCurriculares().getOptativasRequeridas().intValue() : 8;
+        // El avance contra el plan cuenta las optativas hasta el requisito: una
+        // optativa adicional (RN 7.1.1) no incrementa el requisito curricular.
+        int acreditadasPlan = 0;
+        int creditosAcreditados = 0;
+        int creditosObligatoriasAcreditados = 0;
+        int creditosOptativasAcreditados = 0;
+        int optativasContadas = 0;
+        for (Map.Entry<String, UnidadEvaluacionCurricularV2DTO> entrada : acreditadasPorIdentidad.entrySet()) {
+            UnidadEvaluacionCurricularV2DTO unidad = entrada.getValue();
+            if (esOptativa(unidad)) {
+                if (!optativasRequerimiento.contains(entrada.getKey()) || optativasContadas >= optativasRequeridas) continue;
+                optativasContadas++;
+                creditosOptativasAcreditados += creditos(unidad);
+            } else if (esObligatoria(unidad)) {
+                creditosObligatoriasAcreditados += creditos(unidad);
+            }
+            acreditadasPlan++;
+            creditosAcreditados += creditos(unidad);
+        }
+        otras.removeAll(obligatorias);
+        otras.removeAll(optativasRequerimiento);
+        int espaciosOptativos = Math.min(optativasRequeridas, optativasRequerimiento.size());
+        int totalPlan = obligatorias.size() + espaciosOptativos + otras.size();
+        // Créditos optativos del plan: los acreditados que cubren el requisito más
+        // los espacios restantes al crédito más frecuente del catálogo.
+        int creditosOptativasPlan = creditosOptativasAcreditados
+                + Math.max(0, espaciosOptativos - optativasContadas) * creditoMasFrecuente(creditosOptativasCatalogo);
+        resultado.setCreditosObligatoriasAcreditados(Integer.valueOf(creditosObligatoriasAcreditados));
+        resultado.setCreditosObligatoriasPlan(Integer.valueOf(creditosObligatoriasPlan));
+        resultado.setCreditosOptativasRequeridasAcreditados(Integer.valueOf(creditosOptativasAcreditados));
+        resultado.setCreditosOptativasRequeridasPlan(Integer.valueOf(creditosOptativasPlan));
+        resultado.setUnidadesAcreditadas(Integer.valueOf(acreditadasPlan));
+        resultado.setTotalUnidadesPlan(Integer.valueOf(totalPlan));
+        resultado.setCreditosAcreditados(Integer.valueOf(creditosAcreditados));
+        resultado.setCreditosTotalesPlan(Integer.valueOf(contexto.getCreditosTotalesPrograma() == null ? 0
+                : contexto.getCreditosTotalesPrograma().intValue()));
+    }
+
+    /**
+     * El historial se asocia a un solo id_programa; la fila de la misma UD en el
+     * otro bloque llega sin historial ("No inscrita"). Esa fila comparte el estado
+     * curricular de su gemela (acreditada, adeudo vigente, baja o en curso) para
+     * que no se trate como una UD nueva, por ejemplo bloqueada por RN 6.4.
+     */
+    private void consolidarEstadoPorIdentidadCurricular(List<UnidadEvaluacionCurricularV2DTO> unidades) {
+        Map<String, List<UnidadEvaluacionCurricularV2DTO>> grupos =
+                new LinkedHashMap<String, List<UnidadEvaluacionCurricularV2DTO>>();
+        for (UnidadEvaluacionCurricularV2DTO unidad : unidades) {
+            if (unidad == null) continue;
+            String identidad = obtenerIdentidadCurricular(unidad);
+            List<UnidadEvaluacionCurricularV2DTO> grupo = grupos.get(identidad);
+            if (grupo == null) {
+                grupo = new ArrayList<UnidadEvaluacionCurricularV2DTO>();
+                grupos.put(identidad, grupo);
+            }
+            grupo.add(unidad);
+        }
+        for (List<UnidadEvaluacionCurricularV2DTO> grupo : grupos.values()) {
+            if (grupo.size() < 2) continue;
+            UnidadEvaluacionCurricularV2DTO referencia = null;
+            for (UnidadEvaluacionCurricularV2DTO unidad : grupo) {
+                if (prioridadEstadoCompartido(unidad) > prioridadEstadoCompartido(referencia)) referencia = unidad;
+            }
+            if (referencia == null || prioridadEstadoCompartido(referencia) == 0) continue;
+            for (UnidadEvaluacionCurricularV2DTO unidad : grupo) {
+                if (unidad == referencia || !esEstadoSinHistorialPropio(unidad)) continue;
+                unidad.setEstado(referencia.getEstado());
+                unidad.setCausa(referencia.getCausa());
+                unidad.setReprobacionVigenteConocida(referencia.getReprobacionVigenteConocida());
+                unidad.setReprobacionPeriodoPrevioConocida(referencia.getReprobacionPeriodoPrevioConocida());
+                unidad.setIntentos(referencia.getIntentos());
+                unidad.setIntentosFallidosHistoricosConfiables(referencia.getIntentosFallidosHistoricosConfiables());
+                unidad.getIntentosAcreditacion().addAll(referencia.getIntentosAcreditacion());
+                unidad.getReferenciasHistoricas().add("IDENTIDAD_CURRICULAR:ESTADO_DE_" + obtenerLlaveUnidad(referencia));
+            }
+        }
+    }
+
+    private int prioridadEstadoCompartido(UnidadEvaluacionCurricularV2DTO unidad) {
+        if (unidad == null || unidad.getEstado() == null) return 0;
+        if (unidad.getEstado() == EstadoUnidadCurricularV2.ACREDITADA) return 4;
+        if (esAdeudoVigente(unidad)) return 3;
+        if (unidad.getEstado() == EstadoUnidadCurricularV2.BAJA_PARCIAL
+                || unidad.getEstado() == EstadoUnidadCurricularV2.BAJA_TEMPORAL) return 2;
+        if (unidad.getEstado() == EstadoUnidadCurricularV2.EN_CURSO) return 1;
+        return 0;
+    }
+
+    private boolean esEstadoSinHistorialPropio(UnidadEvaluacionCurricularV2DTO unidad) {
+        return unidad.getIntentosAcreditacion().isEmpty()
+                && (unidad.getEstado() == EstadoUnidadCurricularV2.NO_INSCRITA
+                        || unidad.getEstado() == EstadoUnidadCurricularV2.NO_DETERMINADO
+                        || unidad.getEstado() == EstadoUnidadCurricularV2.NO_CURSADA);
+    }
+
+    /** Intentos reprobados verificables de la UD; sin intentos, el conteo histórico confiable del origen. */
+    private int contarReprobacionesVerificables(UnidadEvaluacionCurricularV2DTO unidad) {
+        int total = 0;
+        for (IntentoAcreditacionUnidadV2DTO intento : unidad.getIntentosAcreditacion())
+            if (intento != null && intento.getEstado() == EstadoIntentoAcreditacionV2.REPROBADO) total++;
+        if (total == 0 && unidad.getIntentosFallidosHistoricosConfiables() != null)
+            total = unidad.getIntentosFallidosHistoricosConfiables().intValue();
+        return total;
+    }
+
+    private int creditos(UnidadEvaluacionCurricularV2DTO unidad) {
+        return unidad.getCreditosCurriculares() == null ? 0 : unidad.getCreditosCurriculares().intValue();
+    }
+
+    private int creditoMasFrecuente(List<Integer> creditos) {
+        Map<Integer, Integer> frecuencias = new LinkedHashMap<Integer, Integer>();
+        int resultado = 0;
+        int maximo = 0;
+        for (Integer credito : creditos) {
+            if (credito == null) continue;
+            Integer actual = frecuencias.get(credito);
+            int frecuencia = actual == null ? 1 : actual.intValue() + 1;
+            frecuencias.put(credito, Integer.valueOf(frecuencia));
+            if (frecuencia > maximo) { maximo = frecuencia; resultado = credito.intValue(); }
+        }
         return resultado;
     }
 
@@ -1491,23 +1668,28 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
     }
 
     private int contarAdeudosEnRevision(List<UnidadEvaluacionCurricularV2DTO> unidades) {
-        int total = 0;
+        Set<String> identidades = new HashSet<String>();
         for (UnidadEvaluacionCurricularV2DTO unidad : unidades) {
             if (esAdeudoVigente(unidad)) continue;
             for (IntentoAcreditacionUnidadV2DTO intento : unidad.getIntentosAcreditacion()) {
                 if (intento != null && (intento.getEstado() == EstadoIntentoAcreditacionV2.NO_DETERMINADO
-                        || intento.getEstado() == EstadoIntentoAcreditacionV2.EXTRAORDINARIO_HISTORICO)) { total++; break; }
+                        || intento.getEstado() == EstadoIntentoAcreditacionV2.EXTRAORDINARIO_HISTORICO)) {
+                    identidades.add(obtenerIdentidadCurricular(unidad));
+                    break;
+                }
             }
         }
-        return total;
+        return identidades.size();
     }
 
     private int contarResultadosReprobatorios(List<UnidadEvaluacionCurricularV2DTO> unidades) {
-        int total = 0;
+        // Un intento compartido entre filas B1/B2 de la misma UD se cuenta una vez.
+        Set<IntentoAcreditacionUnidadV2DTO> contados = java.util.Collections.newSetFromMap(
+                new java.util.IdentityHashMap<IntentoAcreditacionUnidadV2DTO, Boolean>());
         for (UnidadEvaluacionCurricularV2DTO unidad : unidades)
             for (IntentoAcreditacionUnidadV2DTO intento : unidad.getIntentosAcreditacion())
-                if (intento != null && intento.getEstado() == EstadoIntentoAcreditacionV2.REPROBADO) total++;
-        return total;
+                if (intento != null && intento.getEstado() == EstadoIntentoAcreditacionV2.REPROBADO) contados.add(intento);
+        return contados.size();
     }
 
     private boolean hayFalloAnteriorAlPeriodoNormativo(UnidadEvaluacionCurricularV2DTO unidad,
@@ -2211,6 +2393,13 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
         agregarUnico(resultado.getCondicionesDetectadas(), CondicionCurricularV2.REZAGO_SEVERO);
         for (UnidadEvaluacionCurricularV2DTO unidad : unidades) {
             if (esReprobacionVigentePrevia(unidad) || !esObligatoria(unidad) || !esPendiente(unidad)) continue;
+            boolean obligatoriaAnteriorNuncaInscrita = (unidad.getEstado() == EstadoUnidadCurricularV2.NO_CURSADA
+                    || unidad.getEstado() == EstadoUnidadCurricularV2.NO_INSCRITA)
+                    && unidad.getSemestre() != null && contexto.getSemestreReferencia() != null
+                    && unidad.getSemestre().intValue() < contexto.getSemestreReferencia().intValue();
+            boolean obligatoriaConBajaAutorizada = esPendientePorBajaAutorizada(unidad);
+            // RN-6.4 a y c: estas dos rutas integran regularización, no avance nuevo.
+            if (obligatoriaAnteriorNuncaInscrita || obligatoriaConBajaAutorizada) continue;
             agregarIdUnico(evaluacion.getUdsObligatoriasNuevasBloqueadasRn64(), unidad.getIdPrograma());
             evaluacion.getUdsObligatoriasCompatibles().remove(unidad.getIdPrograma());
             evaluacion.getUdsIncluidasSombra().remove(unidad.getIdPrograma());
@@ -2267,10 +2456,16 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
         agregarUnico(decision.getEstadosSombra(), EstadoDecisionUnidadCurricularV2.BLOQUEADA);
         agregarUnico(decision.getMotivos(), CodigoMotivoCurricularV2.REZAGO_SEVERO);
         decision.setOfertaEvaluadaV2(Boolean.FALSE);
-        agregarExplicacion(decision, "RN-6.4 bloquea la obligatoria nueva sólo dentro de la propuesta sombra.");
+        boolean semestreReferencia = unidad != null && unidad.getSemestre() != null
+                && contexto.getSemestreReferencia() != null
+                && unidad.getSemestre().intValue() == contexto.getSemestreReferencia().intValue();
+        String detalle = semestreReferencia
+                ? "Obligatoria del semestre de referencia: no admisible mientras aplique la RN 6.4."
+                : "RN-6.4 bloquea la obligatoria nueva sólo dentro de la propuesta sombra.";
+        agregarExplicacion(decision, detalle);
         TrazaReglaAplicadaV2DTO traza = crearTraza(contexto, CodigoReglaCurricularV2.RN_6_4,
                 CodigoMotivoCurricularV2.REZAGO_SEVERO, 100, "OBLIGATORIA_NUEVA_BLOQUEADA_RN64",
-                "La UD " + obtenerLlaveUnidad(unidad) + " no es reprobada vigente y queda fuera de la propuesta RN-6.4.");
+                detalle + " UD=" + obtenerLlaveUnidad(unidad) + ".");
         decision.getTrazas().add(traza);
         resultado.getTrazas().add(traza);
         agregarUnico(resultado.getReglasEvaluadas(), CodigoReglaCurricularV2.RN_6_4);
@@ -2485,9 +2680,15 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
         }
 
         boolean rn64Activa = Boolean.TRUE.equals(control.getAplicaRn64());
-        boolean restriccionConcurrente = rn64Activa || Boolean.TRUE.equals(contexto.getBajaDefinitivaRegistrada())
-                || resultado.getCondicionesDetectadas().contains(CondicionCurricularV2.SERIACION);
-        if (rn64Activa || restriccionConcurrente) {
+        // RN 6.1.5: impiden el acceso a 5.º la RN 6.4 y la baja definitiva. La seriación
+        // no es restricción global: RN 6.1.2 b la evalúa por cada UD de 5.º.
+        boolean restriccionConcurrente = rn64Activa || Boolean.TRUE.equals(contexto.getBajaDefinitivaRegistrada());
+        // RN 6.4 (último párrafo): con todas las obligatorias de 1.º a 4.º acreditadas, una
+        // obligatoria de 5.º puede admitirse (6.4 a y 6.1.1) aunque la RN 6.4 esté activa;
+        // la 6.4 sigue limitando qué UD son admisibles. La baja definitiva sí impide.
+        boolean accesoOrdinarioCon64 = rn64Activa && !Boolean.TRUE.equals(contexto.getBajaDefinitivaRegistrada())
+                && Boolean.TRUE.equals(control.getTodasObligatoriasPreviasAcreditadas());
+        if (!accesoOrdinarioCon64 && (rn64Activa || restriccionConcurrente)) {
             control.setAccesoOrdinarioQuinto(Boolean.FALSE);
             // La restricción impide conceder avance, pero conserva la delegación para
             // que RN-6.1.2 pueda trazar concurrentemente por qué no cumple.
@@ -4222,6 +4423,8 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
         }
 
         List<UnidadEvaluacionCurricularV2DTO> optativasAcreditadas = new ArrayList<UnidadEvaluacionCurricularV2DTO>();
+        // Una optativa publicada en B1 y B2 ocupa un solo espacio del requisito.
+        Set<String> identidadesOptativasAcreditadas = new HashSet<String>();
         boolean hayOptativas = false;
         for (UnidadEvaluacionCurricularV2DTO unidad : unidades) {
             if (unidad.getTipoUd() == null || unidad.getTipoUd().trim().isEmpty()) {
@@ -4239,8 +4442,10 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
             hayOptativas = true;
             agregarIdUnico(carga.getUdsOptativasIdentificadasRn71(), unidad.getIdPrograma());
             if (unidad.getEstado() == EstadoUnidadCurricularV2.ACREDITADA) {
-                optativasAcreditadas.add(unidad);
-                agregarIdUnico(carga.getUdsOptativasAcreditadasRn711(), unidad.getIdPrograma());
+                if (identidadesOptativasAcreditadas.add(obtenerIdentidadCurricular(unidad))) {
+                    optativasAcreditadas.add(unidad);
+                    agregarIdUnico(carga.getUdsOptativasAcreditadasRn711(), unidad.getIdPrograma());
+                }
                 registrarDecisionOptativaRn71(resultado, contexto, unidad, null, "OPTATIVA_ACREDITADA", "CUENTA_REQUERIMIENTO");
                 continue;
             }
@@ -4838,9 +5043,15 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
             boolean seriacion = decision.getMotivos().contains(CodigoMotivoCurricularV2.SERIACION_DIRECTA)
                     || decision.getMotivos().contains(CodigoMotivoCurricularV2.SERIACION_INDIRECTA);
             boolean reprobada = esReprobacionVigentePrevia(unidad);
-            boolean rutaNuncaInscrita = rezagoSevero && !reprobada && esObligatoria(unidad) && esPendiente(unidad)
+            boolean rutaNuncaInscrita = rezagoSevero && !reprobada && esObligatoria(unidad)
+                    && (unidad.getEstado() == EstadoUnidadCurricularV2.NO_CURSADA
+                            || unidad.getEstado() == EstadoUnidadCurricularV2.NO_INSCRITA)
                     && unidad.getSemestre() != null && contexto.getSemestreReferencia() != null
                     && unidad.getSemestre().intValue() < contexto.getSemestreReferencia().intValue();
+            boolean rutaBajaAutorizada = rezagoSevero && esPendientePorBajaAutorizada(unidad)
+                    && (esObligatoria(unidad)
+                            || (esOptativa(unidad)
+                                    && !Boolean.FALSE.equals(unidad.getNecesariaParaRequerimientoCurricular())));
             if (reprobada) {
                 decision.setPrioritaria(Boolean.TRUE);
                 agregarUnico(decision.getEstadosSombra(), EstadoDecisionUnidadCurricularV2.PRIORITARIA);
@@ -4855,7 +5066,13 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
                 decision.setHabilitada(Boolean.TRUE);
                 agregarUnico(decision.getEstadosSombra(), EstadoDecisionUnidadCurricularV2.HABILITADA);
                 agregarUnico(decision.getMotivos(), CodigoMotivoCurricularV2.RUTA_REGULARIZACION_NUNCA_INSCRITA);
-            } else if (rezagoSevero && !reprobada && !rutaNuncaInscrita) {
+                prioritarias.add(unidad);
+            } else if (rutaBajaAutorizada && Boolean.TRUE.equals(unidad.getOfertada()) && !seriacion) {
+                decision.setHabilitada(Boolean.TRUE);
+                agregarUnico(decision.getEstadosSombra(), EstadoDecisionUnidadCurricularV2.HABILITADA);
+                agregarUnico(decision.getMotivos(), CodigoMotivoCurricularV2.BAJA_PARCIAL);
+                prioritarias.add(unidad);
+            } else if (rezagoSevero && !reprobada && !rutaNuncaInscrita && !rutaBajaAutorizada) {
                 decision.setHabilitada(Boolean.FALSE);
                 agregarUnico(decision.getEstadosSombra(), EstadoDecisionUnidadCurricularV2.BLOQUEADA);
                 agregarUnico(decision.getMotivos(), CodigoMotivoCurricularV2.REZAGO_SEVERO_SOLO_REGULARIZACION);
@@ -4863,6 +5080,8 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
         }
         java.util.Collections.sort(prioritarias, new java.util.Comparator<UnidadEvaluacionCurricularV2DTO>() {
             public int compare(UnidadEvaluacionCurricularV2DTO a, UnidadEvaluacionCurricularV2DTO b) {
+                int grupoA = grupoPreseleccionRn64(a), grupoB = grupoPreseleccionRn64(b);
+                if (grupoA != grupoB) return grupoA - grupoB;
                 int diferencia = contarIntentosReprobados(b) - contarIntentosReprobados(a);
                 String claveA = a.getClave() == null ? "" : a.getClave();
                 String claveB = b.getClave() == null ? "" : b.getClave();
@@ -4870,7 +5089,11 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
             }
         });
         int orden = 1;
+        int limite = resultado.getEvaluacionCargaMaxima() == null
+                || resultado.getEvaluacionCargaMaxima().getCargaMaximaNormativa() == null
+                ? Integer.MAX_VALUE : resultado.getEvaluacionCargaMaxima().getCargaMaximaNormativa().intValue();
         for (UnidadEvaluacionCurricularV2DTO unidad : prioritarias) {
+            if (orden > limite) break;
             DecisionUnidadCurricularV2DTO decision = buscarDecision(resultado, unidad.getIdPrograma());
             if (decision.getEstadosSombra().contains(EstadoDecisionUnidadCurricularV2.BLOQUEADA)) continue;
             unidad.setPreseleccionada(Boolean.TRUE); unidad.setOrdenPreseleccion(Integer.valueOf(orden++));
@@ -4893,6 +5116,17 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
                 agregarExplicacion(decision, "RN-8.1: estado operativo interbloque=" + estado + ".");
             }
         }
+    }
+
+    private int grupoPreseleccionRn64(UnidadEvaluacionCurricularV2DTO unidad) {
+        if (esReprobacionVigentePrevia(unidad)) return 1;
+        if (esPendientePorBajaAutorizada(unidad)) return 2;
+        return 3; // Obligatoria anterior nunca inscrita.
+    }
+
+    private boolean esPendientePorBajaAutorizada(UnidadEvaluacionCurricularV2DTO unidad) {
+        return unidad != null && (unidad.getEstado() == EstadoUnidadCurricularV2.BAJA_PARCIAL
+                || unidad.getCausa() == CausaPendienteUnidadV2.BAJA_PARCIAL);
     }
 
     /** Tabla 2 RN-7.1: catálogo común de lectura para PE2024/2027. */
@@ -5074,6 +5308,9 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
     private DecisionUnidadCurricularV2DTO crearDecisionSombra(UnidadEvaluacionCurricularV2DTO unidad) {
         DecisionUnidadCurricularV2DTO decision = new DecisionUnidadCurricularV2DTO();
         decision.setIdPrograma(unidad.getIdPrograma());
+        decision.setClave(unidad.getClave());
+        decision.setSemestre(unidad.getSemestre());
+        decision.setReprobaciones(Integer.valueOf(contarReprobacionesVerificables(unidad)));
         decision.setOfertaOrigen(unidad.getOfertada());
         decision.setOfertaEvaluadaV2(unidad.getOfertada());
         decision.setSeleccionableOrigen(unidad.getSeleccionableOrigen());
@@ -5226,6 +5463,17 @@ public class EvaluacionCurricularV2ServiceImpl implements EvaluacionCurricularV2
         } else {
             decision.setExplicacionTecnica(decision.getExplicacionTecnica() + " " + texto);
         }
+    }
+
+    /**
+     * Identidad curricular de una UD: su clave dentro del plan. El plan publica
+     * cada optativa con un id_programa por bloque; ambas filas son la misma UD
+     * para cifras, adeudos y requisito optativo. Sin clave se usa la llave técnica.
+     */
+    private String obtenerIdentidadCurricular(UnidadEvaluacionCurricularV2DTO unidad) {
+        if (unidad.getClave() != null && !unidad.getClave().trim().isEmpty())
+            return "CLAVE:" + unidad.getClave().trim().toUpperCase();
+        return obtenerLlaveUnidad(unidad);
     }
 
     private String obtenerLlaveUnidad(UnidadEvaluacionCurricularV2DTO unidad) {

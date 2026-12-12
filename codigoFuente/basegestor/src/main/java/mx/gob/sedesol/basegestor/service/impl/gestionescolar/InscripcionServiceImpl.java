@@ -110,9 +110,14 @@ public class InscripcionServiceImpl implements InscripcionService {
         inscripcionesRepository.guardarConfiguracionOmisionReinscripcion(configuracion, idUsuario);
     }
     @Override
-    public List<String> obtenerPeriodosSinReinscripcion(Long idPersona, Long idPlan, Date fechaActual) {
-        return inscripcionesRepository.obtenerPeriodosSinReinscripcion(idPersona, idPlan, fechaActual);
-    }
+	public List<String> obtenerPeriodosSinReinscripcion(Long idPersona, Long idPlan, Date fechaActual) {
+		return inscripcionesRepository.obtenerPeriodosSinReinscripcion(idPersona, idPlan, fechaActual);
+	}
+
+	@Override
+	public List<String> obtenerPeriodosAcademicosVigentes(Date fechaActual) {
+		return inscripcionesRepository.obtenerPeriodosAcademicosVigentes(fechaActual);
+	}
 private static final Logger logger = Logger.getLogger(InscripcionServiceImpl.class);
 
 	@Autowired
@@ -398,6 +403,11 @@ private static final Logger logger = Logger.getLogger(InscripcionServiceImpl.cla
 	@Override
 	public List<mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.IntentoAcreditacionUnidadV2DTO> obtenerIntentosCurricularesV2(Long idPersona, Long idPlan) {
 		return inscripcionesRepository.obtenerIntentosCurricularesV2(idPersona, idPlan);
+	}
+
+	@Override
+	public List<String> obtenerImpedimentosAvanceV2(Long idPersona, Long idPlan) {
+		return inscripcionesRepository.obtenerImpedimentosAvanceV2(idPersona, idPlan);
 	}
 
 	@Override

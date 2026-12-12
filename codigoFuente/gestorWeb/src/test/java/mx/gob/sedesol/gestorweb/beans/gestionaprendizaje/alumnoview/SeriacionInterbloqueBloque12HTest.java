@@ -26,7 +26,9 @@ public class SeriacionInterbloqueBloque12HTest {
         bean.actualizarSeleccionInterbloque();
 
         assertEquals(enems.getEstatusPeriodo(), "PENDIENTE_POR_SERIACION");
-        assertTrue(bean.isSeleccionableEnSimulador(enems));
+        assertTrue(Boolean.TRUE.equals(enems.getSeleccionada()));
+        assertFalse(bean.isSeleccionableEnSimulador(enems));
+        assertTrue(Boolean.TRUE.equals(enems.getSeleccionBloqueada()));
         assertFalse(Boolean.TRUE.equals(enems.getBloqueada()));
         assertTrue(enems.getMotivoPrincipal().contains("ENEB"));
     }
@@ -76,6 +78,8 @@ public class SeriacionInterbloqueBloque12HTest {
         bean.actualizarSeleccionInterbloque();
 
         assertEquals(enems.getEstatusPeriodo(), "PENDIENTE_POR_SERIACION");
+        assertTrue(Boolean.TRUE.equals(enems.getSeleccionada()));
+        assertTrue(Boolean.TRUE.equals(enems.getSeleccionBloqueada()));
         assertTrue(enems.getMotivoPrincipal().contains("el estudiante acredite ENEB"));
         assertEquals(bean.getConteoPendientesPorSeriacion(), 1);
         assertEquals(bean.getObservacionValidacion(enems), enems.getMotivoPrincipal());

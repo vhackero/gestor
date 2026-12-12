@@ -20,12 +20,20 @@ import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.CodigoMotivoCurri
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.DecisionUnidadCurricularV2DTO;
 import mx.gob.sedesol.basegestor.commons.dto.gestionescolar.v2.ResultadoEvaluacionCurricularV2DTO;
 import mx.gob.sedesol.basegestor.service.gestionescolar.AsistenteInscripcionService;
+import mx.gob.sedesol.gestorweb.beans.administracion.BitacoraBean;
 
 /** Verifica que el Hub orienta con el resultado V2 sin utilizar el flujo de casos histórico. */
 public class HubTrayectoriaOrientacionV2Test {
 
     private abstract static class ContextoFaces extends FacesContext {
         static void activar(FacesContext contexto) { setCurrentInstance(contexto); }
+    }
+
+    @Test
+    public void expedienteAlumnoConservaSetterParaLaBitacoraAdministrativaDeJsf() throws Exception {
+        assertEquals(ExpedienteAlumnoBean.class
+                .getMethod("setBitacoraBean", BitacoraBean.class)
+                .getReturnType(), Void.TYPE);
     }
 
     @Test
@@ -49,6 +57,12 @@ public class HubTrayectoriaOrientacionV2Test {
             prioritaria.setPrioritaria(Boolean.TRUE);
             prioritaria.setHabilitada(Boolean.TRUE);
             resultado.getDecisiones().add(prioritaria);
+            // La viñeta de seriación sólo aplica si hay una UD bloqueada por su antecedente.
+            DecisionUnidadCurricularV2DTO bloqueada = new DecisionUnidadCurricularV2DTO();
+            bloqueada.setHabilitada(Boolean.FALSE);
+            bloqueada.setOfertaOrigen(Boolean.TRUE);
+            bloqueada.getMotivos().add(CodigoMotivoCurricularV2.SERIACION_DIRECTA);
+            resultado.getDecisiones().add(bloqueada);
             Mockito.when(servicio.obtenerEvaluacionCurricularSombra(Long.valueOf(42L))).thenReturn(resultado);
 
             PersonaDTO persona = new PersonaDTO();
@@ -87,10 +101,16 @@ public class HubTrayectoriaOrientacionV2Test {
 	public void busquedaConservaIconoDeSituacionYRetiraBotonGlobal() throws Exception {
 		String vista = new String(Files.readAllBytes(Paths.get(
 				"WebContent/views/private/gestionAprendizaje/ExpedienteAlumnoBuscar.xhtml")), StandardCharsets.UTF_8);
+		String bean = new String(Files.readAllBytes(Paths.get(
+				"src/main/java/mx/gob/sedesol/gestorweb/beans/gestionaprendizaje/ExpedienteAcademicoBean.java")),
+				StandardCharsets.UTF_8);
 
 		assertFalse(vista.contains("buscarMatriculaYAbrirHub"));
 		assertTrue(vista.contains("id=\"btnAbrirHub\""));
 		assertTrue(vista.contains("action=\"#{expedienteAcademicoBean.abrirHubEstudiante(persona)}\""));
+		assertTrue(vista.contains("id=\"btnAbrirHub\" ajax=\"false\""));
+		assertTrue(bean.contains("expedienteAlumnoBean.prepararHubEstudianteGestor(persona);"));
+		assertTrue(bean.contains("NavegacionCurricularUtil.redirigirRelativo("));
 		assertTrue(vista.contains("Ver situación del estudiante"));
 	}
 
@@ -107,9 +127,9 @@ public class HubTrayectoriaOrientacionV2Test {
 		assertTrue(vista.contains("min-width: 230px"));
 		assertFalse(vista.contains("Se construye con la evaluación curricular vigente en modo sombra"));
         assertTrue(vista.contains("resumenOrientacionCurricularV2"));
-        assertTrue(vista.contains("<ui:fragment rendered=\"false\">"));
-        assertFalse(bean.substring(bean.indexOf("public void prepararHubEstudianteGestor"),
-                bean.indexOf("private void asegurarCasoV2ConsultaGestor")).contains("cargarBandejaCasosV2"));
+        assertFalse(vista.contains("<ui:fragment rendered=\"false\">"));
+        assertFalse(vista.toLowerCase().contains("bandeja de orientación"));
+        assertFalse(bean.contains("cargarBandejaCasosV2"));
         assertTrue(bean.contains("cargarResumenOrientacionCurricularV2"));
     }
 }

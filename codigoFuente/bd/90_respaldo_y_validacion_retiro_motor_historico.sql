@@ -10,7 +10,8 @@ WHERE TABLE_SCHEMA = @db
   AND (TABLE_NAME LIKE 'tbl_caso_%' OR TABLE_NAME LIKE 'rel_patron_%'
        OR TABLE_NAME IN ('cat_tipo_caso_academico', 'cat_motivo_restriccion',
                          'cat_criterio_operativo', 'cat_accion_operativa',
-                         'cat_mensaje_institucional_contextual'))
+                         'cat_mensaje_institucional_contextual',
+                         'cat_viabilidad_tecnica'))
 ORDER BY TABLE_NAME;
 
 SELECT TABLE_NAME, COLUMN_NAME, REFERENCED_TABLE_NAME, REFERENCED_COLUMN_NAME
@@ -19,7 +20,8 @@ WHERE REFERENCED_TABLE_SCHEMA = @db
   AND (REFERENCED_TABLE_NAME LIKE 'tbl_caso_%' OR REFERENCED_TABLE_NAME LIKE 'rel_patron_%'
        OR REFERENCED_TABLE_NAME IN ('cat_tipo_caso_academico', 'cat_motivo_restriccion',
                                     'cat_criterio_operativo', 'cat_accion_operativa',
-                                    'cat_mensaje_institucional_contextual'))
+                                    'cat_mensaje_institucional_contextual',
+                                    'cat_viabilidad_tecnica'))
 ORDER BY REFERENCED_TABLE_NAME, TABLE_NAME, COLUMN_NAME;
 
 -- Evidencia de integridad: todo caso hijo debe conservar un padre existente.
@@ -46,5 +48,6 @@ WHERE c.id IS NULL;
 --   tbl_caso_patron_aplicado tbl_caso_similar rel_patron_caso_academico \
 --   rel_patron_criterio_operativo rel_patron_accion_operativa \
 --   rel_patron_mensaje_contextual cat_tipo_caso_academico cat_motivo_restriccion \
---   cat_criterio_operativo cat_accion_operativa cat_mensaje_institucional_contextual > motor_historico.sql
+--   cat_criterio_operativo cat_accion_operativa cat_mensaje_institucional_contextual \
+--   cat_viabilidad_tecnica > motor_historico.sql
 -- Registrar SHA-256 del dump, fecha, ambiente y responsable antes de cualquier cambio posterior.

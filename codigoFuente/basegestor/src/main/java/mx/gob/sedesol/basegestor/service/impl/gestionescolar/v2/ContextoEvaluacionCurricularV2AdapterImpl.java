@@ -65,8 +65,10 @@ public class ContextoEvaluacionCurricularV2AdapterImpl implements ContextoEvalua
         marcarReprobacionesVigentes(resultado, contextoInscripcion);
         resultado.setSemestreMaximoCandidatas(obtenerSemestreMaximo(resultado.getUnidades()));
         SemestreReferenciaV2DTO referencia = new SemestreReferenciaV2ServiceImpl().calcular(periodoActivo,
-                obtenerSemestreMaximo(resultado.getUnidades()), resultado.getPeriodosTrayectoria(), null);
+                obtenerSemestreMaximo(resultado.getUnidades()), resultado.getPeriodosTrayectoria(),
+                resultado.getUnidades(), null);
         resultado.setDetalleSemestreReferencia(referencia);
+        resultado.setSemestreReferencia(referencia.getValor());
         resultado.setHuellaOferta(construirHuella(periodoActivo, resultado.getUnidades()));
         return resultado;
     }
@@ -83,6 +85,16 @@ public class ContextoEvaluacionCurricularV2AdapterImpl implements ContextoEvalua
                 universo, contextoAsistente.getPeriodoActivo(),
                 contextoAsistente.getIdProcesoInscripcion());
         resultado.setUniversoMapaCompleto(Boolean.valueOf(mapa != null && !mapa.isEmpty()));
+        // CTR-01 / RN 6.1, comunicados y excepciones por periodo se evalúan contra
+        // el periodo objetivo de la consulta (el siguiente durante el cursamiento).
+        resultado.setPeriodoNormativo(periodoObjetivo(contextoAsistente.getPeriodoActivo(),
+                Boolean.TRUE.equals(contextoAsistente.getInscripcionVigente())));
+        if (mapa != null && !mapa.isEmpty()) {
+            // RN 9.4 y el desglose "obligatorias x de y" requieren el universo de
+            // obligatorias del plan; sólo el mapa completo lo representa.
+            resultado.setIdsObligatoriasRequeridasEgreso(idsObligatoriasPorClave(resultado.getUnidades()));
+        }
+        aplicarImpedimentosAvance(resultado, contextoAsistente.getImpedimentosAvanceV2());
         resultado.setPeriodosTrayectoria(contextoAsistente.getPeriodosTrayectoriaV2());
         aplicarBajasTemporalesAcumuladas(resultado);
         resultado.setHistorialCompleto(Boolean.valueOf(contextoAsistente.getPeriodosTrayectoriaV2() != null
@@ -96,9 +108,9 @@ public class ContextoEvaluacionCurricularV2AdapterImpl implements ContextoEvalua
         resultado.setSemestreMaximoCandidatas(obtenerSemestreMaximo(mapearUnidades(candidatas)));
         SemestreReferenciaV2DTO referencia = new SemestreReferenciaV2ServiceImpl().calcular(
                 contextoAsistente.getPeriodoActivo(), obtenerSemestreMaximo(resultado.getUnidades()),
-                resultado.getPeriodosTrayectoria(), null);
+                resultado.getPeriodosTrayectoria(), resultado.getUnidades(), null);
         resultado.setDetalleSemestreReferencia(referencia);
-        if (referencia.getValor() == null) resultado.setSemestreReferencia(null);
+        resultado.setSemestreReferencia(referencia.getValor());
         aplicarParametros(resultado);
         clasificarOptativasFueraDeCatalogo(resultado);
         resultado.setOrigenConsulta("ASISTENTE_INSCRIPCION_SOLO_LECTURA");
@@ -107,6 +119,9 @@ public class ContextoEvaluacionCurricularV2AdapterImpl implements ContextoEvalua
         resultado.setTotalReprobadasOrigen(contextoAsistente.getTotalReprobadasAcumuladas());
         resultado.setCargaMinimaOrigen(contextoAsistente.getCargaMinima());
         resultado.setCargaMaximaOrigen(contextoAsistente.getCargaMaxima());
+        if (contextoAsistente.getCreditosTotalesPlan() != null) {
+            resultado.setCreditosTotalesPrograma(new java.math.BigDecimal(contextoAsistente.getCreditosTotalesPlan()));
+        }
         resultado.setBajaTemporalRegistrada(Boolean.valueOf(existeBajaTemporal(contextoAsistente.getContextoBase())));
         registrarEvidenciaActividad(resultado, contextoAsistente.getContextoBase());
         if (escenariosPruebaCurricularV2Service != null) escenariosPruebaCurricularV2Service.aplicar(resultado);
@@ -154,6 +169,10 @@ public class ContextoEvaluacionCurricularV2AdapterImpl implements ContextoEvalua
             unidad.setTipoUd(unidadOrigen.getTipoUd());
             unidad.setSemestre(unidadOrigen.getSemestre());
             unidad.setBloque(unidadOrigen.getBloque() == null ? null : unidadOrigen.getBloque().toString());
+            if (unidadOrigen.getCreditos() != null) {
+                unidad.setCreditosCurriculares(new java.math.BigDecimal(unidadOrigen.getCreditos()));
+                unidad.setCreditoCurricularValido(Boolean.TRUE);
+            }
             unidad.setOfertada(unidadOrigen.getOfertada());
             // El contrato de la oferta vigente no expone grupo y cupo por separado.
             // Una UD ofertada por Inscripción es evidencia suficiente de ambos para
@@ -352,6 +371,65 @@ public class ContextoEvaluacionCurricularV2AdapterImpl implements ContextoEvalua
         }
     }
 
+    /**
+     * RN 6.1.5: la fuente institucional de impedimentos (rel_impedimento_avance_inscripcion)
+     * se consultó. Medida administrativa o restricción de plan vigentes son impeditivas;
+     * un registro "por confirmar" deja el dato como no conocido (revisión). Sin consulta,
+     * los indicadores quedan nulos y el motor conserva "requiere revisión".
+     */
+    static void aplicarImpedimentosAvance(ContextoEvaluacionCurricularV2DTO contexto, List<String> impedimentos) {
+        if (impedimentos == null) return;
+        boolean porConfirmar = false;
+        boolean medida = false;
+        boolean restriccionPlan = false;
+        String referenciaPlan = null;
+        for (String impedimento : impedimentos) {
+            if (impedimento == null) continue;
+            String[] partes = impedimento.split("\\|", -1);
+            String causa = partes.length > 0 ? partes[0] : "";
+            String vigencia = partes.length > 1 ? partes[1] : "";
+            if ("POR_CONFIRMAR".equals(vigencia)) porConfirmar = true;
+            if (!"VIGENTE".equals(vigencia)) continue;
+            if ("MEDIDA_ADMINISTRATIVA".equals(causa)) medida = true;
+            if ("RESTRICCION_PLAN".equals(causa)) {
+                restriccionPlan = true;
+                if (referenciaPlan == null && partes.length > 2) referenciaPlan = partes[2];
+            }
+        }
+        contexto.setSancionImpedimentoConocida(Boolean.valueOf(!porConfirmar));
+        contexto.setSancionImpedimentoRegistrada(Boolean.valueOf(medida));
+        contexto.setRestriccionPeNormativaConocida(Boolean.valueOf(!porConfirmar));
+        contexto.setRestriccionPeNormativaImpeditiva(Boolean.valueOf(restriccionPlan));
+        if (restriccionPlan) {
+            contexto.setCodigoRestriccionPeNormativa("RESTRICCION_PLAN");
+            contexto.setFuenteRestriccionPeNormativa(referenciaPlan);
+        }
+    }
+
+    /** Periodo objetivo: el activo, o el siguiente cuando la inscripción está vigente (cursamiento). */
+    static String periodoObjetivo(String periodoActivo, boolean cursamiento) {
+        if (periodoActivo == null || !periodoActivo.trim().matches("\\d{4}-[12]")) return null;
+        String periodo = periodoActivo.trim();
+        if (!cursamiento) return periodo;
+        int anio = Integer.parseInt(periodo.substring(0, 4));
+        return periodo.endsWith("-1") ? anio + "-2" : (anio + 1) + "-1";
+    }
+
+    /** Una obligatoria por clave del plan, aunque se publique con más de un id_programa. */
+    private List<Long> idsObligatoriasPorClave(List<UnidadEvaluacionCurricularV2DTO> unidades) {
+        List<Long> ids = new ArrayList<Long>();
+        java.util.Set<String> claves = new java.util.HashSet<String>();
+        if (unidades == null) return ids;
+        for (UnidadEvaluacionCurricularV2DTO unidad : unidades) {
+            if (unidad == null || unidad.getIdPrograma() == null || unidad.getTipoUd() == null
+                    || !unidad.getTipoUd().toUpperCase().contains("OBLIGATORIA")) continue;
+            String clave = unidad.getClave() == null || unidad.getClave().trim().isEmpty()
+                    ? "ID:" + unidad.getIdPrograma() : unidad.getClave().trim().toUpperCase();
+            if (claves.add(clave)) ids.add(unidad.getIdPrograma());
+        }
+        return ids;
+    }
+
     private List<Long> idsUnidades(List<UnidadDecisionInscripcionDTO> unidades) {
         List<Long> ids = new ArrayList<Long>();
         if (unidades == null) return ids;
@@ -380,6 +458,7 @@ public class ContextoEvaluacionCurricularV2AdapterImpl implements ContextoEvalua
         parametros.setTratamientoOptativasFaltantesQuintoAOcho(configuracion.getParametrosCurriculares().getTratamientoOptativasFaltantesQuintoAOcho());
         parametros.setTratamientoBloqueOptativaBajaOSustituta(configuracion.getParametrosCurriculares().getTratamientoBloqueOptativaBajaOSustituta());
         parametros.setTratamientoUdB2SeriadaCarga(configuracion.getParametrosCurriculares().getTratamientoUdB2SeriadaCarga());
+        parametros.setSemestreAInscribir(configuracion.getParametrosCurriculares().getSemestreAInscribir());
         parametros.setDocumentoRespaldoDecisionesPendientes(configuracion.getParametrosCurriculares().getDocumentoRespaldoDecisionesPendientes());
         parametros.setVigenciaDecisionesPendientes(configuracion.getParametrosCurriculares().getVigenciaDecisionesPendientes());
         parametros.setPeriodoComunicadoInstitucional(configuracion.getParametrosCurriculares().getPeriodoComunicadoInstitucional());

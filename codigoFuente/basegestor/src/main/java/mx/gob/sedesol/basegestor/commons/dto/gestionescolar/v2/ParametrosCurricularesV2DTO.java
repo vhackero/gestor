@@ -31,6 +31,11 @@ public class ParametrosCurricularesV2DTO implements Serializable {
     private String tratamientoBloqueOptativaBajaOSustituta = "AMBOS_BLOQUES";
     /** RN-4.2: una UD B2 restringida siempre ocupa lugar en el máximo. */
     private String tratamientoUdB2SeriadaCarga = "SOLO_MAX";
+    /** RN 20261208, 4.2 d: criterio para proponer el semestre de inscripción activo. */
+    /** RN 20261209, 6.9: la propuesta parte del semestre de referencia. */
+    private String semestreAInscribir = "REFERENCIA_6_9";
+    /** RN 20261209, 4.2 d: las obligatorias anteriores nunca inscritas son regularización. */
+    private String preseleccionAnterioresNuncaInscritas = "PRIORIDAD_REGULARIZACION";
     private String documentoRespaldoDecisionesPendientes;
     private String vigenciaDecisionesPendientes;
     /** Comunicado institucional de consulta aplicable a un periodo específico. */
@@ -68,6 +73,9 @@ public class ParametrosCurricularesV2DTO implements Serializable {
     public String getTratamientoOptativasFaltantesQuintoAOcho() { return tratamientoOptativasFaltantesQuintoAOcho; } public void setTratamientoOptativasFaltantesQuintoAOcho(String v) { tratamientoOptativasFaltantesQuintoAOcho = v; }
     public String getTratamientoBloqueOptativaBajaOSustituta() { return tratamientoBloqueOptativaBajaOSustituta; } public void setTratamientoBloqueOptativaBajaOSustituta(String v) { tratamientoBloqueOptativaBajaOSustituta = v; }
     public String getTratamientoUdB2SeriadaCarga() { return tratamientoUdB2SeriadaCarga; } public void setTratamientoUdB2SeriadaCarga(String v) { tratamientoUdB2SeriadaCarga = v; }
+    public String getSemestreAInscribir() { return semestreAInscribir; } public void setSemestreAInscribir(String v) { semestreAInscribir = v; }
+    public String getPreseleccionAnterioresNuncaInscritas() { return preseleccionAnterioresNuncaInscritas; }
+    public void setPreseleccionAnterioresNuncaInscritas(String v) { preseleccionAnterioresNuncaInscritas = v; }
     public String getDocumentoRespaldoDecisionesPendientes() { return documentoRespaldoDecisionesPendientes; } public void setDocumentoRespaldoDecisionesPendientes(String v) { documentoRespaldoDecisionesPendientes = v; }
     public String getVigenciaDecisionesPendientes() { return vigenciaDecisionesPendientes; } public void setVigenciaDecisionesPendientes(String v) { vigenciaDecisionesPendientes = v; }
     public String getPeriodoComunicadoInstitucional() { return periodoComunicadoInstitucional; } public void setPeriodoComunicadoInstitucional(String v) { periodoComunicadoInstitucional = v; }
